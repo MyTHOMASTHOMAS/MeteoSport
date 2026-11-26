@@ -11,7 +11,7 @@ Domaines voisins auxquels ce domaine renvoie :
 - `CALC` : temps de parcours et heures estimées de passage (REQ-005), verdict (REQ-029), explications (REQ-009).
 - `METEO` : prévisions par zone, fraîcheur et indisponibilité des sources (REQ-007, REQ-103, REQ-104). La clause de REQ-002 « en aller-retour, la météo de chaque passage est affichée séparément » relève du domaine `METEO`. Elle est couverte par `SPEC-METEO-04` (`sources-meteo.md`, AC-2 : en aller-retour, chaque passage a sa propre prévision). `TRAIL` fournit les deux passages distincts (`SPEC-TRAIL-01`, AC-5).
 - `REF` : référentiel des sentiers, cotations, critères de sécurité du panel pilote (REQ-023, REQ-032).
-- `ADMIN` : forçage de l'état d'un sentier, création et retrait des alertes (REQ-021, REQ-022, REQ-026). L'affichage des alertes en cours sur le trajet choisi et le trajet conseillé est couvert par `SPEC-TRAIL-05` (REQ-026 partiel, R-11). L'affichage sur la page de chaque sentier (REQ-026) n'est pas couvert par `TRAIL` ; le domaine porteur de cette page reste à décider (ARB-009, ouvert).
+- `ADMIN` : forçage de l'état d'un sentier, création et retrait des alertes (REQ-021, REQ-022, REQ-026). L'affichage des alertes en cours sur le trajet choisi et le trajet conseillé est couvert par `SPEC-TRAIL-05` (REQ-026 partiel, R-11). L'affichage sur la **page de chaque sentier** (REQ-026, R-11) est porté par `TRAIL` — `SPEC-TRAIL-08` à créer (`ARB-009` **clos** le 25/11/2026, option A : propriétaire UI page sentier = `TRAIL`).
 - `ARCH` : paramétrage de l'âge maximal des données (REQ-115).
 - `GPX` : validation et export du tracé retenu (REQ-011).
 

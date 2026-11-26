@@ -77,7 +77,7 @@ Scénario : Périmètre fonctionnel de l'espace d'administration
 
 > Seul un administrateur peut forcer ou corriger l'état d'un sentier, pour une durée fixée ou sans limite. Quand l'administrateur force l'état d'un sentier, cet état remplace l'information reçue automatiquement, pour la durée qu'il fixe ou jusqu'à ce qu'il le retire. Chaque forçage enregistre son auteur, sa date et son motif.
 
-*(Complément contexte CDC §1)* : Si aucune source automatique n'est trouvée, l'administrateur saisit l'état à la main (CDC §1). Cette saisie initiale constitue une saisie simple de l'état sans remplacement d'information automatique au sens de R-08.
+*(Cas d'emploi CDC §1)* : Si aucune source automatique n'est trouvée, l'administrateur saisit l'état à la main (CDC §1) **via le même mécanisme** `REQ-021` / `R-08` : durée fixée ou sans limite ; enregistrement auteur, date et motif. Sans source automatique, l'état forcé s'applique pour la durée fixée ou jusqu'au retrait ; dès qu'une information automatique est reçue, il la remplace jusqu'à échéance ou retrait (`R-08`).
 
 ### Portée
 
@@ -85,12 +85,13 @@ Scénario : Périmètre fonctionnel de l'espace d'administration
 - Couvre la durée fixée ou sans limite (REQ-021, R-08).
 - Couvre le remplacement de l'information reçue automatiquement par l'état forcé (R-08).
 - Couvre la cessation du remplacement à l'échéance de la durée fixée ou après retrait du forçage (R-08).
-- Couvre la capacité de l'administrateur à saisir l'état à la main lorsqu'aucune source automatique n'est trouvée (CDC §1) : saisie simple de l'état (sans remplacement d'information automatique au sens de R-08).
+- Couvre la saisie manuelle d'état lorsqu'aucune source automatique n'est trouvée (CDC §1) comme **cas d'emploi** de `REQ-021` / `R-08` (durée fixée ou sans limite ; auteur, date, motif) — pas un mécanisme distinct.
 - Couvre l'enregistrement de l'auteur, de la date et du motif de chaque forçage (R-08).
 - Couvre, côté administration, la production d'un état de sentier (forçage, correction ou saisie manuelle — REQ-021, R-08, CDC §1) consommable ensuite par `REQ-004` / `R-02` côté `TRAIL` (affichage d'état ; signalement d'état fermé/désactivé sur le trajet choisi — `REQ-004`/`R-02` ; exclusion du trajet conseillé pour tout sentier désactivé au sens de `R-02`, par règle de sécurité ou fermeture) ; `ADMIN` ne spécifie ni la liste des valeurs d'état forçables (→ Ce qui n'est pas défini), ni ces effets d'affichage/routage.
+- L'évaluation des règles de sécurité / désactivation (`R-02`) et l'ordre de priorité forçage / source / règles de sécurité relèvent de `TRAIL` (`REQ-004`, `R-02`, `SPEC-TRAIL-05`) ; `ADMIN` ne tranche pas si un forçage « ouvert » prime sur une règle déclenchée.
 - En l'absence de distinction dans le CDC, les deux verbes de REQ-021 (« forcer ou corriger ») relèvent du même mécanisme de remplacement de R-08, sans créer de second mécanisme non spécifié (→ Revue IA).
 - Ne couvre pas l'accès à l'espace d'administration → `SPEC-ADMIN-01`.
-- Ne couvre pas les règles de désactivation automatique d'un sentier ni le trajet conseillé → domaine `TRAIL` (R-02, REQ-008).
+- Ne couvre pas les règles de désactivation automatique d'un sentier ni le trajet conseillé → domaine `TRAIL` (R-02, REQ-008, `SPEC-TRAIL-05`).
 - Ne couvre pas la gestion des alertes → `SPEC-ADMIN-03`.
 
 ### Scénarios nominaux
@@ -124,8 +125,9 @@ Scénario : Expiration de la durée de forçage
 Scénario : Saisie manuelle d'état sans source automatique
   Étant donné un administrateur authentifié (R-16)
   Et un sentier du référentiel interne sans source automatique d'état
-  Quand l'administrateur saisit l'état à la main
-  Alors l'état saisi est enregistré (CDC §1)
+  Quand l'administrateur saisit l'état à la main pour une durée fixée ou sans limite (REQ-021, R-08, CDC §1)
+  Alors l'état forcé s'applique pour cette durée ou jusqu'au retrait ; dès qu'une information automatique est reçue, il la remplace jusqu'à échéance ou retrait (R-08)
+  Et le forçage enregistre son auteur, sa date et son motif (R-08)
 ```
 
 ### Cas limites
@@ -134,13 +136,11 @@ Scénario : Saisie manuelle d'état sans source automatique
 |---|---|---|
 | 1 | Utilisateur non administrateur | Ne peut pas forcer ni corriger l'état d'un sentier (REQ-021) |
 | 2 | Durée fixée de forçage écoulée | L'état forcé cesse de remplacer l'information reçue automatiquement (R-08) |
-| 3 | Aucune source automatique d'état disponible | L'administrateur saisit l'état à la main (CDC §1 ; saisie initiale simple sans remplacement d'information automatique au sens de R-08) |
+| 3 | Aucune source automatique d'état disponible | L'administrateur force/corrige l'état via `REQ-021` / `R-08` (durée fixée ou sans limite ; auteur, date, motif) — cas d'emploi CDC §1, pas un mécanisme distinct |
 | 4 | Sentier absent du référentiel interne | Sentier absent du référentiel interne : hors périmètre (CDC §6 « Sentiers et spots absents des référentiels internes ») ; seuls les sentiers de REQ-032 sont opérables (dépendance domaine REF) |
 
 ### Ce qui n'est pas défini
 
-- *24/11/2026* — Traitement de « forcer ou corriger » : alignement sur le mécanisme unique de remplacement de R-08 conformément au CDC.
-- *25/11/2026* — Saisie manuelle d'état sans source automatique (CDC §1) : saisie simple conforme au texte littéral du CDC §1.
 - *24/11/2026* — Liste exhaustive des valeurs d'état forçables (REQ-021 parle d'« état » ; REQ-004 cite ouvert, fermé, ou désactivé par une règle de sécurité pour l'affichage, sans lier explicitement chaque valeur au forçage).
 - *24/11/2026* — Représentation technique de « sans limite » (R-08 : jusqu'à retrait par l'administrateur).
 - *24/11/2026* — Comportement d'affichage d'état lorsqu'aucun forçage ni source automatique n'est disponible après cessation du forçage (hors R-08 ; renvoi R-07 / domaines METEO ou TRAIL sans inventer de valeur).
@@ -150,7 +150,7 @@ Scénario : Saisie manuelle d'état sans source automatique
 - [ ] AC-1 — Seul un administrateur peut forcer ou corriger l'état d'un sentier (`CASE-ADMIN-02`).
 - [ ] AC-2 — L'état forcé remplace l'information reçue automatiquement pour la durée fixée ou jusqu'au retrait par l'administrateur ; à l'échéance de la durée fixée ou après retrait, l'état forcé cesse de remplacer l'information reçue automatiquement (R-08) (`CASE-ADMIN-02`).
 - [ ] AC-3 — Chaque forçage enregistre son auteur, sa date et son motif (R-08) (`CASE-ADMIN-02`).
-- [ ] AC-4 — En l'absence de source automatique d'état, l'administrateur saisit l'état à la main (CDC §1) (`CASE-ADMIN-02`).
+- [ ] AC-4 — En l'absence de source automatique d'état, l'administrateur saisit l'état via `REQ-021` / `R-08` (durée fixée ou sans limite ; auteur, date, motif — CDC §1) ; si une source apparaît ensuite, l'état forcé continue de la remplacer jusqu'à échéance ou retrait (`CASE-ADMIN-02`).
 
 ### Revue IA
 
@@ -158,7 +158,7 @@ Scénario : Saisie manuelle d'état sans source automatique
 |---|---|---|
 | Imposer les libellés ouvert / fermé / désactivé comme seules valeurs de forçage | Refusée | REQ-021 ne les énumère pas pour le forçage ; placé en « Ce qui n'est pas défini » |
 | Distinction « forcer » vs « corriger » | Traitement conjoint | Traitement conjoint sous le mécanisme unique R-08 en l'absence de règle distincte dans le CDC |
-| Saisie manuelle sans source (CDC §1) vs R-08 | Saisie simple | CDC §1 ne prescrit que la saisie à la main ; saisie simple sans remplacement de source R-08 |
+| Saisie manuelle sans source (CDC §1) vs R-08 | Unifiée sous R-08 | CDC §1 = cas d'emploi de `REQ-021` / `R-08` (durée, retrait, journalisation) ; pas de mécanisme « saisie simple » parallèle |
 
 ---
 
@@ -177,9 +177,9 @@ Scénario : Saisie manuelle d'état sans source automatique
 - Couvre la création, la modification et le retrait des alertes par l'administrateur (REQ-022).
 - Couvre le rattachement obligatoire de chaque alerte à une ou plusieurs activités précises (sentier ou spot de pêche), choisies une par une (REQ-022, R-11).
 - Couvre la durée des alertes (REQ-022 : l'administrateur fixe leur durée ; R-11 : durée fixée ou sans limite).
-- Couvre la cessation du caractère « en cours » après retrait par l'administrateur (REQ-022) ou à l'échéance d'une durée fixée (R-11) ; après retrait ou à l'échéance, l'alerte n'est plus une alerte en cours et n'est plus affichée (R-11, REQ-026).
+- Couvre la cessation du caractère « en cours » après retrait par l'administrateur (REQ-022) ou à l'échéance d'une durée fixée (R-11) ; après retrait ou à l'échéance, l'alerte n'est plus une alerte en cours (`R-11`). L'effet d'affichage / non-affichage relève de `SPEC-ADMIN-04` / `REQ-026`.
 - Les alertes de cette spécification sont celles gérées par l'administrateur (REQ-022, R-11) ; elles sont distinctes du signalement d'état fermé ou désactivé sur un trajet (REQ-004, R-02 → domaine `TRAIL`) et de l'alerte prioritaire liée aux vigilances officielles (R-19 → domaine `CALC`).
-- Ne couvre pas l'affichage des alertes sur les pages et recommandations → `SPEC-ADMIN-04`.
+- Ne couvre pas l'affichage des alertes sur les pages et recommandations → `SPEC-ADMIN-04` / `REQ-026`.
 - Ne couvre pas le contenu particulier Réserve naturelle marine / risque requin au-delà du cas réglementaire littoral (REQ-027, R-11) → `SPEC-ADMIN-04`.
 - Ne couvre pas une carte précise des zones réglementées en mer → hors périmètre (CDC §6).
 
@@ -204,12 +204,14 @@ Scénario : Retrait d'une alerte
   Étant donné un administrateur authentifié (R-16)
   Et une alerte existante
   Quand l'administrateur retire l'alerte
-  Alors l'alerte est retirée (REQ-022) et n'est plus une alerte en cours au sens de l'affichage (R-11, REQ-026)
+  Alors l'alerte est retirée (REQ-022) et n'est plus une alerte en cours (R-11)
+  Et l'effet d'affichage / non-affichage relève de SPEC-ADMIN-04 / REQ-026
 
 Scénario : Fin d'une alerte à l'échéance de sa durée fixée
   Étant donné une alerte rattachée à une activité précise (sentier ou spot de pêche) pour une durée fixée
   Quand la durée fixée est écoulée
-  Alors l'alerte n'est plus une alerte en cours au sens de l'affichage et n'est plus affichée (R-11, REQ-026)
+  Alors l'alerte n'est plus une alerte en cours (R-11)
+  Et l'effet d'affichage / non-affichage relève de SPEC-ADMIN-04 / REQ-026
 ```
 
 ### Cas limites
@@ -217,7 +219,7 @@ Scénario : Fin d'une alerte à l'échéance de sa durée fixée
 | # | Situation | Comportement attendu |
 |---|---|---|
 | 1 | Utilisateur non administrateur | Ne peut pas créer, modifier ni retirer d'alerte (REQ-022, REQ-106 ; SPEC-ADMIN-01) |
-| 2 | Durée fixée de l'alerte écoulée | À l'échéance de la durée fixée, l'alerte n'est plus une alerte en cours au sens de l'affichage et n'est plus affichée (R-11, REQ-026) |
+| 2 | Durée fixée de l'alerte écoulée | À l'échéance de la durée fixée, l'alerte n'est plus une alerte en cours (`R-11`) ; effet d'affichage / non-affichage → `SPEC-ADMIN-04` / `REQ-026` |
 | 3 | Activité absente des référentiels internes | Activité absente des référentiels internes : hors périmètre (CDC §6 « Sentiers et spots absents des référentiels internes ») ; seuls les sentiers et spots de REQ-032 sont opérables (dépendance domaine REF) |
 | 4 | Tentative de rattacher une alerte à un secteur géographique global | Impossible : R-11 impose des activités précises (sentier ou spot de pêche) choisies une par une (pas de secteur géographique à part ; hors périmètre carte CDC §6) |
 | 5 | Modification retirant le dernier rattachement d'activité | Impossible : R-11 exige qu'une alerte reste rattachée à une ou plusieurs activités précises (sentier ou spot de pêche ; pas de brouillon sans activité) |
@@ -233,7 +235,7 @@ Scénario : Fin d'une alerte à l'échéance de sa durée fixée
 - [ ] AC-1 — L'administrateur peut créer, modifier et retirer des alertes (`CASE-ADMIN-03`).
 - [ ] AC-2 — Chaque alerte est rattachée à une ou plusieurs activités précises (sentier ou spot de pêche), choisies une par une (REQ-022, R-11) (`CASE-ADMIN-03`).
 - [ ] AC-3 — L'administrateur fixe une durée fixée ou sans limite lors de la création ou modification d'une alerte (REQ-022, R-11) (`CASE-ADMIN-03`).
-- [ ] AC-4 — Après retrait par l'administrateur (REQ-022) ou à l'échéance d'une durée fixée, l'alerte n'est plus une alerte en cours au sens de l'affichage (R-11, REQ-026) (`CASE-ADMIN-03`).
+- [ ] AC-4 — Après retrait par l'administrateur (REQ-022) ou à l'échéance d'une durée fixée, l'alerte n'est plus une alerte en cours (`R-11`) ; le non-affichage est vérifié via `CASE-ADMIN-04` / domaines UI (`SPEC-ADMIN-04`, `REQ-026`) (`CASE-ADMIN-03`).
 - [ ] AC-5 — Un utilisateur non administrateur ne peut ni créer, ni modifier, ni retirer d'alerte (REQ-022, REQ-106) (`CASE-ADMIN-03`).
 
 ### Revue IA
@@ -243,14 +245,14 @@ Scénario : Fin d'une alerte à l'échéance de sa durée fixée
 | Modèle de données alerte (sévérité, zone géographique) | Refusée | CDC : rattachement à des activités précises, sans secteur géographique à part (R-11) ; pas de schéma de champs imposé |
 | Cas limite pour alerte sans activité | Refusée | Non conforme à R-11 qui impose le rattachement de chaque alerte à une ou plusieurs activités précises (pas de brouillon sans activité) |
 | Types d'activité et attribution | Refusée | Non sourcée dans le CDC : R-11 rattache directement chaque alerte aux activités précises (sentier ou spot de pêche) sans couche intermédiaire de « types d'activité » ; la contrainte littoral → spots concernés relève de REQ-027 et CDC §1 (SPEC-ADMIN-04) |
-| Fin automatique à l'échéance d'une durée fixée | Acceptée (reformulée) | À l'échéance de la durée fixée, l'alerte n'est plus une alerte en cours (R-11, REQ-026) et n'est plus affichée ; le terme « retirer » reste réservé à l'action de l'administrateur (REQ-022) |
+| Fin automatique à l'échéance d'une durée fixée | Acceptée (reformulée) | À l'échéance de la durée fixée, l'alerte n'est plus une alerte en cours (`R-11`) ; effet d'affichage / non-affichage → `SPEC-ADMIN-04` / `REQ-026` ; le terme « retirer » reste réservé à l'action de l'administrateur (REQ-022) |
 
 ---
 
 ## SPEC-ADMIN-04 — Affichage des alertes et alertes réglementaires du littoral
 
-**Exigence :** REQ-026, REQ-027 (avec R-11 ; contrainte 10)
-**Statut :** validée
+**Exigence :** REQ-026 (garantie transverse ; réalisation UI hors `ADMIN` ; page sentier = dette `SPEC-TRAIL-08`), REQ-027 (avec R-11 ; contrainte 10)
+**Statut :** validée hors facette page sentier `REQ-026` (dette `TRAIL` / `SPEC-TRAIL-08`)
 **Version :** v1 (24/11/2026)
 
 ### Règle
@@ -261,7 +263,7 @@ Scénario : Fin d'une alerte à l'échéance de sa durée fixée
 
 ### Portée
 
-- Couvre la garantie transverse d'obligation d'affichage des alertes en cours sur la page d'un sentier ou d'un spot de pêche, et dans toute recommandation qui le propose (REQ-026, R-11) ; la réalisation des écrans des pages sentier/spot et des recommandations relève des domaines `TRAIL`, `PECHE` et `COMP`.
+- Couvre la **garantie transverse** d'obligation d'affichage des alertes en cours (REQ-026, R-11) ; la réalisation UI est hors `ADMIN` : page/reco spot → `PECHE` ; trajet choisi/conseillé → `SPEC-TRAIL-05` ; page sentier → `TRAIL` / `SPEC-TRAIL-08` (**non rédigée** ; `ARB-009` clos option A) — facette `REQ-026` page sentier **non vérifiable** tant que la SPEC manque ; `COMP` uniquement si une `SPEC-COMP-*` propose un sentier ou un spot nommé (sinon hors facette `REQ-026`).
 - Les alertes visées par cette garantie d'affichage sont celles gérées par l'administrateur (REQ-022, R-11) ; cette obligation ne préjuge pas du signalement d'état fermé ou désactivé sur un trajet (REQ-004, R-02 → domaine `TRAIL`) ni de l'alerte prioritaire de vigilance officielle (R-19 → domaine `CALC`).
 - Une alerte est « en cours » tant qu'elle n'a pas été retirée par l'administrateur et, si elle a une durée fixée, tant que cette durée n'est pas écoulée (à l'échéance, elle n'est plus une alerte en cours — `SPEC-ADMIN-03`, R-11, REQ-026).
 - Couvre les alertes réglementaires du littoral (Réserve naturelle marine, risque requin) créées par l'administrateur sur les spots de pêche concernés (REQ-027, CDC §1, contrainte 10), conformément à R-11 (« sans traitement particulier » : même mécanisme d'alerte que les autres).
@@ -273,13 +275,22 @@ Scénario : Fin d'une alerte à l'échéance de sa durée fixée
 ### Scénarios nominaux
 
 ```gherkin
-Scénario : Affichage des alertes en cours sur une activité
+Scénario : Affichage des alertes en cours sur un spot ou une recommandation spot
   Étant donné un utilisateur authentifié (R-16)
-  Et un sentier ou un spot de pêche
+  Et un spot de pêche
   Et une ou plusieurs alertes en cours qui lui sont rattachées
-  Quand l'utilisateur consulte la page de cette activité
-  Ou qu'une recommandation propose cette activité
+  Quand l'utilisateur consulte la page de ce spot
+  Ou qu'une recommandation propose ce spot
   Alors les alertes en cours rattachées sont affichées (REQ-026, R-11)
+  Et la vérification UI relève des cas PECHE sous garantie SPEC-ADMIN-04 (CASE-ADMIN-04 = intégration transverse)
+
+Scénario : Affichage des alertes en cours sur le trajet choisi ou conseillé
+  Étant donné un utilisateur authentifié (R-16)
+  Et un trajet choisi ou conseillé proposant un sentier
+  Et une ou plusieurs alertes en cours rattachées à ce sentier
+  Quand l'utilisateur consulte ce trajet
+  Alors les alertes en cours rattachées sont affichées (REQ-026, R-11)
+  Et la vérification UI relève de SPEC-TRAIL-05
 
 Scénario : Alerte réglementaire du littoral sur des spots concernés
   Étant donné un administrateur authentifié (R-16)
@@ -290,7 +301,7 @@ Scénario : Alerte réglementaire du littoral sur des spots concernés
 
 Scénario : Affichage de l'invitation réglementaire du littoral sur un spot
   Étant donné un utilisateur authentifié (R-16)
-  Et un spot de pêche avec une alerte en cours de type Réserve naturelle marine ou risque requin
+  Et un spot de pêche avec une alerte en cours signalant la présence de la Réserve naturelle marine ou le risque requin (REQ-027, R-11)
   Quand l'utilisateur consulte la page de ce spot
   Ou qu'une recommandation propose ce spot
   Alors l'alerte affichée invite à vérifier la réglementation locale sur place (REQ-027, REQ-026, R-11)
@@ -303,18 +314,22 @@ Scénario : Affichage de l'invitation réglementaire du littoral sur un spot
 | 1 | Aucune alerte en cours rattachée à l'activité | Pas d'alerte affichée pour cette activité (REQ-026 : affiche les alertes en cours rattachées) |
 | 2 | Alerte retirée par l'administrateur | N'est plus une alerte en cours ; non affichée (REQ-022, R-11, REQ-026) |
 | 3 | Durée fixée de l'alerte écoulée | À l'échéance de la durée fixée, l'alerte n'est plus une alerte en cours ; non affichée (R-11, REQ-026 ; `SPEC-ADMIN-03`) |
-| 4 | Rattachement d'une alerte Réserve naturelle marine / risque requin à un sentier | Même mécanisme d'alerte que les autres (R-11 « sans traitement particulier ») ; le CDC situe la création normative sur les spots concernés (REQ-027, CDC §1) sans formuler d'interdiction ni de contrôle distinct |
+| 4 | Alerte Réserve naturelle marine / risque requin rattachée à un sentier | La **création attendue** des alertes réglementaires du littoral porte sur les **spots concernés** (`REQ-027`, CDC §1, contrainte 10). Le CDC n'ouvre pas de parcours normatif distinct « alerte littoral → sentier ». Un sentier peut recevoir une alerte générique `R-11`, mais ce n'est **pas** le cas `REQ-027`. |
+| 5 | Page sentier (facette `REQ-026`) | Réalisation UI hors `ADMIN` (`TRAIL` / `SPEC-TRAIL-08` **absente**) ; **hors** `CASE-ADMIN-04` tant que la SPEC manque — non vérifiable ici |
 
 ### Ce qui n'est pas défini
 
 - *24/11/2026* — Libellé exact du message d'invitation à vérifier la réglementation locale (REQ-027 impose l'invitation obligatoire, pas son texte exact).
 - *24/11/2026* — Liste nominative des spots de pêche « concernés » par la Réserve naturelle marine ou le risque requin (CDC §1 situe la Réserve sur la côte ouest et REQ-027 cite les spots concernés, sans fournir la liste exhaustive dans le CDC ; aucun périmètre géographique arbitraire n'est inventé).
+- *25/11/2026* — Facette page sentier de `REQ-026` : réalisation UI hors `ADMIN` (`TRAIL` / `SPEC-TRAIL-08` **absente**) ; non vérifiable via `CASE-ADMIN-04` tant que la SPEC manque.
 
 ### Critères d'acceptation
 
-- [ ] AC-1 — Sur la page d'un sentier ou d'un spot de pêche, les alertes en cours qui lui sont rattachées sont affichées (REQ-026, R-11) (`CASE-ADMIN-04`).
-- [ ] AC-2 — Toute recommandation qui propose l'activité affiche ces alertes en cours (REQ-026, R-11) (`CASE-ADMIN-04`).
-- [ ] AC-3 — Les alertes réglementaires du littoral (présence de la Réserve naturelle marine, risque requin) sont créées par l'administrateur sur les spots de pêche concernés et invitent à vérifier la réglementation locale sur place lors de leur affichage sur la page du spot ou dans une recommandation (REQ-027, REQ-026, contrainte 10) (`CASE-ADMIN-04`).
+- [ ] AC-1a — Sur la page d'un spot de pêche (et reco qui le propose), les alertes en cours rattachées sont affichées (REQ-026, R-11) ; vérification UI via cas `PECHE` (`CASE-PECHE-*`) sous garantie `SPEC-ADMIN-04` ; `CASE-ADMIN-04` = contrôle d'intégration transverse, sans re-spécifier l'UI spot.
+- [ ] AC-1b — Sur le trajet choisi ou conseillé (`SPEC-TRAIL-05`), les alertes en cours rattachées au sentier sont affichées (REQ-026, R-11) (`CASE-ADMIN-04` / `SPEC-TRAIL-05`).
+- [ ] AC-1c — Page sentier : **hors** `CASE-ADMIN-04` tant que `SPEC-TRAIL-08` n'est pas rédigée (facette `REQ-026` non vérifiable ; dette `TRAIL`).
+- [ ] AC-2 — Toute recommandation déjà instrumentée qui propose un spot (`PECHE`) ou un sentier via trajet (`SPEC-TRAIL-05`) affiche ces alertes en cours (REQ-026, R-11) ; la page sentier reste hors `CASE-ADMIN-04` (`CASE-ADMIN-04`).
+- [ ] AC-3 — Les alertes réglementaires du littoral (présence de la Réserve naturelle marine, risque requin) sont créées par l'administrateur sur les spots de pêche concernés et invitent à vérifier la réglementation locale sur place lors de leur affichage sur la page du spot ou dans une recommandation spot (REQ-027, REQ-026, contrainte 10) ; vérification UI via cas `PECHE` sous garantie `SPEC-ADMIN-04` (`CASE-ADMIN-04`).
 - [ ] AC-4 — Réserve naturelle marine et risque requin sont des alertes de ce type, sans traitement particulier (R-11) (`CASE-ADMIN-04`).
 
 ### Revue IA
@@ -323,4 +338,4 @@ Scénario : Affichage de l'invitation réglementaire du littoral sur un spot
 |---|---|---|
 | Hardcoder Réserve naturelle marine / requin hors modèle d'alertes | Refusée | R-11 : sans traitement particulier ; R-15 supprimée |
 | Délimiter la « côte ouest » en polygone | Refusée | Hors périmètre carte ; rattachement aux spots (CDC §6, R-11) |
-| Rejet alerte littoral sur sentier | Refusée | R-11 impose « sans traitement particulier » (même mécanisme d'alerte que les autres) ; le CDC situe la création normative sur les spots de pêche concernés (REQ-027, CDC §1) sans formuler d'interdiction ni de contrôle distinct |
+| Rejet alerte littoral sur sentier | Nuancée | Création normative `REQ-027` / CDC §1 / contrainte 10 = spots concernés ; pas de parcours « alerte littoral → sentier ». Une alerte générique `R-11` sur sentier ≠ cas réglementaire littoral `REQ-027`. |
