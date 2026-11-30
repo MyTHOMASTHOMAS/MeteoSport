@@ -3,7 +3,7 @@
 **Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ adapté — « unités » et « notifications » retirés ; sous-écrans RGPD ajoutés
 **Exigences :** REQ-015 à REQ-020, REQ-105, REQ-114 ; R-13, R-17 ; ZO-26
-**Specs :** `SPEC-AUTH-01` (AC-10, AC-11), `SPEC-AUTH-02`, `SPEC-AUTH-05`, `SPEC-AUTH-06`, `SPEC-AUTH-07`, `SPEC-AUTH-09`, `SPEC-AUTH-10`, `SPEC-AUTH-11`
+**Specs :** `SPEC-AUTH-01` (AC-10, AC-11), `SPEC-AUTH-02`, `SPEC-AUTH-05`, `SPEC-AUTH-06`, `SPEC-AUTH-07`, `SPEC-AUTH-09`, `SPEC-AUTH-10`, `SPEC-AUTH-11`, `SPEC-ARCH-06` (AC-3)
 **ADR :** `ADR-004` (export JSON, suppression, rôles), `ADR-006` (purge locale)
 **Version :** v1 (26/11/2026)
 
@@ -118,7 +118,7 @@ Regrouper tout ce qui concerne le compte : données de forme, consentement, clas
 
 ## Recette
 
-`CASE-AUTH-12`, `CASE-AUTH-13`, `CASE-AUTH-29` à `CASE-AUTH-39`, `CASE-AUTH-41` à `CASE-AUTH-48`, `CASE-AUTH-50` à `CASE-AUTH-60`.
+`CASE-AUTH-12`, `CASE-AUTH-13`, `CASE-AUTH-29` à `CASE-AUTH-39`, `CASE-AUTH-41` à `CASE-AUTH-48`, `CASE-AUTH-50` à `CASE-AUTH-60`, `CASE-ARCH-22`.
 
 ## Écarts et points ouverts
 

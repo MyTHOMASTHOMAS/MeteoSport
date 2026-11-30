@@ -3,7 +3,7 @@
 **Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme
 **Exigences :** REQ-101 ; contrainte 5
-**Specs :** — (`SPEC-ARCH-nn` non rédigée ; décisions portées par `ADR-006`)
+**Specs :** `SPEC-ARCH-06`
 **ADR :** `ADR-006` (manifeste, `vite-plugin-pwa`, bouton seulement sur `beforeinstallprompt`, aide pour iOS et Firefox)
 **Version :** v1 (26/11/2026)
 
@@ -61,7 +61,7 @@ B — iOS SAFARI / FIREFOX (aide)
 
 ## Recette
 
-Installation sur les navigateurs compatibles par l'équipe, hors démo client (REQ-101).
+Installation sur les navigateurs compatibles par l'équipe, hors démo client (REQ-101, `SPEC-ARCH-06` AC-1) : `CASE-ARCH-20`.
 
 ## Écarts et points ouverts
 

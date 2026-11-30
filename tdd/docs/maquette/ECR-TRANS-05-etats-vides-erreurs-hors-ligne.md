@@ -3,7 +3,7 @@
 **Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme
 **Exigences :** REQ-103, REQ-104, REQ-109 ; R-07 ; contrainte 6
-**Specs :** `SPEC-METEO-06` (AC-6, AC-7), `SPEC-AUTH-02` (cas 3 et 5), `SPEC-TRAIL-03`, `SPEC-TRAIL-05`, `SPEC-TRAIL-07`, `SPEC-CALC-05`, `SPEC-GPX-02` (AC-7)
+**Specs :** `SPEC-METEO-06` (AC-6, AC-7), `SPEC-AUTH-02` (cas 3 et 5), `SPEC-TRAIL-03`, `SPEC-TRAIL-05`, `SPEC-TRAIL-07`, `SPEC-CALC-05`, `SPEC-GPX-02` (AC-7), `SPEC-ARCH-06` (AC-2)
 **ADR :** `ADR-006` (deux causes, deux écrans ; `502`/`504` = service indisponible)
 **Version :** v1 (26/11/2026)
 
@@ -102,4 +102,4 @@ Bandeau **dans le bloc concerné**, le reste de la page reste affiché (`SPEC-ME
 
 ## Recette
 
-`CASE-METEO-26` à `CASE-METEO-31`, `CASE-TRAIL-13`, `CASE-TRAIL-21`, `CASE-TRAIL-29` à `CASE-TRAIL-31`, `CASE-CALC-20`, `CASE-GPX-13`, `CASE-AUTH-14` ; test en mode avion (REQ-109).
+`CASE-METEO-26` à `CASE-METEO-31`, `CASE-TRAIL-13`, `CASE-TRAIL-21`, `CASE-TRAIL-29` à `CASE-TRAIL-31`, `CASE-CALC-20`, `CASE-GPX-13`, `CASE-AUTH-14`, `CASE-ARCH-21` (test en mode avion, REQ-109).

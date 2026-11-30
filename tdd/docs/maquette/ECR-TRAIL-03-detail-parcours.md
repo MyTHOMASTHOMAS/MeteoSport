@@ -3,7 +3,7 @@
 **Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme — maquette refaite le 30/11/2026 ; les points ouverts de la fiche restent à trancher
 **Exigences :** REQ-002 à REQ-009, REQ-012 à REQ-014, REQ-026, REQ-029, REQ-031, REQ-103, REQ-104 ; R-02, R-03, R-04, R-07, R-09, R-11, R-17, R-19, R-20
-**Specs :** `SPEC-TRAIL-02`, `-05`, `-06`, `-07` ; `SPEC-METEO-03`, `-04`, `-06` ; `SPEC-CALC-01` à `-07`
+**Specs :** `SPEC-TRAIL-02`, `-05`, `-06`, `-07`, `-08` ; `SPEC-METEO-03`, `-04`, `-06` ; `SPEC-CALC-01` à `-07`
 **ADR :** `ADR-006` (carte Leaflet), `ADR-008` (calculs déterministes), `ADR-009` (explications)
 **Version :** v1 (26/11/2026)
 
@@ -115,7 +115,7 @@ Afficher le **trajet choisi** et, si un sentier est désactivé, le **trajet con
 
 ### Fiche sentier (panneau)
 
-Tap sur un sentier : nom, cotation officielle, état et date, source (automatique ou forçage administrateur avec sa date), règles déclenchées ou non évaluables, alertes en cours. Ce panneau tient lieu de « page de sentier » exigée par REQ-026.
+Tap sur un sentier : nom, cotation officielle, état et date, source (automatique ou forçage administrateur avec sa date), règles déclenchées ou non évaluables, alertes en cours. Ce panneau tient lieu de « page de sentier » exigée par REQ-026 ; l'affichage des alertes en cours y suit `SPEC-TRAIL-08` (AC-1 à AC-4).
 
 ## États
 
@@ -145,11 +145,11 @@ Tap sur un sentier : nom, cotation officielle, état et date, source (automatiqu
 
 ## Recette
 
-`CASE-TRAIL-05`, `-08`, `-09`, `-18` à `-37`, `-43`, `-45` ; `CASE-METEO-11` à `-18`, `-25` à `-34` ; `CASE-CALC-01` à `-31`.
+`CASE-TRAIL-05`, `-08`, `-09`, `-18` à `-37`, `-43`, `-45` à `-49` ; `CASE-METEO-11` à `-18`, `-25` à `-34` ; `CASE-CALC-01` à `-31`.
 
 ## Écarts et points ouverts
 
 - Ajustement du trajet : forme non définie (`SPEC-TRAIL-02`).
 - Trajet conseillé ajustable ou non : non défini (`SPEC-TRAIL-07`).
 - Critère de choix du trajet conseillé et verdict minimal : en attente d'arbitrage (`SPEC-TRAIL-07`).
-- Domaine porteur de la « page de sentier » (REQ-026) : non tranché par les specs ; le panneau ci-dessus est une proposition.
+- « Page de sentier » (REQ-026) : domaine porteur **tranché** (`TRAIL`) et affichage des alertes en cours défini par `SPEC-TRAIL-08`. Restent ouverts : le contenu hors alertes, non défini par la spec (celui du panneau est une proposition), et l'accès à la page de **chaque** sentier du référentiel (AC-1), car le panneau ne s'ouvre que depuis un itinéraire.
