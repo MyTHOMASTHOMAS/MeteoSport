@@ -1,0 +1,118 @@
+@startuml domain-trail-recherche
+' ============================================================================
+' MeteoSport — Domaine détaillé : SORTIE TRAIL (1/2) — RECHERCHE ET TRAJETS
+' Specs : SPEC-TRAIL-01 à -05, SPEC-TRAIL-07, SPEC-METEO-04
+' Version : v2 (30/11/2026) — vue d'ensemble : tdd/docs/uml/domain.puml
+'   Suite (résultats des règles fixes, validation, GPX) : trail-resultats.puml
+' Les classes grisées <<externe>> sont détaillées dans un autre diagramme.
+' ============================================================================
+
+title Domaine — Sortie trail (1/2) : recherche et trajets
+
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+  BackgroundColor<<calculé>> #F1F8E9
+  BorderColor<<calculé>> #558B2F
+  BackgroundColor<<externe>> #EEEEEE
+  BorderColor<<externe>> #9E9E9E
+  FontColor<<externe>> #616161
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+package "Sortie trail" {
+
+  class "Recherche trail" as RechercheTrail {
+    date : jour même
+    mode : départ → arrivée, distance ou niveau
+    point de départ
+    point d'arrivée [0..1]
+    heure de départ, par défaut l'heure courante
+    type de sortie : aller simple / aller-retour
+    dénivelé accepté
+    difficulté maximale [0..1]
+    distance ou niveau souhaité [0..1]
+  }
+
+  class "Contrainte bloquante" as ContrainteBloquante <<calculé>> {
+    contrainte en cause
+    dénivelé minimal nécessaire [0..1]
+  }
+
+  abstract class "Trajet" as Trajet
+
+  class "Trajet choisi" as TrajetChoisi
+
+  class "Trajet conseillé" as TrajetConseille
+
+  class "Tronçon" as Troncon {
+    sens : aller / retour
+    longueur
+    dénivelés
+    /heure estimée de passage
+  }
+
+  class "État du sentier au passage" as EtatPassage <<calculé>> {
+    état : ouvert, fermé, désactivé par une
+    règle de sécurité, ou inconnu — source indisponible
+    date de l'information [0..1]
+  }
+
+  note right of TrajetConseille
+    R-01, REQ-008 : sentiers balisés du panel
+    pilote seulement, disponibles à leur heure
+    de passage, dans les filtres de l'utilisateur.
+    Hors panel : « trajet conseillé non
+    disponible pour ce parcours ».
+  end note
+
+  note bottom of EtatPassage
+    R-02 : disponible par défaut ; désactivé si
+    fermé ou si un critère de sécurité est
+    déclenché. Dans le trajet choisi, il reste
+    affiché avec une alerte.
+    R-08 : un forçage d'état prime sur
+    l'information reçue.
+  end note
+
+  note bottom of Troncon
+    R-03 : la météo d'un tronçon est celle de
+    la zone traversée, à l'heure estimée de
+    passage. En aller-retour, chaque passage
+    a sa propre météo.
+  end note
+}
+
+class "Sentier" as Sentier <<externe>>
+class "Zone météo" as Zone <<externe>>
+class "Prévision horaire" as Prevision <<externe>>
+
+' Disposition : la recherche à gauche de Trajet ; les deux trajets côte à côte
+' sous Trajet ; tronçons et états un rang plus bas.
+RechercheTrail -[hidden]right- Trajet
+
+RechercheTrail "1" --> "0..1" TrajetChoisi : construit
+RechercheTrail "1" --> "0..*" ContrainteBloquante : sinon signale
+ContrainteBloquante "0..*" -right-> "0..1" TrajetChoisi : parcours proche\nréalisable
+
+Trajet <|-- TrajetChoisi
+Trajet <|-- TrajetConseille
+TrajetChoisi "1" -right-> "0..1" TrajetConseille : si un sentier\nest désactivé
+
+Trajet "1" *--- "1..*" Troncon : {ordered}
+Trajet "1" *--- "1..*" EtatPassage : par sentier\nemprunté
+
+Troncon "0..*" --> "1" Sentier : portion de
+Troncon "0..*" --> "0..1" Zone : traverse
+Troncon "0..*" --> "0..1" Prevision : météo à l'heure\nde passage
+EtatPassage "0..*" --> "1" Sentier
+
+@enduml

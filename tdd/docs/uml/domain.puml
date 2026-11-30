@@ -1,0 +1,141 @@
+@startuml domain
+' ============================================================================
+' MeteoSport — Diagramme de classes du DOMAINE : VUE D'ENSEMBLE
+' Sources : CDC v1.3 (tdd/docs/cdc/cahier-des-charges-v1.md), tdd/specs/*.md,
+'           signature tdd/docs/signature/signature-server-domain.md
+' Version : v2 (30/11/2026) — à soumettre à la revue critique, puis à arbitrer
+'   v2 : vue d'ensemble (concepts et liens, sans attributs), un paquet par
+'        domaine comme dans les diagrammes détaillés tdd/docs/uml/domain/*.puml
+' Conventions (tdd/docs/uml/README) : vocabulaire du client ; ni contrôleur,
+'   ni repository, ni classe technique.
+' ============================================================================
+
+title MeteoSport — Modèle du domaine (vue d'ensemble)
+
+hide members
+hide circle
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam ranksep 45
+skinparam nodesep 30
+skinparam class {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+  BackgroundColor<<calculé>> #F1F8E9
+  BorderColor<<calculé>> #558B2F
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+package "Sortie trail" {
+  class "Recherche trail" as RechercheTrail
+  abstract class "Trajet" as Trajet
+  class "Trajet choisi" as TrajetChoisi
+  class "Trajet conseillé" as TrajetConseille
+  class "Tronçon" as Troncon
+  class "Verdict" as Verdict <<calculé>>
+  class "Tracé validé" as TraceValide
+  class "Fichier GPX" as FichierGPX <<calculé>>
+}
+
+package "Pêche" {
+  class "Recherche pêche" as RecherchePeche
+  class "Évaluation d'un spot" as EvalSpot <<calculé>>
+}
+
+package "Comparateur" {
+  class "Comparaison du jour" as Comparaison <<calculé>>
+}
+
+package "Règles fixes" {
+  class "Grille de règles" as Grille
+  class "Paramétrage métier" as Parametrage
+  class "Profil effectif" as ProfilEffectif <<calculé>>
+}
+
+package "Référentiels internes" {
+  abstract class "Activité" as Activite
+  class "Sentier" as Sentier
+  class "Spot de pêche" as Spot
+  class "Point de jonction" as Jonction
+  class "Point d'eau" as PointEau
+  class "Parcours pilote" as ParcoursPilote
+  class "Critère de sécurité" as Critere
+}
+
+package "Administration" {
+  class "Forçage d'état" as Forcage
+  class "Alerte" as Alerte
+}
+
+package "Météo et données externes" {
+  class "Zone météo" as Zone
+  class "Source de données" as Source
+  abstract class "Donnée datée" as DonneeDatee
+}
+
+package "Comptes et profil" {
+  class "Compte" as Compte
+  class "Consentement" as Consentement
+  class "Profil de forme" as Profil
+  class "Classement des\nsports favoris" as Classement
+}
+
+' --- Sortie trail -----------------------------------------------------------
+RechercheTrail --> TrajetChoisi : construit
+Trajet <|-- TrajetChoisi
+Trajet <|-- TrajetConseille
+TrajetChoisi -right-> TrajetConseille : si sentier\ndésactivé
+TraceValide --> Trajet : retient
+TraceValide --> FichierGPX : produit
+Trajet *-- Troncon
+Trajet *-- Verdict
+Troncon --> Sentier : portion de
+Troncon --> Zone : traverse
+Verdict ..> Grille
+Trajet ..> ProfilEffectif
+
+' --- Pêche et comparateur ---------------------------------------------------
+RecherchePeche --> EvalSpot : classe
+EvalSpot --> Spot
+Comparaison ..> Verdict
+Comparaison ..> EvalSpot
+Comparaison ..> Classement : départage
+
+' --- Référentiels et administration -----------------------------------------
+Activite <|-- Sentier
+Activite <|-- Spot
+Jonction -- Sentier
+PointEau -- Sentier
+ParcoursPilote o-- Sentier
+Sentier *-- Critere
+Sentier *-- Forcage
+Alerte --> Activite : rattachée à
+Forcage --> Compte : auteur
+
+' --- Météo ------------------------------------------------------------------
+DonneeDatee --> Source : fournie par
+DonneeDatee --> Zone : par zone,\nsentier ou spot
+Spot --> Zone
+
+' --- Comptes et règles fixes ------------------------------------------------
+Compte *-- Consentement
+Compte *-- Profil
+Compte *-- Classement
+ProfilEffectif ..> Profil
+ProfilEffectif ..> Parametrage
+
+legend right
+  |= Paquet |= Diagramme détaillé (tdd/docs/uml/domain/) |
+  | Comptes et profil | comptes-profil.puml |
+  | Référentiels internes, Administration | referentiels-admin.puml |
+  | Météo et données externes | meteo.puml |
+  | Sortie trail | trail-recherche.puml, trail-resultats.puml |
+  | Règles fixes | trail-resultats.puml, comptes-profil.puml |
+  | Pêche, Comparateur | peche-comparateur.puml |
+endlegend
+
+@enduml

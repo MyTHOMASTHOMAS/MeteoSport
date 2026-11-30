@@ -1,0 +1,133 @@
+@startuml domain-meteo
+' ============================================================================
+' MeteoSport — Domaine détaillé : MÉTÉO ET DONNÉES EXTERNES
+' Specs : SPEC-METEO-01 à -06, SPEC-REF-06
+' Version : v2 (30/11/2026) — vue d'ensemble : tdd/docs/uml/domain.puml
+' Les classes grisées <<externe>> sont détaillées dans un autre diagramme.
+' ============================================================================
+
+title Domaine — Météo et données externes
+
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+  BackgroundColor<<externe>> #EEEEEE
+  BorderColor<<externe>> #9E9E9E
+  FontColor<<externe>> #616161
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+package "Météo et données externes" {
+
+class "Source de données" as Source {
+  producteur
+  données fournies
+  fréquence de mise à jour
+  quotas
+  conditions d'utilisation
+  justification de la fiabilité
+}
+
+abstract class "Donnée datée" as DonneeDatee {
+  date de mise à jour
+  /fraîcheur : courante, périmée ou indisponible
+}
+
+class "Zone météo" as Zone {
+  identifiant
+  nom
+  type : commune, secteur d'altitude ou station
+  emprise
+  plage d'altitude [0..1]
+}
+
+class "Prévision horaire" as Prevision {
+  heure
+  pluie
+  vent
+  température
+  ensoleillement
+}
+
+class "Vigilance officielle" as Vigilance {
+  niveau
+  /majeure
+}
+
+class "Relevé de pluie" as RelevePluie {
+  heure
+  hauteur de pluie
+}
+
+class "Données marines" as DonneesMarines {
+  houle
+  vent
+  hauteurs de marée
+}
+
+class "Information d'état de sentier" as InfoEtat {
+  état reçu : ouvert / fermé
+}
+
+note right of DonneeDatee
+  R-07 : donnée périmée ou indisponible
+  → signalée pour le secteur, jamais
+  remplacée par une valeur inventée.
+  L'âge maximal est paramétré par type.
+  REQ-104 : la date est toujours affichée.
+end note
+
+note right of Source
+  REQ-102, REQ-113 : sources gratuites
+  uniquement, sous leurs quotas,
+  chacune documentée.
+end note
+
+note bottom of Zone
+  R-03, REQ-108 : découpage paramétré au
+  déploiement. Un point appartient à au plus
+  une zone ; deux zones qui se chevauchent
+  sont refusées. Point hors zone : météo
+  indisponible, jamais celle d'une voisine.
+end note
+
+note bottom of RelevePluie
+  R-10 : historique interne constitué en
+  conservant les données reçues ;
+  jamais affiché à l'utilisateur.
+end note
+
+note bottom of InfoEtat
+  Pour une même source, la plus récente ;
+  entre sources, « fermé » l'emporte.
+end note
+}
+
+class "Sentier" as Sentier <<externe>>
+class "Spot de pêche" as Spot <<externe>>
+
+DonneeDatee "0..*" -up-> "1" Source : fournie par
+DonneeDatee <|-- Prevision
+DonneeDatee <|-- Vigilance
+DonneeDatee <|-- RelevePluie
+DonneeDatee <|-- DonneesMarines
+DonneeDatee <|-- InfoEtat
+
+Prevision "0..*" --> "1" Zone
+Vigilance "0..*" --> "1" Zone
+RelevePluie "0..*" --> "1" Zone
+DonneesMarines "0..*" --> "1" Spot
+InfoEtat "0..*" --> "1..*" Sentier : concerne
+
+Spot "0..*" --> "0..1" Zone : secteur de pluie
+Spot "0..*" --> "0..1" Zone : /zone de sa position
+
+@enduml

@@ -1,0 +1,146 @@
+@startuml domain-trail-resultats
+' ============================================================================
+' MeteoSport — Domaine détaillé : SORTIE TRAIL (2/2) — RÉSULTATS ET EXPORT GPX
+' Specs : SPEC-TRAIL-06, SPEC-CALC-01 à -08, SPEC-GPX-01 à -03
+' Version : v2 (30/11/2026) — vue d'ensemble : tdd/docs/uml/domain.puml
+'   Début (recherche, trajets, tronçons) : trail-recherche.puml
+' Les classes grisées <<externe>> sont détaillées dans un autre diagramme.
+' ============================================================================
+
+title Domaine — Sortie trail (2/2) : résultats et export GPX
+
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+  BackgroundColor<<calculé>> #F1F8E9
+  BorderColor<<calculé>> #558B2F
+  BackgroundColor<<externe>> #EEEEEE
+  BorderColor<<externe>> #9E9E9E
+  FontColor<<externe>> #616161
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+package "Sortie trail" {
+
+  abstract class "Trajet" as Trajet {
+    /longueur
+    /dénivelés
+    /difficulté du parcours
+    /temps de parcours
+    /heure d'arrivée
+  }
+
+  class "Verdict" as Verdict <<calculé>> {
+    niveau : favorable, défavorable ou à risque
+    critères qui posent problème
+    critères non évaluables
+    verdict incomplet : oui / non
+    mention « indicatif, sentier non calibré »
+    alerte prioritaire de vigilance
+  }
+
+  class "Quantités à emporter" as Quantites <<calculé>> {
+    eau
+    nourriture
+    minimum seulement : oui / non
+  }
+
+  class "Liste d'équipement" as Equipement <<calculé>> {
+    articles de base
+    articles déclenchés, avec leurs motifs
+  }
+
+  class "Explication" as Explication <<calculé>> {
+    texte
+    rédigée par : IA gratuite ou texte type
+  }
+
+  class "Tracé validé" as TraceValide {
+    validé le : instant
+    empreinte des critères de recherche
+  }
+
+  class "Fichier GPX" as FichierGPX <<calculé>> {
+    trace aller et retour, avec altitudes
+    points d'eau avec avertissement
+    date et heure de préparation
+  }
+
+  note right of Trajet
+    R-20 : la difficulté est la cotation
+    officielle des sentiers empruntés ;
+    le profil n'influe que sur le temps.
+  end note
+
+  note bottom of Verdict
+    R-19 : valeur la plus grave des critères
+    déclenchés. Vigilance majeure : jamais
+    favorable. Critère non évaluable : au moins
+    défavorable, « verdict incomplet ».
+    Hors panel : grille générale seule.
+  end note
+
+  note bottom of Quantites
+    R-05 : la chaleur prévue augmente l'eau.
+    Les points d'eau ne réduisent jamais la
+    quantité à emporter (R-09).
+  end note
+
+  note bottom of Explication
+    REQ-009 : reformule les résultats déjà
+    calculés, sans en produire aucun.
+  end note
+
+  note right of TraceValide
+    SPEC-GPX-01 : un seul tracé validé, le
+    trajet choisi ou le conseillé ; toute
+    modification du trajet ou des critères
+    annule la validation. Le fichier ne
+    contient ni donnée personnelle ni temps
+    estimé.
+  end note
+}
+
+package "Règles fixes" {
+
+  class "Grille de règles" as Grille {
+    nom : grille générale, équipement, barème
+    pêche, comparateur, temps, quantités
+    version
+    référence publique
+    validée par le client le
+  }
+
+  note bottom of Grille
+    R-05, REQ-107 : règles fixes, tirées de
+    références publiques citées ; même entrée,
+    même sortie. Une IA ne fait jamais ces calculs.
+  end note
+}
+
+class "Point d'eau" as PointEau <<externe>>
+class "Profil effectif" as ProfilEffectif <<externe>>
+
+TraceValide "0..*" --> "1" Trajet : retient
+TraceValide "1" --> "0..1" FichierGPX : produit
+
+Trajet "1" *-- "1" Verdict
+Trajet "1" *-- "1" Quantites
+Trajet "1" *-- "1" Equipement
+Trajet "1" *-- "0..*" Explication
+Trajet "1" --> "0..*" PointEau : points d'eau\nindicatifs
+Trajet ..> ProfilEffectif : temps et\nquantités
+
+Verdict ..> Grille
+Quantites ..> Grille
+Equipement ..> Grille
+
+@enduml
