@@ -1,7 +1,7 @@
 # ECR-PECHE-01 — Accueil Pêche (saisie du créneau et du point de départ)
 
 **Statut Figma :** ✅ wireframe · ✅ maquette
-**Conformité :** ⚠ à vérifier sur la maquette existante
+**Conformité :** ✅ conforme — maquette refaite le 30/11/2026
 **Exigences :** REQ-025, REQ-024 ; R-16, R-18 ; contrainte 4
 **Specs :** `SPEC-PECHE-01`
 **ADR :** `ADR-006`
@@ -55,7 +55,7 @@ Saisir le **créneau disponible sur place** et le **point de départ**, pour auj
 - Point de départ ou créneau manquant : comportement **non défini** par la spec ; proposition : bouton désactivé + message sur le champ (à valider).
 - Sans connexion : `ECR-TRANS-05`.
 
-## Règles à respecter (contrôle de la maquette existante)
+## Règles à respecter
 
 - **Pas de sélecteur de technique** (lancer, surfcasting, chasse…) ni de filtre « bateau / kayak » (CDC §6).
 - **Pas de recommandation pour un autre jour** (R-18).

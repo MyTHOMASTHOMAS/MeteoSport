@@ -1,7 +1,7 @@
 # ECR-PECHE-03 — Détail d'un spot : conditions, prévisions 3 jours, alertes
 
 **Statut Figma :** ✅ wireframe · ✅ maquette
-**Conformité :** ⚠ à vérifier — la réserve marine et le risque requin sont des **alertes**, pas des indicateurs calculés
+**Conformité :** ✅ conforme — maquette refaite le 30/11/2026 ; la réserve marine et le risque requin sont des **alertes**, pas des indicateurs calculés
 **Exigences :** REQ-024, REQ-026, REQ-027, REQ-031, REQ-103, REQ-104 ; R-07, R-10, R-11, R-18
 **Specs :** `SPEC-PECHE-02`, `SPEC-PECHE-03`, `SPEC-ADMIN-04`, `SPEC-METEO-03`, `SPEC-METEO-06`
 **ADR :** `ADR-005`, `ADR-006` (carte : position du spot uniquement)
@@ -73,7 +73,7 @@ Page d'un spot : conditions du créneau (si l'utilisateur vient de la recommanda
 - Données marines indisponibles : message nommant **le spot** ; prévisions météo indisponibles : message nommant **la zone** (`SPEC-METEO-06`).
 - Sans connexion : `ECR-TRANS-05`.
 
-## Règles à respecter (contrôle de la maquette existante)
+## Règles à respecter
 
 - **Pas de jauge ni de score « risque requin »** : aucune règle de calcul n'existe ; c'est une alerte R-11 « sans traitement particulier ».
 - **Pas de carte des limites de la réserve marine** (CDC §6, CR-001/Q32).

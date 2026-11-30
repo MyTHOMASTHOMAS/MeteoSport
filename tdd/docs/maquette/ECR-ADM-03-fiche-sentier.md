@@ -1,6 +1,6 @@
 # ECR-ADM-03 — Fiche sentier (administration) : état, origine, historique des forçages
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 4)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme (lecture + actions de `ECR-ADM-02`)
 **Exigences :** REQ-021, REQ-022, REQ-104 ; R-08, R-11
 **Specs :** `SPEC-ADMIN-02`, `SPEC-ADMIN-03`
@@ -35,10 +35,10 @@ Pour un sentier : voir son état effectif et **d'où il vient** (source automati
 │ [+ Nouvelle alerte]                │
 ├────────────────────────────────────┤
 │ HISTORIQUE DES FORÇAGES            │
-│ 26/11 08:14 · Maximilien           │
+│ 26/11 08:14 · admin@exemple.re     │
 │  fermé jusqu'au 28/11              │
 │  « Éboulement signalé km 4 »       │
-│ 12/11 07:02 · Maximilien           │
+│ 12/11 07:02 · admin@exemple.re     │
 │  fermé, sans limite                │
 │  « Radier endommagé »              │
 │  retiré le 15/11 09:30             │
@@ -64,4 +64,5 @@ Pour un sentier : voir son état effectif et **d'où il vient** (source automati
 
 ## Écarts et points ouverts
 
+- Auteur affiché après la suppression de son compte : non défini (`ADR-002`).
 - Conservation de l'historique des forçages (durée) : non définie ; dépend de ZO-26 si l'auteur est considéré comme donnée personnelle.

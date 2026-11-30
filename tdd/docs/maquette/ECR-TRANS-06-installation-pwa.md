@@ -1,6 +1,6 @@
 # ECR-TRANS-06 — Installation de l'application (écran d'accueil)
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 5)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme
 **Exigences :** REQ-101 ; contrainte 5
 **Specs :** — (`SPEC-ARCH-nn` non rédigée ; décisions portées par `ADR-006`)
@@ -24,6 +24,8 @@ A — CHROMIUM (bouton natif disponible)
 │ ⤓ Ajoutez l'application à votre    │
 │   écran d'accueil pour l'ouvrir    │
 │   plus vite.                       │
+│   Une connexion internet reste     │
+│   nécessaire.                      │
 │   [Installer]          [Plus tard] │
 └────────────────────────────────────┘
 → « Installer » ouvre l'invite du navigateur.

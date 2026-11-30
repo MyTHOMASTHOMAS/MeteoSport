@@ -1,7 +1,7 @@
 # ECR-TRAIL-03 — Détail d'un itinéraire : météo par zone, état des sentiers, verdict
 
 **Statut Figma :** ✅ wireframe · ✅ maquette
-**Conformité :** ⚠ à compléter — l'écran porte la majorité des exigences trail ; vérifier la maquette existante point par point
+**Conformité :** ✅ conforme — maquette refaite le 30/11/2026 ; les points ouverts de la fiche restent à trancher
 **Exigences :** REQ-002 à REQ-009, REQ-012 à REQ-014, REQ-026, REQ-029, REQ-031, REQ-103, REQ-104 ; R-02, R-03, R-04, R-07, R-09, R-11, R-17, R-19, R-20
 **Specs :** `SPEC-TRAIL-02`, `-05`, `-06`, `-07` ; `SPEC-METEO-03`, `-04`, `-06` ; `SPEC-CALC-01` à `-07`
 **ADR :** `ADR-006` (carte Leaflet), `ADR-008` (calculs déterministes), `ADR-009` (explications)
@@ -37,11 +37,13 @@ Afficher le **trajet choisi** et, si un sentier est désactivé, le **trajet con
 │ │ • Vigilance officielle majeure │ │
 │ │   sur le secteur               │ │
 │ │ • Pluie 12 mm/h — zone Cirque  │ │
-│ │   de Mafate, 10h, aller        │ │
+│ │   de Mafate, 10h, aller et     │ │
+│ │   retour                       │ │
 │ │ • S2, règle « radier           │ │
 │ │   submersible » (pluie         │ │
 │ │   récente) — zone Cirque de    │ │
-│ │   Mafate, 10:05, aller         │ │
+│ │   Mafate, 10:05 (aller) et     │ │
+│ │   10:44 (retour)               │ │
 │ │ [Pourquoi ?] → explication     │ │
 │ └────────────────────────────────┘ │
 ├────────────────────────────────────┤
@@ -55,18 +57,22 @@ Afficher le **trajet choisi** et, si un sentier est désactivé, le **trajet con
 │ SENTIERS (ordre du parcours)       │
 │ 1 Sentier S1   ● ouvert            │
 │   moyen · ONF 26/11 06:00          │
-│   07:12–08:30 · zone La Possession │
-│   ☁ 21 °C · vent 15 km/h · 0 mm    │
+│   07:12–10:05 · zone La Possession │
+│   7 h : 21 °C · vent 15 km/h · 0 mm│
+│   8 h, 9 h, 10 h : une par heure   │
 │   prévision du 26/11 05:00         │
 │   ⚠ Alerte : travaux signalés      │
 │   (l'état reste « ouvert »)        │
 │ 2 Sentier S2   ⛔ désactivé (règle │
 │   « radier submersible »)          │
-│   10:05 aller · prévision 26/11 05h│
+│   10:05 aller, 10:44 retour        │
+│   prévision du 26/11 05:00         │
 │ 3 Sentier S6   ? inconnu — source  │
-│   indisponible. Vérifiez l'état    │
-│   avant de partir.                 │
-│ … (retour : passages distincts)    │
+│   indisponible (secteur Cirque de  │
+│   Mafate). Vérifiez l'état avant   │
+│   de partir.                       │
+│ Retour : S6 10:32, S2 10:44,       │
+│ S1 11:00–13:52 (météo propre)      │
 ├────────────────────────────────────┤
 │ TRAJET CONSEILLÉ                   │
 │ Roche Écrite — évite S2 (radier)   │

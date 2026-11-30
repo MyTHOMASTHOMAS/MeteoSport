@@ -1,6 +1,6 @@
 # ECR-TRAIL-05 — Validation du tracé et export GPX
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 3)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme
 **Exigences :** REQ-011, REQ-110, REQ-109 ; R-09 ; contrainte 6
 **Specs :** `SPEC-GPX-01`, `SPEC-GPX-02`, `SPEC-GPX-03`
@@ -48,6 +48,8 @@ B — TRACÉ VALIDÉ
 │ • la mention « aide indicative »   │
 │ Il ne contient ni vos données      │
 │ personnelles ni de temps estimé.   │
+│ Ni état des sentiers ni météo :    │
+│ à vérifier avant de partir.        │
 │                                    │
 │ ⓘ Sans réseau sur le sentier,      │
 │   l'application ne fonctionne pas :│
@@ -58,7 +60,7 @@ B — TRACÉ VALIDÉ
 C — VALIDATION ANNULÉE
 ┌────────────────────────────────────┐
 │ ⚠ La validation a été annulée :    │
-│ le sentier S4 est désormais fermé. │
+│ le sentier S1 est désormais fermé. │
 │ Aucun fichier n'a été produit.     │
 │ [Revoir l'itinéraire]              │
 └────────────────────────────────────┘
@@ -74,7 +76,7 @@ C — VALIDATION ANNULÉE
 | Toute modification annule | Modifier un trajet ou un critère invalide la validation | AC-4 |
 | Relecture à la validation | Un trajet conseillé qui emprunte désormais un sentier désactivé ne peut pas être validé | AC-6 |
 | Parcours proche | Se valide comme un trajet choisi | AC-5 |
-| Contenu du fichier | Nom = départ + arrivée ; date et heure de préparation ; mention d'aide indicative nommant les sentiers fermés/désactivés ; points d'eau avec avertissement R-09 ; altitudes du référentiel ; aucune donnée personnelle ni temps estimé | `SPEC-GPX-02` |
+| Contenu du fichier | Nom = départ + arrivée ; date et heure de préparation ; mention d'aide indicative (ni état des sentiers ni météo : à vérifier avant le départ) nommant les sentiers fermés/désactivés ; points d'eau avec avertissement R-09 ; altitudes du référentiel ; aucune donnée personnelle ni temps estimé | `SPEC-GPX-02` |
 | Conformité | Fichier non conforme au schéma GPX 1.1 jamais remis : message d'erreur | `SPEC-GPX-03` AC-5 |
 
 ## États

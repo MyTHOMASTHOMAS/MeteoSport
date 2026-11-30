@@ -1,6 +1,6 @@
 # ECR-ADM-02 — État des sentiers : liste, forcer, corriger, saisir
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 4)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme — vérifier le wireframe existant sur les règles ci-dessous
 **Exigences :** REQ-021, REQ-004, REQ-104, REQ-106 ; R-02, R-07, R-08 ; CDC §1 (saisie manuelle sans source)
 **Specs :** `SPEC-ADMIN-02`, `SPEC-TRAIL-05` (effet d'un forçage côté utilisateur)
@@ -31,7 +31,8 @@ LISTE
 ├────────────────────────────────────┤
 │ Sentier S3                         │
 │ ✖ fermé · FORCÉ jusqu'au 28/11     │
-│ par Maximilien · « éboulement »    │
+│ par admin@exemple.re               │
+│ « Éboulement signalé km 4 »        │
 ├────────────────────────────────────┤
 │ Sentier S6 · panel pilote          │
 │ ? source indisponible depuis 25/11 │
@@ -66,7 +67,7 @@ FORCER L'ÉTAT (panneau)
 |---|---|---|
 | Accès | Rôle administrateur seulement | `SPEC-ADMIN-02` AC-1 |
 | Remplacement | L'état forcé remplace l'état **reçu de la source** pendant la durée ou jusqu'au retrait | AC-2, R-08 |
-| Journal | Auteur, date et motif enregistrés pour chaque forçage | AC-3, R-08 |
+| Journal | Auteur (proposition à valider : l'adresse du compte, faute de nom), date et motif enregistrés pour chaque forçage | AC-3, R-08 |
 | Sans source | Saisie manuelle de l'état | AC-4, CDC §1 |
 | Fin | À l'échéance ou au retrait, l'état reçu de la source s'applique de nouveau | AC-2 |
 | Règles de sécurité | Continuent de s'appliquer à un sentier forcé « ouvert » : l'info-bulle doit le dire | `SPEC-TRAIL-05` (règle, cas limite 7, AC-7) |

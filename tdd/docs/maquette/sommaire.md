@@ -1,7 +1,7 @@
 # Écrans — wireframes et maquettes — MeteoSport
 
 Une fiche `.md` par écran, alignée sur le CDC v1.3 (`tdd/docs/cdc/cahier-des-charges-v1.md`), le CR-001 (`tdd/docs/cr/cr-001.md`), les specs (`tdd/specs/`) et les ADR (`tdd/docs/adr/`).
-Figma : wireframes dans [MeteoSport — Wireframes](https://www.figma.com/design/iCNdczdR8hG9BgCFyWRndc) (équipe `ivan-cda`) ; maquettes de priorité 1 dans ce même fichier, page « Maquettes » (composants : page « Composants ») ; les 6 autres maquettes dans le [fichier d'origine](https://www.figma.com/design/tumktxBKJcXX6wQOcEA7qV), page « Maquette ». La page « Wireframes » du fichier d'origine n'est plus la référence. Nom de marque « Sentier & Marée » et données affichées : **provisoires**.
+Figma : wireframes dans [MeteoSport — Wireframes](https://www.figma.com/design/iCNdczdR8hG9BgCFyWRndc) (équipe `ivan-cda`) ; toutes les maquettes dans ce même fichier, page « Maquettes » (composants : page « Composants »). Le [fichier d'origine](https://www.figma.com/design/tumktxBKJcXX6wQOcEA7qV) n'est plus la référence, ni pour les wireframes ni pour les maquettes. Nom de marque « Sentier & Marée » et données affichées : **provisoires**.
 
 **Version :** v1 (26/11/2026)
 
@@ -15,7 +15,7 @@ Wireframes HTML (basse fidélité, source de l'import dans Figma du 30/11/2026) 
 | ⚠ adapté | Écran demandé, modifié pour respecter le CDC (la fiche dit quoi et pourquoi) ; ou écran non couvert, à arbitrer |
 | ⛔ hors périmètre | Écran contraire au CDC ou aux ADR : **ne pas maquetter** ; la fiche explique et indique ce qui couvre le besoin |
 
-Statut Figma, donné séparément pour le wireframe et la maquette : ✅ fait · ⬜ à produire · — non produit. « ✅ maquette » veut dire qu'elle existe, pas qu'elle est conforme : elle reste à contrôler avec sa fiche.
+Statut Figma, donné séparément pour le wireframe et la maquette : ✅ fait · ⬜ à produire · — non produit. « ✅ maquette » veut dire qu'elle est produite à partir de sa fiche ; elle reste à valider avec le client.
 
 ## Index
 
@@ -25,7 +25,7 @@ Statut Figma, donné séparément pour le wireframe et la maquette : ✅ fait ·
 |---|---|---|---|
 | [ECR-PUB-01](./ECR-PUB-01-landing-desktop.md) | Landing desktop | ✅ wireframe · ✅ maquette | ⚠ page sans session à valider |
 | [ECR-PUB-02](./ECR-PUB-02-landing-mobile.md) | Landing mobile | ✅ wireframe · ✅ maquette | ⚠ idem |
-| [ECR-PUB-03](./ECR-PUB-03-mentions-cgu-confidentialite.md) | Mentions légales, CGU, confidentialité | ✅ wireframe · ⬜ maquette | ✅ CGU et politique · ⚠ mentions légales hors CDC |
+| [ECR-PUB-03](./ECR-PUB-03-mentions-cgu-confidentialite.md) | Mentions légales, CGU, confidentialité | ✅ wireframe · ✅ maquette | ✅ CGU et politique · ⚠ mentions légales hors CDC |
 
 ### 2. Compte
 
@@ -35,27 +35,27 @@ Statut Figma, donné séparément pour le wireframe et la maquette : ✅ fait ·
 | [ECR-CPT-02](./ECR-CPT-02-connexion.md) | Connexion (utilisateurs **et** administrateur) | ✅ wireframe · ✅ maquette | ✅ |
 | [ECR-CPT-03](./ECR-CPT-03-mot-de-passe-oublie.md) | Mot de passe oublié + nouveau mot de passe | ✅ wireframe · ✅ maquette | ✅ |
 | [ECR-CPT-04](./ECR-CPT-04-onboarding-profil.md) | Onboarding : profil facultatif | ✅ wireframe · ✅ maquette | ⚠ activité et position retirées |
-| [ECR-CPT-05](./ECR-CPT-05-profil-reglages.md) | Profil et compte (consentement, export, suppression…) | ✅ wireframe · ⬜ maquette | ⚠ unités et notifications retirées |
+| [ECR-CPT-05](./ECR-CPT-05-profil-reglages.md) | Profil et compte (consentement, export, suppression…) | ✅ wireframe · ✅ maquette | ⚠ unités et notifications retirées |
 
 ### 3. Trail
 
 | Code | Écran | Figma | Conformité |
 |---|---|---|---|
-| [ECR-TRAIL-01](./ECR-TRAIL-01-accueil-trail.md) | Accueil Trail | ✅ wireframe · ✅ maquette | ⚠ maquette à vérifier |
-| [ECR-TRAIL-02](./ECR-TRAIL-02-recherche-parcours.md) | Recherche départ → arrivée (ex-liste avec filtres) | ✅ wireframe · ⬜ maquette | ⚠ recherche, pas catalogue |
-| [ECR-TRAIL-03](./ECR-TRAIL-03-detail-parcours.md) | Détail d'itinéraire : météo, état, verdict, conseillé | ✅ wireframe · ✅ maquette | ⚠ à compléter |
-| [ECR-TRAIL-04](./ECR-TRAIL-04-carte-plein-ecran.md) | Carte plein écran | ✅ wireframe · ⬜ maquette | ✅ connectée uniquement |
-| [ECR-TRAIL-05](./ECR-TRAIL-05-export-gpx.md) | Validation du tracé et export GPX | ✅ wireframe · ⬜ maquette | ✅ |
+| [ECR-TRAIL-01](./ECR-TRAIL-01-accueil-trail.md) | Accueil Trail | ✅ wireframe · ✅ maquette | ✅ |
+| [ECR-TRAIL-02](./ECR-TRAIL-02-recherche-parcours.md) | Recherche départ → arrivée (ex-liste avec filtres) | ✅ wireframe · ✅ maquette | ⚠ recherche, pas catalogue |
+| [ECR-TRAIL-03](./ECR-TRAIL-03-detail-parcours.md) | Détail d'itinéraire : météo, état, verdict, conseillé | ✅ wireframe · ✅ maquette | ✅ |
+| [ECR-TRAIL-04](./ECR-TRAIL-04-carte-plein-ecran.md) | Carte plein écran | ✅ wireframe · ✅ maquette | ✅ connectée uniquement |
+| [ECR-TRAIL-05](./ECR-TRAIL-05-export-gpx.md) | Validation du tracé et export GPX | ✅ wireframe · ✅ maquette | ✅ |
 | [ECR-TRAIL-06](./ECR-TRAIL-06-parcours-hors-ligne.md) | Parcours enregistré hors ligne | — non produit (hors périmètre) | ⛔ |
-| [ECR-TRAIL-07](./ECR-TRAIL-07-suggestion-trace.md) | Suggestion de trace par distance ou niveau | ✅ wireframe · ⬜ maquette | ✅ (REQ-010 Must) |
+| [ECR-TRAIL-07](./ECR-TRAIL-07-suggestion-trace.md) | Suggestion de trace par distance ou niveau | ✅ wireframe · ✅ maquette | ✅ (REQ-010 Must) |
 
 ### 4. Pêche
 
 | Code | Écran | Figma | Conformité |
 |---|---|---|---|
-| [ECR-PECHE-01](./ECR-PECHE-01-accueil-peche.md) | Accueil Pêche (créneau, départ) | ✅ wireframe · ✅ maquette | ⚠ maquette à vérifier |
-| [ECR-PECHE-02](./ECR-PECHE-02-recommandation-spots.md) | Spots recommandés (ex-liste avec filtres) | ✅ wireframe · ⬜ maquette | ⚠ sans filtre de technique |
-| [ECR-PECHE-03](./ECR-PECHE-03-detail-spot.md) | Détail d'un spot | ✅ wireframe · ✅ maquette | ⚠ requin = alerte, pas indicateur |
+| [ECR-PECHE-01](./ECR-PECHE-01-accueil-peche.md) | Accueil Pêche (créneau, départ) | ✅ wireframe · ✅ maquette | ✅ |
+| [ECR-PECHE-02](./ECR-PECHE-02-recommandation-spots.md) | Spots recommandés (ex-liste avec filtres) | ✅ wireframe · ✅ maquette | ⚠ sans filtre de technique |
+| [ECR-PECHE-03](./ECR-PECHE-03-detail-spot.md) | Détail d'un spot | ✅ wireframe · ✅ maquette | ✅ requin = alerte, pas indicateur |
 | [ECR-PECHE-04](./ECR-PECHE-04-carte-spots.md) | Carte des spots (ex-carte des périmètres) | ✅ wireframe (positions seulement) · ⬜ maquette facultative | ⛔ périmètres · ⚠ positions |
 
 ### 5. Transverse
@@ -66,24 +66,24 @@ Statut Figma, donné séparément pour le wireframe et la maquette : ✅ fait ·
 | [ECR-TRANS-02](./ECR-TRANS-02-meteo-par-zone.md) | Onglet Météo par zone | ✅ wireframe (si validé) · ⬜ maquette en attente du client | ⚠ non couvert, à arbitrer |
 | [ECR-TRANS-03](./ECR-TRANS-03-mes-sorties.md) | Mes sorties | — non produit (hors périmètre) | ⛔ |
 | [ECR-TRANS-04](./ECR-TRANS-04-alertes-notifications.md) | Centre d'alertes et notifications | — non produit (hors périmètre) | ⛔ notifications · ⚠ liste |
-| [ECR-TRANS-05](./ECR-TRANS-05-etats-vides-erreurs-hors-ligne.md) | États vides, erreurs, hors connexion | ✅ wireframe · ⬜ maquette | ✅ |
-| [ECR-TRANS-06](./ECR-TRANS-06-installation-pwa.md) | Installation de l'application | ✅ wireframe · ⬜ maquette | ✅ |
+| [ECR-TRANS-05](./ECR-TRANS-05-etats-vides-erreurs-hors-ligne.md) | États vides, erreurs, hors connexion | ✅ wireframe · ✅ maquette | ✅ |
+| [ECR-TRANS-06](./ECR-TRANS-06-installation-pwa.md) | Installation de l'application | ✅ wireframe · ✅ maquette | ✅ |
 
 ### 6. Administration
 
 | Code | Écran | Figma | Conformité |
 |---|---|---|---|
-| [ECR-ADM-01](./ECR-ADM-01-connexion-admin.md) | Connexion admin → entrée de l'espace | ✅ wireframe · ⬜ maquette | ⚠ pas d'écran séparé |
-| [ECR-ADM-02](./ECR-ADM-02-etat-sentiers.md) | État des sentiers | ✅ wireframe · ⬜ maquette | ✅ |
-| [ECR-ADM-03](./ECR-ADM-03-fiche-sentier.md) | Fiche sentier et historique | ✅ wireframe · ⬜ maquette | ✅ |
-| [ECR-ADM-04](./ECR-ADM-04-alertes.md) | Alertes (sentiers et spots) | ✅ wireframe · ⬜ maquette | ⚠ toutes alertes, pas que littorales |
+| [ECR-ADM-01](./ECR-ADM-01-connexion-admin.md) | Connexion admin → entrée de l'espace | ✅ wireframe · ✅ maquette | ⚠ pas d'écran séparé |
+| [ECR-ADM-02](./ECR-ADM-02-etat-sentiers.md) | État des sentiers | ✅ wireframe · ✅ maquette | ✅ |
+| [ECR-ADM-03](./ECR-ADM-03-fiche-sentier.md) | Fiche sentier et historique | ✅ wireframe · ✅ maquette | ✅ |
+| [ECR-ADM-04](./ECR-ADM-04-alertes.md) | Alertes (sentiers et spots) | ✅ wireframe · ✅ maquette | ⚠ toutes alertes, pas que littorales |
 | [ECR-ADM-05](./ECR-ADM-05-gestion-spots.md) | Gestion des spots | — non produit (hors périmètre) | ⛔ |
 | [ECR-ADM-06](./ECR-ADM-06-gestion-parcours-zones.md) | Gestion des parcours et zones | — non produit (hors périmètre) | ⛔ |
 | [ECR-ADM-07](./ECR-ADM-07-supervision-sources.md) | Supervision des sources | — non produit (hors périmètre) | ⛔ |
 
-**Bilan :** 32 fiches — 12 ✅ conformes, 13 ⚠ adaptées ou à arbitrer, 7 ⛔ à ne pas maquetter (dont 2 avec une partie adaptable : `ECR-PECHE-04` pour les positions, `ECR-TRANS-04` pour la liste).
+**Bilan :** 32 fiches — 16 ✅ conformes, 9 ⚠ adaptées ou à arbitrer, 7 ⛔ à ne pas maquetter (dont 2 avec une partie adaptable : `ECR-PECHE-04` pour les positions, `ECR-TRANS-04` pour la liste).
 
-**Avancement Figma (30/11/2026) :** wireframes faits pour 26 fiches (65 écrans ou états) ; maquettes : 11 existantes, dont les 5 de priorité 1 (25 écrans ou états), 13 à produire, 1 en attente du client (`ECR-TRANS-02`), 1 facultative (`ECR-PECHE-04`) ; 6 fiches non produites.
+**Avancement Figma (30/11/2026) :** wireframes faits pour 26 fiches (65 écrans ou états) ; maquettes : les 24 sont faites (141 écrans ou états), dont 6 refaites à partir de leurs fiches (`ECR-PUB-01`, `-02`, `ECR-TRAIL-01`, `-03`, `ECR-PECHE-01`, `-03`) ; 1 en attente du client (`ECR-TRANS-02`), 1 facultative (`ECR-PECHE-04`) ; 6 fiches non produites.
 
 ## Navigation
 
@@ -124,10 +124,10 @@ Partout : TRANS-05 (hors connexion, service indisponible, source indisponible)
 ## Priorité de production des maquettes
 
 1. **Fait :** `ECR-CPT-01`, `-02`, `-03`, `-04` (derrière le bouton principal de la landing) et `ECR-TRANS-01` (accueil après connexion).
-2. `ECR-TRAIL-02`, `ECR-TRAIL-07`, `ECR-PECHE-02` (lien entre accueils et détails) ; revue des maquettes existantes `ECR-TRAIL-01`, `-03`, `ECR-PECHE-01`, `-03` avec les règles de leurs fiches.
-3. `ECR-TRAIL-04`, `ECR-TRAIL-05` (réponse à la zone blanche : le `.gpx`).
-4. `ECR-ADM-02`, `-04` en maquette, puis `ECR-ADM-03`, `-01`.
-5. `ECR-TRANS-05`, `ECR-TRANS-06`, `ECR-CPT-05`, `ECR-PUB-03`.
+2. **Fait :** `ECR-TRAIL-02`, `ECR-TRAIL-07`, `ECR-PECHE-02` (lien entre accueils et détails) ; anciennes maquettes refaites : `ECR-TRAIL-01`, `-03`, `ECR-PECHE-01`, `-03`, ainsi que `ECR-PUB-01`, `-02`.
+3. **Fait :** `ECR-TRAIL-04`, `ECR-TRAIL-05` (réponse à la zone blanche : le `.gpx`).
+4. **Fait :** `ECR-ADM-01`, `-02`, `-03`, `-04`.
+5. **Fait :** `ECR-TRANS-05`, `ECR-TRANS-06`, `ECR-CPT-05`, `ECR-PUB-03`.
 
 ## Points à valider avec le client
 

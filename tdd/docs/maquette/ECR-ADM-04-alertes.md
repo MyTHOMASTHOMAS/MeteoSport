@@ -1,6 +1,6 @@
 # ECR-ADM-04 — Alertes : liste, création, modification, retrait, rattachement
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 4)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ adapté — écran de **toutes** les alertes (sentiers **et** spots), pas seulement littorales
 **Exigences :** REQ-022, REQ-026, REQ-027, REQ-106 ; R-11 ; contrainte 10
 **Specs :** `SPEC-ADMIN-03`, `SPEC-ADMIN-04`

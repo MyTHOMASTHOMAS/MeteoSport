@@ -1,6 +1,6 @@
 # ECR-TRANS-05 — États vides, erreurs et « hors connexion »
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 5)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme
 **Exigences :** REQ-103, REQ-104, REQ-109 ; R-07 ; contrainte 6
 **Specs :** `SPEC-METEO-06` (AC-6, AC-7), `SPEC-AUTH-02` (cas 3 et 5), `SPEC-TRAIL-03`, `SPEC-TRAIL-05`, `SPEC-TRAIL-07`, `SPEC-CALC-05`, `SPEC-GPX-02` (AC-7)
@@ -56,8 +56,9 @@ Bandeau **dans le bloc concerné**, le reste de la page reste affiché (`SPEC-ME
 ```text
 ┌────────────────────────────────────┐
 │ ⚠ Prévision indisponible pour la   │
-│   zone Cirque de Mafate (dernière  │
-│   mise à jour : 25/11 18:00).      │
+│   zone Cirque de Mafate, sentiers  │
+│   S2 et S6 (dernière mise à jour : │
+│   25/11 18:00).                    │
 │   Aucune valeur n'est estimée.     │
 └────────────────────────────────────┘
 ```
@@ -67,7 +68,10 @@ Bandeau **dans le bloc concerné**, le reste de la page reste affiché (`SPEC-ME
 | Prévision, vigilance | La zone météo par son nom, et les tronçons ou le spot concernés | `SPEC-METEO-06` |
 | Point hors découpage | Le sentier et la portion (ou le spot) + « hors des zones météo couvertes » | idem |
 | Données marines | Le spot | idem |
-| État d'un sentier | Le sentier : « inconnu — source indisponible, vérifiez l'état avant de partir » | `SPEC-TRAIL-05` |
+| État d'un sentier | Le sentier et son secteur : « inconnu — source indisponible, vérifiez l'état avant de partir » | `SPEC-TRAIL-05` AC-4 |
+| Source des vigilances indisponible | La zone et les tronçons ou le spot ; inviter à consulter les bulletins officiels, sans jamais laisser croire qu'il n'y a pas de vigilance | `SPEC-METEO-06` cas 5, `SPEC-CALC-06` cas 9 |
+| Valeur manquante pour une heure | L'heure concernée, sans interpolation ; les autres heures restent affichées | `SPEC-METEO-06` cas 3 |
+| Source sans date de mise à jour | La date de réception, indiquée comme telle | `SPEC-METEO-06` cas 6 |
 
 **Interdit :** « ce secteur », « cette zone » sans nom ; valeur de remplacement ; météo empruntée à une zone voisine.
 

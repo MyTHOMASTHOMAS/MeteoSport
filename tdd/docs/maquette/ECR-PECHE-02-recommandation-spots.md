@@ -1,6 +1,6 @@
 # ECR-PECHE-02 — Spots recommandés (ex-« Liste des spots avec filtres »)
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 2)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ adapté — liste **classée par la recommandation**, sans filtre de technique
 **Exigences :** REQ-024, REQ-025, REQ-026, REQ-027, REQ-104 ; R-07, R-10, R-11
 **Specs :** `SPEC-PECHE-01`, `SPEC-PECHE-02`, `SPEC-ADMIN-04`, `SPEC-METEO-06`

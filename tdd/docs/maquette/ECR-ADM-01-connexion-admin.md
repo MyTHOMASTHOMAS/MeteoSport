@@ -1,6 +1,6 @@
 # ECR-ADM-01 — Connexion administrateur et entrée dans l'espace d'administration
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 4)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ adapté — **pas d'écran de connexion séparé**
 **Exigences :** REQ-106, REQ-023 (phrase 2), REQ-114 ; R-16
 **Specs :** `SPEC-ADMIN-01`, `SPEC-AUTH-02`, `SPEC-AUTH-08`

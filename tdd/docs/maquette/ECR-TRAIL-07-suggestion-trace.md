@@ -1,6 +1,6 @@
 # ECR-TRAIL-07 — Suggestion de trace par distance ou par niveau
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 2) — **à ne plus marquer « à confirmer »** : c'est une exigence Must du CDC
+**Statut Figma :** ✅ wireframe · ✅ maquette — **à ne plus marquer « à confirmer »** : c'est une exigence Must du CDC
 **Conformité :** ✅ conforme — écran **de l'application** (second mode de recherche)
 **Exigences :** REQ-010 (Must), REQ-001, REQ-002, REQ-005 ; R-01, R-17, R-18, R-20
 **Specs :** `SPEC-TRAIL-04`, `SPEC-TRAIL-03` (aucune trace dans la plage), `SPEC-CALC-02` (niveau)

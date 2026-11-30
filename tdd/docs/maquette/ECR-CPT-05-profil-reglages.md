@@ -1,6 +1,6 @@
 # ECR-CPT-05 — Profil et compte
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 5)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ adapté — « unités » et « notifications » retirés ; sous-écrans RGPD ajoutés
 **Exigences :** REQ-015 à REQ-020, REQ-105, REQ-114 ; R-13, R-17 ; ZO-26
 **Specs :** `SPEC-AUTH-01` (AC-10, AC-11), `SPEC-AUTH-02`, `SPEC-AUTH-05`, `SPEC-AUTH-06`, `SPEC-AUTH-07`, `SPEC-AUTH-09`, `SPEC-AUTH-10`, `SPEC-AUTH-11`

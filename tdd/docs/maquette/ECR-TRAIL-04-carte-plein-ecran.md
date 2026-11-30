@@ -1,6 +1,6 @@
 # ECR-TRAIL-04 — Carte plein écran de l'itinéraire
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 3)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme — carte **connectée uniquement**
 **Exigences :** REQ-004, REQ-008, REQ-014, REQ-032, REQ-102 ; R-01, R-09
 **Specs :** `SPEC-TRAIL-05`, `SPEC-TRAIL-07`, `SPEC-CALC-05`
@@ -35,6 +35,9 @@ Voir le tracé en grand : trajet choisi et trajet conseillé, état de chaque se
 │ ━ trajet choisi  ┄ trajet conseillé│
 │ ⛔ désactivé  ✖ fermé  ? inconnu    │
 │ 💧 point d'eau (indicatif)         │
+│ Disponibilité variable : emportez  │
+│ toute votre réserve d'eau.         │
+│ Source du 20/11                    │
 ├────────────────────────────────────┤
 │ © IGN                              │ ← attribution du fond
 └────────────────────────────────────┘
@@ -46,13 +49,14 @@ Voir le tracé en grand : trajet choisi et trajet conseillé, état de chaque se
 |---|---|---|
 | Trajet choisi | Trait plein ; chaque sentier coloré selon son état, avec pictogramme | `SPEC-TRAIL-05` |
 | Trajet conseillé | Trait pointillé, affiché seulement s'il existe ; bascule affichée/masquée | `SPEC-TRAIL-07` |
-| Points d'eau | Marqueur 💧 ; au tap : nom, date de la source, avertissement R-09 | `SPEC-CALC-05` |
+| Points d'eau | Marqueur 💧 ; avertissement R-09 et date de la source **toujours visibles**, même légende repliée ; au tap : nom et position | `SPEC-CALC-05` |
 | Départ / arrivée | Marqueurs D et A | — |
 | Fond de carte | Plan IGN v2 ; OpenStreetMap si l'IGN est indisponible ; attribution affichée | `ADR-006` |
 
 ## États
 
 - Tuiles indisponibles : bascule sur le fond de secours (paramètre) ; si aucun fond ne charge, le tracé reste affiché sur fond neutre avec « Fond de carte indisponible ».
+- Aucun point d'eau connu, ou source des points d'eau indisponible : message qui le dit, avec l'avertissement R-09 (`SPEC-CALC-05` AC-2, AC-3, cas limite 4).
 - Sans connexion : `ECR-TRANS-05` — **aucune carte hors ligne** (`ADR-006`, CDC §6 « Consultation hors connexion »).
 
 ## Règles à respecter

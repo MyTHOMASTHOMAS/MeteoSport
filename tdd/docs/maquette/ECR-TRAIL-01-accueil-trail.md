@@ -1,7 +1,7 @@
 # ECR-TRAIL-01 — Accueil Trail
 
 **Statut Figma :** ✅ wireframe · ✅ maquette
-**Conformité :** ⚠ à vérifier sur la maquette existante (voir « Règles à respecter »)
+**Conformité :** ✅ conforme — maquette refaite le 30/11/2026
 **Exigences :** REQ-001, REQ-010, REQ-023, REQ-031 ; R-16, R-18
 **Specs :** `SPEC-TRAIL-01`, `SPEC-TRAIL-04`, `SPEC-METEO-03`
 **ADR :** `ADR-006`
@@ -68,7 +68,7 @@ Point d'entrée du volet trail : lancer une recherche **pour aujourd'hui**, dans
 - Sans connexion : `ECR-TRAIL-01` n'est pas affiché ; écran d'indisponibilité (`ECR-TRANS-05`).
 - Référentiel vide (démo non chargée) : état vide « Aucun parcours chargé » (`ECR-TRANS-05`).
 
-## Règles à respecter (contrôle de la maquette existante)
+## Règles à respecter
 
 - **Pas de sélecteur de date** ni de « demain » : la recherche porte sur le jour même (R-18). Les prévisions à 3 jours se consultent dans le détail (`ECR-TRAIL-03`), pas ici comme recherche.
 - **Pas de verdict ni de météo « du parcours » sans recherche** : le verdict dépend de l'heure de départ et des heures de passage (R-03, R-19). Si la maquette affiche une météo ou un statut sur les cartes des parcours pilotes, elle doit porter sa **date de mise à jour** (REQ-104) et ne pas être présentée comme un verdict.

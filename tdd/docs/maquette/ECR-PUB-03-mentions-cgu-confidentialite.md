@@ -1,6 +1,6 @@
 # ECR-PUB-03 — Mentions légales, CGU et politique de confidentialité
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 5)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme (CGU et politique) · ⚠ mentions légales hors CDC
 **Exigences :** REQ-018, REQ-020, R-14 ; ZO-26, ZO-33 (CDC §11, ouvertes)
 **Specs :** `SPEC-AUTH-01` (cas limites 5 et 9, AC-7, AC-9, AC-11), `SPEC-AUTH-05` (AC-5)
