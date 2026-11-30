@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframes — Site public et compte — MeteoSport</title>
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<header class="page-hd">
+  <h1>Wireframes — Site public et compte</h1>
+  <p>Basse fidélité, niveaux de gris, mobile 360 px. Contenu et règles : fiches <code>ECR-PUB-*</code> et <code>ECR-CPT-*</code> de <code>tdd/docs/maquette/</code>. Nom de marque et données : provisoires.</p>
+</header>
+<nav class="page-nav"><a href="index.html">← Sommaire</a><a href="#pub">Site public</a><a href="#cpt01">Inscription</a><a href="#cpt02">Connexion</a><a href="#cpt03">Mot de passe oublié</a><a href="#cpt04">Profil facultatif</a><a href="#cpt05">Compte</a></nav>
+
+<!-- ============ PUB ============ -->
+<section class="group" id="pub">
+  <h2>ECR-PUB-02 — Landing mobile <small>(prioritaire)</small> · ECR-PUB-03 — Documents</h2>
+  <p class="gnote">Page sans session = hypothèse à valider à la recette. Aucune donnée réelle, aucune promesse hors périmètre (hors ligne, zones réglementées, notifications).</p>
+  <div class="board">
+    <div class="frame"><div class="tag">ECR-PUB-02 <small>Landing mobile</small></div>
+      <div class="screen">
+        <div class="hd"><span class="title">[Logo] Sentier &amp; Marée</span><span class="btn2">Connexion</span></div>
+        <div class="body">
+          <p class="h">Trail ou pêche ?</p>
+          <p>Décidez où et quand sortir, selon la météo de chaque zone de La Réunion.</p>
+          <div class="btn">Créer un compte</div>
+          <div class="muted">Déjà inscrit ? <span class="link">Se connecter</span></div>
+          <div class="img" style="height:120px">Visuel illustratif — aucune donnée réelle</div>
+          <hr>
+          <div class="col"><b>▸ Trail</b><span class="muted">Météo à l'heure de passage, état des sentiers, trajet conseillé, export .gpx</span></div>
+          <div class="col"><b>▸ Pêche</b><span class="muted">Meilleurs spots pour votre créneau, alertes du littoral</span></div>
+          <div class="col"><b>▸ Aujourd'hui</b><span class="muted">Trail ou pêche : score justifié</span></div>
+          <div class="note">Sans réseau sur le sentier ? Votre montre suit le .gpx.</div>
+          <div class="warn">Aide indicative : ne remplace pas les bulletins officiels.</div>
+          <div class="muted"><span class="link">Mentions légales</span> · <span class="link">CGU</span> · <span class="link">Confidentialité</span></div>
+        </div>
+      </div>
+      <div class="anno">« Créer un compte » visible au premier écran (640 px de haut). Zones tactiles ≥ 44 px, zoom non bloqué.</div>
+    </div>
+
+    <div class="frame"><div class="tag">ECR-PUB-03 <small>CGU (ouvert depuis l'inscription)</small></div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Conditions d'utilisation</span></div>
+        <div class="body">
+          <div class="seg"><span class="on">CGU</span><span>Confidentialité</span><span>Mentions</span></div>
+          <div class="date">Version en vigueur du JJ/MM/AAAA</div>
+          <div class="warn">Modèle en attente de validation par le client (démo)</div>
+          <div class="alert"><b>Aide à la décision indicative</b>Ne remplace pas les bulletins officiels.</div>
+          <div class="col">
+            <b>Sommaire</b>
+            <span class="link">1. Objet</span>
+            <span class="link">2. Accès au service (15 ans et plus)</span>
+            <span class="link">3. Responsabilité — non-responsabilité en cas d'accident</span>
+            <span class="link">4. …</span>
+          </div>
+          <p class="muted">Texte de lecture longue : 16 px minimum, interligne 1,5.</p>
+          <div class="sticky" style="margin:auto -16px -12px"><div class="btn2">Revenir à l'inscription</div></div>
+        </div>
+      </div>
+      <div class="anno">Bouton « Revenir à l'inscription » seulement depuis l'inscription : la saisie en cours est conservée. Mentions légales : onglet vide en démo (à fournir par le client).</div>
+    </div>
+
+    <div class="frame"><div class="tag">ECR-PUB-03 <small>Politique de confidentialité</small></div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Politique de confidentialité</span></div>
+        <div class="body">
+          <div class="seg"><span>CGU</span><span class="on">Confidentialité</span><span>Mentions</span></div>
+          <div class="date">Version en vigueur du JJ/MM/AAAA</div>
+          <div class="col">
+            <b>Données collectées</b>
+            <span class="muted">Identifiant, attestation d'âge, consentement, âge, poids, taille, VMA, classement des sports</span>
+            <b>Consentement et retrait</b>
+            <b>Export de vos données</b>
+            <b>Suppression du compte</b>
+            <b>Durée de conservation</b>
+            <span class="muted">À préciser (point ouvert)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>ECR-PUB-01 — Landing desktop <small>(déclinaison secondaire)</small></h2>
+  <div class="board">
+    <div class="frame"><div class="tag">ECR-PUB-01 <small>Desktop, contenu max ~1200 px</small></div>
+      <div class="screen desktop">
+        <div class="desk-hd"><span class="title">[Logo] Sentier &amp; Marée (provisoire)</span><span class="btn2">Se connecter</span><span class="btn">Créer un compte</span></div>
+        <div class="desk-body">
+          <div class="hero">
+            <div class="col" style="gap:14px">
+              <p class="h" style="font-size:28px">Trail ou pêche : décidez où et quand sortir, selon la météo de chaque zone de La Réunion.</p>
+              <div class="row"><span class="btn">Créer un compte</span><span class="muted">Déjà inscrit ? <span class="link">Se connecter</span></span></div>
+            </div>
+            <div class="img" style="height:220px">Visuel illustratif — aucune donnée réelle</div>
+          </div>
+          <div class="cols3">
+            <div class="card"><b>Trail</b><span class="muted">Météo par zone à l'heure de passage, état des sentiers, trajet conseillé, GPX</span></div>
+            <div class="card"><b>Pêche</b><span class="muted">Spots aux meilleures conditions pour votre créneau, alertes réglementaires</span></div>
+            <div class="card"><b>Aujourd'hui</b><span class="muted">Trail ou pêche ? Score comparatif justifié</span></div>
+          </div>
+          <div class="note">Pas de réseau en montagne ? Téléchargez votre tracé .gpx pour votre montre ou votre GPS avant de partir.</div>
+          <div class="warn">Aide à la décision indicative, ne remplace pas les bulletins officiels.</div>
+          <div class="muted"><span class="link">Mentions légales</span> · <span class="link">CGU</span> · <span class="link">Confidentialité</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CPT-01 ============ -->
+<section class="group" id="cpt01">
+  <h2>ECR-CPT-01 — Inscription (4 étapes)</h2>
+  <p class="gnote">Rien n'est créé avant « Créer mon compte ». Aucune saisie stockée sur l'appareil entre les étapes. « Continuer » désactivé tant que l'étape est incomplète, avec message explicite au tap.</p>
+  <div class="board">
+    <div class="frame"><div class="tag">Étape 1/4 <small>Identifiants</small></div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Créer un compte</span><span class="meta">1/4</span><span class="steps"><i class="on"></i><i></i><i></i><i></i></span></div>
+        <div class="body">
+          <div class="field"><label>Adresse électronique</label><div class="input">julien@exemple.re</div><span class="help">Elle sert d'identifiant et ne pourra pas être modifiée.</span></div>
+          <div class="field"><label>Mot de passe</label><div class="input"><span class="grow">••••••••</span>👁</div><span class="help">8 caractères minimum</span></div>
+          <div class="btn">Continuer</div>
+          <div class="muted">Déjà inscrit ? <span class="link">Se connecter</span></div>
+        </div>
+      </div>
+      <div class="anno">Identifiant déjà utilisé : « Cet identifiant n'est pas disponible. », sans autre information.</div>
+    </div>
+
+    <div class="frame"><div class="tag">Étape 2/4 <small>Âge et conditions</small></div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Créer un compte</span><span class="meta">2/4</span><span class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></span></div>
+        <div class="body">
+          <div class="choice"><span class="box"></span><span>J'atteste avoir 15 ans ou plus</span></div>
+          <div class="choice"><span class="box"></span><span>J'accepte les conditions d'utilisation <span class="link">Lire les CGU</span></span></div>
+          <div class="warn">Aide à la décision indicative, ne remplace pas les bulletins officiels.</div>
+          <div class="err">L'acceptation des CGU est obligatoire.</div>
+          <div class="btn off">Continuer</div>
+        </div>
+      </div>
+      <div class="anno">« Lire les CGU » ouvre ECR-PUB-03 en panneau, sans perdre la saisie.</div>
+    </div>
+
+    <div class="frame"><div class="tag">Étape 3/4 <small>Données de forme physique</small></div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Créer un compte</span><span class="meta">3/4</span><span class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></div>
+        <div class="body">
+          <p>Âge, poids, taille et VMA servent à personnaliser temps de parcours, eau et nourriture. Ils sont facultatifs.</p>
+          <span class="link">Lire la politique de confidentialité</span>
+          <div class="choice"><span class="radio"></span><span>J'accepte que ces données soient enregistrées</span></div>
+          <div class="choice"><span class="radio"></span><span>Je refuse : les calculs utiliseront des valeurs par défaut</span></div>
+          <span class="help">Vous pourrez changer d'avis dans votre profil.</span>
+          <div class="btn off">Continuer</div>
+        </div>
+      </div>
+      <div class="anno">Boutons radio, aucun choix présélectionné : le choix est obligatoire, le refus est accepté.</div>
+    </div>
+
+    <div class="frame"><div class="tag">Étape 4/4 <small>Sports favoris</small></div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Créer un compte</span><span class="meta">4/4</span><span class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></div>
+        <div class="body">
+          <p>Classez vos deux sports. Ce classement départage trail et pêche quand leurs scores sont équivalents.</p>
+          <div class="card row"><b>1.</b><span class="grow" style="flex:1">≡ Trail</span><span class="btn2" style="min-width:44px">↑</span><span class="btn2" style="min-width:44px">↓</span></div>
+          <div class="card row"><b>2.</b><span class="grow" style="flex:1">≡ Pêche</span><span class="btn2" style="min-width:44px">↑</span><span class="btn2" style="min-width:44px">↓</span></div>
+          <div class="choice"><span class="box"></span><span>Je confirme ce classement</span></div>
+          <div class="btn">Créer mon compte</div>
+        </div>
+      </div>
+      <div class="anno">Glisser-déposer et flèches. L'ordre initial n'est jamais validé implicitement : confirmation demandée.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CPT-02 ============ -->
+<section class="group" id="cpt02">
+  <h2>ECR-CPT-02 — Connexion <small>(utilisateurs et administrateur)</small></h2>
+  <div class="board">
+    <div class="frame"><div class="tag">Nominal</div>
+      <div class="screen">
+        <div class="body" style="padding-top:40px">
+          <div class="img" style="height:56px;width:56px;align-self:center">Logo</div>
+          <p class="h" style="text-align:center">Se connecter</p>
+          <div class="field"><label>Adresse électronique</label><div class="input"></div></div>
+          <div class="field"><label>Mot de passe</label><div class="input"><span class="grow"></span>👁</div></div>
+          <span class="link" style="align-self:flex-end">Mot de passe oublié</span>
+          <div class="btn">Se connecter</div>
+          <div class="muted">Pas encore de compte ? <span class="link">Créer un compte</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame"><div class="tag">Refus <small>message neutre unique</small></div>
+      <div class="screen">
+        <div class="body" style="padding-top:40px">
+          <p class="h" style="text-align:center">Se connecter</p>
+          <div class="field"><label>Adresse électronique</label><div class="input">julien@exemple.re</div></div>
+          <div class="field"><label>Mot de passe</label><div class="input"><span class="grow"></span>👁</div></div>
+          <div class="note">Identifiant ou mot de passe incorrect, ou accès temporairement indisponible. Réessayez plus tard ou réinitialisez votre mot de passe.</div>
+          <div class="btn">Se connecter</div>
+        </div>
+      </div>
+      <div class="anno">Même message pour compte inconnu, mot de passe erroné ou compte bloqué. Aucun compteur. Mot de passe vidé après refus.</div>
+    </div>
+    <div class="frame"><div class="tag">Session expirée</div>
+      <div class="screen">
+        <div class="body" style="padding-top:40px">
+          <div class="note">Votre session a expiré, reconnectez-vous.</div>
+          <p class="h" style="text-align:center">Se connecter</p>
+          <div class="field"><label>Adresse électronique</label><div class="input"></div></div>
+          <div class="field"><label>Mot de passe</label><div class="input"><span class="grow"></span>👁</div></div>
+          <div class="btn">Se connecter</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CPT-03 ============ -->
+<section class="group" id="cpt03">
+  <h2>ECR-CPT-03 — Mot de passe oublié</h2>
+  <div class="board">
+    <div class="frame"><div class="tag">A — Demande</div>
+      <div class="screen sheet" style="min-height:420px">
+        <div class="hd"><span class="back">←</span><span class="title">Mot de passe oublié</span></div>
+        <div class="body">
+          <p>Saisissez votre adresse : si un compte existe, un lien vous sera envoyé.</p>
+          <div class="field"><label>Adresse électronique</label><div class="input"></div></div>
+          <div class="btn">Envoyer le lien</div>
+        </div>
+      </div>
+    </div>
+    <div class="frame"><div class="tag">A — Réponse <small>identique, adresse connue ou non</small></div>
+      <div class="screen sheet" style="min-height:420px">
+        <div class="hd"><span class="back">←</span><span class="title">Mot de passe oublié</span></div>
+        <div class="body">
+          <div class="note">Si un compte correspond à cette adresse, un lien vient d'être envoyé. Il est valable 30 minutes et ne fonctionne qu'une fois.</div>
+          <div class="btn2">Retour à la connexion</div>
+        </div>
+      </div>
+      <div class="anno">Durée affichée tirée du paramétrage.</div>
+    </div>
+    <div class="frame"><div class="tag">B — Nouveau mot de passe</div>
+      <div class="screen sheet" style="min-height:420px">
+        <div class="hd"><span class="title">Nouveau mot de passe</span></div>
+        <div class="body">
+          <div class="field"><label>Nouveau mot de passe</label><div class="input"><span class="grow"></span>👁</div><span class="help">8 caractères minimum</span></div>
+          <div class="btn">Enregistrer</div>
+        </div>
+      </div>
+      <div class="anno">Succès → connexion avec « Mot de passe modifié, connectez-vous ».</div>
+    </div>
+    <div class="frame"><div class="tag">B — Lien invalide</div>
+      <div class="screen sheet" style="min-height:420px">
+        <div class="hd"><span class="title">Lien non valable</span></div>
+        <div class="body">
+          <div class="warn">Ce lien n'est plus valable (expiré, déjà utilisé ou remplacé par une demande plus récente).</div>
+          <div class="btn">Faire une nouvelle demande</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CPT-04 ============ -->
+<section class="group" id="cpt04">
+  <h2>ECR-CPT-04 — Profil facultatif après inscription</h2>
+  <p class="gnote">Ni choix d'activité ni position : les deux sports sont classés à l'inscription, le point de départ se saisit à chaque recherche.</p>
+  <div class="board">
+    <div class="frame"><div class="tag">Cas 1 <small>consentement donné</small></div>
+      <div class="screen">
+        <div class="hd"><span class="title">Bienvenue</span><span class="link">Plus tard</span></div>
+        <div class="body">
+          <p class="h">Personnalisez vos calculs</p>
+          <span class="muted">Tout est facultatif.</span>
+          <div class="field"><label>Âge</label><div class="row"><div class="input sm"></div>ans</div><span class="help">Entier, de 15 à 100</span></div>
+          <div class="field"><label>Poids</label><div class="row"><div class="input sm"></div>kg</div><span class="help">De 30 à 250</span></div>
+          <div class="field"><label>Taille</label><div class="row"><div class="input sm"></div>cm</div><span class="help">De 120 à 230</span></div>
+          <div class="field"><label>VMA</label><div class="row"><div class="input sm"></div>km/h</div><span class="help">De 6 à 25</span></div>
+          <div class="note">Vous ne connaissez pas votre VMA ? Laissez vide : une allure par défaut sera utilisée.</div>
+          <div class="btn">Enregistrer</div>
+        </div>
+      </div>
+      <div class="anno">Pas de « niveau » à choisir : il est déduit de la VMA.</div>
+    </div>
+    <div class="frame"><div class="tag">Cas 2 <small>consentement refusé</small></div>
+      <div class="screen">
+        <div class="hd"><span class="title">Bienvenue</span></div>
+        <div class="body">
+          <div class="note">Vous avez refusé l'enregistrement des données de forme : les calculs utilisent des valeurs par défaut. Vous pourrez donner votre accord plus tard depuis votre profil.</div>
+          <div class="btn">Continuer</div>
+        </div>
+      </div>
+      <div class="anno">Champs non affichés : saisie impossible sans consentement.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CPT-05 ============ -->
+<section class="group" id="cpt05">
+  <h2>ECR-CPT-05 — Profil et compte</h2>
+  <p class="gnote">Ni unités ni notifications. Identifiant non modifiable. Actions destructrices toujours derrière une confirmation.</p>
+  <div class="board">
+    <div class="frame"><div class="tag">Écran principal</div>
+      <div class="screen">
+        <div class="hd"><span class="title">Compte</span></div>
+        <div class="body">
+          <div class="muted">julien@exemple.re (non modifiable)</div>
+          <div class="lbl">Données de forme</div>
+          <div class="kv">
+            <span class="k">Âge</span><span>34 ans</span><span class="muted">saisie</span>
+            <span class="k">Poids</span><span>—</span><span class="muted">⚠ par défaut</span>
+            <span class="k">Taille</span><span>178 cm</span><span class="muted">saisie</span>
+            <span class="k">VMA</span><span>14 km/h</span><span class="muted">saisie</span>
+          </div>
+          <div class="muted">Niveau déduit de la VMA : palier « … »</div>
+          <div class="row"><span class="btn2">Modifier</span></div>
+          <div class="muted">Consentement accordé le 24/11</div>
+          <span class="link">Retirer mon consentement</span>
+          <hr>
+          <div class="row between"><span class="lbl">Sports favoris</span><span>1. Trail · 2. Pêche</span></div>
+          <span class="link">Modifier le classement</span>
+          <hr>
+          <div class="list">
+            <div class="go">Changer mon mot de passe</div>
+            <div class="go">Conditions d'utilisation</div>
+            <div class="go">Politique de confidentialité</div>
+            <div class="go">Télécharger mes données (JSON)</div>
+            <div class="go">Supprimer mon compte</div>
+            <div class="go">Installer l'application</div>
+            <div class="go">Administration <span class="muted">(rôle administrateur)</span></div>
+          </div>
+          <div class="btn2">Se déconnecter</div>
+        </div>
+        <div class="tabbar"><span>Aujourd'hui</span><span>Trail</span><span>Pêche</span><span class="on">Compte</span></div>
+      </div>
+      <div class="anno">« Administration » seulement pour le rôle administrateur → ECR-ADM-01. Compte administrateur : « Supprimer mon compte » remplacé par « Ce compte administrateur ne peut pas être supprimé ici ; contactez l'équipe ».</div>
+    </div>
+
+    <div class="frame"><div class="tag">Sans consentement</div>
+      <div class="screen sheet" style="min-height:300px">
+        <div class="hd"><span class="title">Compte</span></div>
+        <div class="body">
+          <div class="lbl">Données de forme</div>
+          <div class="note">Sans votre accord, âge, poids, taille et VMA ne sont pas enregistrés : les calculs utilisent des valeurs par défaut.</div>
+          <div class="btn2">Donner mon consentement</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame"><div class="tag">5a <small>Données de forme : retrait du consentement</small></div>
+      <div class="screen sheet" style="min-height:360px">
+        <div class="overlay"><div class="panel">
+          <b>Retirer votre consentement ?</b>
+          <p>Votre âge, poids, taille et VMA seront effacés. Les calculs utiliseront les valeurs par défaut. Votre compte et votre classement sont conservés.</p>
+          <div class="pair"><span class="btn2">Annuler</span><span class="btn danger">Retirer</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="frame"><div class="tag">5c <small>Changer le mot de passe</small></div>
+      <div class="screen sheet" style="min-height:360px">
+        <div class="hd"><span class="back">←</span><span class="title">Mot de passe</span></div>
+        <div class="body">
+          <div class="field"><label>Mot de passe actuel</label><div class="input"><span class="grow"></span>👁</div></div>
+          <div class="field"><label>Nouveau mot de passe</label><div class="input"><span class="grow"></span>👁</div><span class="help">8 caractères minimum</span></div>
+          <div class="btn">Enregistrer</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame"><div class="tag">5e <small>Supprimer mon compte</small></div>
+      <div class="screen sheet" style="min-height:420px">
+        <div class="hd"><span class="back">←</span><span class="title">Supprimer mon compte</span></div>
+        <div class="body">
+          <b>Supprimer définitivement votre compte ?</b>
+          <p>Toutes vos données seront effacées et vous serez déconnecté de tous vos appareils.</p>
+          <span class="link">Télécharger mes données avant</span>
+          <div class="field"><label>Mot de passe</label><div class="input"><span class="grow"></span>👁</div></div>
+          <div class="pair"><span class="btn2">Annuler</span><span class="btn danger">Supprimer mon compte</span></div>
+        </div>
+      </div>
+      <div class="anno">Refusée pendant un blocage, avec le message neutre.</div>
+    </div>
+  </div>
+  <div class="board" style="margin-top:32px">
+    <div class="frame" id="cpt05-5a"><div class="tag">5a <small>Données de forme : modification</small></div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Données de forme</span></div>
+        <div class="body">
+          <span class="muted">Tout est facultatif. Un champ vidé repasse à la valeur par défaut ; votre consentement reste actif.</span>
+          <div class="field"><label>Âge</label><div class="row"><div class="input sm">34</div>ans <span class="muted">saisie</span></div><span class="help">Entier, de 15 à 100</span></div>
+          <div class="field"><label>Poids</label><div class="row"><div class="input sm">500</div>kg</div><span class="err">Valeur refusée : de 30 à 250 kg.</span></div>
+          <div class="field"><label>Taille</label><div class="row"><div class="input sm">178</div>cm <span class="muted">saisie</span></div><span class="help">De 120 à 230</span></div>
+          <div class="field"><label>VMA</label><div class="row"><div class="input sm">14</div>km/h <span class="muted">saisie</span></div><span class="help">De 6 à 25</span></div>
+          <div class="btn">Enregistrer</div>
+        </div>
+      </div>
+      <div class="anno">Exemple avec une valeur hors plage (poids). Écran accessible seulement si le consentement est accordé.</div>
+    </div>
+    <div class="frame" id="cpt05-5b"><div class="tag">5b <small>Classement des sports</small></div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Sports favoris</span></div>
+        <div class="body">
+          <p>Ce classement départage trail et pêche quand leurs scores sont équivalents.</p>
+          <div class="card row"><b>1.</b><span style="flex:1">≡ Trail</span><span class="btn2" style="min-width:44px">↑</span><span class="btn2" style="min-width:44px">↓</span></div>
+          <div class="card row"><b>2.</b><span style="flex:1">≡ Pêche</span><span class="btn2" style="min-width:44px">↑</span><span class="btn2" style="min-width:44px">↓</span></div>
+          <div class="btn">Enregistrer</div>
+        </div>
+      </div>
+      <div class="anno">Deux rangs toujours distincts. Le retrait du consentement ne change pas le classement.</div>
+    </div>
+    <div class="frame" id="cpt05-5d"><div class="tag">5d <small>Télécharger mes données</small></div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Mes données</span></div>
+        <div class="body">
+          <p>Téléchargez vos données personnelles dans un fichier JSON.</p>
+          <div class="col">
+            <b>Le fichier contient :</b>
+            <span>• identifiant et date d'inscription</span>
+            <span>• attestation d'âge et date d'acceptation des CGU</span>
+            <span>• consentement : état actuel et dates d'accord et de retrait</span>
+            <span>• données de forme, si votre consentement est accordé</span>
+            <span>• classement des sports</span>
+          </div>
+          <div class="note">Une donnée absente est marquée « non renseignée ». Votre mot de passe n'est jamais inclus.</div>
+          <div class="btn">Télécharger mes données (JSON)</div>
+        </div>
+      </div>
+      <div class="anno">Après un retrait : dates d'accord et de retrait présentes, aucune donnée de forme.</div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

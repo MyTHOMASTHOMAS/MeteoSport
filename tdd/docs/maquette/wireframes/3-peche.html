@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframes — Pêche — MeteoSport</title>
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<header class="page-hd">
+  <h1>Wireframes — Pêche</h1>
+  <p>Basse fidélité, niveaux de gris, mobile 360 px. Fiches <code>ECR-PECHE-*</code>. Pas de technique, pas d'autre jour, pas de « niveau de risque requin » calculé : la Réserve marine et le risque requin sont des alertes de l'administrateur.</p>
+</header>
+<nav class="page-nav"><a href="index.html">← Sommaire</a><a href="#peche01">Accueil Pêche</a><a href="#peche02">Spots recommandés</a><a href="#peche03">Détail d'un spot</a><a href="#peche04">Carte des spots</a></nav>
+
+<section class="group" id="peche01">
+  <h2>ECR-PECHE-01 — Accueil Pêche</h2>
+  <div class="board">
+    <div class="frame"><div class="tag">Nominal</div>
+      <div class="screen">
+        <div class="hd"><span class="title">Pêche</span><span class="meta">Aujourd'hui 26/11</span></div>
+        <div class="body">
+          <p class="h">Où pêcher aujourd'hui ?</p>
+          <div class="field"><label>Point de départ</label><div class="input"><span class="grow">Saint-Paul</span>⌖ 🗺</div></div>
+          <div class="field"><label>Temps disponible sur place</label><div class="row"><div class="input" style="width:120px"><span class="grow">1 h</span>▾</div><span class="muted">à partir de maintenant</span></div><span class="help">Le trajet s'ajoute à ce temps.</span></div>
+          <div class="btn">Trouver un spot</div>
+          <div class="note">Pêche du bord et chasse sous-marine : un seul type de spot, sans distinction de technique.</div>
+        </div>
+        <div class="tabbar"><span>Aujourd'hui</span><span>Trail</span><span class="on">Pêche</span><span>Compte</span></div>
+      </div>
+      <div class="anno">Champ manquant : comportement non défini, proposition = bouton désactivé + message sur le champ.</div>
+    </div>
+  </div>
+</section>
+
+<section class="group" id="peche02">
+  <h2>ECR-PECHE-02 — Spots recommandés</h2>
+  <p class="gnote">Liste classée par la recommandation. Une alerte ne retire pas un spot : elle s'affiche dessus, toujours visible sans dépliage.</p>
+  <div class="board">
+    <div class="frame"><div class="tag">Nominal</div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><div class="col" style="flex:1;gap:0"><span class="title">Spots pour 1 h</span><span class="meta">départ Saint-Paul</span></div><span class="link">Carte</span><span class="link">Modifier</span></div>
+        <div class="body">
+          <div class="warn">Critère retiré : houle (aucune source gratuite).</div>
+          <div class="card strong">
+            <div class="row between"><b>1 · Spot A</b><span class="muted">12 km · 18 min</span></div>
+            <span class="muted">Meilleures conditions</span>
+            <span class="ok">Vent faible 8 km/h</span>
+            <span class="ok">Marée montante 10:40</span>
+            <span class="ok">Clarté estimée : bonne <span class="muted">(estimation, pluies récentes)</span></span>
+            <div class="alert"><b>Réserve naturelle marine</b>Vérifiez la réglementation locale sur place.</div>
+            <div class="alert"><b>Risque requin</b>Vérifiez la réglementation locale sur place.</div>
+            <span class="date">Données du 26/11 06:00</span>
+          </div>
+          <div class="card">
+            <div class="row between"><b>2 · Spot B</b><span class="muted">4 km · 8 min</span></div>
+            <span class="ok">Solunaire : période majeure</span>
+            <span class="ko">Pluie prévue 11 h</span>
+            <span>Clarté : indisponible</span>
+            <div class="alert"><b>Risque requin</b>Vérifiez la réglementation locale sur place.</div>
+            <span class="date">Données du 26/11 06:00</span>
+          </div>
+          <span class="muted">…</span>
+        </div>
+      </div>
+      <div class="anno">Temps de trajet : estimation à définir (la spec parle de distance). Source indisponible : message nommant le spot (marine) ou la zone (météo), les autres spots restent affichés.</div>
+    </div>
+  </div>
+</section>
+
+<section class="group" id="peche03">
+  <h2>ECR-PECHE-03 — Détail d'un spot</h2>
+  <div class="board">
+    <div class="frame"><div class="tag">Depuis la recommandation</div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Spot A</span></div>
+        <div class="body">
+          <div class="lbl">Alertes en cours</div>
+          <div class="alert"><b>Réserve naturelle marine</b>Vérifiez la réglementation locale sur place.<br><span class="muted">Sans limite (jusqu'au retrait)</span></div>
+          <div class="alert"><b>Risque requin</b>Vérifiez la réglementation locale sur place.</div>
+          <div class="img" style="height:110px">Mini-carte : position du spot (aucun périmètre)</div>
+          <span class="muted">12 km de Saint-Paul</span>
+          <div class="lbl">Conditions pour votre créneau · 10:15–11:15</div>
+          <div class="kv">
+            <span class="k">Vent</span><span class="ok">8 km/h NE</span><span class="date">06:00</span>
+            <span class="k">Houle</span><span>— sans source gratuite</span><span></span>
+            <span class="k">Marée</span><span class="ok">montante 10:40</span><span class="date">05:00</span>
+            <span class="k">Solunaire</span><span class="ok">période majeure</span><span class="date">calculé</span>
+            <span class="k">Pluie</span><span class="ok">0 mm</span><span class="date">06:00</span>
+            <span class="k">Clarté</span><span>bonne (estimation, pluies récentes)</span><span></span>
+          </div>
+          <div class="lbl">Prévisions</div>
+          <div class="seg"><span class="on">Auj.</span><span>Demain</span><span>Après-demain</span></div>
+          <div class="seg"><span class="on">Heure par heure</span><span>Par jour</span></div>
+          <div class="kv"><span class="k">11 h</span><span>☀ 27° · vent 10</span><span></span><span class="k">12 h</span><span>⛅ 28° · vent 12</span><span></span></div>
+          <span class="date">Prévision du 26/11 05:00 · zone …</span>
+        </div>
+      </div>
+      <div class="anno">Pas de jauge requin, pas de carte des limites de la réserve, pas d'historique météo. Les jours suivants ne deviennent pas une recommandation.</div>
+    </div>
+    <div class="frame"><div class="tag">Hors recommandation <small>(depuis la carte)</small></div>
+      <div class="screen sheet" style="min-height:360px">
+        <div class="hd"><span class="back">←</span><span class="title">Spot C</span></div>
+        <div class="body">
+          <div class="alert"><b>Réserve naturelle marine</b>Vérifiez la réglementation locale sur place.</div>
+          <div class="img" style="height:90px">Mini-carte : position du spot</div>
+          <div class="warn">Données marines indisponibles pour le Spot C.</div>
+          <div class="lbl">Prévisions</div>
+          <span class="muted">Bloc « Conditions pour votre créneau » remplacé par les prévisions seules.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="group" id="peche04">
+  <h2>ECR-PECHE-04 — Carte des spots <small>(⚠ version positions seulement, à maquetter si le temps le permet)</small></h2>
+  <p class="gnote">Les périmètres (réserve, zone requin) ne sont pas dessinés : hors périmètre. Aucun polygone.</p>
+  <div class="board">
+    <div class="frame"><div class="tag">Positions des spots recommandés</div>
+      <div class="screen">
+        <div class="map" style="flex:1;min-height:420px">
+          <span class="close">✕</span>
+          <span class="ctl"><span>⊕</span><span>⊖</span><span>⌖</span></span>
+          <span class="pin" style="left:70px;top:110px">⌂ départ</span>
+          <span class="pin" style="left:120px;top:180px">① ⚠</span>
+          <span class="pin" style="left:200px;top:240px">② ⚠</span>
+          <span class="pin" style="left:260px;top:320px">③</span>
+          <span class="attr">© IGN</span>
+        </div>
+        <div class="body">
+          <div class="row between"><b>② Spot B · 4 km</b><span class="muted">Spots · 1 h · Saint-Paul</span></div>
+          <div class="alert"><b>Risque requin</b>Vérifiez la réglementation locale sur place.</div>
+          <div class="btn2">Voir le spot</div>
+        </div>
+      </div>
+      <div class="anno">Numéro = rang de la recommandation. ⚠ = alerte en cours.</div>
+    </div>
+  </div>
+</section>
+</body>
+</html>
