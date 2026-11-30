@@ -1,11 +1,11 @@
 # Spécifications — Moteurs de calcul et explications
 
 **Domaine :** `CALC`
-**Source :** `tdd/docs/cdc/cahier-des-charges-v1.md` (v1.3 du 24/11/2026), `tdd/docs/cr/cr-001.md` (§5 arbitrages validés)
+**Source :** `tdd/docs/cdc/cahier-des-charges-v1.md` (v1.3 du 24/11/2026), `tdd/docs/cr/cr-001.md` (§5 arbitrages validés, §6 suite à valider à la recette, Q21)
 
 Pré-requis commun à toutes les spécifications du domaine : l'utilisateur est connecté avec un compte authentifié (R-16).
 
-Principe commun : le temps de parcours, le niveau, les quantités d'eau et de nourriture, la liste d'équipement et le verdict sont calculés par des **règles fixes**, jamais par une IA (R-05, CR-001/Q21). Seule la rédaction des explications en langage courant (`SPEC-CALC-07`) peut faire appel à une IA, et seulement si elle est gratuite.
+Principe commun : le temps de parcours, le niveau, les quantités d'eau et de nourriture, la liste d'équipement et le verdict sont calculés par des **règles fixes**, jamais par une IA (R-05, R-20, REQ-012, CDC §6 Hors périmètre, CR-001/Q21). Seule la rédaction des explications en langage courant (`SPEC-CALC-07`, REQ-009) peut faire appel à une IA, et seulement si elle est gratuite.
 
 Vocabulaire : le « niveau » désigne toujours le niveau de l'utilisateur (`SPEC-CALC-02`). Le verdict prend une « valeur » : favorable, défavorable ou à risque, de la moins grave à la plus grave dans cet ordre (R-19 les appelle « niveaux »).
 
@@ -15,7 +15,7 @@ Domaines voisins auxquels ce domaine renvoie :
 - `METEO` : prévisions par zone à l'heure de passage, historique des pluies récentes, vigilances officielles, fraîcheur et indisponibilité des sources (REQ-007, REQ-103, REQ-104, R-03, R-07, R-10).
 - `REF` : règles de sécurité de chaque sentier du panel pilote, cotations, altitudes des tronçons, points d'eau (REQ-023, REQ-032).
 - `AUTH` : profil facultatif (âge, poids, taille, VMA), consentement et retrait (REQ-016, REQ-018, REQ-019, R-13, R-17).
-- `ARCH` : paramètres sans modification de l'application (REQ-115) : paliers de VMA, valeurs par défaut du profil, âge maximal des données. Ce domaine introduit d'autres paramètres absents de la liste de REQ-115, à reprendre dans `ARCH` : pourcentage de VMA de l'allure, durée de la pluie récente, distance maximale d'un point d'eau au tracé, délai d'attente de l'IA.
+- `ARCH` : paramètres sans modification de l'application (REQ-115) : paliers de VMA, valeurs par défaut du profil, âge maximal des données. Ce domaine introduit des paramètres additionnels **hors liste littérale de `REQ-115`** *(extensions d'équipe, déjà centralisées dans `SPEC-ARCH-05` de `tdd/specs/architecture.md`)* : pourcentage de VMA de l'allure (`SPEC-CALC-01`), fenêtre des pluies récentes (`SPEC-CALC-06`), distance maximale d'un point d'eau au tracé (`SPEC-CALC-05`), activation et délai maximal d'attente de l'IA gratuite (`SPEC-CALC-07`).
 - `ADMIN` : état d'un sentier forcé par l'administrateur, alertes (REQ-021, REQ-022, R-08).
 - `GPX` : contenu du fichier `.gpx` (REQ-011).
 - `COMP` : réutilise le verdict côté trail pour le score comparatif (REQ-028).
@@ -24,9 +24,9 @@ Domaines voisins auxquels ce domaine renvoie :
 
 ## SPEC-CALC-01 — Temps de parcours et heures estimées de passage
 
-**Exigence :** REQ-005 (avec règles R-03, R-05, R-17, R-20 ; exigences REQ-107, REQ-115)
+**Exigence :** REQ-005 (avec règles R-03, R-05, R-13, R-17, R-20 ; contrainte 7 du CDC §7 ; exigences REQ-107, REQ-115 ; en appui : REQ-001, REQ-002)
 **Statut :** revue IA faite
-**Version :** v2 (24/11/2026)
+**Version :** v6 (26/11/2026)
 
 ### Règle
 
@@ -74,7 +74,7 @@ Scénario : Allure de randonnée et allure de trail
   Étant donné un premier utilisateur dont la VMA le place au palier de niveau le plus bas
   Et un second utilisateur dont la VMA le place au palier de niveau le plus haut
   Quand le temps de parcours d'un même trajet est calculé pour chacun
-  Alors le temps du premier est calculé avec l'allure de randonnée
+  Alors, par déduction selon le palier de niveau, le temps du premier est calculé avec l'allure de randonnée
   Et le temps du second est calculé avec l'allure de trail
 
 Scénario : Heures estimées de passage
@@ -101,21 +101,22 @@ Scénario : Aller-retour
 | 2 | VMA modifiée dans le profil | Les temps sont recalculés au prochain affichage ; pour une même VMA, le résultat est identique (`SPEC-CALC-08`). |
 | 3 | Profil partiel : poids renseigné, VMA absente | L'allure par défaut s'applique ; l'avertissement nomme la VMA comme donnée remplacée. |
 | 4 | Ajustement du trajet par l'utilisateur | Recalcul complet des temps et des heures de passage (`SPEC-TRAIL-02`, AC-4). |
-| 5 | Tronçon sans altitude dans le référentiel | Exception à AC-1 : aucune altitude n'est supposée (principe de R-07 appliqué au référentiel interne). Le temps de ce tronçon, les heures de passage suivantes et le temps total ne sont pas estimés ; le manque est signalé, et les calculs qui en dépendent (quantités, équipement, verdict) l'indiquent aussi (hypothèse). Le référentiel doit garantir les altitudes à l'import (domaine `REF`). |
-| 6 | Heure estimée d'arrivée après le coucher du soleil ou après minuit | Signalé à l'utilisateur ; traitement à fixer avec `SPEC-TRAIL-01` (« Ce qui n'est pas défini »). |
+| 5 | Tronçon sans altitude dans le référentiel | Exception à AC-1 : aucune altitude n'est supposée *(filet de résilience défensif hors CDC validé le 26/11/2026, complémentaire au refus à l'import `SPEC-REF-04`, AC-7)*. Le temps de ce tronçon, les heures de passage suivantes et le temps total ne sont pas estimés ; le manque est signalé, et les calculs qui en dépendent (`SPEC-CALC-03`, `SPEC-CALC-04`, `SPEC-CALC-06` ; ainsi que `SPEC-TRAIL-05` cas limite 13) l'indiquent aussi *(décision validée le 26/11/2026)*. |
+| 6 | Heure estimée d'arrivée après le coucher du soleil ou après minuit | Signalé à l'utilisateur *(décision d'équipe validée le 26/11/2026, hors CDC pour le coucher du soleil)* ; aligné sur `SPEC-TRAIL-01` (cas limite 8 et « Ce qui n'est pas défini ») et cohérent avec `SPEC-METEO-04` (cas limite 2 pour les passages après minuit). |
+| 7 | Consentement retiré : VMA effacée | L'allure par défaut s'applique et l'utilisateur en est averti (`R-13`, `R-17`). |
 
 ### Ce qui n'est pas défini
 
-- *24/11/2026* — Règle de calcul et référence publique citée (`ZO-05`, validation à la recette). Hypothèse retenue : principe de l'effort équivalent (distance augmentée du dénivelé positif converti en distance, avec une correction propre à la descente si la référence retenue en prévoit une), allure égale à un pourcentage paramétrable de la VMA.
-- *24/11/2026* — Valeur par défaut quand la VMA est absente : R-17 et REQ-115 parlent d'une valeur par défaut du profil, REQ-005 d'une « allure par défaut ». Hypothèse retenue : un seul paramètre, la VMA par défaut, dont découlent l'allure (`SPEC-CALC-01`) et le niveau (`SPEC-CALC-02`), pour qu'ils restent cohérents.
-- *24/11/2026* — Choix entre allure de randonnée et allure de trail : déduite du niveau (`SPEC-CALC-02`), choisie par l'utilisateur, ou les deux affichées. Hypothèse retenue : déduite du niveau ; l'allure par défaut est une allure de randonnée.
-- *24/11/2026* — R-17 parle de « profil » : l'âge, le poids ou la taille interviennent-ils dans le temps de parcours ? Hypothèse retenue : seule la VMA intervient.
-- *24/11/2026* — Pauses et ravitaillements inclus ou non dans le temps estimé. Hypothèse retenue : non inclus, et l'affichage le précise.
-- *24/11/2026* — Effet de la météo prévue (pluie, boue) sur l'allure. Hypothèse retenue : aucun effet sur le temps ; la météo agit sur le verdict (`SPEC-CALC-06`).
-- *24/11/2026* — Définition de « l'heure de passage » d'un tronçon (entrée, milieu ou plage entrée–sortie). Hypothèse retenue : plage entrée–sortie, transmise au domaine `METEO`.
-- *24/11/2026* — Précision d'affichage. Hypothèse retenue : arrondi aux 5 minutes à l'affichage seulement, calcul non arrondi.
-- *24/11/2026* — Tronçon sans altitude (cas limite 5) : effet sur les calculs en aval. Hypothèse retenue : aucun calcul n'est fait à partir d'un temps manquant, et le manque est signalé à chaque étape.
-- *24/11/2026* — Sens de « fin de la journée » (cas limite 6) : coucher du soleil ou minuit. Hypothèse retenue : une arrivée après le coucher du soleil est signalée pour la sécurité ; une arrivée après minuit sort du cadre d'une sortie à la journée (`SPEC-TRAIL-01`). L'heure du coucher du soleil vient d'une source à retenir (domaine `METEO`). Le signalement « après le coucher du soleil » est une proposition de l'équipe, hors CDC, à valider à la recette : la donnée n'est prévue ni par le CDC ni par REQ-032 (ARB-002) ; décision alignée sur `SPEC-TRAIL-01`.
+- *26/11/2026* — Règle de calcul et référence publique citée (`R-05`, validation à la recette selon `CR-001/§6` et `ADR-008`). Principe validé le 26/11/2026 : effort équivalent (distance augmentée du dénivelé positif converti en distance, avec correction propre à la descente si la référence publique retenue en prévoit une), et allure égale à un pourcentage paramétrable de la VMA *(extension d'équipe hors liste littérale de `REQ-115`, centralisée dans `SPEC-ARCH-05`)*. Formule exacte et référence publique : en attente de recette client.
+- *26/11/2026* — Valeur par défaut quand la VMA est absente : R-17 et REQ-115 parlent d'une valeur par défaut du profil, REQ-005 d'une « allure par défaut ». Décision validée le 26/11/2026 = un seul paramètre, la VMA par défaut, dont découlent l'allure (`SPEC-CALC-01`) et le niveau (`SPEC-CALC-02`), pour qu'ils restent cohérents.
+- *26/11/2026* — Choix entre allure de randonnée et allure de trail : décision validée le 26/11/2026 = déduite du niveau (palier bas = randonnée, palier haut = trail ; l'allure par défaut est une allure de randonnée ; l'affectation des paliers intermédiaires sera arrêtée à la recette avec le nombre de paliers retenu sous `R-20`).
+- *26/11/2026* — R-17 parle de « profil » : l'âge, le poids ou la taille interviennent-ils dans le temps de parcours ? Décision validée le 26/11/2026 = seule la VMA intervient.
+- *26/11/2026* — Pauses et ravitaillements inclus ou non dans le temps estimé. Décision validée le 26/11/2026 = non inclus, et l'affichage le précise.
+- *26/11/2026* — Effet de la météo prévue (pluie, boue) sur l'allure. Décision validée le 26/11/2026 = aucun effet sur le temps ; la météo agit sur le verdict (`SPEC-CALC-06`).
+- *26/11/2026* — Définition de « l'heure de passage » d'un tronçon (entrée, milieu ou plage entrée–sortie). Décision validée le 26/11/2026 = plage entrée–sortie, transmise au domaine `METEO`.
+- *26/11/2026* — Précision d'affichage. Décision validée le 26/11/2026 = arrondi aux 5 minutes à l'affichage seulement, calcul non arrondi.
+- *26/11/2026* — Tronçon sans altitude (cas limite 5) : effet sur les calculs en aval. Décision de résilience validée le 26/11/2026 : aucun calcul n'est fait à partir d'un temps manquant, et le manque est signalé à chaque étape (`SPEC-CALC-03`, `SPEC-CALC-04`, `SPEC-CALC-06`). Dans `SPEC-CALC-06`, les critères horaires dépendants sont marqués « non évaluables », le verdict vaut au moins « défavorable », jamais « favorable », et porte la mention « verdict incomplet » *(décision validée le 26/11/2026 dans `SPEC-CALC-06`)*.
+- *26/11/2026* — Sens de « fin de la journée » (cas limite 6) : coucher du soleil ou minuit. Décision d'équipe validée le 26/11/2026 *(hors CDC pour le coucher du soleil)* : une arrivée après le coucher du soleil est signalée pour la sécurité ; une arrivée après minuit sort du cadre d'une sortie à la journée (`REQ-002`, `R-18`, `SPEC-TRAIL-01`) et exploite la prévision du lendemain selon `SPEC-METEO-04` (cas limite 2). Ni le CDC ni `REQ-032` ne prévoient ce signalement ni la donnée « heure du coucher du soleil » ; le signalement s'appuie sur les données astronomiques du domaine `METEO` (`SPEC-METEO-01`, initialement cataloguées pour le solunaire de `REQ-024`). Décision alignée sur `SPEC-TRAIL-01` (cas limite 8).
 
 ### Critères d'acceptation
 
@@ -123,7 +124,7 @@ Scénario : Aller-retour
 - [ ] AC-2 — À longueur égale, un dénivelé positif augmente le temps estimé ; aucun temps n'est nul ni négatif (`CASE-CALC-02`).
 - [ ] AC-3 — Sans VMA, l'allure par défaut s'applique et l'utilisateur en est averti (`CASE-CALC-03`).
 - [ ] AC-4 — Les heures de passage se cumulent depuis l'heure de départ saisie, à l'aller puis au retour (`CASE-CALC-04`).
-- [ ] AC-5 — La règle de calcul couvre une allure de randonnée et une allure de trail (`CASE-CALC-05`).
+- [ ] AC-5 — La règle de calcul couvre une allure de randonnée et une allure de trail, appliquées par déduction selon le palier de niveau VMA (décision validée le 26/11/2026 ; affectation des paliers intermédiaires arrêtée avec les paliers `R-20` à la recette) (`CASE-CALC-05`).
 
 ### Revue IA
 
@@ -135,25 +136,27 @@ Scénario : Aller-retour
 | Le cas limite 5 contredit AC-1, ne dit rien des calculs en aval et applique R-07, qui vise les sources externes, au référentiel interne. | Acceptée | Cas limite 5 réécrit, AC-1 précisé, hypothèse ajoutée. |
 | « Fin de la journée » est ambigu (coucher du soleil ou minuit). | Acceptée | Cas limite 6 précisé, hypothèse ajoutée. |
 | R-03 (heure de passage) et REQ-115 (paramètres) ne sont pas cités. | Acceptée | Ajoutés dans l'en-tête. |
+| Décision d'équipe du 26/11/2026 : effort équivalent + `% VMA`, VMA par défaut unique, déduction randonnée/trail par palier (`AC-5`), plage entrée–sortie, exclusion pauses/météo et arrondi d'affichage à 5 min | Acceptée (v5) | Choix de modélisation figés ; formule exacte, référence publique (`R-05` / `ADR-008`) et paliers intermédiaires restent en attente recette (`CR-001/§6`). |
+| Décision d'équipe du 26/11/2026 : maintien du signalement après coucher du soleil (`SPEC-METEO-01`) et filet défensif en cas de tronçon sans altitude (`cas limite 5`) | Acceptée (v6) | Cohérence avec `SPEC-TRAIL-01` et mesure de résilience complémentaire à `SPEC-REF-04` `AC-7`. |
 
 ---
 
 ## SPEC-CALC-02 — Niveau de l'utilisateur par paliers de VMA
 
-**Exigence :** REQ-010 (partiel, avec `SPEC-TRAIL-04`), REQ-115 (partiel, avec le domaine `ARCH`) (avec règles R-17, R-20)
+**Exigence :** REQ-010 (partiel, avec `SPEC-TRAIL-04`), REQ-115 (partiel, avec `SPEC-ARCH-05`) (avec règles R-13, R-17, R-20)
 **Statut :** revue IA faite
-**Version :** v2 (24/11/2026)
+**Version :** v5 (26/11/2026)
 
 ### Règle
 
-> Le niveau de l'utilisateur se déduit de sa VMA, par paliers paramétrables. Sans VMA, un
-> niveau par défaut s'applique et l'utilisateur en est averti. Le niveau n'a aucun effet sur
-> la difficulté d'un sentier, qui reste sa cotation officielle.
+> Le niveau de l'utilisateur se déduit de sa VMA, par paliers paramétrables. Sans VMA, le
+> niveau déduit de la VMA par défaut paramétrée s'applique et l'utilisateur en est averti.
+> Le niveau n'a aucun effet sur la difficulté d'un sentier, qui reste sa cotation officielle.
 
 ### Portée
 
 - Couvre la correspondance entre une VMA et un palier de niveau.
-- Couvre le niveau par défaut et l'avertissement quand la VMA est absente (R-17).
+- Couvre le niveau déduit de la VMA par défaut et l'avertissement quand la VMA est absente (R-17).
 - Couvre l'effet d'un changement des paliers paramétrés.
 - Ne couvre pas l'usage du niveau pour suggérer une trace → `SPEC-TRAIL-04`.
 - Ne couvre pas la difficulté d'un sentier → `SPEC-TRAIL-06`.
@@ -178,7 +181,7 @@ Scénario : VMA absente
   Étant donné un utilisateur sans VMA dans son profil
   Quand son niveau est calculé
   Alors le niveau déduit de la VMA par défaut paramétrée est utilisé
-  Et l'utilisateur est averti qu'un niveau par défaut est utilisé
+  Et l'utilisateur est averti que le niveau déduit de la VMA par défaut est utilisé
 
 Scénario : Paliers modifiés par paramétrage
   Étant donné les paliers « intermédiaire » de 11 à moins de 14 km/h et « confirmé » à partir de 14 km/h
@@ -191,17 +194,18 @@ Scénario : Paliers modifiés par paramétrage
 
 | # | Situation | Comportement attendu |
 |---|---|---|
-| 1 | VMA égale à la borne entre deux paliers | Rattachée au palier supérieur, dont elle est la borne basse (hypothèse, voir « Ce qui n'est pas défini »). |
-| 2 | VMA inférieure au premier palier ou supérieure au dernier | Rattachée respectivement au premier ou au dernier palier. |
-| 3 | Consentement retiré : VMA effacée | Le niveau par défaut s'applique et l'utilisateur en est averti (R-13). |
+| 1 | VMA égale à la borne entre deux paliers | Rattachée au palier supérieur, dont elle est la borne basse (décision validée le 26/11/2026). |
+| 2 | VMA inférieure au premier palier ou supérieure au dernier | Rattachée respectivement au premier ou au dernier palier *(décision validée le 26/11/2026 ; les bornes continues au démarrage sont contrôlées par `SPEC-ARCH-05` cas limite 2)*. |
+| 3 | Consentement retiré : VMA effacée | Le niveau déduit de la VMA par défaut s'applique et l'utilisateur en est averti (R-13). |
 | 4 | Deux utilisateurs de même VMA | Même niveau (`SPEC-CALC-08`). |
 
 ### Ce qui n'est pas défini
 
-- *24/11/2026* — Nombre, libellés et bornes des paliers (`ZO-05`, validation à la recette). Les valeurs des scénarios sont des exemples.
-- *24/11/2026* — Borne inclusive ou exclusive. Hypothèse retenue : la borne basse d'un palier lui appartient, la borne haute appartient au palier suivant.
-- *24/11/2026* — Niveau par défaut : le plus bas ou un niveau intermédiaire. Hypothèse retenue : le plus bas, par prudence. Il découle de la VMA par défaut (`SPEC-CALC-01`), paramétrée dans le premier palier.
+- *24/11/2026* — Nombre, libellés et bornes des paliers (`R-20`, `REQ-115`, validation à la recette selon `CR-001/§6`). Les valeurs des scénarios sont des exemples.
+- *26/11/2026* — Borne inclusive ou exclusive. Décision validée le 26/11/2026 : la borne basse d'un palier lui appartient, la borne haute appartient au palier suivant.
+- *26/11/2026* — Niveau par défaut : décision validée le 26/11/2026 = le plus bas, par prudence ; il découle de la VMA par défaut (`SPEC-CALC-01`), paramétrée dans le premier palier.
 - *24/11/2026* — Usage exact du niveau dans la suggestion de trace (filtre par distance, par durée estimée ou par cotation) : voir `SPEC-TRAIL-04`.
+- *26/11/2026* — VMA inférieure au premier palier ou supérieure au dernier (cas limite 2). Décision validée le 26/11/2026 : rattachement respectivement au premier ou au dernier palier (les bornes continues au démarrage étant contrôlées par `SPEC-ARCH-05` cas limite 2).
 
 ### Critères d'acceptation
 
@@ -215,15 +219,16 @@ Scénario : Paliers modifiés par paramétrage
 |---|---|---|
 | Bornes contradictoires : « au-delà de 14 » (> 14), l'hypothèse « borne basse comprise » (≥ 14) et AC-1 « bornes comprises » ; le scénario « Paliers modifiés » part d'une VMA de 14 classée « intermédiaire ». | Acceptée | Paliers écrits « de … à moins de … », VMA du scénario 3 passée à 13,5 km/h, AC-1 réécrit, scénario « VMA égale à une borne » ajouté. |
 | Le niveau par défaut est un paramètre séparé de l'allure par défaut. | Acceptée | Le niveau par défaut découle de la VMA par défaut (`SPEC-CALC-01`). |
-| REQ-010 et REQ-115 sont citées mais rattachées à `TRAIL` et `ARCH` dans le sommaire. | Acceptée | Couverture marquée « partiel » ici et ajoutée au sommaire. |
+| REQ-010 et REQ-115 sont citées mais rattachées principalement à `TRAIL` et `ARCH`. | Acceptée | Couverture marquée « partiel » ici, en articulation avec `SPEC-TRAIL-04` et `SPEC-ARCH-05`. |
+| Décision d'équipe du 26/11/2026 : borne basse incluse, niveau par défaut le plus bas via VMA par défaut et rattachement hors bornes au 1er / dernier palier | Acceptée (v5) | Cohérence avec `SPEC-CALC-01` et `SPEC-ARCH-05` ; valeurs exactes des paliers `R-20` en attente recette (`CR-001/§6`). |
 
 ---
 
 ## SPEC-CALC-03 — Quantités d'eau et de nourriture
 
-**Exigence :** REQ-013 (avec règles R-03, R-05, R-07, R-09, R-13, R-17)
+**Exigence :** REQ-013 (avec règles R-03, R-05, R-07, R-09, R-13, R-17 ; exigences REQ-103, REQ-115 ; en appui : REQ-107)
 **Statut :** revue IA faite
-**Version :** v2 (24/11/2026)
+**Version :** v6 (26/11/2026)
 
 ### Règle
 
@@ -255,7 +260,7 @@ Scénario : Quantités avec profil complet
 
 Scénario : La chaleur augmente la quantité d'eau
   Étant donné le même utilisateur et le même itinéraire
-  Et que la température prévue aux heures de passage relève d'une tranche de température supérieure dans le second calcul
+  Et que la température prévue aux heures de passage est nettement plus élevée dans le second calcul (suffisante pour franchir un palier si la formule validée procède par tranches)
   Quand les quantités sont calculées dans les deux cas
   Alors la quantité d'eau du second calcul est supérieure à celle du premier
 
@@ -282,30 +287,34 @@ Scénario : Points d'eau sans effet sur la quantité
 
 | # | Situation | Comportement attendu |
 |---|---|---|
-| 1 | Température prévue indisponible ou périmée pour une zone traversée | Aucune température n'est supposée (R-07). La quantité de base est affichée comme un minimum, avec un message indiquant que la correction de chaleur n'a pas pu être appliquée (hypothèse). |
+| 1 | Température prévue indisponible ou périmée pour une zone traversée | Aucune température n'est supposée (R-07). La quantité de base est affichée comme un minimum, avec un message nommant la ou les zones sans prévision (conformément à `R-07` et `SPEC-METEO-06`) et indiquant que la correction de chaleur n'a pas pu être appliquée (hypothèse, voir « Ce qui n'est pas défini »). |
 | 2 | Aller-retour | La durée prise en compte est celle de l'aller et du retour. |
-| 3 | Températures différentes selon les zones traversées | La correction est calculée tronçon par tronçon, selon la température prévue à l'heure de passage (hypothèse). |
+| 3 | Températures différentes selon les zones traversées | La correction est calculée tronçon par tronçon, selon la température prévue à l'heure de passage (hypothèse, voir « Ce qui n'est pas défini »). |
 | 4 | Consentement retiré : données de forme effacées | Les valeurs par défaut s'appliquent et l'utilisateur en est averti (R-13). |
-| 5 | Arrondi des quantités | Toujours arrondies au-dessus, jamais en dessous du besoin calculé. |
+| 5 | Arrondi des quantités | Toujours arrondies au-dessus, jamais en dessous du besoin calculé (décision validée le 26/11/2026). |
 | 6 | VMA absente, poids renseigné | La durée estimée repose sur la VMA par défaut (`SPEC-CALC-01`) : l'utilisateur est averti que les quantités ne sont pas personnalisées et l'avertissement nomme la VMA (hypothèse, R-17). |
-| 7 | Deux températures plus ou moins élevées, mais dans la même tranche | Même quantité d'eau : une température plus élevée ne diminue jamais la quantité. |
+| 7 | Deux températures plus ou moins élevées, mais dans la même tranche *(si la loi retenue à la recette procède par tranches, hypothèse d'équipe)* | Même quantité d'eau dans la même tranche (ou quantité supérieure ou égale en loi continue) : une température plus élevée ne diminue jamais la quantité. |
+| 8 | Durée estimée ou heure de passage non estimable suite à un tronçon sans altitude (`SPEC-CALC-01` cas limite 5) | Aucun calcul n'est fait à partir d'un temps manquant *(filet défensif validé le 26/11/2026 avec `SPEC-CALC-01`, hors CDC)* : les quantités dépendant du tronçon ou de la durée totale manquante ne sont pas estimées et le manque est signalé à l'utilisateur. |
 
 ### Ce qui n'est pas défini
 
-- *24/11/2026* — Formules et références publiques citées (`ZO-05`, validation à la recette). Hypothèse retenue : eau en litres par heure selon des tranches de température, ajustée au poids ; nourriture en kilocalories par heure selon le poids et la durée.
+- *24/11/2026* — Formules et références publiques citées (R-05, validation à la recette selon `CR-001/§6`). Hypothèse retenue : eau en litres par heure selon une loi croissante (par tranches de température ou continue selon le modèle validé à la recette — hypothèse d'équipe : par tranches), ajustée au poids ; nourriture en kilocalories par heure selon le poids et la durée.
 - *24/11/2026* — Données du profil qui interviennent (âge, poids, taille, VMA). Hypothèse retenue : le poids directement, et la VMA au travers de la durée estimée (`SPEC-CALC-01`) ; l'âge et la taille ne servent pas.
 - *24/11/2026* — Avertissement quand l'âge ou la taille manquent, alors qu'ils ne servent pas aux quantités. Hypothèse retenue : aucun avertissement sur les quantités ; l'absence est signalée au niveau du profil (domaine `AUTH`, R-17).
-- *24/11/2026* — « Chaleur » : température seule ou indice de chaleur (température et humidité). Le climat de La Réunion est humide. Hypothèse retenue : température seule.
-- *24/11/2026* — Unités et forme d'affichage (litres, kilocalories, équivalents en portions). Hypothèse retenue : litres arrondis au quart de litre supérieur, kilocalories arrondies à la centaine supérieure.
-- *24/11/2026* — Quantités calculées pour le trajet choisi, le trajet conseillé ou le seul tracé validé. L'objectif 3 du CDC vise « un itinéraire validé ». Hypothèse retenue : pour chaque trajet affiché, ce qui couvre l'itinéraire validé ; à confirmer à la recette.
+- *26/11/2026* — « Chaleur » : température seule ou indice de chaleur (température et humidité). Décision validée le 26/11/2026 : température seule.
+- *26/11/2026* — Unités et forme d'affichage (litres, kilocalories, équivalents en portions). Décision validée le 26/11/2026 *(précision d'affichage d'équipe hors CDC)* : litres arrondis au quart de litre supérieur, kilocalories arrondies à la centaine supérieure.
+- *26/11/2026* — Quantités calculées pour le trajet choisi, le trajet conseillé ou le seul tracé validé. L'objectif 3 du CDC vise « un itinéraire validé ». Décision validée le 26/11/2026 : pour chaque trajet affiché, ce qui couvre l'itinéraire validé.
+- *26/11/2026* — Température prévue indisponible ou périmée pour une zone traversée (cas limite 1). Hypothèse retenue : la quantité de base est affichée comme un minimum, avec un message nommant la ou les zones sans prévision (`R-07`, `SPEC-METEO-06`) et indiquant que la correction de chaleur n'a pas pu être appliquée ; à confirmer à la recette.
+- *26/11/2026* — Températures différentes selon les zones traversées (cas limite 3). Décision validée le 26/11/2026 : la correction de chaleur est calculée tronçon par tronçon, selon la température prévue à l'heure estimée de passage.
 
 ### Critères d'acceptation
 
-- [ ] AC-1 — Pour un itinéraire, une quantité d'eau et une quantité de nourriture sont affichées (`CASE-CALC-09`).
-- [ ] AC-2 — À entrées égales, une température prévue dans une tranche supérieure augmente la quantité d'eau ; une température plus élevée ne la diminue jamais (`CASE-CALC-10`).
+- [ ] AC-1 — Pour un itinéraire, une quantité d'eau et une quantité de nourriture sont affichées, sauf durée non estimable sur tronçon sans altitude (cas limite 8) (`CASE-CALC-09`).
+- [ ] AC-2 — À entrées égales, une température prévue plus élevée augmente ou maintient la quantité d'eau — selon la loi validée à la recette, continue ou par tranches — et ne la diminue jamais (R-05) (`CASE-CALC-10`).
 - [ ] AC-3 — Une durée plus longue augmente les quantités (`CASE-CALC-11`).
-- [ ] AC-4 — Une donnée absente du profil est remplacée par sa valeur par défaut et l'avertissement la nomme (`CASE-CALC-12`).
+- [ ] AC-4 — Une donnée absente du profil **utilisée par les règles de calcul** (poids, VMA, ou âge/taille si la formule validée à la recette les exploite) est remplacée par sa valeur par défaut et l'avertissement la nomme (`CASE-CALC-12`).
 - [ ] AC-5 — La présence de points d'eau ne modifie jamais la quantité d'eau (`CASE-CALC-13`).
+- [ ] AC-6 — Si la température prévue pour une zone traversée est indisponible ou périmée, aucune température n'est supposée et le manque est signalé explicitement par un message nommant la ou les zones sans prévision (conformément à `R-07` et `SPEC-METEO-06`) et indiquant que la correction de chaleur n'a pas pu être appliquée, sans valeur inventée (`REQ-103`) (`CASE-CALC-37`).
 
 ### Revue IA
 
@@ -315,14 +324,16 @@ Scénario : Points d'eau sans effet sur la quantité
 | Sans VMA, la durée n'est pas personnalisée, donc les quantités non plus (R-17), mais aucun avertissement n'est prévu. | Acceptée | Cas limite 6 et hypothèse sur les données du profil ajoutés. |
 | La durée est citée comme une donnée du profil. | Acceptée | Hypothèse reformulée. |
 | L'objectif 3 du CDC (« itinéraire validé ») n'est pas repris dans l'hypothèse sur les trajets concernés. | Acceptée | Hypothèse complétée. |
+| Décision d'équipe du 26/11/2026 : température seule, calcul tronçon par tronçon (`cas limite 3`), arrondis au quart de litre / centaine de kcal supérieurs et calcul par trajet affiché | Acceptée (v5) | Modélisation et précision d'affichage validées ; formule exacte, loi de chaleur et référence publique (`R-05` / `ADR-008`) en attente recette (`CR-001/§6`). |
+| Décision d'équipe du 26/11/2026 : propagation du filet défensif en cas de tronçon sans altitude (`cas limite 8`) | Acceptée (v6) | Alignement avec `SPEC-CALC-01` (`cas limite 5`) sans valeur inventée. |
 
 ---
 
 ## SPEC-CALC-04 — Liste d'équipement selon la météo prévue
 
-**Exigence :** REQ-012 (avec règles R-03, R-07 ; règles fixes selon CR-001/§5.2 n° 4)
+**Exigence :** REQ-012 (avec règles R-03, R-07 ; exigence REQ-103 ; règles fixes selon CR-001/§5.2 n° 4)
 **Statut :** revue IA faite
-**Version :** v2 (24/11/2026)
+**Version :** v7 (26/11/2026)
 
 ### Règle
 
@@ -335,9 +346,9 @@ Scénario : Points d'eau sans effet sur la quantité
 
 - Couvre la correspondance entre les conditions prévues et les équipements de la grille.
 - Couvre la prise en compte de toutes les zones traversées, aux heures de passage, aller et retour.
-- Couvre l'indication du motif de chaque équipement proposé.
-- Couvre le cas d'une prévision indisponible pour une zone (R-07).
-- Ne couvre pas le contenu chiffré de la grille → validation à la recette (`ZO-06`).
+- Couvre l'indication du motif de chaque équipement proposé *(précision ergonomique d'équipe hors libellé littéral de REQ-012)*.
+- Couvre le cas d'une prévision indisponible ou périmée pour une zone (R-07, REQ-103).
+- Ne couvre pas le contenu chiffré de la grille → validation à la recette (REQ-012, CR-001/§6).
 - Ne couvre pas les quantités d'eau et de nourriture → `SPEC-CALC-03`.
 - Ne couvre pas le verdict sur les conditions → `SPEC-CALC-06`.
 
@@ -349,7 +360,7 @@ Scénario : Pluie prévue sur une zone traversée
   Et que de la pluie est prévue sur « Z2 » à l'heure estimée de passage
   Quand la liste d'équipement est calculée
   Alors elle contient un vêtement de pluie
-  Et le motif indique la pluie prévue sur « Z2 » et l'heure de passage
+  Et le motif indique la pluie prévue sur « Z2 » et l'heure de passage *(précision ergonomique d'équipe)*
 
 Scénario : Fort ensoleillement
   Étant donné qu'un fort ensoleillement est prévu sur une zone traversée à l'heure de passage
@@ -366,7 +377,7 @@ Scénario : Vent fort
   Étant donné qu'un vent au-dessus du seuil de la grille est prévu sur une zone traversée à l'heure de passage
   Quand la liste d'équipement est calculée
   Alors elle contient un coupe-vent
-  Et le motif indique le vent prévu, la zone et l'heure de passage
+  Et le motif indique le vent prévu, la zone et l'heure de passage *(précision ergonomique d'équipe)*
 ```
 
 ### Cas limites
@@ -376,22 +387,23 @@ Scénario : Vent fort
 | 1 | Même équipement déclenché par plusieurs zones | L'équipement apparaît une seule fois ; le motif cite toutes les zones concernées. |
 | 2 | Prévision indisponible ou périmée pour une zone | La liste est calculée sur les zones disponibles ; un message nomme la zone sans prévision ; aucune condition n'est supposée (R-07). |
 | 3 | Condition remplie seulement au retour | L'équipement est proposé ; le motif précise le passage concerné. |
-| 4 | Aucune condition de la grille remplie | Seule la liste de base est affichée (hypothèse, voir « Ce qui n'est pas défini »). |
+| 4 | Aucune condition de la grille remplie | Aucun équipement météo ajouté ; seule la liste de base fixe s'affiche (décision validée le 26/11/2026 ; contenu exact à confirmer à la recette, voir « Ce qui n'est pas défini »). |
 | 5 | Vigilance officielle majeure sur le secteur | La liste est affichée ; l'alerte prioritaire relève du verdict (`SPEC-CALC-06`). |
+| 6 | Heure de passage non estimable suite à un tronçon sans altitude (`SPEC-CALC-01` cas limite 5) | Aucun calcul n'est fait à partir d'une heure manquante *(filet défensif validé le 26/11/2026 avec `SPEC-CALC-01`, hors CDC)* : les conditions du tronçon concerné ne sont pas évaluées sans valeur inventée et le manque est signalé à l'utilisateur. |
 
 ### Ce qui n'est pas défini
 
-- *24/11/2026* — Contenu et seuils de la grille d'équipement (`ZO-06`, validation à la recette).
-- *24/11/2026* — Liste de base toujours proposée, quelles que soient les conditions (lampe frontale, couverture de survie, trousse de secours…). Hypothèse retenue : oui, liste fixe validée à la recette.
-- *24/11/2026* — Mesure de « l'ensoleillement » : indice UV, couverture nuageuse ou durée d'ensoleillement, selon les sources gratuites retenues (domaine `METEO`).
-- *24/11/2026* — Liste calculée pour le trajet choisi, le trajet conseillé ou le seul tracé validé. L'objectif 3 du CDC vise « un itinéraire validé ». Hypothèse retenue : pour chaque trajet affiché, ce qui couvre l'itinéraire validé ; à confirmer à la recette.
+- *24/11/2026* — Contenu et seuils de la grille d'équipement (`REQ-012`, validation à la recette selon `CR-001/§6`).
+- *26/11/2026* — Liste de base toujours proposée, quelles que soient les conditions (lampe frontale, couverture de survie, trousse de secours…) et indication du motif (zone et heure) pour chaque équipement. Décision validée le 26/11/2026 *(précisions d'équipe hors libellé littéral de `REQ-012`)* : principe de liste de base fixe et affichage du motif (zone et heure) validés ; le contenu chiffré/détaillé de la grille et de la liste de base reste à arrêter à la recette.
+- *24/11/2026* — Mesure de « l'ensoleillement » : indice UV, couverture nuageuse ou durée d'ensoleillement, selon les sources gratuites retenues (`SPEC-METEO-01` du domaine `METEO`).
+- *26/11/2026* — Liste calculée pour le trajet choisi, le trajet conseillé ou le seul tracé validé. L'objectif 3 du CDC vise « un itinéraire validé ». Décision validée le 26/11/2026 : pour chaque trajet affiché, ce qui couvre l'itinéraire validé.
 
 ### Critères d'acceptation
 
-- [ ] AC-1 — Chaque condition de la grille remplie sur une zone traversée, à l'heure de passage, ajoute l'équipement correspondant avec son motif (`CASE-CALC-14`).
-- [ ] AC-2 — Toutes les zones et tous les passages, aller et retour, sont pris en compte (`CASE-CALC-15`).
+- [ ] AC-1 — Chaque condition de la grille remplie sur une zone traversée, à l'heure de passage, ajoute l'équipement correspondant, avec son motif *(précision ergonomique d'équipe validée le 26/11/2026, hors libellé littéral de `REQ-012`)* (`CASE-CALC-14`).
+- [ ] AC-2 — Toutes les zones et tous les passages, aller et retour, sont pris en compte, sauf le cas d'un tronçon sans altitude empêchant d'estimer l'heure de passage (cas limite 6) (`CASE-CALC-15`).
 - [ ] AC-3 — Un équipement déclenché plusieurs fois n'apparaît qu'une fois (`CASE-CALC-16`).
-- [ ] AC-4 — Une zone sans prévision est signalée et aucune condition n'est supposée (`CASE-CALC-17`).
+- [ ] AC-4 — Si la prévision d'une zone traversée est indisponible ou périmée, un message explicite nommant la ou les zones concernées le signale (conformément à `R-07`, `REQ-103` et `SPEC-METEO-06`) et aucune condition n'est supposée (`CASE-CALC-17`).
 
 ### Revue IA
 
@@ -401,14 +413,16 @@ Scénario : Vent fort
 | Le vent fait partie de la grille (REQ-012) mais aucun scénario ne le couvre. | Acceptée | Scénario « Vent fort » ajouté. |
 | « Au sommet » ne correspond pas au découpage en zones (R-03). | Acceptée | Remplacé par « sur la zone du sommet ». |
 | L'objectif 3 du CDC (« itinéraire validé ») n'est pas repris dans l'hypothèse sur les trajets concernés. | Acceptée | Hypothèse complétée. |
+| Décision d'équipe du 26/11/2026 : liste de base fixe (`cas limite 4`), affichage du motif zone/heure (`AC-1`) et calcul par trajet affiché | Acceptée (v6) | Principe fonctionnel validé ; contenu chiffré de la grille (`REQ-012`) et grandeur d'ensoleillement (`SPEC-METEO-01`) en attente recette (`CR-001/§6`). |
+| Décision d'équipe du 26/11/2026 : propagation du filet défensif en cas de tronçon sans altitude (`cas limite 6`, `AC-2`) | Acceptée (v7) | Alignement avec `SPEC-CALC-01` (`cas limite 5`) sans valeur inventée. |
 
 ---
 
 ## SPEC-CALC-05 — Points d'eau potable, à titre indicatif
 
-**Exigence :** REQ-014 (avec règles R-07, R-09 ; exigence REQ-104)
+**Exigence :** REQ-014 (avec règles R-07, R-09 ; exigence REQ-103 ; REQ-104 par extension inter-specs si source externe, alignée sur `SPEC-REF-03` et `SPEC-METEO-06` ; en appui : REQ-115 pour l'extension paramétrée dans `SPEC-ARCH-05`)
 **Statut :** revue IA faite
-**Version :** v2 (24/11/2026)
+**Version :** v6 (26/11/2026)
 
 ### Règle
 
@@ -418,7 +432,7 @@ Scénario : Vent fort
 
 ### Portée
 
-- Couvre l'affichage des points d'eau situés sur le parcours, aller et retour.
+- Couvre l'affichage (avec déduplication à l'affichage, voir cas limite 5) des points d'eau situés sur le parcours, aller et retour.
 - Couvre l'avertissement de la règle R-09, présent à chaque affichage.
 - Couvre le cas d'un parcours sans point d'eau connu.
 - Ne couvre pas l'import des points d'eau → domaine `REF` (REQ-032, voir « Ce qui n'est pas défini »).
@@ -445,37 +459,41 @@ Scénario : Aucun point d'eau connu
 
 | # | Situation | Comportement attendu |
 |---|---|---|
-| 1 | Point d'eau proche du tracé sans être dessus | Affiché s'il est à moins d'une distance maximale paramétrable du tracé (hypothèse). |
+| 1 | Point d'eau proche du tracé sans être dessus | Affiché s'il est à moins d'une distance maximale paramétrable du tracé *(extension validée le 26/11/2026 hors liste de `REQ-115`, paramétrée via `SPEC-ARCH-05`)*. |
 | 2 | Point d'eau situé sur un sentier fermé ou désactivé | Affiché avec l'état du sentier ; l'avertissement reste présent. |
 | 3 | L'utilisateur a déjà consulté l'avertissement | L'avertissement reste affiché ; il n'est jamais masqué. |
-| 4 | Source des points d'eau indisponible ou périmée | Aucun point d'eau n'est affiché ; un message le dit, avec l'avertissement de la règle R-09 ; aucune donnée n'est supposée (R-07). |
+| 4 | Source des points d'eau indisponible ou périmée | Aucun point d'eau n'est affiché ; un message le signale en nommant le sentier ou parcours concerné (conformément à `SPEC-METEO-06`), avec l'avertissement de la règle R-09 ; aucune donnée n'est supposée (R-07, REQ-103). |
+| 5 | Point d'eau partagé à la jonction de deux sentiers consécutifs ou emprunté à l'aller et au retour (`SPEC-REF-03`, portée et cas limite 2) | Dédupliqué à l'affichage sur l'itinéraire : affiché une seule fois à sa position sur le parcours *(décision d'équipe validée le 26/11/2026, voir « Ce qui n'est pas défini »)*. |
 
 ### Ce qui n'est pas défini
 
-- *24/11/2026* — Origine des points d'eau : REQ-032 ne cite que les sentiers et les spots de pêche. Hypothèse retenue : les points d'eau sont importés dans le référentiel des sentiers (domaine `REF`) depuis une source gratuite, avec la date de mise à jour de cette source, affichée à l'utilisateur (REQ-104).
-- *24/11/2026* — Distance maximale entre un point d'eau et le tracé pour qu'il soit affiché.
+- *26/11/2026* — Origine des points d'eau : `REQ-032` ne cite que les sentiers et les spots de pêche. Choix de catalogue à arrêter en `ADR-005` / `REQ-113` : s'ils proviennent d'une source externe gratuite importée dans le référentiel des sentiers (`SPEC-REF-03`, `SPEC-METEO-01`), la date de mise à jour de cette source est affichée à l'utilisateur *(extension inter-specs validée le 26/11/2026 hors lettre de `REQ-032`/`REQ-104`, alignée sur `SPEC-REF-03` AC-4 et `SPEC-METEO-06`)*.
+- *26/11/2026* — Distance maximale entre un point d'eau et le tracé pour qu'il soit affiché *(extension validée le 26/11/2026 hors liste littérale de `REQ-115`, centralisée dans `SPEC-ARCH-05`)*.
 - *24/11/2026* — Inclusion des points d'eau dans le fichier `.gpx` (points de passage) : tranchée dans `SPEC-GPX-02`. Hypothèse retenue : les mêmes points d'eau que ceux affichés ici, chacun avec l'avertissement de la règle R-09 ; si la source est indisponible, le fichier le dit.
-- *24/11/2026* — Texte exact de l'avertissement : à valider avec le modèle de CGU (`ZO-12`).
+- *24/11/2026* — Texte exact de l'avertissement : à valider à la recette (`R-09`, validation à la recette ; distinct du modèle de CGU qui relève de `REQ-020` / `R-14`).
+- *26/11/2026* — Déduplication à l'affichage d'un point d'eau partagé à la jonction de deux sentiers consécutifs ou emprunté à l'aller et au retour (`SPEC-REF-03`, portée et cas limite 2). Décision validée le 26/11/2026 : affichage unique à sa position sur le parcours.
 
 ### Critères d'acceptation
 
-- [ ] AC-1 — Les points d'eau du référentiel situés sur le parcours sont affichés à leur position, avec la date de mise à jour de leur source (`CASE-CALC-18`).
+- [ ] AC-1 — Les points d'eau du référentiel situés sur le parcours sont affichés à leur position et, *(extension inter-specs validée le 26/11/2026 hors lettre de `REQ-032`/`REQ-104`)* s'ils proviennent d'une source externe, avec la date de mise à jour de leur source (`CASE-CALC-18`).
 - [ ] AC-2 — Tout affichage de points d'eau, ou de leur absence, porte l'avertissement de la règle R-09 (`CASE-CALC-19`).
 - [ ] AC-3 — Sans point d'eau connu, un message le dit et rappelle d'emporter toute sa réserve (`CASE-CALC-20`).
+- [ ] AC-4 — Si la source des points d'eau est indisponible ou périmée, aucun point d'eau n'est affiché ni supposé, un message le signale pour le sentier ou parcours concerné (conformément à `SPEC-METEO-06`) et l'avertissement de la règle R-09 reste affiché (`R-07`, `REQ-103`) (`CASE-CALC-38`).
 
 ### Revue IA
 
 | Remarque de l'IA | Décision | Motif |
 |---|---|---|
 | REQ-032 ne cite pas les points d'eau ; s'ils viennent d'une source externe, REQ-104 impose d'afficher leur date de mise à jour, et R-07 s'applique si la source manque. | Acceptée | Hypothèse sur l'origine, cas limite 4 et AC-1 complétés. |
+| Décision d'équipe du 26/11/2026 : déduplication d'affichage (`cas limite 5`), extension distance max (`SPEC-ARCH-05`) et affichage conditionnel de la date de source (`AC-1`) | Acceptée (v6) | Choix fonctionnels et paramétrage figés ; catalogue source (`REQ-113` / `ADR-005`) et libellé exact `R-09` restent en attente ADR/recette. |
 
 ---
 
 ## SPEC-CALC-06 — Verdict sur les conditions d'un itinéraire
 
-**Exigence :** REQ-029 (avec règles R-02, R-03, R-05, R-06, R-07, R-10, R-19)
+**Exigence :** REQ-029 (avec règles R-02, R-03, R-05, R-06, R-07, R-08, R-10, R-19 ; exigence REQ-103 ; en appui : REQ-021, REQ-107, REQ-115 pour les extensions paramétrées)
 **Statut :** revue IA faite
-**Version :** v2 (24/11/2026)
+**Version :** v8 (26/11/2026)
 
 ### Règle
 
@@ -490,31 +508,33 @@ Scénario : Aucun point d'eau connu
 ### Portée
 
 - Couvre le calcul du verdict pour le trajet choisi et pour le trajet conseillé.
-- Couvre la liste des critères qui posent problème, avec la zone et l'heure de passage.
+- Couvre la liste des critères qui posent problème, avec leur zone (ou le sentier / les communes concernées) et, pour les critères horaires de prévision ou de règle à l'heure de passage, l'heure et le passage (aller ou retour).
 - Couvre la pluie récente comme critère, sans affichage de l'historique (R-10).
 - Couvre la mention « indicatif, sentier non calibré » hors panel pilote.
 - Couvre l'alerte prioritaire et le plafond du verdict en cas de vigilance officielle majeure.
 - Couvre le cas d'une donnée indisponible ou périmée (R-07).
-- Ne couvre pas la désactivation d'un sentier et l'affichage de son état → `SPEC-TRAIL-05`.
+- Ne couvre pas la désactivation d'un sentier ni l'affichage de son état → `SPEC-TRAIL-05` (couvre en revanche l'impact sur le verdict d'un sentier fermé, forcé `R-08` ou à état non évaluable, voir cas limites 8 et 11).
 - Ne couvre pas le contenu et les seuils des règles de chaque sentier → domaine `REF` (REQ-023).
 - Ne couvre pas la collecte des prévisions, des vigilances et de l'historique des pluies → domaine `METEO`.
 - Ne couvre pas l'explication en langage courant → `SPEC-CALC-07`.
-- Ne couvre pas le score comparatif trail / pêche → domaine `COMP` (REQ-028).
+- Ne couvre pas le score comparatif trail / pêche → domaine `COMP` (`REQ-028` ; note de coordination : dans `SPEC-COMP-02`, tout verdict trail au moins « défavorable » — « défavorable » ou « à risque », y compris par fermeture de sentier ou vigilance majeure `R-19` — compte pour déclencher le cas double défavorable de `REQ-028` si l'activité pêche est également défavorable).
 
 ### Scénarios nominaux
 
 ```gherkin
 Scénario : Verdict favorable
   Étant donné un itinéraire du panel pilote
+  Et que tous ses sentiers sont ouverts
+  Et que toutes les données nécessaires (état des sentiers, prévisions, pluie récente, vigilances) sont disponibles et à jour
   Et qu'aucune règle de ses sentiers ni aucun critère de la grille générale n'est déclenché aux heures de passage
-  Et qu'aucune vigilance officielle majeure ne concerne le secteur
+  Et qu'aucune vigilance officielle majeure ne concerne la zone ou les communes traversées par l'itinéraire
   Quand le verdict est calculé
   Alors le verdict est « favorable »
   Et aucun critère n'est signalé comme posant problème
 
 Scénario : Verdict défavorable par la grille générale
   Étant donné un itinéraire du panel pilote
-  Et que le vent prévu sur la zone « Z2 » à 10h00 dépasse le seuil d'inconfort de la grille générale, sans atteindre son seuil de danger
+  Et que le vent prévu sur la zone « Z2 » à 10h00 dépasse le seuil d'inconfort de la grille générale, sans atteindre son seuil de danger *(structuration validée le 26/11/2026 ; seuils chiffrés à arrêter à la recette)*
   Quand le verdict est calculé
   Alors le verdict est « défavorable »
   Et le critère « vent » est signalé pour la zone « Z2 » à 10h00
@@ -549,11 +569,11 @@ Scénario : Itinéraire hors panel pilote
   Et il porte la mention « indicatif, sentier non calibré »
 
 Scénario : Vigilance officielle majeure
-  Étant donné une vigilance officielle majeure en cours sur le secteur de l'itinéraire
+  Étant donné une vigilance officielle majeure en cours sur la zone ou les communes traversées par l'itinéraire
   Et qu'aucun autre critère n'est déclenché
   Quand le verdict est calculé
   Alors une alerte prioritaire s'affiche avant le verdict
-  Et le verdict est « à risque »
+  Et le verdict est « à risque » (il n'est jamais « favorable » ; décision validée le 26/11/2026)
 ```
 
 ### Cas limites
@@ -562,34 +582,38 @@ Scénario : Vigilance officielle majeure
 |---|---|---|
 | 1 | Plusieurs critères de valeurs différentes | La valeur la plus grave l'emporte (favorable < défavorable < à risque) ; tous les critères déclenchés sont listés. |
 | 2 | Aller-retour : critère déclenché seulement au retour | Pris en compte ; le critère précise le passage concerné (retour). |
-| 3 | Prévision indisponible ou périmée pour une zone | Le critère est affiché « non évaluable ». Le verdict vaut au moins « défavorable », jamais « favorable », et porte la mention « verdict incomplet » (hypothèse, R-07). |
-| 4 | Historique des pluies récentes manquant | Le critère « pluie récente » est affiché « non évaluable », sans estimation (R-07, R-10) ; même effet sur le verdict que le cas 3. |
-| 5 | Vigilance officielle majeure sur un autre secteur | Aucun effet sur le verdict de l'itinéraire. |
-| 6 | Itinéraire mêlant sentiers du panel pilote et sentiers hors panel | Les règles propres s'appliquent aux sentiers du panel ; la mention « indicatif, sentier non calibré » s'applique aux autres (hypothèse). |
+| 3 | Prévision indisponible ou périmée pour une zone | Le critère est affiché « non évaluable ». Le verdict vaut au moins « défavorable », jamais « favorable », et porte la mention « verdict incomplet » *(décision validée le 26/11/2026)* . |
+| 4 | Historique des pluies récentes manquant | Le critère « pluie récente » est affiché « non évaluable », sans estimation (R-07, R-10) ; même effet sur le verdict que le cas 3 *(décision validée le 26/11/2026)*. |
+| 5 | Vigilance officielle majeure sur une autre zone ou d'autres communes hors du parcours | Aucun effet sur le verdict de l'itinéraire. |
+| 6 | Itinéraire mêlant sentiers du panel pilote et sentiers hors panel | Les règles propres s'appliquent aux sentiers du panel ; la mention « indicatif, sentier non calibré » s'affiche sur les sentiers hors panel et qualifie le verdict global de l'itinéraire mixte *(décision validée le 26/11/2026)*. |
 | 7 | Trajet choisi et trajet conseillé affichés ensemble | Chacun a son propre verdict. |
-| 8 | Sentier du trajet déclaré fermé (sans règle déclenchée) | Le verdict est « à risque » (hypothèse, voir « Ce qui n'est pas défini »). |
-| 9 | Source des vigilances officielles indisponible ou périmée | Un message le dit pour le secteur et invite à consulter les bulletins officiels ; l'absence de vigilance n'est pas supposée. Le verdict vaut au moins « défavorable », jamais « favorable », et porte la mention « verdict incomplet » (hypothèse, R-07, R-19). |
+| 8 | Sentier du trajet déclaré fermé (sans règle déclenchée) | Le verdict est « à risque » *(décision validée le 26/11/2026, voir « Ce qui n'est pas défini »)*. Le sentier fermé est inscrit dans la liste des critères posant problème (avec son nom et la date de l'information reprise par coordination de `SPEC-TRAIL-05` / `REQ-004`, conformément à `REQ-029` et `AC-2`) ; si la fermeture résulte d'un forçage administrateur (`R-08`, `REQ-021`), la mention du forçage et sa date y sont reprises (cohérent avec `SPEC-TRAIL-05` ; le motif enregistré au titre de `R-08` reste interne à l'administration). |
+| 9 | Source des vigilances officielles indisponible ou périmée | Un message le dit pour la zone ou les tronçons concernés (en les nommant selon `SPEC-METEO-06`) et invite à consulter les bulletins officiels ; l'absence de vigilance n'est pas supposée. Le verdict vaut au moins « défavorable », jamais « favorable », et porte la mention « verdict incomplet » *(décision validée le 26/11/2026, R-19)*. |
+| 10 | Heure de passage non estimable suite à un tronçon sans altitude (`SPEC-CALC-01` cas limite 5) | Aucun calcul horaire n'est fait à partir d'un temps manquant *(filet défensif validé le 26/11/2026 avec `SPEC-CALC-01`, hors CDC)* : les critères horaires dépendants sont marqués « non évaluables » sans valeur inventée (aligné sur `SPEC-TRAIL-05` cas limite 13) et le manque est signalé sur le verdict ; comme aux cas limites 3, 4 et 9 *(décision validée le 26/11/2026)*, le verdict vaut au moins « défavorable », jamais « favorable », et porte la mention « verdict incomplet ». |
+| 11 | Source d'état d'un sentier indisponible ou périmée (sans forçage en cours ni fermeture connue à jour, conformément à `SPEC-TRAIL-05` cas limite 3) | Aucun état n'est inventé (`R-07`, `REQ-103`). Côté verdict, le critère lié à l'état du sentier est affiché « non évaluable » (le libellé d'affichage d'état « inconnu — source indisponible » relève de `SPEC-TRAIL-05`). Comme aux cas limites 3, 4 et 9 *(décision validée le 26/11/2026)*, le verdict vaut au moins « défavorable », jamais « favorable », et porte la mention « verdict incomplet ». |
 
 ### Ce qui n'est pas défini
 
-- *24/11/2026* — Grille générale chiffrée : seuils de pluie, de vent et de chaleur pour chaque niveau (`ZO-17`, validation à la recette).
-- *24/11/2026* — Frontière entre « défavorable » et « à risque ». Hypothèse retenue : « à risque » quand une règle de sécurité d'un sentier est déclenchée, qu'un seuil de danger de la grille est dépassé, qu'un sentier est fermé ou qu'une vigilance majeure est en cours ; « défavorable » quand seul un seuil d'inconfort de la grille est dépassé.
-- *24/11/2026* — Valeur imposée par une vigilance officielle majeure : « défavorable » ou « à risque ». Hypothèse retenue : « à risque ».
-- *24/11/2026* — Définition d'une « vigilance officielle majeure » (types et niveaux concernés) et du « secteur » : à fixer avec le domaine `METEO`. Hypothèse retenue : vigilances de niveau orange et rouge, et alertes cycloniques, sur les communes traversées.
-- *24/11/2026* — Période prise en compte pour la « pluie récente ». Hypothèse retenue : 48 heures, paramétrable.
-- *24/11/2026* — Verdict quand une donnée manque : mention « verdict incomplet » ou quatrième état « non évaluable ». Hypothèse retenue : mention, sans quatrième valeur (R-19 en fixe trois).
-- *24/11/2026* — Valeur du verdict quand une donnée manque (prévision, pluies récentes, vigilances) et qu'aucun autre critère n'est déclenché. Hypothèse retenue : « défavorable » au minimum ; un autre critère plus grave l'emporte.
-- *24/11/2026* — Pluie récente hors panel pilote : R-19 limite la grille générale à la pluie, au vent et à la chaleur prévus, alors que REQ-029 fait de la pluie récente un critère de tout itinéraire. Hypothèse retenue : la grille générale comprend un critère « pluie récente », avec ses propres seuils (`ZO-17`).
+- *24/11/2026* — Grille générale chiffrée : seuils de pluie, de vent et de chaleur pour chaque niveau (`R-19`, validation à la recette selon `CR-001/§6`).
+- *26/11/2026* — Frontière entre « défavorable » et « à risque ». Décision validée le 26/11/2026 : « à risque » quand une règle de sécurité d'un sentier est déclenchée, qu'un seuil de danger de la grille est dépassé, qu'un sentier est fermé ou qu'une vigilance majeure est en cours ; « défavorable » quand seul un seuil d'inconfort de la grille est dépassé *(seuils chiffrés arrêtés à la recette selon `CR-001/§6`)*.
+- *26/11/2026* — Valeur imposée par une vigilance officielle majeure : « défavorable » ou « à risque ». Décision validée le 26/11/2026 : « à risque » (note de coordination `SPEC-COMP-02` : côté comparateur `REQ-028`, un verdict trail « à risque » compte également comme au moins défavorable).
+- *24/11/2026* — Définition d'une « vigilance officielle majeure » (types et niveaux concernés) et périmètre géographique concerné : à fixer avec le domaine `METEO` (`SPEC-METEO-01`, `SPEC-METEO-06`). Hypothèse retenue : vigilances de niveau orange et rouge, et alertes cycloniques, sur les communes traversées.
+- *26/11/2026* — Période prise en compte pour la « pluie récente ». Décision validée le 26/11/2026 : 48 heures, paramétrable *(extension validée hors liste littérale de `REQ-115`, centralisée dans `SPEC-ARCH-05`)*.
+- *26/11/2026* — Verdict quand une donnée manque : mention « verdict incomplet » ou quatrième état « non évaluable ». Décision validée le 26/11/2026 : mention « verdict incomplet » et critère « non évaluable », sans quatrième valeur (R-19 en fixe trois).
+- *26/11/2026* — Valeur du verdict quand une donnée manque (prévision, pluies récentes, vigilances, état des sentiers — cas limites 3, 4, 9 et 11) et qu'aucun autre critère n'est déclenché. Décision validée le 26/11/2026 : « défavorable » au minimum ; un autre critère plus grave (« à risque ») l'emporte.
+- *26/11/2026* — Heure de passage non estimable suite à un tronçon sans altitude (`SPEC-CALC-01` cas limite 5, cas limite 10 ici) *(filet défensif validé le 26/11/2026 hors lettre stricte de `R-07`)*. Décision validée le 26/11/2026 : les critères horaires dépendants sont marqués « non évaluables » sans valeur inventée, et le verdict global (comme aux cas limites 3, 4, 9 et 11) vaut au moins « défavorable », jamais « favorable », avec la mention « verdict incomplet ».
+- *26/11/2026* — Pluie récente hors panel pilote : R-19 limite la grille générale à la pluie, au vent et à la chaleur prévus, alors que REQ-029 fait de la pluie récente un critère de tout itinéraire. Décision validée le 26/11/2026 : la grille générale comprend un critère « pluie récente », avec ses propres seuils (`R-19`, `REQ-029`, valeurs chiffrées arrêtées à la recette selon `CR-001/§6`).
 
 ### Critères d'acceptation
 
 - [ ] AC-1 — Le verdict prend l'une des trois valeurs : favorable, défavorable ou à risque ; la valeur la plus grave des critères l'emporte (`CASE-CALC-21`).
-- [ ] AC-2 — Chaque critère déclenché est listé avec sa zone, son heure et son passage, aller ou retour (`CASE-CALC-22`).
+- [ ] AC-2 — Chaque critère déclenché est listé avec sa zone (ou son sentier / commune concernée) et, pour les critères horaires de prévision ou de règle à l'heure de passage, son heure et son passage, aller ou retour (`CASE-CALC-22`).
 - [ ] AC-3 — Les règles propres au sentier s'appliquent sur le panel pilote, en plus de la grille générale (`CASE-CALC-23`).
 - [ ] AC-4 — Hors panel pilote, seule la grille générale s'applique et la mention « indicatif, sentier non calibré » est affichée (`CASE-CALC-24`).
-- [ ] AC-5 — Une vigilance officielle majeure sur le secteur affiche une alerte prioritaire et empêche le verdict « favorable » (`CASE-CALC-25`).
+- [ ] AC-5 — Une vigilance officielle majeure sur la zone ou les communes traversées affiche une alerte prioritaire et empêche le verdict « favorable » (`CASE-CALC-25`).
 - [ ] AC-6 — La pluie récente est un critère du verdict ; aucun historique n'est affiché (`CASE-CALC-26`).
-- [ ] AC-7 — Une donnée indisponible ou périmée rend son critère « non évaluable », sans valeur inventée ; le verdict vaut alors au moins « défavorable » et porte la mention « verdict incomplet » (`CASE-CALC-27`).
+- [ ] AC-7 — Une donnée indisponible ou périmée est signalée sans valeur inventée (`R-07`, `REQ-103`) et rend son critère non évaluable ; *(décision validée le 26/11/2026)* ce critère est affiché « non évaluable », le verdict vaut alors au moins « défavorable » et porte la mention « verdict incomplet » (`CASE-CALC-27`).
+- [ ] AC-8 — Si une heure de passage n'est pas estimable suite à un tronçon sans altitude (`SPEC-CALC-01` cas limite 5), aucun calcul horaire dépendant n'est inventé *(filet défensif d'équipe validé le 26/11/2026, hors lettre stricte de `R-07`)* : les critères horaires dépendants sont affichés « non évaluables », le verdict vaut alors au moins « défavorable », jamais « favorable », et porte la mention « verdict incomplet » *(décision validée le 26/11/2026)* (`CASE-CALC-39`).
 
 ### Revue IA
 
@@ -602,14 +626,17 @@ Scénario : Vigilance officielle majeure
 | L'ordre des valeurs du verdict est implicite ; « niveau » désigne aussi le niveau de l'utilisateur. | Acceptée | Ordre explicité au cas limite 1 ; « valeur » utilisé pour le verdict. |
 | Le scénario « Vigilance » ne reprend pas l'hypothèse « à risque ». | Acceptée | Scénario précisé. |
 | R-02 (sentier fermé) et R-03 (heure de passage) ne sont pas citées. | Acceptée | Ajoutées dans l'en-tête. |
+| Décision d'équipe du 26/11/2026 : structuration inconfort (`défavorable`) vs danger (`à risque`) et inclusion de la « pluie récente » dans la grille générale hors panel (`REQ-029`) | Acceptée (v6) | Modélisation `R-19`/`REQ-029` figée ; valeurs chiffrées des seuils en attente recette (`CR-001/§6`). |
+| Décision d'équipe du 26/11/2026 : filet défensif en cas de tronçon sans altitude (`cas limite 10`, `AC-8`) et extension fenêtre pluies récentes (`48 heures`, `SPEC-ARCH-05`) | Acceptée (v7) | Résilience et paramétrage validés ; traitement du verdict « à risque » et du verdict incomplet encore ouvert pour recette. |
+| Décision d'équipe du 26/11/2026 : classification « à risque » (vigilance majeure & sentier fermé) avec extension `SPEC-COMP-02` (`à risque` ≥ `défavorable` pour `REQ-028`), traitement « non évaluable » / « verdict incomplet » / plancher « défavorable » (`AC-7`, `AC-8`) et mention sur itinéraire mixte (`cas limite 6`) | Acceptée (v8) | Modélisation complète du verdict et coordination sécurité avec `SPEC-COMP-02` validées. |
 
 ---
 
 ## SPEC-CALC-07 — Explications en langage courant
 
-**Exigence :** REQ-009 (avec règle R-05 ; exigence REQ-102)
+**Exigence :** REQ-009 (avec règles R-02, R-05, R-07, R-08, R-19 ; exigences REQ-021, REQ-102, REQ-103, REQ-115 pour les extensions centralisées dans `SPEC-ARCH-05` ; contraintes 2, 3 et 9 du CDC §7)
 **Statut :** revue IA faite
-**Version :** v2 (24/11/2026)
+**Version :** v5 (26/11/2026)
 
 ### Règle
 
@@ -620,13 +647,13 @@ Scénario : Vigilance officielle majeure
 
 ### Portée
 
-- Couvre l'explication de l'écart entre le trajet conseillé et le trajet choisi.
+- Couvre l'explication de l'écart entre le trajet conseillé et le trajet choisi, y compris lorsque la distance ou la durée estimée du trajet conseillé issu du mode suggestion (`SPEC-TRAIL-04`) sort de la plage demandée (`SPEC-TRAIL-07`, cas limite 11).
 - Couvre l'explication du verdict et des critères qui posent problème.
 - Couvre le choix entre une IA gratuite et des textes types, et le passage aux textes types quand l'IA n'est pas disponible.
 - Couvre le contrôle que l'explication reste fidèle aux résultats calculés.
 - Ne couvre pas le calcul du verdict → `SPEC-CALC-06`.
 - Ne couvre pas le calcul du trajet conseillé → `SPEC-TRAIL-07`.
-- Ne couvre pas le choix d'une IA gratuite → décision d'architecture (domaine `ARCH`, ADR à rédiger).
+- Ne couvre pas le choix d'une IA gratuite → décision d'architecture (`tdd/specs/architecture.md`, `SPEC-ARCH-05`, `SPEC-ARCH-11` ; `tdd/docs/adr/` — `ADR-009` à rédiger).
 - Ne couvre pas l'explication des quantités et de l'équipement → non demandé par REQ-009.
 
 ### Scénarios nominaux
@@ -671,21 +698,22 @@ Scénario : IA indisponible ou quota épuisé
 | 5 | Itinéraire hors panel pilote | L'explication reprend la mention « indicatif, sentier non calibré ». |
 | 6 | Verdict favorable | L'explication indique brièvement qu'aucun critère ne pose problème. |
 | 7 | Vigilance officielle majeure | L'explication mentionne la vigilance en premier. |
-| 8 | Sentier évité parce qu'il est déclaré fermé, sans règle déclenchée | L'explication indique la fermeture et la date de cette information, sans citer de règle. |
+| 8 | Sentier évité parce qu'il est déclaré fermé, sans règle déclenchée | L'explication indique la fermeture et la date de cette information, sans citer de règle ; en cas de forçage administrateur (`R-08`, `REQ-021`), elle mentionne le forçage et sa date (cohérent avec `SPEC-TRAIL-05` et `AC-2` ; le motif enregistré au titre de `R-08` n'est pas exposé). |
 | 9 | Trajet conseillé situé dans un autre secteur | L'explication indique qu'aucune variante du secteur du trajet choisi n'était disponible (`SPEC-TRAIL-07`). |
+| 10 | Mode suggestion (`SPEC-TRAIL-04`) : trajet conseillé dont la distance ou la durée estimée sort de la plage demandée | L'explication mentionne l'écart avec la plage demandée et le motif du changement (`SPEC-TRAIL-07`, cas limite 11). |
 
 ### Ce qui n'est pas défini
 
-- *24/11/2026* — Existence d'une IA gratuite compatible avec la contrainte de 0 € et les quotas (REQ-102) : à trancher par une décision d'architecture. Hypothèse retenue : les textes types sont la base livrée ; l'IA est une option activable par paramètre.
+- *26/11/2026* — Existence d'une IA gratuite compatible avec la contrainte de 0 € et les quotas (`REQ-102`) : à trancher par une décision d'architecture (`tdd/docs/adr/`, `ADR-009` à rédiger). Principe validé le 26/11/2026 : les textes types sont la base livrée ; l'IA est une option activable par paramètre *(extension validée le 26/11/2026 hors liste littérale de `REQ-115`, centralisée dans `SPEC-ARCH-05`)*.
 - *24/11/2026* — Données transmises à l'IA. Hypothèse retenue : uniquement les résultats calculés (valeur du verdict, critères, zones, heures, sentiers), jamais les données du profil ni aucune donnée personnelle.
 - *24/11/2026* — Méthode de contrôle de fidélité d'un texte rédigé par l'IA (cas limites 1 et 2).
 - *24/11/2026* — Mention signalant un texte rédigé automatiquement. Hypothèse retenue : mention discrète « texte rédigé automatiquement ».
-- *24/11/2026* — Délai maximal d'attente de l'IA avant de passer aux textes types.
+- *26/11/2026* — Délai maximal d'attente de l'IA avant de passer aux textes types *(extension validée le 26/11/2026 hors liste littérale de `REQ-115`, centralisée dans `SPEC-ARCH-05`)*.
 
 ### Critères d'acceptation
 
-- [ ] AC-1 — L'explication du verdict reprend sa valeur et chaque critère posant problème, avec zone et heure (`CASE-CALC-28`).
-- [ ] AC-2 — L'explication du trajet conseillé nomme les sentiers évités et le motif de leur désactivation : la règle de sécurité déclenchée ou la fermeture du sentier (`CASE-CALC-29`).
+- [ ] AC-1 — L'explication du verdict reprend sa valeur et chaque critère posant problème, avec sa zone (ou son sentier / commune concernée) et, pour les critères horaires de prévision ou de règle à l'heure de passage, son heure et son passage, aller ou retour (`CASE-CALC-28`).
+- [ ] AC-2 — L'explication du trajet conseillé nomme les sentiers évités et le motif de leur désactivation (la règle de sécurité déclenchée ou la fermeture du sentier, avec mention du forçage `R-08` le cas échéant), ainsi que, le cas échéant, le changement de secteur ou l'écart de distance ou de durée par rapport à la plage demandée en mode suggestion (`SPEC-TRAIL-04`, `SPEC-TRAIL-07`) (`CASE-CALC-29`).
 - [ ] AC-3 — Sans IA gratuite activée, ou si elle ne répond pas, les textes types s'appliquent sans bloquer l'affichage (`CASE-CALC-30`).
 - [ ] AC-4 — Une explication ne contient aucun résultat ni aucune valeur qui ne vienne des règles fixes (`CASE-CALC-31`).
 - [ ] AC-5 — Aucune donnée du profil n'est transmise à l'IA (`CASE-CALC-32`).
@@ -697,14 +725,15 @@ Scénario : IA indisponible ou quota épuisé
 | AC-2 ne parle que d'une règle, alors qu'un sentier peut être désactivé parce qu'il est fermé (R-02). | Acceptée | AC-2 élargi ; cas limite 8 ajouté. |
 | L'explication d'un trajet conseillé situé dans un autre secteur n'est pas prévue. | Acceptée | Cas limite 9 ajouté. |
 | « Niveau » est ambigu entre le niveau de l'utilisateur et la valeur du verdict. | Acceptée | « Valeur du verdict » utilisé partout. |
+| Décision d'équipe du 26/11/2026 : validation de l'extension des paramètres d'activation et de délai d'attente de l'IA (`SPEC-ARCH-05`) | Acceptée (v5) | Centralisation du paramétrage validée ; faisabilité et choix technique d'une IA gratuite renvoyés à `ADR-009`. |
 
 ---
 
 ## SPEC-CALC-08 — Règles fixes, citées et reproductibles
 
-**Exigence :** REQ-107, REQ-115 (avec règles R-05, R-20 ; exigence REQ-012)
+**Exigence :** REQ-107, REQ-115 (avec règles R-05, R-17, R-20 ; exigences REQ-012, REQ-104 ; en appui : R-19, REQ-029 pour la couverture du verdict de `SPEC-CALC-06`)
 **Statut :** revue IA faite
-**Version :** v2 (24/11/2026)
+**Version :** v5 (26/11/2026)
 
 ### Règle
 
@@ -720,7 +749,7 @@ Scénario : IA indisponible ou quota épuisé
 - Couvre la reproductibilité de chaque calcul de `SPEC-CALC-01` à `SPEC-CALC-04` et `SPEC-CALC-06`.
 - Couvre la vérification par des jeux de données de référence.
 - Couvre la citation de la référence publique des règles visées par R-05 (temps, quantités, verdict).
-- Couvre la date de validation par le client de chaque règle du domaine.
+- Couvre la validation par le client de chaque règle du domaine *(la consignation de la date exacte de validation dans la documentation est une convention de traçabilité d'équipe validée le 26/11/2026, hors exigences CDC)*.
 - Couvre l'effet d'un changement de paramètre.
 - Ne couvre pas le texte des explications, qui peut varier d'une rédaction à l'autre → `SPEC-CALC-07`.
 - Ne couvre pas le mécanisme de paramétrage → domaine `ARCH` (REQ-115).
@@ -747,12 +776,12 @@ Scénario : Changement de paramètre
 Scénario : Référence citée
   Étant donné une règle de calcul du temps, des quantités ou du verdict
   Quand on consulte sa documentation
-  Alors elle cite sa référence publique et la date de sa validation par le client
+  Alors elle cite sa référence publique et atteste sa validation par le client *(avec sa date selon la convention de traçabilité d'équipe)*
 
 Scénario : Règle validée à la recette
   Étant donné les paliers de niveau ou la grille d'équipement
   Quand on consulte leur documentation
-  Alors elle indique la date de leur validation par le client à la recette
+  Alors elle atteste leur validation par le client à la recette *(avec sa date selon la convention de traçabilité d'équipe)*
 ```
 
 ### Cas limites
@@ -766,8 +795,8 @@ Scénario : Règle validée à la recette
 
 ### Ce qui n'est pas défini
 
-- *24/11/2026* — Liste des références publiques retenues pour chaque règle (`ZO-05`, validation à la recette).
-- *24/11/2026* — Lieu où sont consignées les références et les dates de validation (document de règles, ADR, référentiel). Hypothèse retenue : un document de règles de calcul dans `docs/`, cité par les CASE.
+- *24/11/2026* — Liste des références publiques retenues pour chaque règle (R-05, validation à la recette selon `CR-001/§6`).
+- *24/11/2026* — Lieu où sont consignées les références et les traces/dates de validation (document de règles, ADR, référentiel). Hypothèse retenue : un document de règles de calcul sous `tdd/docs/` (à créer, `ADR-008` à rédiger), cité par les CASE.
 - *24/11/2026* — Tolérance d'égalité pour les résultats non entiers dans les jeux de référence. Hypothèse retenue : égalité stricte avant arrondi d'affichage.
 
 ### Critères d'acceptation
@@ -775,7 +804,7 @@ Scénario : Règle validée à la recette
 - [ ] AC-1 — Deux calculs sur les mêmes entrées et les mêmes paramètres donnent des résultats identiques (`CASE-CALC-33`).
 - [ ] AC-2 — Chaque calcul donne le résultat attendu sur les jeux de données de référence (`CASE-CALC-34`).
 - [ ] AC-3 — Un changement de paramètre modifie le résultat sans modifier l'application, et seulement pour les calculs qui l'utilisent (`CASE-CALC-35`).
-- [ ] AC-4 — Chaque règle du temps, des quantités et du verdict cite sa référence publique ; chaque règle du domaine porte sa date de validation par le client (`CASE-CALC-36`).
+- [ ] AC-4 — Chaque règle du temps, des quantités et du verdict cite sa référence publique et chaque règle du domaine est validée par le client (`R-05`, `R-20`, `REQ-012`) ; *(convention de traçabilité d'équipe validée le 26/11/2026, hors exigences CDC)* sa documentation porte la date de validation par le client (`CASE-CALC-36`).
 
 ### Revue IA
 
@@ -784,3 +813,4 @@ Scénario : Règle validée à la recette
 | AC-4 exige une référence publique pour toutes les règles ; R-05 ne l'exige que pour le temps, les quantités et la sécurité. Pour la grille d'équipement, REQ-012 demande seulement une validation à la recette. | Acceptée | Règle, portée, scénarios et AC-4 limités à R-05 ; validation à la recette pour les paliers et la grille. |
 | Le scénario « Mêmes entrées » oublie le niveau, alors que la portée l'inclut. | Acceptée | Niveau ajouté. |
 | Le paramètre par défaut est une VMA par défaut (`SPEC-CALC-01`). | Acceptée | Scénario « Changement de paramètre » aligné. |
+| Décision d'équipe du 26/11/2026 : maintien de la convention de traçabilité datée de validation client dans la documentation de règles (`AC-4`, `ADR-008`) | Acceptée (v5) | Traçabilité documentaire validée ; références publiques `R-05` et création du document sous `tdd/docs/` restent à produire en recette / `ADR-008`. |

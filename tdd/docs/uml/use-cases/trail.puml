@@ -1,0 +1,151 @@
+@startuml use-cases-trail
+' ============================================================================
+' MeteoSport — Cas d'utilisation détaillés : TRAIL (+ CALC, METEO, GPX)
+' Source : tdd/specs/trail.md, calculs.md, sources-meteo.md, export-gpx.md,
+'          administration.md (SPEC-ADMIN-04)
+' Version : v2 (30/11/2026) — à relire et arbitrer par l'équipe
+'   v2 : + « Consulter la page d'un sentier » (SPEC-TRAIL-08)
+' ============================================================================
+
+title MeteoSport — Préparer une sortie trail
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+actor "Pratiquant" as Pratiquant
+actor "Sources de données\nexternes" as Sources <<système>>
+
+rectangle "MeteoSport — Trail" {
+
+  ' --- Cas abstrait et ses deux modes de recherche (généralisation) --------
+  usecase "Obtenir un itinéraire trail\npour le jour même" as UC_Itin
+  usecase "Rechercher un itinéraire\ndépart → arrivée" as UC_DepArr
+  usecase "Suggérer une trace\npar distance ou niveau" as UC_Sugg
+
+  ' --- Ce que l'application fait TOUJOURS pour un itinéraire (include) -----
+  usecase "Afficher l'état et les alertes\ndes sentiers empruntés" as UC_Etat
+  usecase "Afficher la difficulté\n(cotation officielle)" as UC_Diff
+  usecase "Estimer le temps de parcours\net les heures de passage" as UC_Temps
+  usecase "Afficher la météo\nà l'heure de passage" as UC_Meteo
+  usecase "Donner le verdict\nsur les conditions" as UC_Verdict
+  usecase "Proposer équipement,\neau et nourriture" as UC_Equip
+  usecase "Afficher les points d'eau\n(à titre indicatif)" as UC_Eau
+  usecase "Expliquer en\nlangage courant" as UC_Expl
+
+  ' --- Ce qui n'arrive QUE sous condition (extend) -------------------------
+  usecase "Proposer un parcours\nproche réalisable" as UC_Proche
+  usecase "Afficher un\ntrajet conseillé" as UC_Conseil
+  usecase "Ajuster le\ntrajet choisi" as UC_Ajust
+
+  ' --- Export ---------------------------------------------------------------
+  usecase "Télécharger le tracé\nen .gpx" as UC_Gpx
+  usecase "Valider le\ntracé retenu" as UC_Valider
+
+  usecase "Consulter les prévisions\nsur 3 jours" as UC_Prev
+  usecase "Consulter la page\nd'un sentier" as UC_PageSentier
+}
+
+' --- Associations ----------------------------------------------------------
+Pratiquant --> UC_Itin
+Pratiquant --> UC_Gpx
+Pratiquant --> UC_Prev
+Pratiquant --> UC_PageSentier
+
+' --- Généralisation : deux façons d'obtenir un itinéraire -------------------
+UC_DepArr -|> UC_Itin
+UC_Sugg -|> UC_Itin
+
+' --- Inclusions : étapes obligatoires --------------------------------------
+UC_Itin ..> UC_Etat : <<include>>
+UC_Itin ..> UC_Diff : <<include>>
+UC_Itin ..> UC_Temps : <<include>>
+UC_Itin ..> UC_Meteo : <<include>>
+UC_Itin ..> UC_Verdict : <<include>>
+UC_Itin ..> UC_Equip : <<include>>
+UC_Itin ..> UC_Eau : <<include>>
+UC_Meteo ..> UC_Temps : <<include>>
+UC_Verdict ..> UC_Expl : <<include>>
+UC_Conseil ..> UC_Expl : <<include>>
+UC_Gpx ..> UC_Valider : <<include>>
+
+' --- Extensions : comportements conditionnels ------------------------------
+UC_Proche ..> UC_Itin : <<extend>>
+UC_Conseil ..> UC_Itin : <<extend>>
+UC_Ajust ..> UC_Itin : <<extend>>
+
+' --- Acteur secondaire -----------------------------------------------------
+UC_Etat --> Sources
+UC_Meteo --> Sources
+UC_Prev --> Sources
+
+' --- Points d'extension et conditions ---------------------------------------
+note "condition : aucun itinéraire valide\n→ contrainte bloquante indiquée\nSPEC-TRAIL-03" as N_Proche
+N_Proche .. UC_Proche
+
+note "condition : un sentier du trajet\nchoisi est désactivé (R-02)\npanel pilote uniquement\nSPEC-TRAIL-07" as N_Conseil
+N_Conseil .. UC_Conseil
+
+note "à l'initiative du pratiquant,\ntoujours sur sentiers du référentiel\nSPEC-TRAIL-02" as N_Ajust
+N_Ajust .. UC_Ajust
+
+' --- Traçabilité -----------------------------------------------------------
+note right of UC_DepArr
+  SPEC-TRAIL-01, SPEC-TRAIL-02
+end note
+note right of UC_Sugg
+  SPEC-TRAIL-04, SPEC-CALC-02
+end note
+note right of UC_Etat
+  SPEC-TRAIL-05, SPEC-ADMIN-04
+  SPEC-METEO-06 (fraîcheur)
+  trajet choisi et trajet conseillé
+end note
+note right of UC_Diff
+  SPEC-TRAIL-06
+end note
+note right of UC_Temps
+  SPEC-CALC-01
+end note
+note right of UC_Meteo
+  SPEC-METEO-04
+end note
+note right of UC_Verdict
+  SPEC-CALC-06
+end note
+note right of UC_Equip
+  SPEC-CALC-03, SPEC-CALC-04
+end note
+note right of UC_Eau
+  SPEC-CALC-05 (avertissement R-09)
+end note
+note right of UC_Expl
+  SPEC-CALC-07
+  textes types ; IA locale en option
+end note
+note right of UC_Valider
+  SPEC-GPX-01
+end note
+note right of UC_Gpx
+  SPEC-GPX-02, SPEC-GPX-03
+  Précondition : un itinéraire
+  est affiché.
+end note
+note right of UC_Prev
+  SPEC-METEO-03
+end note
+note right of UC_PageSentier
+  SPEC-TRAIL-08
+  affiche les alertes en cours (R-11) ;
+  une alerte ne désactive pas le sentier
+end note
+
+@enduml

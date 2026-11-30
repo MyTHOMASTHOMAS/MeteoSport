@@ -1,0 +1,156 @@
+@startuml use-cases
+' ============================================================================
+' MeteoSport — Diagramme de cas d'utilisation : VUE D'ENSEMBLE
+' Source : CDC v1.3 (tdd/docs/cdc/cahier-des-charges-v1.md) et tdd/specs/*.md
+' Version : v2 (30/11/2026) — à relire et arbitrer par l'équipe
+'   v2 : + page d'un sentier (SPEC-TRAIL-08), + fiche d'un spot (SPEC-PECHE-03)
+' Détail par domaine : tdd/docs/uml/use-cases/*.puml
+' ============================================================================
+
+title MeteoSport — Cas d'utilisation (vue d'ensemble)
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+' --- Acteurs principaux (à gauche) -----------------------------------------
+actor "Visiteur" as Visiteur
+actor "Pratiquant" as Pratiquant
+actor "Administrateur" as Admin
+actor "Équipe projet" as Equipe
+
+' Un administrateur est un pratiquant authentifié qui a le rôle administrateur
+' (SPEC-ADMIN-01) : il hérite de tous les cas du pratiquant.
+Admin -|> Pratiquant
+
+' --- Acteur secondaire (à droite) ------------------------------------------
+actor "Sources de données\nexternes" as Sources <<système>>
+
+rectangle "MeteoSport" {
+
+  package "Comptes et profil (AUTH)" {
+    usecase "S'inscrire" as UC_Inscrire
+    usecase "Se connecter" as UC_Connecter
+    usecase "Gérer son compte\net son profil" as UC_Compte
+  }
+
+  package "Trail (TRAIL, CALC, METEO, GPX)" {
+    usecase "Obtenir un itinéraire trail\npour le jour même" as UC_Trail
+    usecase "Télécharger le tracé\nen .gpx" as UC_Gpx
+    usecase "Consulter la page\nd'un sentier" as UC_PageSentier
+  }
+
+  package "Pêche (PECHE)" {
+    usecase "Trouver le meilleur\nspot de pêche" as UC_Peche
+    usecase "Consulter la fiche\nd'un spot" as UC_FicheSpot
+  }
+
+  package "Comparateur (COMP)" {
+    usecase "Savoir quelle activité\nest la plus propice" as UC_Comp
+  }
+
+  usecase "Consulter les prévisions\nsur 3 jours" as UC_Prev
+
+  package "Administration (ADMIN)" {
+    usecase "Forcer l'état\nd'un sentier" as UC_Forcer
+    usecase "Gérer les alertes" as UC_Alertes
+  }
+
+  package "Référentiels (REF)" {
+    usecase "Importer les référentiels\n(sentiers, spots)" as UC_Import
+  }
+}
+
+' --- Associations acteurs principaux ---------------------------------------
+Visiteur --> UC_Inscrire
+Visiteur --> UC_Connecter
+
+Pratiquant --> UC_Compte
+Pratiquant --> UC_Trail
+Pratiquant --> UC_Gpx
+Pratiquant --> UC_PageSentier
+Pratiquant --> UC_Peche
+Pratiquant --> UC_FicheSpot
+Pratiquant --> UC_Comp
+Pratiquant --> UC_Prev
+
+Admin --> UC_Forcer
+Admin --> UC_Alertes
+
+Equipe --> UC_Import
+
+' Pas de relation <<include>>/<<extend>> dans la vue d'ensemble :
+' elles sont détaillées dans les diagrammes par domaine.
+
+' --- Acteur secondaire -----------------------------------------------------
+UC_Trail --> Sources
+UC_Peche --> Sources
+UC_FicheSpot --> Sources
+UC_Prev --> Sources
+
+' --- Traçabilité : SPEC réalisées par chaque cas ---------------------------
+note right of UC_Inscrire
+  SPEC-AUTH-01, SPEC-AUTH-05, SPEC-AUTH-07
+end note
+note right of UC_Connecter
+  SPEC-AUTH-02, SPEC-AUTH-03
+end note
+note right of UC_Compte
+  SPEC-AUTH-05, -06, -07, -09, -10, -11
+end note
+note right of UC_Trail
+  SPEC-TRAIL-01 à -07
+  SPEC-CALC-01 à -07, SPEC-METEO-04
+end note
+note right of UC_Gpx
+  SPEC-GPX-01 à -03
+  Précondition : un itinéraire
+  trail est affiché.
+end note
+note right of UC_PageSentier
+  SPEC-TRAIL-08
+  alertes en cours du sentier
+end note
+note right of UC_Peche
+  SPEC-PECHE-01, SPEC-PECHE-02
+end note
+note right of UC_FicheSpot
+  SPEC-PECHE-03, SPEC-METEO-03
+  prévisions 3 jours + alertes
+end note
+note right of UC_Comp
+  SPEC-COMP-01 à -03
+end note
+note right of UC_Prev
+  SPEC-METEO-03
+  zones d'un itinéraire
+end note
+note right of UC_Forcer
+  SPEC-ADMIN-01, SPEC-ADMIN-02
+end note
+note right of UC_Alertes
+  SPEC-ADMIN-01, -03, -04
+end note
+note right of UC_Import
+  SPEC-REF-04, SPEC-REF-05
+  pas de retrait en V1
+end note
+
+' --- Règle transverse -------------------------------------------------------
+note bottom of Pratiquant
+  R-16 : toute utilisation exige
+  un compte authentifié.
+  Traileur et pêcheur (personas
+  Julien, Sarah, Patrice) sont le
+  même acteur : mêmes droits.
+end note
+
+@enduml

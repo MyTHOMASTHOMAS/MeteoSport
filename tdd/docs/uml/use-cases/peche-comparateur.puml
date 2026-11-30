@@ -1,0 +1,103 @@
+@startuml use-cases-peche-comparateur
+' ============================================================================
+' MeteoSport — Cas d'utilisation détaillés : PÊCHE et COMPARATEUR
+' Source : tdd/specs/peche.md, comparateur.md, administration.md (SPEC-ADMIN-04),
+'          calculs.md (SPEC-CALC-06), sources-meteo.md
+' Version : v2 (30/11/2026) — à relire et arbitrer par l'équipe
+'   v2 : alertes affichées par la recommandation (PECHE-01) et la fiche spot
+'        (PECHE-03), plus par le classement ; vigilance majeure R-19
+' ============================================================================
+
+title MeteoSport — Pêche et choix de l'activité du jour
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+actor "Pratiquant" as Pratiquant
+actor "Sources de données\nexternes" as Sources <<système>>
+
+rectangle "MeteoSport — Pêche et comparateur" {
+
+  ' --- Pêche ---------------------------------------------------------------
+  usecase "Trouver le meilleur\nspot de pêche" as UC_Peche
+  usecase "Saisir le créneau et\nle point de départ" as UC_Saisie
+  usecase "Classer les spots\nselon les conditions" as UC_Classer
+  usecase "Afficher les alertes\ndu spot" as UC_Alertes
+  usecase "Consulter la fiche d'un spot\n(prévisions sur 3 jours)" as UC_Prev
+
+  ' --- Comparateur ----------------------------------------------------------
+  usecase "Savoir quelle activité\nest la plus propice\n« Que voulez-vous faire aujourd'hui ? »" as UC_Comp
+  usecase "Évaluer les sentiers pilotes\nproches du départ" as UC_EvalTrail
+  usecase "Signaler qu'aucune sortie\nn'est recommandée" as UC_Aucune
+  usecase "Départager par les\nsports favoris" as UC_Departager
+}
+
+' --- Associations ----------------------------------------------------------
+Pratiquant --> UC_Peche
+Pratiquant --> UC_Prev
+Pratiquant --> UC_Comp
+
+' --- Inclusions ------------------------------------------------------------
+UC_Peche ..> UC_Saisie : <<include>>
+UC_Peche ..> UC_Classer : <<include>>
+UC_Peche ..> UC_Alertes : <<include>>
+UC_Prev ..> UC_Alertes : <<include>>
+UC_Comp ..> UC_Saisie : <<include>>
+UC_Comp ..> UC_Classer : <<include>>
+UC_Comp ..> UC_EvalTrail : <<include>>
+
+' --- Extensions ------------------------------------------------------------
+UC_Aucune ..> UC_Comp : <<extend>>
+UC_Departager ..> UC_Comp : <<extend>>
+
+' --- Acteur secondaire -----------------------------------------------------
+UC_Classer --> Sources
+UC_EvalTrail --> Sources
+UC_Prev --> Sources
+
+' --- Conditions des extensions ----------------------------------------------
+note "condition : trail ET pêche\nsont défavorables\nSPEC-COMP-02" as N_Aucune
+N_Aucune .. UC_Aucune
+
+note "condition : écart des scores\n< seuil paramétrable (R-12)\nSPEC-COMP-03" as N_Dep
+N_Dep .. UC_Departager
+
+' --- Traçabilité -----------------------------------------------------------
+note right of UC_Saisie
+  SPEC-PECHE-01
+  jour même ; créneau = temps sur place
+end note
+note right of UC_Classer
+  SPEC-PECHE-02
+  vent, houle, marée, solunaire,
+  pluie, clarté estimée (R-10)
+  vigilance majeure (R-19) : spot gardé,
+  jamais favorable, alerte prioritaire
+end note
+note right of UC_Alertes
+  SPEC-PECHE-01 (recommandation)
+  SPEC-PECHE-03 (fiche spot)
+  garantie : SPEC-ADMIN-04
+  littoral : inviter à vérifier
+  la réglementation sur place
+end note
+note right of UC_Prev
+  SPEC-PECHE-03, SPEC-METEO-03
+end note
+note right of UC_Comp
+  SPEC-COMP-01
+end note
+note right of UC_EvalTrail
+  SPEC-COMP-01, SPEC-CALC-06
+end note
+
+@enduml

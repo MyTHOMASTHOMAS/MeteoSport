@@ -1,0 +1,101 @@
+@startuml use-cases-administration
+' ============================================================================
+' MeteoSport — Cas d'utilisation détaillés : ADMINISTRATION et RÉFÉRENTIELS
+' Source : tdd/specs/administration.md, referentiels.md
+' Version : v2 (30/11/2026) — à relire et arbitrer par l'équipe
+'   v2 : - « Retirer un élément par import de retrait » (SPEC-REF-04 v1.4 :
+'        aucun retrait en V1) ; notes ADMIN-02 v4 (valeurs ouvert / fermé)
+' ============================================================================
+
+title MeteoSport — Administration et référentiels
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+actor "Pratiquant" as Pratiquant
+actor "Administrateur" as Admin
+actor "Équipe projet" as Equipe
+
+Admin -|> Pratiquant
+
+rectangle "MeteoSport — Espace d'administration" {
+  usecase "Forcer ou corriger\nl'état d'un sentier" as UC_Forcer
+  usecase "Retirer un forçage" as UC_RetirerForcage
+  usecase "Créer une alerte" as UC_CreerAlerte
+  usecase "Créer une alerte\nréglementaire du littoral" as UC_AlerteLittoral
+  usecase "Modifier une alerte" as UC_ModifAlerte
+  usecase "Retirer une alerte" as UC_RetirerAlerte
+  usecase "Rattacher l'alerte à des\nsentiers ou spots de pêche" as UC_Rattacher
+}
+
+rectangle "MeteoSport — Référentiels" {
+  usecase "Importer les référentiels\n(sentiers, points d'eau,\ncritères pilotes, spots)" as UC_Import
+}
+
+' --- Associations ----------------------------------------------------------
+Admin --> UC_Forcer
+Admin --> UC_RetirerForcage
+Admin --> UC_CreerAlerte
+Admin --> UC_ModifAlerte
+Admin --> UC_RetirerAlerte
+
+Equipe --> UC_Import
+
+' --- Relations entre cas ----------------------------------------------------
+UC_AlerteLittoral -|> UC_CreerAlerte
+UC_CreerAlerte ..> UC_Rattacher : <<include>>
+UC_ModifAlerte ..> UC_Rattacher : <<include>>
+
+' --- Traçabilité et règles --------------------------------------------------
+note right of UC_Forcer
+  SPEC-ADMIN-02 (R-08)
+  valeurs : ouvert ou fermé ;
+  durée fixée ou sans limite ;
+  auteur, date et motif enregistrés,
+  jamais montrés au pratiquant.
+  Sert aussi à la saisie manuelle
+  quand aucune source n'existe.
+end note
+note right of UC_RetirerForcage
+  SPEC-ADMIN-02
+end note
+note right of UC_CreerAlerte
+  SPEC-ADMIN-03 (R-11)
+end note
+note right of UC_AlerteLittoral
+  SPEC-ADMIN-04 (REQ-027)
+  Réserve naturelle marine,
+  risque requin : alerte ordinaire
+end note
+note right of UC_Rattacher
+  SPEC-ADMIN-03
+  une ou plusieurs activités,
+  choisies une par une
+end note
+note right of UC_Import
+  SPEC-REF-04, SPEC-REF-05
+  hors espace d'administration
+  (réservé à l'équipe en V1) ;
+  conserve forçages et alertes.
+  Aucun retrait en V1 : un sentier
+  à fermer durablement est forcé
+  « fermé » sans limite.
+end note
+
+note bottom of Admin
+  SPEC-ADMIN-01 : seul le rôle
+  administrateur accède à
+  l'espace d'administration.
+  Comptes créés par l'équipe.
+end note
+
+@enduml

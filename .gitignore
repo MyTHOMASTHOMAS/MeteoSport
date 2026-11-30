@@ -1,3 +1,7 @@
 .idea
+node_modules/
 out/
 .claude/launch.json
+.agents/docs
+# Rendus PlantUML (seules les sources .puml sont versionnées)
+*.svg

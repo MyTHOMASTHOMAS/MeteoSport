@@ -1,0 +1,129 @@
+@startuml use-cases-comptes-profil
+' ============================================================================
+' MeteoSport — Cas d'utilisation détaillés : COMPTES, PROFIL et RGPD (AUTH)
+' Source : tdd/specs/comptes-profil.md
+' Version : v2 (30/11/2026) — à relire et arbitrer par l'équipe
+'   v2 : notes mises à jour (blocage 5 échecs / 15 min, ressaisie du mot de
+'        passe, purge du navigateur SPEC-ARCH-06)
+' ============================================================================
+
+title MeteoSport — Comptes, profil et données personnelles
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+actor "Visiteur" as Visiteur
+actor "Pratiquant" as Pratiquant
+
+rectangle "MeteoSport — Comptes et profil" {
+
+  ' --- Avant authentification ---------------------------------------------
+  usecase "S'inscrire\n(15 ans et plus)" as UC_Inscrire
+  usecase "Accepter les conditions\nd'utilisation" as UC_CGU
+  usecase "Classer ses\nsports favoris" as UC_Sports
+  usecase "Donner son consentement\n(données de forme)" as UC_Consent
+  usecase "Se connecter" as UC_Connecter
+  usecase "Réinitialiser son\nmot de passe" as UC_Reinit
+  usecase "Consulter la politique\nde confidentialité" as UC_Politique
+
+  ' --- Après authentification ---------------------------------------------
+  usecase "Se déconnecter" as UC_Deconnecter
+  usecase "Renseigner son profil\n(âge, poids, taille, VMA)" as UC_Profil
+  usecase "Retirer son consentement" as UC_Retirer
+  usecase "Changer son\nmot de passe" as UC_ChangerMdp
+  usecase "Exporter ses données" as UC_Export
+  usecase "Supprimer son compte" as UC_Supprimer
+}
+
+' --- Associations ----------------------------------------------------------
+Visiteur --> UC_Inscrire
+Visiteur --> UC_Connecter
+Visiteur --> UC_Reinit
+Visiteur --> UC_Politique
+
+Pratiquant --> UC_Deconnecter
+Pratiquant --> UC_Profil
+Pratiquant --> UC_Sports
+Pratiquant --> UC_Consent
+Pratiquant --> UC_Retirer
+Pratiquant --> UC_ChangerMdp
+Pratiquant --> UC_Export
+Pratiquant --> UC_Supprimer
+Pratiquant --> UC_Politique
+
+' --- Inclusions / extensions ------------------------------------------------
+UC_Inscrire ..> UC_CGU : <<include>>
+UC_Inscrire ..> UC_Sports : <<include>>
+UC_Consent ..> UC_Inscrire : <<extend>>
+UC_Reinit ..> UC_Connecter : <<extend>>
+
+' --- Conditions --------------------------------------------------------------
+note "condition : le visiteur coche\nle consentement (non pré-coché).\nSinon il peut le donner plus tard\ndepuis son profil." as N_Consent
+N_Consent .. UC_Consent
+
+note "condition : mot de passe oublié" as N_Reinit
+N_Reinit .. UC_Reinit
+
+' --- Traçabilité -----------------------------------------------------------
+note right of UC_Inscrire
+  SPEC-AUTH-01
+end note
+note right of UC_CGU
+  SPEC-AUTH-01 (R-14)
+end note
+note right of UC_Sports
+  SPEC-AUTH-07
+end note
+note right of UC_Consent
+  SPEC-AUTH-05 (R-13)
+end note
+note right of UC_Connecter
+  SPEC-AUTH-02, SPEC-AUTH-04
+  blocage : 5 échecs → 15 min
+end note
+note right of UC_Reinit
+  SPEC-AUTH-03
+  lève le blocage s'il réussit
+end note
+note right of UC_Politique
+  SPEC-AUTH-05
+end note
+note right of UC_Deconnecter
+  SPEC-AUTH-02
+  purge les données du navigateur
+  (SPEC-ARCH-06)
+end note
+note right of UC_Profil
+  SPEC-AUTH-06
+  Précondition : consentement donné.
+  Champs facultatifs (R-17).
+end note
+note right of UC_Retirer
+  SPEC-AUTH-05
+  efface les données de forme
+end note
+note right of UC_ChangerMdp
+  SPEC-AUTH-11
+  ressaisie du mot de passe ;
+  refusé pendant un blocage
+end note
+note right of UC_Export
+  SPEC-AUTH-09
+end note
+note right of UC_Supprimer
+  SPEC-AUTH-10
+  ressaisie du mot de passe ;
+  refusé pendant un blocage ;
+  purge du navigateur (SPEC-ARCH-06)
+end note
+
+@enduml
