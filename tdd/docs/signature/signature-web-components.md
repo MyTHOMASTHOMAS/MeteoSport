@@ -70,7 +70,10 @@ web/src/components/
 │   ├── alert-banner.tsx                        # [WEB-UI-008] Bandeau d'information ou d'avertissement
 │   ├── loader.tsx                              # [WEB-UI-009] Indicateur de chargement
 │   ├── empty-state.tsx                         # [WEB-UI-010] État vide
-│   └── sortable-list.tsx                       # [WEB-UI-011] Liste réordonnable au toucher
+│   ├── sortable-list.tsx                       # [WEB-UI-011] Liste réordonnable au toucher
+│   ├── radio-group.tsx                         # [WEB-UI-012] Groupe de boutons radio
+│   ├── tabs.tsx                                # [WEB-UI-013] Onglets / contrôle segmenté
+│   └── stepper.tsx                             # [WEB-UI-014] Indicateur d'étapes
 └── features/
     ├── auth/
     │   ├── login-form.tsx                      # [WEB-FT-001] Connexion
@@ -78,7 +81,8 @@ web/src/components/
     │   ├── password-reset-request-form.tsx     # [WEB-FT-003] Demande de réinitialisation
     │   ├── password-reset-form.tsx             # [WEB-FT-004] Nouveau mot de passe par lien
     │   ├── password-change-form.tsx            # [WEB-FT-005] Changement du mot de passe
-    │   └── consent-form.tsx                    # [WEB-FT-006] Consentement
+    │   ├── consent-form.tsx                    # [WEB-FT-006] Consentement
+    │   └── legal-documents.tsx                 # [WEB-FT-040] CGU et politique de confidentialité
     ├── profile/
     │   ├── profile-form.tsx                    # [WEB-FT-007] Profil facultatif
     │   ├── favorite-sports-ranking.tsx         # [WEB-FT-008] Classement des sports favoris
@@ -140,8 +144,11 @@ web/src/components/
 | WEB-UI-009 | web/src/components/ui/loader.tsx | Indicateur de chargement. |
 | WEB-UI-010 | web/src/components/ui/empty-state.tsx | Affichage d'un état vide avec message. |
 | WEB-UI-011 | web/src/components/ui/sortable-list.tsx | Liste réordonnable par boutons monter / descendre, utilisable au toucher. |
+| WEB-UI-012 | web/src/components/ui/radio-group.tsx | Groupe de boutons radio avec libellé, sans valeur par défaut imposée (consentement jamais pré-coché, `SPEC-AUTH-05` AC-1). |
+| WEB-UI-013 | web/src/components/ui/tabs.tsx | Onglets / contrôle segmenté accessible. |
+| WEB-UI-014 | web/src/components/ui/stepper.tsx | Indicateur d'étapes d'un formulaire en plusieurs écrans. |
 | WEB-FT-001 | web/src/components/features/auth/login-form.tsx | Formulaire de connexion avec message neutre en cas de refus. |
-| WEB-FT-002 | web/src/components/features/auth/registration-form.tsx | Formulaire d'inscription : identifiants, attestation d'âge, CGU, consentement, classement initial. |
+| WEB-FT-002 | web/src/components/features/auth/registration-form.tsx | Formulaire d'inscription en plusieurs écrans (`ui/stepper`) : identifiants, attestation d'âge, CGU consultables par `legal-documents`, consentement en boutons radio (`ui/radio-group`), classement initial par `ui/sortable-list` ; validation « deux rangs distincts » par `SHD-SCH-003`. |
 | WEB-FT-003 | web/src/components/features/auth/password-reset-request-form.tsx | Formulaire de demande du lien de réinitialisation. |
 | WEB-FT-004 | web/src/components/features/auth/password-reset-form.tsx | Formulaire de nouveau mot de passe à partir du lien reçu. |
 | WEB-FT-005 | web/src/components/features/auth/password-change-form.tsx | Formulaire de changement du mot de passe depuis le profil. |
@@ -150,14 +157,14 @@ web/src/components/
 | WEB-FT-008 | web/src/components/features/profile/favorite-sports-ranking.tsx | Classement des sports favoris. |
 | WEB-FT-009 | web/src/components/features/profile/account-data-actions.tsx | Export des données et suppression du compte avec confirmation par mot de passe. |
 | WEB-FT-010 | web/src/components/features/trail/trail-search-form.tsx | Critères de recherche du jour même : départ, arrivée, heure, aller simple ou aller-retour, dénivelé, difficulté maximale. |
-| WEB-FT-011 | web/src/components/features/trail/route-suggestion-form.tsx | Recherche d'une trace par plage de distance ou par niveau. |
+| WEB-FT-011 | web/src/components/features/trail/route-suggestion-form.tsx | Recherche d'une trace par plage de distance ou par niveau ; niveau pré-rempli depuis la VMA ou le niveau par défaut signalé, modifiable ; distance et niveau mutuellement exclusifs (`SPEC-TRAIL-04` AC-3, AC-9). |
 | WEB-FT-012 | web/src/components/features/trail/trail-map.tsx | Carte `react-leaflet` : fond paramétré, tracé, sentiers, points d'eau, attribution. |
-| WEB-FT-013 | web/src/components/features/trail/itinerary-summary.tsx | Résumé de l'itinéraire : sentiers, cotation, difficulté, longueur, dénivelés, passages aller et retour. |
+| WEB-FT-013 | web/src/components/features/trail/itinerary-summary.tsx | Résumé de l'itinéraire : sentiers, cotation, difficulté, longueur, dénivelés, temps estimé par tronçon et total, heures de passage aller et retour, avertissement nommant chaque valeur par défaut utilisée (`R-17`) ; action d'ajustement du trajet choisi avec avertissement non bloquant de dépassement (`SPEC-TRAIL-02` AC-4, AC-6). |
 | WEB-FT-014 | web/src/components/features/trail/trail-status-list.tsx | État de chaque sentier emprunté avec sa date, état forcé et sentiers désactivés. |
 | WEB-FT-015 | web/src/components/features/trail/blocking-constraints-panel.tsx | Contraintes bloquantes nommées et parcours proche réalisable. |
 | WEB-FT-016 | web/src/components/features/trail/advised-route-card.tsx | Trajet conseillé, éventuel changement de secteur, message d'indisponibilité hors panel. |
 | WEB-FT-017 | web/src/components/features/calc/verdict-card.tsx | Verdict, critères qui posent problème, mentions « verdict incomplet » et « indicatif ». |
-| WEB-FT-018 | web/src/components/features/calc/supplies-panel.tsx | Quantités d'eau et de nourriture, arrondies à l'affichage. |
+| WEB-FT-018 | web/src/components/features/calc/supplies-panel.tsx | Quantités d'eau et de nourriture, arrondies à l'affichage, avertissement « quantités non personnalisées ». |
 | WEB-FT-019 | web/src/components/features/calc/equipment-list.tsx | Liste d'équipement et motifs de chaque article. |
 | WEB-FT-020 | web/src/components/features/calc/water-points-list.tsx | Points d'eau à titre indicatif avec avertissement. |
 | WEB-FT-021 | web/src/components/features/calc/explanation-text.tsx | Explication du verdict et du trajet conseillé en langage courant. |
@@ -178,7 +185,8 @@ web/src/components/
 | WEB-FT-036 | web/src/components/features/app-shell/offline-screen.tsx | Écran hors connexion qui invite à se reconnecter, sans donnée personnelle (`REQ-109`). |
 | WEB-FT-037 | web/src/components/features/app-shell/service-unavailable-screen.tsx | Écran « service indisponible » quand le backend ne répond pas (`502` / `504`). |
 | WEB-FT-038 | web/src/components/features/app-shell/install-button.tsx | Bouton d'installation quand le navigateur le permet, aide pour iOS et Firefox. |
-| WEB-FT-039 | web/src/components/features/app-shell/main-navigation.tsx | Navigation principale mobile, entrée d'administration visible seulement avec le rôle. |
+| WEB-FT-039 | web/src/components/features/app-shell/main-navigation.tsx | Navigation principale mobile ; aucune entrée d'administration (elle est dans le profil, `ECR-CPT-05`). |
+| WEB-FT-040 | web/src/components/features/auth/legal-documents.tsx | CGU et politique de confidentialité avec la version en vigueur (`WEB-CST-004`), ouvrables depuis l'inscription sans perte de la saisie (bouton « Revenir à l'inscription »), depuis la page légale et depuis le profil (`SPEC-AUTH-01` AC-9, AC-11). |
 <!-- SIGNATURE-INVENTORY-END -->
 
 ---
@@ -188,7 +196,8 @@ web/src/components/
 - **Carte :** `trail-map.tsx` utilise `react-leaflet` directement (JSX), avec l'initialisation de `libs/map/leaflet-setup.lib.ts`. Les tuiles ne sont jamais mises en cache par le Service Worker (`ADR-006`). Sur mobile, la carte a une hauteur fixe pour laisser défiler la page.
 - **Alertes partout où un sentier ou un spot est nommé :** `active-alerts.tsx` est utilisé par la page sentier, la page spot, le résultat trail, le trajet conseillé et la recommandation pêche (`R-11`, `SPEC-ADMIN-04`).
 - **Arrondis à l'affichage :** temps et quantités sont arrondis dans les composants par `shared/src/utils/display-rounding.utils.ts` ; l'API renvoie des valeurs exactes (`ADR-008` point 4).
-- **Garde visuelle seulement :** masquer l'entrée d'administration n'est pas une protection ; le serveur refuse `403` (`ADR-004`).
+- **CGU et politique de confidentialité :** `legal-documents.tsx` affiche le texte de `WEB-CST-004` et la version en vigueur importée de `shared/` ; il est utilisé par `registration-form.tsx`, la page légale et la page du profil, sans qu'un composant importe une page (`SPEC-AUTH-01` AC-9, AC-11).
+- **Garde visuelle seulement :** masquer l'entrée d'administration du profil n'est pas une protection ; le serveur refuse `403` (`ADR-004`).
 - **Écrans hors connexion et service indisponible :** distincts entre eux et distincts du message par secteur d'une source en panne (`SPEC-ARCH-06` cas limite 1).
 
 ---
@@ -208,14 +217,14 @@ web/src/components/
 
 | ID Fichier | Specs couvertes | ADRs liés | CASEs associés |
 | :--- | :--- | :--- | :--- |
-| `WEB-UI-001..011` | `SPEC-ARCH-06` AC-1, `REQ-101` | `ADR-006` | `CASE-ARCH-20` |
-| `WEB-FT-001..006` | `SPEC-AUTH-01..05`, `SPEC-AUTH-11` | `ADR-004` | `CASE-AUTH-01..32`, `CASE-AUTH-55..59` |
+| `WEB-UI-001..014` | `SPEC-ARCH-06` AC-1, `REQ-101`, `SPEC-AUTH-05` AC-1 (`WEB-UI-012`) | `ADR-006` | `CASE-ARCH-20`, `CASE-AUTH-27` |
+| `WEB-FT-001..006`, `WEB-FT-040` | `SPEC-AUTH-01..05`, `SPEC-AUTH-11` | `ADR-004` | `CASE-AUTH-01..32`, `CASE-AUTH-49`, `CASE-AUTH-51`, `CASE-AUTH-55..59` |
 | `WEB-FT-007..009` | `SPEC-AUTH-06`, `SPEC-AUTH-07`, `SPEC-AUTH-09`, `SPEC-AUTH-10` | `ADR-004`, `ADR-006` | `CASE-AUTH-33..38`, `CASE-AUTH-41..48` |
-| `WEB-FT-010..011` | `SPEC-TRAIL-01`, `SPEC-TRAIL-04` | `ADR-007` | `CASE-TRAIL-01..05`, `CASE-TRAIL-14..17` |
-| `WEB-FT-012..014` | `SPEC-TRAIL-02`, `SPEC-TRAIL-05`, `SPEC-TRAIL-06` | `ADR-006`, `ADR-007` | `CASE-TRAIL-06..10`, `CASE-TRAIL-18..25` |
+| `WEB-FT-010..011` | `SPEC-TRAIL-01`, `SPEC-TRAIL-04` | `ADR-007` | `CASE-TRAIL-01..05`, `CASE-TRAIL-14..17`, `CASE-TRAIL-52` |
+| `WEB-FT-012..014` | `SPEC-TRAIL-02`, `SPEC-TRAIL-05`, `SPEC-TRAIL-06`, `SPEC-CALC-01`, `SPEC-CALC-02` (`WEB-FT-013`) | `ADR-006`, `ADR-007` | `CASE-TRAIL-06..10`, `CASE-TRAIL-18..25`, `CASE-TRAIL-56`, `CASE-CALC-01..08` |
 | `WEB-FT-015` | `SPEC-TRAIL-03` | `ADR-007` | `CASE-TRAIL-11..13` |
 | `WEB-FT-016` | `SPEC-TRAIL-07` | `ADR-007` | `CASE-TRAIL-26..32` |
-| `WEB-FT-017..021` | `SPEC-CALC-03..07` | `ADR-008`, `ADR-009` | `CASE-CALC-09..32` |
+| `WEB-FT-017..021` | `SPEC-CALC-03..07`, `SPEC-CALC-01`, `SPEC-CALC-02` (`WEB-FT-018`) | `ADR-008`, `ADR-009` | `CASE-CALC-09..32` |
 | `WEB-FT-022..024` | `SPEC-METEO-03`, `SPEC-METEO-04`, `SPEC-METEO-06` | `ADR-005` | `CASE-METEO-11..18`, `CASE-METEO-25..31` |
 | `WEB-FT-025..027` | `SPEC-PECHE-01..03` | `ADR-005` | `CASE-PECHE-01..03` |
 | `WEB-FT-028` | `SPEC-COMP-01..03` | `ADR-008` | `CASE-COMP-01..03` |
@@ -228,6 +237,6 @@ web/src/components/
 
 ### 6.2 Sceau Formel d'Attestation
 
-Ce document fixe l'inventaire cible des composants du frontend : 50 fichiers (`WEB-UI-001..011`, `WEB-FT-001..039`). Le code n'existe pas encore. L'étanchéité de `components/ui/` vis-à-vis des hooks et de l'API (`CASE-ARCH-03`) et l'affichage mobile (`CASE-ARCH-20`) seront vérifiés dès la création des fichiers.
+Ce document fixe l'inventaire cible des composants du frontend : 54 fichiers (`WEB-UI-001..014`, `WEB-FT-001..040`). Le code n'existe pas encore. L'étanchéité de `components/ui/` vis-à-vis des hooks et de l'API (`CASE-ARCH-03`) et l'affichage mobile (`CASE-ARCH-20`) seront vérifiés dès la création des fichiers.
 
 *Document proposé pour les composants du frontend (`web/src/components/`), en attente de validation collégiale.*

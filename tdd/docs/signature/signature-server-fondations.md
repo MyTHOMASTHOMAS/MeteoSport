@@ -6,7 +6,7 @@
 **Projet :** MeteoSport  
 **Domaine :** `SERVER-FONDATIONS`  
 **Couche DAG :** Étage 2C — N0 `types/`, N1 `utils/`  
-**Peut importer :** `shared/` ; `types/` → `shared/` seulement ; `utils/` → `shared/`, `types/`  
+**Peut importer :** `shared/` ; `types/` → `shared/` seulement (types d'Express par `import type` dans `http.types.ts` uniquement) ; `utils/` → `shared/`, `types/`  
 **Peut être importé par :** toutes les couches de `server/src/`  
 **Référentiel :** [`signature.md`](./signature.md), [`architecture.md`](../../specs/architecture.md) (`SPEC-ARCH-01` étage 2C, `SPEC-ARCH-04`), [`ADR-004`](../adr/ADR-004-securite-auth-rgpd.md), [`ADR-005`](../adr/ADR-005-sources-gratuites-quotas-cache.md), [`ADR-008`](../adr/ADR-008-moteurs-calcul-deterministes.md), [`ADR-011`](../adr/ADR-011-strategie-tests-tdd.md).
 
@@ -67,8 +67,8 @@ server/src/
 │   ├── clock.types.ts                    # [SRV-TYP-001] Port Horloge (maintenant)
 │   ├── logger.types.ts                   # [SRV-TYP-002] Port Journaliseur structuré
 │   ├── database.types.ts                 # [SRV-TYP-003] Port d'accès base et transaction
-│   ├── account-repository.types.ts       # [SRV-TYP-004] Dépôt comptes, rôles, profil, consentement, jetons
-│   ├── referential-repository.types.ts   # [SRV-TYP-005] Dépôt sentiers, jonctions, points d'eau, spots, parcours
+│   ├── account-repository.types.ts       # [SRV-TYP-004] Dépôt comptes (inscription, CGU, attestation d'âge), rôles, profil, consentement, jetons
+│   ├── referential-repository.types.ts   # [SRV-TYP-005] Dépôt sentiers (critères de sécurité, alias), jonctions, points d'eau, spots, parcours
 │   ├── weather-repository.types.ts       # [SRV-TYP-006] Dépôt cache externe, historique pluies, quotas
 │   ├── admin-repository.types.ts         # [SRV-TYP-007] Dépôt forçages, alertes, paramètres
 │   ├── weather-source.types.ts           # [SRV-TYP-008] Interface d'une source externe datée
@@ -76,9 +76,9 @@ server/src/
 │   ├── password-hasher.types.ts          # [SRV-TYP-010] Hachage du mot de passe et jetons
 │   ├── explanation-ai.types.ts           # [SRV-TYP-011] Client d'IA locale optionnelle
 │   ├── gpx-tools.types.ts                # [SRV-TYP-012] Écriture XML GPX et validation XSD
-│   ├── file-store.types.ts               # [SRV-TYP-013] Lecture des fichiers de données, écriture des rapports
-│   ├── app-config.types.ts               # [SRV-TYP-014] Configuration validée (technique + paramètres)
-│   ├── http.types.ts                     # [SRV-TYP-015] Route du registre et contexte authentifié
+│   ├── file-store.types.ts               # [SRV-TYP-013] Lecture de l'environnement et des fichiers de données, écriture des rapports
+│   ├── app-config.types.ts               # [SRV-TYP-014] Configuration technique validée et figée
+│   ├── http.types.ts                     # [SRV-TYP-015] Route du registre, contexte authentifié, contenu de session
 │   └── scheduler.types.ts                # [SRV-TYP-016] Planificateur de tâches périodiques
 └── utils/
     ├── result.utils.ts                   # [SRV-UTL-001] Type résultat succès / échec
@@ -95,8 +95,8 @@ server/src/
 | SRV-TYP-001 | server/src/types/clock.types.ts | Port `Horloge` (`maintenant()`), seule source de l'instant courant côté serveur (`ADR-011` point 6). |
 | SRV-TYP-002 | server/src/types/logger.types.ts | Port du journaliseur structuré (niveaux, champs), seul canal d'écriture des journaux (`ADR-012` `no-console`). |
 | SRV-TYP-003 | server/src/types/database.types.ts | Port d'accès à la base : exécution de requêtes, transaction, fermeture du pool. |
-| SRV-TYP-004 | server/src/types/account-repository.types.ts | Port du dépôt des comptes : rôles, compteur d'échecs et fin de blocage, profil, classement, consentement, jetons de réinitialisation, suppression des sessions d'un compte. |
-| SRV-TYP-005 | server/src/types/referential-repository.types.ts | Port du dépôt des référentiels : lecture des sentiers, jonctions, points d'eau, spots et parcours pilotes ; écriture transactionnelle d'un import et des retraits. |
+| SRV-TYP-004 | server/src/types/account-repository.types.ts | Port du dépôt des comptes : création avec la date d'inscription, la date et la version des CGU acceptées et l'attestation d'âge ; rôles, compteur d'échecs et fin de blocage, profil, classement, consentement, jetons de réinitialisation, suppression des sessions d'un compte. |
+| SRV-TYP-005 | server/src/types/referential-repository.types.ts | Port du dépôt des référentiels : lecture des sentiers, jonctions, points d'eau, spots et parcours pilotes ; critères de sécurité des sentiers pilotes (zone, période, statut de validation) lus et écrits avec le sentier ; alias de sources lus et écrits avec sentiers et spots (`ADR-007`) ; écriture transactionnelle d'un import et des retraits. |
 | SRV-TYP-006 | server/src/types/weather-repository.types.ts | Port du dépôt météo : cache daté par secteur et par source, historique des pluies par zone et par heure, compteurs de quota par source et par jour. |
 | SRV-TYP-007 | server/src/types/admin-repository.types.ts | Port du dépôt d'administration : forçages d'état avec auteur, date et motif ; alertes et rattachements ; paramètres et leur historique. |
 | SRV-TYP-008 | server/src/types/weather-source.types.ts | Interface d'une source externe (`ADR-005`) : collecte pour un secteur, réponse datée, échecs typés (panne, délai dépassé, réponse illisible, quota). |
@@ -104,9 +104,9 @@ server/src/
 | SRV-TYP-010 | server/src/types/password-hasher.types.ts | Port de hachage : hacher et vérifier un mot de passe, générer un jeton aléatoire et son empreinte. |
 | SRV-TYP-011 | server/src/types/explanation-ai.types.ts | Port du client d'IA locale (`ADR-009`) : reformulation d'un texte type à partir des seuls faits d'explication, avec délai maximal. |
 | SRV-TYP-012 | server/src/types/gpx-tools.types.ts | Ports d'écriture d'un document GPX en XML et de validation contre le schéma XSD GPX 1.1. |
-| SRV-TYP-013 | server/src/types/file-store.types.ts | Port de lecture des fichiers de données (découpage météo, tables de règles, fichiers d'import) et d'écriture des rapports. |
-| SRV-TYP-014 | server/src/types/app-config.types.ts | Forme de la configuration validée et figée : réglages techniques, jeu de paramètres métier, découpage météo, tables de règles. |
-| SRV-TYP-015 | server/src/types/http.types.ts | Définition d'une route du registre unique (méthode, chemin, niveau d'accès, gestionnaire) et contexte de requête authentifiée (compte, rôles). |
+| SRV-TYP-013 | server/src/types/file-store.types.ts | Port de lecture des données de démarrage : variables d'environnement brutes, fichiers de données (découpage météo, tables de règles, fichiers d'import, schéma XSD GPX) et écriture des rapports. `SRV-LIB-001` en implémente la partie environnement. |
+| SRV-TYP-014 | server/src/types/app-config.types.ts | Forme de la configuration **technique** validée et figée au démarrage : réglages techniques, découpage météo, tables de règles. Le jeu de paramètres métier n'en fait pas partie : il est fourni par `parameters.service.ts` au début de chaque calcul et figé pour la durée de ce calcul (`ADR-003` point 5). |
+| SRV-TYP-015 | server/src/types/http.types.ts | Définition d'une route du registre unique (méthode, chemin, niveau d'accès, gestionnaire) et contexte de requête authentifiée (compte, rôles) ; forme du contenu de session : identifiant du compte, description du tracé validé (type, arêtes et sens, positions projetées, aller-retour, empreinte des critères). |
 | SRV-TYP-016 | server/src/types/scheduler.types.ts | Port du planificateur de tâches périodiques (programmer, arrêter), utilisé par la collecte météo. |
 | SRV-UTL-001 | server/src/utils/result.utils.ts | Type résultat succès / échec et constructeurs, pour les fonctions qui renvoient un motif au lieu de lever une exception. |
 | SRV-UTL-002 | server/src/utils/stable-order.utils.ts | Tri stable par identifiant sur une copie, garant de l'indépendance à l'ordre d'itération (`ADR-008` point 4). |
@@ -118,7 +118,7 @@ server/src/
 
 ## 4. Spécifications Extérieures des Contrats & Rôles
 
-- **`AppConfig` figé :** l'objet produit par le service de configuration est figé (`Object.freeze` en profondeur) avant injection ; aucun service ne le modifie (`SPEC-ARCH-05` portée). Le jeu de paramètres métier est **lu au début de chaque calcul** et passé tel quel aux moteurs (`ADR-003` point 5, `ADR-008` point 2).
+- **`AppConfig` figé :** l'objet produit par le service de configuration porte la configuration **technique** (réglages techniques, découpage météo, tables de règles) ; il est figé (`Object.freeze` en profondeur) au démarrage, avant injection ; aucun service ne le modifie (`SPEC-ARCH-05` portée). Le jeu de paramètres métier n'en fait pas partie : `parameters.service.ts` le fournit **au début de chaque calcul**, figé pour la durée de ce calcul, et il est passé tel quel aux moteurs (`ADR-003` point 5, `ADR-008` point 2).
 - **Compteur d'échecs atomique :** `account-repository.types.ts` expose une opération d'incrément atomique du compteur, pour que deux tentatives simultanées depuis deux appareils comptent deux fois (`ADR-004`).
 - **Source datée :** une réponse de `weather-source.types.ts` porte toujours une date ; quand le producteur n'en fournit pas, la date de réception est renvoyée et marquée comme telle (`SPEC-METEO-06` cas limite 6). Chaque issue d'échec est un cas distinct, pour que la matrice de `REQ-103` puisse tous les simuler (`ADR-011` point 8).
 - **Entrée de l'IA restreinte :** le port `explanation-ai.types.ts` ne reçoit que les faits d'explication et le texte type ; son type exclut par construction toute donnée du profil (`ADR-009` point 2, `SPEC-CALC-07` AC-5).
@@ -145,8 +145,8 @@ server/src/
 | `SRV-TYP-001` | `SPEC-ARCH-02`, `SPEC-METEO-06`, `SPEC-AUTH-04` | `ADR-011`, `ADR-012` | `CASE-ARCH-07`, `CASE-ARCH-13` |
 | `SRV-TYP-002` | `SPEC-AUTH-04` (journaux sans secret) | `ADR-004`, `ADR-012` | `CASE-AUTH-25` |
 | `SRV-TYP-003` | `SPEC-ARCH-04` | `ADR-002` | `CASE-ARCH-13`, `CASE-ARCH-14` |
-| `SRV-TYP-004` | `SPEC-AUTH-01..11` | `ADR-002`, `ADR-004` | `CASE-AUTH-20..26`, `CASE-AUTH-45..48` |
-| `SRV-TYP-005` | `SPEC-REF-01..06` | `ADR-002`, `ADR-007` | `CASE-REF-14..24` |
+| `SRV-TYP-004` | `SPEC-AUTH-01..11` | `ADR-002`, `ADR-004` | `CASE-AUTH-01..08`, `CASE-AUTH-20..26`, `CASE-AUTH-45..48` |
+| `SRV-TYP-005` | `SPEC-REF-01..06` | `ADR-002`, `ADR-007` | `CASE-REF-14..24`, `CASE-REF-29..30` |
 | `SRV-TYP-006` | `SPEC-METEO-01`, `SPEC-METEO-05`, `SPEC-METEO-06` | `ADR-002`, `ADR-005` | `CASE-METEO-01..06`, `CASE-METEO-19..24` |
 | `SRV-TYP-007` | `SPEC-ADMIN-02`, `SPEC-ADMIN-03` | `ADR-002`, `ADR-003` | `CASE-ADMIN-02..04` |
 | `SRV-TYP-008` | `SPEC-METEO-01`, `REQ-103` | `ADR-005`, `ADR-011` | `CASE-METEO-25..31` |
@@ -156,7 +156,7 @@ server/src/
 | `SRV-TYP-012` | `SPEC-GPX-02`, `SPEC-GPX-03` | `ADR-010` | `CASE-GPX-16..20` |
 | `SRV-TYP-013` | `SPEC-ARCH-05`, `SPEC-REF-04` | `ADR-003`, `ADR-007`, `ADR-008` | `CASE-ARCH-16..18` |
 | `SRV-TYP-014` | `SPEC-ARCH-05` | `ADR-003` | `CASE-ARCH-16`, `CASE-ARCH-19` |
-| `SRV-TYP-015` | `SPEC-AUTH-08`, `REQ-106` | `ADR-004`, `ADR-011` | `CASE-AUTH-39`, `CASE-AUTH-40` |
+| `SRV-TYP-015` | `SPEC-AUTH-08`, `SPEC-GPX-01`, `SPEC-GPX-02`, `REQ-106` | `ADR-004`, `ADR-010`, `ADR-011` | `CASE-AUTH-39`, `CASE-AUTH-40` |
 | `SRV-TYP-016` | `SPEC-METEO-01` AC-5 | `ADR-005` | `CASE-METEO-01..06` |
 | `SRV-UTL-001` | `SPEC-ARCH-08` | — | `CASE-ARCH-28` |
 | `SRV-UTL-002` | `SPEC-CALC-08`, `REQ-107` | `ADR-008` | `CASE-CALC-33..36`, `CASE-ARCH-08` |

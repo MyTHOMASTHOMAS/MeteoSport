@@ -18,12 +18,12 @@
 | `server/` | `services/` (N3) | [`signature-server-services.md`](./signature-server-services.md) | 35 |
 | `server/` | `controllers/` · `middlewares/` (N4) | [`signature-server-controllers.md`](./signature-server-controllers.md) | 22 |
 | `server/` | `routes/` (N5) · racine et `cli/` (N6) | [`signature-server-src.md`](./signature-server-src.md) | 17 |
-| `web/` | `constants/` · `types/` · `utils/` (N0–N1) | [`signature-web-fondations.md`](./signature-web-fondations.md) | 11 |
+| `web/` | `constants/` · `types/` · `utils/` (N0–N1) | [`signature-web-fondations.md`](./signature-web-fondations.md) | 12 |
 | `web/` | `libs/` · `config/` (N2) · `services/` (N3) | [`signature-web-infra.md`](./signature-web-infra.md) | 14 |
 | `web/` | `api/` · `stores/` (N4) · `hooks/` (N5) | [`signature-web-etat.md`](./signature-web-etat.md) | 35 |
-| `web/` | `components/ui/` (N6) · `components/features/` (N7) | [`signature-web-components.md`](./signature-web-components.md) | 50 |
+| `web/` | `components/ui/` (N6) · `components/features/` (N7) | [`signature-web-components.md`](./signature-web-components.md) | 54 |
 | `web/` | `layouts/` (N8) · `pages/` (N9) · `app/` (N10) | [`signature-web-src.md`](./signature-web-src.md) | 26 |
-| **Total** | | | **366** |
+| **Total** | | | **371** |
 
 Les décomptes ci-dessus sont tirés des tableaux d'inventaire des signatures de couche. Ce document n'a pas de bloc `SIGNATURE-INVENTORY` : il ne liste que des dossiers, et un dossier déclaré comme fichier ferait échouer la réconciliation de `SPEC-ARCH-10`.
 
@@ -83,8 +83,8 @@ Ces signatures transforment `SPEC-ARCH-01` à `SPEC-ARCH-11` et les ADR 001 à 0
    - **`domain/` :** $(\text{geo} \parallel \text{rules}) \prec (\text{meteo} \parallel \text{referential} \parallel \text{auth} \parallel \text{admin} \parallel \text{gpx}) \prec \text{calc} \prec (\text{trail} \parallel \text{peche}) \prec (\text{explanation} \parallel \text{comp})$, chaque sous-domaine importé par son `index.ts`.
    - **`libs/` :** dossiers indépendants ; seuls `db/pg-pool` ≺ `db/*` et `sources/http-json` ≺ `sources/*.provider`.
    - **`services/` :** $\text{config} \prec (\text{auth} \parallel \text{referential}) \prec (\text{admin} \parallel \text{meteo}) \prec \text{calc} \prec (\text{trail} \parallel \text{peche}) \prec (\text{comp} \parallel \text{gpx})$.
-   - **Racine N6 :** $\text{routes} \prec \text{dependencies} \prec \text{app} \prec (\text{index} \parallel \text{cli})$.
-3. **`web/src/` :** $(\text{constants} \parallel \text{types}) \prec \text{utils} \prec (\text{libs} \parallel \text{config}) \prec \text{services} \prec (\text{api} \parallel \text{stores}) \prec \text{hooks} \prec \text{components/ui} \prec \text{components/features} \prec \text{layouts} \prec \text{pages} \prec \text{app}$ (136 fichiers).
+   - **Racine N6 :** $\text{routes} \prec \text{dependencies} \prec \text{app} \prec \text{index}$ et $\text{dependencies} \prec \text{cli}$ (`cli/` n'importe pas `app.ts`).
+3. **`web/src/` :** $(\text{constants} \parallel \text{types}) \prec \text{utils} \prec (\text{libs} \parallel \text{config}) \prec \text{services} \prec (\text{api} \parallel \text{stores}) \prec \text{hooks} \prec \text{components/ui} \prec \text{components/features} \prec \text{layouts} \prec \text{pages} \prec \text{app}$ (141 fichiers).
    - **`components/features/` :** $(\text{alerts} \parallel \text{meteo} \parallel \text{calc} \parallel \text{app-shell}) \prec (\text{trail} \parallel \text{peche}) \prec (\text{comp} \parallel \text{gpx})$ ; `auth/`, `profile/`, `admin/` n'importent que `ui/` et `alerts/`.
 
 ---
@@ -100,7 +100,7 @@ MeteoSport/
 ├── server/
 │   ├── src/
 │   │   ├── types/ · utils/         # N0–N1 ports et utilitaires                       → signature-server-fondations.md
-│   │   ├── domain/                 # N2 moteurs purs (10 sous-domaines)               → signature-server-domain.md
+│   │   ├── domain/                 # N2 moteurs purs (12 sous-domaines)               → signature-server-domain.md
 │   │   ├── libs/                   # N2 connecteurs I/O                               → signature-server-libs.md
 │   │   ├── config/                 # N2 schémas et constantes                         → signature-server-config.md
 │   │   ├── services/               # N3 cas d'usage                                   → signature-server-services.md
@@ -126,8 +126,8 @@ MeteoSport/
 | :--- | :--- | ---: |
 | `shared/src/` | `SHD-CST`, `SHD-SCH`, `SHD-TYP`, `SHD-UTL` | 40 |
 | `server/src/` | `SRV-TYP`, `SRV-UTL`, `SRV-DOM`, `SRV-LIB`, `SRV-CFG`, `SRV-SVC`, `SRV-CTL`, `SRV-MDW`, `SRV-RTE`, `SRV-CLI`, `SRV-ROOT` | 190 |
-| `web/src/` | `WEB-CST`, `WEB-TYP`, `WEB-UTL`, `WEB-LIB`, `WEB-CFG`, `WEB-SVC`, `WEB-API`, `WEB-STO`, `WEB-HK`, `WEB-UI`, `WEB-FT`, `WEB-LAY`, `WEB-PG`, `WEB-APP` | 136 |
-| **Total** | | **366** |
+| `web/src/` | `WEB-CST`, `WEB-TYP`, `WEB-UTL`, `WEB-LIB`, `WEB-CFG`, `WEB-SVC`, `WEB-API`, `WEB-STO`, `WEB-HK`, `WEB-UI`, `WEB-FT`, `WEB-LAY`, `WEB-PG`, `WEB-APP` | 141 |
+| **Total** | | **371** |
 
 **Convention d'identifiant (tranche `SPEC-ARCH-10`) :** `<WORKSPACE>-<COUCHE>-<nnn>`, numéroté par couche pour qu'un ajout dans une couche ne décale pas les autres. Le chemin d'un fichier est écrit depuis la racine du dépôt (`server/src/…`), ce qui le rend unique entre workspaces.
 
@@ -150,23 +150,27 @@ MeteoSport/
 | Horloge unique | Tout `server/src/`, sauf `server/src/libs/clock/system-clock.lib.ts` |
 | Module de calcul pur | Tout `server/src/domain/` |
 | Frontières entre domaines | Entre sous-dossiers de `server/src/domain/` : import par `index.ts` et seulement vers un niveau inférieur. Les sous-dossiers de `services/` suivent l'ordre S0–S5 sans `index.ts`. |
-| `no-console` | Tout `server/src/` et `web/src/` |
+| `no-console` (règle générale, `ADR-012` point 5) | Tout `shared/src/`, `server/src/` et `web/src/` |
 
 ### 4.3 Points Ouverts et Écarts à Trancher
 
 | # | Sujet | Effet sur les signatures |
 | :--- | :--- | :--- |
-| A-01 | `ADR-003` rend les paramètres modifiables par l'administrateur, contre `SPEC-ARCH-05` et `SPEC-ADMIN-01` | Fichiers marqués « conditionnel » : `SRV-CTL-012`, `WEB-HK-018`, `WEB-FT-035`, `WEB-PG-017`, partie écriture de `SRV-SVC-003` et `SRV-LIB-017`. À retirer si l'option B est retenue. |
+| A-01 | `ADR-003` rend les paramètres modifiables par l'administrateur, contre `SPEC-ARCH-05` et `SPEC-ADMIN-01` | Fichiers marqués « conditionnel » : `SRV-CTL-012`, `WEB-HK-018`, `WEB-FT-035`, `WEB-PG-017`, partie écriture de `SRV-SVC-003`, parties paramètres de `WEB-API-008`, `SHD-SCH-013`, `SRV-TYP-007` et la route `/api/admin/parametres`. À retirer si l'option B est retenue ; l'option B supprime aussi la lecture en base (`SRV-LIB-017` en entier, `SRV-CLI-002`) au profit d'une lecture de fichier, `SRV-SVC-003` gardant le contrôle de complétude au démarrage. |
+| A-03 | Météo gratuite trop floue pour 40 zones | N'affecte pas l'inventaire ; fixe le nombre de zones de `weather-zones.config.ts` (`SRV-CFG-003`) et l'estimation d'appels de `SPEC-METEO-01`. |
+| A-04 | Table d'alias sans utilité réelle | Champ conservé dans les dépôts de référentiels (`SRV-LIB-011`, `SRV-LIB-012`) et le contrôle d'import (`SRV-DOM-017`) ; logique reportée selon la décision sur `SPEC-REF-06`. |
 | A-02 | Découpage par zone dans PostGIS (`ADR-002`) ou en TypeScript (`ADR-007`) | Signature alignée sur `ADR-007` (`SRV-DOM-010`). Si PostGIS est retenu, ce moteur devient une requête du dépôt référentiel. |
 | A-05 | Réglages techniques modifiables par le client | Traité : `env.config.ts` (technique) séparé de `parameter-catalog.config.ts` (métier). |
-| A-06 | Volume de travail avant le 09/12/2026 | 366 fichiers cibles ; l'option IA (`SRV-LIB-025`, partie IA de `SRV-SVC-026`) et l'écran de paramètres (A-01) sont les premiers candidats au report. |
-| A-08 | Aucune source choisie pour les tracés, les points d'eau, le contour de l'île | N'affecte pas l'inventaire, mais bloque les fichiers d'import et le contrôle fin de position (`SHD-CST-007` n'a qu'une emprise rectangulaire). |
-| A-09 | Vigilance Météo-France en panne ⇒ aucun verdict favorable | Comportement voulu par `SPEC-METEO-06` ; à préparer pour la démonstration. |
-| A-10 | Découpage par créneau horaire porté par aucun ADR | Pris en charge par `SRV-DOM-013` ; un ADR doit le consigner. |
-| A-11 | Mot de passe refusé en session ⇒ `401` ⇒ purge | Règle posée : `401` réservé à l'absence de session (`signature-server-controllers.md`). |
-| — | `ADR-011` et `ADR-012` nomment les dossiers `backend/`, `frontend/`, `e2e/` ; `SPEC-ARCH-01` les nomme `server/`, `web/`, `shared/` | Signatures alignées sur `SPEC-ARCH-01`. Les deux ADR sont à corriger (ou la spec). |
-| — | `app.ts`, `dependencies.ts`, `cli/` et le suffixe `*.cli.ts` absents de `SPEC-ARCH-01` et `SPEC-ARCH-09` | Ajouts nécessaires pour `ADR-011` point 2 et les commandes d'équipe ; spec à compléter. |
+| A-06 | Volume de travail avant le 09/12/2026 | 371 fichiers cibles ; l'option IA (`SRV-LIB-025`, partie IA de `SRV-SVC-026`) et l'écran de paramètres (A-01) sont les premiers candidats au report. |
+| A-08 | Aucune source choisie pour les tracés, les points d'eau, le contour de l'île et les fonds de carte | N'affecte pas l'inventaire, mais bloque les fichiers d'import, le contrôle fin de position (`SHD-CST-007` n'a qu'une emprise rectangulaire) et le fond de carte de `trail-map.tsx`. |
+| A-09 | Vigilance Météo-France en panne ⇒ aucun verdict favorable | Comportement voulu par `SPEC-CALC-06` cas limite 9 (verdict) et `SPEC-COMP-02` (comparateur) ; message d'indisponibilité : `SPEC-METEO-06`. À préparer pour la démonstration. |
+| A-10 | Découpage par créneau horaire porté par aucun ADR | Placé dans `SRV-DOM-013` ; emplacement à confirmer, car les coupures dépendent de l'allure calculée dans `calc/` (D2). Un ADR doit le consigner. |
+| A-11 | Mot de passe refusé ⇒ `401` ⇒ purge | Règle posée (`signature-server-controllers.md` §1.1 et §4.1) : `401` seulement si la session est absente sur une route protégée ; connexion refusée ou blocage ⇒ `403`, mot de passe actuel refusé en session ⇒ `403`, entrée ou lien invalide ⇒ `400`, identifiant pris ⇒ `409`, toujours avec un message neutre. `ADR-004` est à compléter. |
+| A-07 | Références erronées et points non reportés dans les ADR | Sans effet sur l'inventaire ; corrections propres aux ADR. |
+| — | `ADR-011` et `ADR-012` nomment les dossiers `backend/`, `frontend/`, `e2e/` ; `SPEC-ARCH-01` les nomme `server/`, `web/`, `shared/` | Signatures alignées sur `SPEC-ARCH-01`. Les deux ADR sont à corriger (ou la spec) ; ils doivent aussi ajouter `shared/` à leurs projets (tsconfig, lint, tests). `e2e/` reste hors des trois workspaces. |
+| — | `app.ts`, `dependencies.ts`, `cli/` et le suffixe `*.cli.ts` absents de `SPEC-ARCH-01` et `SPEC-ARCH-09` ; `SPEC-ARCH-04` AC-2 (`CASE-ARCH-14`) et `SPEC-ARCH-03` AC-1 (`CASE-ARCH-09`) font de `index.ts` l'unique Composition Root | Ajouts nécessaires pour `ADR-011` point 2 et les commandes d'équipe ; les trois specs et les deux CASE sont à étendre à la racine N6 (`index.ts`, `app.ts`, `dependencies.ts`, `cli/`). |
 | — | `react-leaflet` utilisé dans `components/features/`, hors de `web/src/libs/` | Exception proposée à `SPEC-ARCH-03` (un composant JSX ne peut pas vivre dans `libs/`). |
+| — | Types d'Express (`import type`) dans `server/src/types/http.types.ts` ; `express-session` dans `middlewares/` | Exceptions à la matrice de `SPEC-ARCH-01`, déclarées au §5. |
 | — | Bibliothèque de routage du frontend, outil de migration du backend | Non tranchés ; `WEB-APP-001` et `SRV-LIB-007` / `SRV-CLI-001` en dépendent. |
 | — | Gabarits `*.template.md` du dossier de signatures | Contiennent un bloc `SIGNATURE-INVENTORY` d'exemple : l'audit de `SPEC-ARCH-10` doit les exclure. |
 
@@ -177,19 +181,19 @@ MeteoSport/
 | Couche source | Ce qu'elle PEUT importer | Ce qu'elle NE PEUT PAS importer | Qui PEUT l'importer | Sanctions & Contrôles Vitest |
 | :--- | :--- | :--- | :--- | :--- |
 | **`shared/src/`** | `zod` | `web/`, `server/`, modules Node.js, API navigateur, environnement | `web/src/`, `server/src/` | `CASE-ARCH-01`, `CASE-ARCH-02`, `CASE-ARCH-06` |
-| **`server/src/types/`** | `shared/` (`import type`) | Tout autre dossier de `server/src/`, code exécutable | Tout `server/src/` | `CASE-ARCH-04`, `CASE-ARCH-05` |
+| **`server/src/types/`** | `shared/` (`import type`) ; types d'Express (`import type`) dans `http.types.ts` seulement | Tout autre dossier de `server/src/`, code exécutable | Tout `server/src/` | `CASE-ARCH-04`, `CASE-ARCH-05` |
 | **`server/src/utils/`** | `shared/`, `types/` | N2 à N6, I/O | N2 à N6 | `CASE-ARCH-04` |
 | **`server/src/domain/`** | `shared/`, `types/`, `utils/` | `libs/`, `config/`, N3 à N6, I/O, horloge, aléatoire, IA | `services/`, racine N6 | `CASE-ARCH-04`, `CASE-ARCH-06..08` |
 | **`server/src/libs/`** | `shared/`, `types/`, `utils/`, modules Node.js | `domain/`, `config/`, N3 à N6 | `services/`, racine N6 | `CASE-ARCH-09..11` |
 | **`server/src/config/`** | `shared/`, `types/`, `utils/`, `zod` | `domain/`, `libs/`, N3 à N6, I/O, `process.env` | `services/`, racine N6 | `CASE-ARCH-04`, `CASE-ARCH-10` |
 | **`server/src/services/`** | `shared/`, N0 à N2 | N4 à N6, I/O directe, `express` | N4, racine N6 | `CASE-ARCH-04`, `CASE-ARCH-13` |
-| **`server/src/controllers/`, `middlewares/`** | `shared/`, `types/`, `utils/`, `services/`, `express` | `domain/`, `libs/`, `config/`, N5, N6 | `routes/`, `app.ts` | `CASE-ARCH-04`, `CASE-ARCH-15` |
+| **`server/src/controllers/`, `middlewares/`** | `shared/`, `types/`, `utils/`, `services/`, `express` ; `express-session` (`middlewares/` seulement) | `domain/`, `libs/`, `config/`, N5, N6 | `routes/`, `app.ts` | `CASE-ARCH-04`, `CASE-ARCH-15` |
 | **`server/src/routes/`** | `shared/`, `types/`, N4 | `domain/`, `libs/`, `config/`, `services/`, N6 | `app.ts` | `CASE-ARCH-04` |
-| **Racine N6 du backend** | Tout `server/src/` | Modules Node.js d'I/O, `process.env` (global `process.on` permis) | *(personne ; `app.ts` par `index.ts`, `cli/` et les tests)* | `CASE-ARCH-09`, `CASE-ARCH-14` |
+| **Racine N6 du backend** | Tout `server/src/` | Modules Node.js d'I/O, `process.env` (global `process.on` permis) | `index.ts` et `cli/` : personne ; `app.ts` : `index.ts` et les tests ; `dependencies.ts` : `index.ts`, `cli/` et les tests | `CASE-ARCH-09`, `CASE-ARCH-14` |
 | **`web/src/` N0–N1** | `shared/`, niveaux inférieurs | N2 à N10, JSX, I/O | N2 à N10 | `CASE-ARCH-03` |
-| **`web/src/libs/` ∥ `config/` (N2)** | `shared/`, N0–N1 | L'autre dossier N2, N3 à N10, JSX | `services/` et au-delà (`libs/` : jamais `components/ui/`) | `CASE-ARCH-03`, `CASE-ARCH-11`, `CASE-ARCH-12` |
-| **`web/src/services/` (N3)** | `shared/`, N0–N2 | N4 à N10, JSX | N4 à N10 | `CASE-ARCH-03` |
-| **`web/src/api/` ∥ `stores/` (N4)** | `shared/`, N0–N3 | L'autre dossier N4, N5 à N10, JSX | N5 à N10 | `CASE-ARCH-03` |
+| **`web/src/libs/` ∥ `config/` (N2)** | `shared/`, N0–N1 | L'autre dossier N2, N3 à N10, JSX | `services/` et au-delà, sauf `components/ui/` | `CASE-ARCH-03`, `CASE-ARCH-11`, `CASE-ARCH-12` |
+| **`web/src/services/` (N3)** | `shared/`, N0–N2 | N4 à N10, JSX | N4, N5, N7 à N10 | `CASE-ARCH-03` |
+| **`web/src/api/` ∥ `stores/` (N4)** | `shared/`, N0–N3 | L'autre dossier N4, N5 à N10, JSX | N5, N7 à N10 (jamais `components/ui/`) | `CASE-ARCH-03` |
 | **`web/src/hooks/` (N5)** | `shared/`, N0–N4 | N6 à N10, JSX | N7 à N10 | `CASE-ARCH-03` |
 | **`web/src/components/ui/` (N6)** | `shared/`, N0–N1, hooks natifs de React | N2 à N5, N7 à N10 | N7 à N10 | `CASE-ARCH-03` |
 | **`web/src/components/features/` (N7)** | `shared/`, N0–N6, `react-leaflet` | N8 à N10 | N8 à N10 | `CASE-ARCH-03` |
@@ -220,9 +224,9 @@ MeteoSport/
 
 ### 6.2 Sceau Formel d'Attestation
 
-Ce document propose l'architecture cible du monorepo MeteoSport : trois workspaces, un Double DAG sans cycle et **366 fichiers** identifiés de façon unique dans treize signatures de couche. Il ne vaut attestation de conformité qu'après :
+Ce document propose l'architecture cible du monorepo MeteoSport : trois workspaces, un Double DAG sans cycle et **371 fichiers** identifiés de façon unique dans treize signatures de couche. Il ne vaut attestation de conformité qu'après :
 
-1. validation collégiale de l'équipe et décision sur les points A-01 et A-02 (§4.3) ;
+1. validation collégiale de l'équipe et décision sur les points bloquants A-01, A-02 et A-08 (§4.3) ;
 2. exécution de la suite d'architecture sur le code réel (`CASE-ARCH-01` à `CASE-ARCH-37`), dont la réconciliation d'inventaire (`CASE-ARCH-32`) avec les tableaux des signatures de couche.
 
 *Document proposé pour le socle MeteoSport, en attente de validation collégiale.*

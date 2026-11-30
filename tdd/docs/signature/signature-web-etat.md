@@ -19,7 +19,7 @@
 ### 1.1 Principes d'Ingénierie & Règles d'Or
 
 1. **Zéro JSX (`SPEC-ARCH-01` AC-3) :** ni `api/`, ni `stores/`, ni `hooks/` ne contiennent de composant.
-2. **Tout passe par le client HTTP unique (`ADR-006`) :** aucune fonction de `api/` n'appelle `fetch` ; chacune valide sa réponse par un schéma de `shared/`.
+2. **Tout passe par le client HTTP unique (`ADR-006`) :** aucune fonction de `api/` n'appelle `fetch` ; chacune passe au client le schéma de `shared/` de sa réponse et le client valide (une seule validation). Une réponse fichier (`.gpx`, export JSON) est un `Blob` non validé.
 3. **État en mémoire seulement (`ADR-006` décision 2) :** aucun magasin n'écrit dans le stockage du navigateur. Recharger la page efface l'état.
 4. **Pas de cycle `api/` ↔ `stores/` (`SPEC-ARCH-01` matrice N4) :** un appel ne met pas lui-même un magasin à jour ; c'est le hook qui enchaîne appel puis mise à jour.
 5. **Aucun calcul métier :** les hooks n'évaluent ni verdict, ni fraîcheur, ni score ; ils affichent ce que renvoie l'API.
@@ -64,7 +64,7 @@ web/src/
 ├── api/
 │   ├── auth.api.ts                        # [WEB-API-001] Session, inscription, connexion, réinitialisation
 │   ├── me.api.ts                          # [WEB-API-002] /api/moi
-│   ├── trail.api.ts                       # [WEB-API-003] Recherche, suggestion, conseillé, page sentier
+│   ├── trail.api.ts                       # [WEB-API-003] Recherche, suggestion, ajustement, conseillé, page sentier
 │   ├── weather.api.ts                     # [WEB-API-004] Prévisions d'une zone
 │   ├── fishing.api.ts                     # [WEB-API-005] Recommandation pêche, page spot
 │   ├── comparator.api.ts                  # [WEB-API-006] Comparateur
@@ -108,11 +108,11 @@ web/src/
 | :--- | :--- | :--- |
 | WEB-API-001 | web/src/api/auth.api.ts | Appels typés : état de session, inscription, connexion, déconnexion, demande et confirmation de réinitialisation. |
 | WEB-API-002 | web/src/api/me.api.ts | Appels typés `/api/moi/…` : profil, classement, consentement, export, suppression, changement de mot de passe. |
-| WEB-API-003 | web/src/api/trail.api.ts | Appels typés : recherche trail, suggestion, ajustement, trajet conseillé, page d'un sentier. |
+| WEB-API-003 | web/src/api/trail.api.ts | Appels typés : recherche trail, suggestion, ajustement, trajet conseillé, page d'un sentier. Les réponses de recherche, d'ajustement et de trajet conseillé portent les résultats de calcul et les alertes en cours. |
 | WEB-API-004 | web/src/api/weather.api.ts | Appel typé des prévisions sur 3 jours d'une zone. |
 | WEB-API-005 | web/src/api/fishing.api.ts | Appels typés : recommandation pêche et page d'un spot. |
 | WEB-API-006 | web/src/api/comparator.api.ts | Appel typé du comparateur. |
-| WEB-API-007 | web/src/api/gpx.api.ts | Appels typés : validation du tracé et récupération du fichier GPX. |
+| WEB-API-007 | web/src/api/gpx.api.ts | Appels typés : validation du tracé et récupération du fichier GPX (`Blob`, non validé par schéma). |
 | WEB-API-008 | web/src/api/admin.api.ts | Appels typés `/api/admin/…` : forçages, alertes, paramètres (conditionnel A-01). |
 | WEB-API-009 | web/src/api/settings.api.ts | Appel typé des réglages d'affichage (fonds de carte, mentions des sources). |
 | WEB-STO-001 | web/src/stores/create-store.store.ts | Fabrique de magasin en mémoire (instantané, mise à jour, abonnement) compatible avec `useSyncExternalStore`. |
@@ -125,11 +125,11 @@ web/src/
 | WEB-HK-002 | web/src/hooks/use-session.hook.ts | Chargement de l'état de session au démarrage, connexion, déconnexion suivie de la purge locale. |
 | WEB-HK-003 | web/src/hooks/use-auth-forms.hook.ts | Envoi de l'inscription et de la réinitialisation, erreurs par champ. |
 | WEB-HK-004 | web/src/hooks/use-profile.hook.ts | Lecture et modification du profil, du classement et du consentement. |
-| WEB-HK-005 | web/src/hooks/use-account-data.hook.ts | Export des données, suppression du compte suivie de la purge locale, changement du mot de passe. |
-| WEB-HK-006 | web/src/hooks/use-connectivity.hook.ts | État de connectivité courant pour l'affichage des écrans hors connexion et service indisponible. |
-| WEB-HK-007 | web/src/hooks/use-trail-search.hook.ts | Lancement d'une recherche du jour même, ajustement du trajet choisi, contraintes bloquantes. |
+| WEB-HK-005 | web/src/hooks/use-account-data.hook.ts | Export des données (fichier remis par `WEB-LIB-005`), suppression du compte suivie de la purge locale, changement du mot de passe. |
+| WEB-HK-006 | web/src/hooks/use-connectivity.hook.ts | État de connectivité courant pour l'affichage des écrans hors connexion et service indisponible, lu par `useSyncExternalStore` sur l'abonnement de `WEB-SVC-002` ; action `réessayer()` (relance de l'appel ; l'évènement `online` relance le chargement). |
+| WEB-HK-007 | web/src/hooks/use-trail-search.hook.ts | Lancement d'une recherche du jour même, ajustement du trajet choisi, contraintes bloquantes ; les résultats de calcul et les alertes en cours arrivent avec l'itinéraire. |
 | WEB-HK-008 | web/src/hooks/use-route-suggestion.hook.ts | Suggestion d'une trace par distance ou par niveau. |
-| WEB-HK-009 | web/src/hooks/use-advised-route.hook.ts | Demande du trajet conseillé et message d'indisponibilité hors panel. |
+| WEB-HK-009 | web/src/hooks/use-advised-route.hook.ts | Demande du trajet conseillé et message d'indisponibilité hors panel ; les résultats de calcul et les alertes en cours arrivent avec l'itinéraire. |
 | WEB-HK-010 | web/src/hooks/use-trail-page.hook.ts | Chargement de la page d'un sentier. |
 | WEB-HK-011 | web/src/hooks/use-zone-forecast.hook.ts | Chargement des prévisions sur 3 jours d'une zone. |
 | WEB-HK-012 | web/src/hooks/use-fishing.hook.ts | Envoi du créneau et du départ, recommandation de spots. |
@@ -139,7 +139,7 @@ web/src/
 | WEB-HK-016 | web/src/hooks/use-admin-trail-status.hook.ts | Forçage et levée de forçage de l'état d'un sentier. |
 | WEB-HK-017 | web/src/hooks/use-admin-alerts.hook.ts | Liste, création, modification et retrait des alertes. |
 | WEB-HK-018 | web/src/hooks/use-admin-parameters.hook.ts | Consultation et modification des paramètres (conditionnel, revue A-01). |
-| WEB-HK-019 | web/src/hooks/use-install-prompt.hook.ts | Disponibilité et déclenchement de l'invite d'installation. |
+| WEB-HK-019 | web/src/hooks/use-install-prompt.hook.ts | Disponibilité et déclenchement de l'invite d'installation, lus par `useSyncExternalStore` sur l'abonnement de `WEB-SVC-004`. |
 | WEB-HK-020 | web/src/hooks/use-display-settings.hook.ts | Chargement des fonds de carte et des mentions des sources. |
 <!-- SIGNATURE-INVENTORY-END -->
 
@@ -158,7 +158,7 @@ web/src/
 
 | Couche source | Ce qu'elle PEUT importer | Ce qu'elle NE PEUT PAS importer | Qui PEUT l'importer | Sanctions & Contrôles Vitest |
 | :--- | :--- | :--- | :--- | :--- |
-| **`api/` (N4)** | `shared/`, N0–N3 | `stores/`, N5 à N10, JSX, `fetch` direct | `hooks/`, `components/features/`, `layouts/`, `pages/`, `app/` | `CASE-ARCH-03`, `CASE-ARCH-12` |
+| **`api/` (N4)** | `shared/`, N0–N3 | `stores/`, N5 à N10, JSX, `fetch` direct | `hooks/`, `layouts/`, `pages/`, `app/` | `CASE-ARCH-03`, `CASE-ARCH-12` |
 | **`stores/` (N4)** | `shared/`, N0–N3 | `api/`, N5 à N10, JSX, stockage navigateur | `hooks/` et au-delà | `CASE-ARCH-03`, `CASE-ARCH-22` |
 | **`hooks/` (N5)** | `shared/`, N0–N4, autres hooks sans cycle | N6 à N10, tout JSX | `components/features/` (N7) et au-delà (jamais `components/ui/`) | `CASE-ARCH-03` |
 
