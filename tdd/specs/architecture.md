@@ -1,19 +1,24 @@
 # Spécifications — Architecture, application web orientée mobile, paramétrage et intégrité modulaire
 
 **Domaine :** `ARCH`  
-**Document maître :** `tdd/specs/sommaire.md`  
-**Sources CDC (ownership) :** `tdd/docs/cdc/cahier-des-charges-v1.md` (v1.3 du 24/11/2026) — `REQ-101`, `REQ-102`, `REQ-108`, `REQ-109`, `REQ-111`, `REQ-115` ; contraintes 2, 3, 5, 6, 8 ; C4 partiel avec `REF`  
-**Renvois techniques (pas ownership — norme = sommaire) :** appui mise en œuvre / ADR vers `REQ-103`/`REQ-104` (`METEO`), `REQ-105`/`REQ-114`/`R-16` (`AUTH`), `REQ-106` (`ADMIN`), `REQ-107`/`R-05`/`R-19`/`R-20` (`CALC`), `R-03`/`R-07` (`METEO`), `R-12` (`COMP`), `R-17` (`AUTH`/`CALC`).  
-**Note terminologique :** le CDC n'emploie pas « PWA » (`REQ-101` / contrainte 5) ; libellé = « application web orientée mobile » / « installation sur l'écran d'accueil ». « PWA » ci-dessous n'apparaît que comme précision technique d'équipe ≠ CDC.  
+**Sources CDC (ownership) :** `tdd/docs/cdc/cahier-des-charges-v1.md` (v1.3 du 24/11/2026) — `REQ-101`, `REQ-102`, `REQ-108`, `REQ-109`, `REQ-111`, `REQ-115` ; contraintes 2, 3, 5, 6, 8  
+**Renvois techniques (sans ownership CDC) :** appui mise en œuvre / ADR vers `REQ-015`/`REQ-019`/`REQ-105`/`REQ-114`/`R-16` (`AUTH`), `REQ-023` (`REF`), `REQ-103`/`REQ-104`/`REQ-113`/`R-03`/`R-07`/`R-18` (`METEO`), `R-10` (`METEO`/`PECHE`), `REQ-106` (`ADMIN`), `REQ-107`/`R-05`/`R-19`/`R-20` (`CALC`), `R-12` (`COMP`), `R-17` (`AUTH`/`CALC`).  
+**Note terminologique :** le CDC n'emploie pas « PWA » (`REQ-101` / contrainte 5) ; libellé = « application web orientée mobile » / « installation sur l'écran d'accueil ». « PWA » ci-dessous n'apparaît que comme précision technique d'équipe ≠ CDC. Les choix de pile applicative (`React 19`, `Express 5`, `Vite`, `Zod`, etc.) et les règles d'outillage statique relèvent des choix d'architecture équipe (`ADR-001` et ADR à rédiger), non d'exigences du CDC.  
 **ADR d'ancrage :** [`ADR-001`](../docs/adr/ADR-001.md) *(et `ADR-002` à `ADR-011` à mesure de leur rédaction)*  
-**Signatures de référence :** `tdd/docs/signature/` *(à rédiger et valider collégialement les 25–26/11/2026)*
+**Signatures de référence :** `tdd/docs/signature/` *(à rédiger et valider collégialement)*
 
 ### Périmètre d'application
 
-Le domaine `ARCH` couvre deux volets complémentaires :
+Le domaine `ARCH` joue un **double rôle explicite** dans le kit TDD (décision d'équipe du 26/11/2026) :
 
-1. **L'intégrité structurelle et la qualité du code applicatif** du monorepo (`shared/src/`, `web/src/`, `server/src/`), régies par un Double DAG strict, l'isolation des calculs purs et des effets de bord, ainsi que des règles mesurables vérifiées automatiquement (choix d'équipe / ADR — distincts de l'ownership CDC).
-2. **Les exigences système transverses du CDC** : externalisation et validation du paramétrage, ergonomie mobile-first, application web orientée mobile connectée, écran hors connexion et purge locale des données personnelles.
+1. **Spécification des exigences système transverses du CDC (`SPEC-ARCH-05`, `SPEC-ARCH-06`, `SPEC-ARCH-11`) :** externalisation et validation du paramétrage (`REQ-108`, `REQ-115`), ergonomie mobile-first et application web orientée mobile connectée (`REQ-101`), écran hors connexion (`REQ-109`), purge locale des données personnelles (décision technique d'équipe du 25/11/2026 en appui de `REQ-015` / `REQ-019`, cf. `SPEC-AUTH-02` AC-7 et `SPEC-AUTH-10` AC-5), et démonstration de bout en bout en local à coût nul et dans le respect des quotas (`REQ-102`, `REQ-111`, contraintes 2, 3 et 8).
+2. **Spécification dédiée aux choix d'architecture et conventions techniques d'équipe — hors exigences CDC (`SPEC-ARCH-01` à `SPEC-ARCH-04` et `SPEC-ARCH-07` à `SPEC-ARCH-10`) :** formalisation testable de l'intégrité structurelle du monorepo (`shared/src/`, `web/src/`, `server/src/`), du Double DAG, de la pureté métier, du confinement des effets de bord, de la compacité, du typage strict, des conventions de nommage/TSDoc et de la réconciliation d'inventaire avec les signatures (`tdd/docs/signature/`). Ces règles sont **volontairement maintenues dans ce fichier** en tant que spécifications internes d'équipe afin de préserver la chaîne de traçabilité `SPEC-ARCH-<nn> → CASE-ARCH-<nn> → test` et les contrôles des signatures, sans revendiquer d'exigence fonctionnelle du CDC (`ADR-001`, `ADR-011`).
+
+| Spécifications | Nature dans le kit TDD | Référentiel d'ancrage |
+| :--- | :--- | :--- |
+| `SPEC-ARCH-01` à `SPEC-ARCH-04` | **Choix d'architecture équipe** *(hors CDC)* | `ADR-001`, `ADR-008`, `ADR-011`, `tdd/docs/signature/` |
+| `SPEC-ARCH-05`, `SPEC-ARCH-06`, `SPEC-ARCH-11` | **Exigences système CDC** *(ownership `ARCH`)* | `REQ-101`, `REQ-102`, `REQ-108`, `REQ-109`, `REQ-111`, `REQ-115` |
+| `SPEC-ARCH-07` à `SPEC-ARCH-10` | **Conventions techniques d'équipe** *(hors CDC)* | Règle 3 du dépôt, `ADR-001`, `ADR-011`, `tdd/docs/signature/` |
 
 Les audits statiques d'architecture régissent exclusivement les répertoires sources applicatifs (`shared/src/`, `web/src/`, `server/src/`). Ils n'imposent aucune contrainte syntaxique intrusive sur le dossier `tests/` (y compris `tests/helpers/` et les fichiers de tests unitaires et d'intégration).
 
@@ -21,10 +26,10 @@ Les audits statiques d'architecture régissent exclusivement les répertoires so
 
 ## SPEC-ARCH-01 — Double DAG monorepo et étanchéité des couches (`shared`, `web`, `server`)
 
-**Exigence (ownership) :** `REQ-102`, `REQ-108`, `REQ-115` *(et choix d'équipe / `ADR-001`)*  
+**Exigence (ownership) :** Choix d'architecture équipe — hors exigences CDC (`ADR-001`, `ADR-011` à rédiger)  
 **Appui technique / renvois :** `REQ-105`, `REQ-106`, `REQ-107` (avec règles `R-05`, `R-16`)  
 **Statut :** proposé  
-**Version :** v1 (25/11/2026)
+**Version :** v1.1 (26/11/2026)
 
 ### Règle
 
@@ -278,11 +283,11 @@ Scénario : Respect du Micro-DAG Express 5 de server (Étage 2C)
 
 ### Critères d'acceptation
 
-- [ ] `AC-ARCH-01-1` — Le graphe global de dépendances du monorepo est strictement acyclique et respecte l'isolation $\text{shared} \prec (\text{web} \parallel \text{server})$ (`CASE-ARCH-01-1`).
-- [ ] `AC-ARCH-01-2` — `shared/src/` respecte strictement $\text{constants} \prec \text{schemas} \prec \text{types} \prec \text{utils}$, sans aucun import Node.js ni navigateur (`CASE-ARCH-01-2`).
-- [ ] `AC-ARCH-01-3` — `web/src/` respecte la matrice d'admissibilité N0 à N10 sans dépendance ascendante, avec isolation mutuelle `libs/` vs `config/` et réunification via `services/`, sans JSX dans N0–N5 et sans import croisé entre `pages/` (`CASE-ARCH-01-3`).
-- [ ] `AC-ARCH-01-4` — `server/src/` respecte la matrice d'admissibilité N0 à N6 : isolation mutuelle entre `domain/`, `libs/` et `config/`, réunification exclusivement via `services/` (et `index.ts`), et étanchéité de `controllers/` et `middlewares/` vis-à-vis de `domain/`, `libs/` et `config/` (`CASE-ARCH-01-4`).
-- [ ] `AC-ARCH-01-5` — Les dossiers `types/` de chaque workspace ne contiennent aucune instruction exécutable runtime et n'utilisent exclusivement que des déclarations `import type` (notamment depuis `schemas/` pour `z.infer<typeof ...>`), garanties par `verbatimModuleSyntax: true` et l'audit AST (`CASE-ARCH-01-5`).
+- [ ] `AC-1` — Le graphe global de dépendances du monorepo est strictement acyclique et respecte l'isolation $\text{shared} \prec (\text{web} \parallel \text{server})$ (`CASE-ARCH-01`).
+- [ ] `AC-2` — `shared/src/` respecte strictement $\text{constants} \prec \text{schemas} \prec \text{types} \prec \text{utils}$, sans aucun import Node.js ni navigateur (`CASE-ARCH-02`).
+- [ ] `AC-3` — `web/src/` respecte la matrice d'admissibilité N0 à N10 sans dépendance ascendante, avec isolation mutuelle `libs/` vs `config/` et réunification via `services/`, sans JSX dans N0–N5 et sans import croisé entre `pages/` (`CASE-ARCH-03`).
+- [ ] `AC-4` — `server/src/` respecte la matrice d'admissibilité N0 à N6 : isolation mutuelle entre `domain/`, `libs/` et `config/`, réunification exclusivement via `services/` (et `index.ts`), et étanchéité de `controllers/` et `middlewares/` vis-à-vis de `domain/`, `libs/` et `config/` (`CASE-ARCH-04`).
+- [ ] `AC-5` — Les dossiers `types/` de chaque workspace ne contiennent aucune instruction exécutable runtime et n'utilisent exclusivement que des déclarations `import type` (notamment depuis `schemas/` pour `z.infer<typeof ...>`), garanties par `verbatimModuleSyntax: true` et l'audit AST (`CASE-ARCH-05`).
 
 ### Revue IA
 
@@ -296,10 +301,10 @@ Scénario : Respect du Micro-DAG Express 5 de server (Étage 2C)
 
 ## SPEC-ARCH-02 — Pureté, zéro-I/O et déterminisme de `server/src/domain/` et `shared/src/`
 
-**Exigence (ownership) :** Choix d'architecture équipe (`ADR-008`)  
+**Exigence (ownership) :** Choix d'architecture équipe — hors exigences CDC (`ADR-008` à rédiger)  
 **Appui technique / renvois :** `REQ-107` (avec règles `R-05`, `R-12`, `R-19`, `R-20` ; `SPEC-CALC-08`, `ADR-008`)  
 **Statut :** proposé  
-**Version :** v1 (25/11/2026)
+**Version :** v1.1 (26/11/2026)
 
 ### Règle
 
@@ -346,9 +351,9 @@ Scénario : Reproductibilité absolue des moteurs métier
 
 ### Critères d'acceptation
 
-- [ ] `AC-ARCH-02-1` — Aucun fichier de `server/src/domain/` ni de `shared/src/` n'importe de module système Node.js d'I/O (`fs`, `fs/promises`, `child_process`, `worker_threads`, `net`, `dgram`, `tls`, `dns`, `http`, `https`, `stream`, `zlib`, `crypto`, `os`, `path`, `url`, `vm`, `module`, `process`, avec ou sans préfixe `node:`) ni n'accède à `process.env`, `process.cwd()` ou `fetch` (`CASE-ARCH-02-1`).
-- [ ] `AC-ARCH-02-2` — Aucun fichier de `server/src/domain/` n'invoque `Math.random()`, `Date.now()` ou `new Date()` sans argument, ni aucun client IA (`CASE-ARCH-02-2`).
-- [ ] `AC-ARCH-02-3` — Les fonctions de `server/src/domain/` sont testables de manière unitaire et synchrone sans base de données ni serveur HTTP, et retournent des résultats identiques à entrées et paramètres identiques (`CASE-ARCH-02-3`).
+- [ ] `AC-1` — Aucun fichier de `server/src/domain/` ni de `shared/src/` n'importe de module système Node.js d'I/O (`fs`, `fs/promises`, `child_process`, `worker_threads`, `net`, `dgram`, `tls`, `dns`, `http`, `https`, `stream`, `zlib`, `crypto`, `os`, `path`, `url`, `vm`, `module`, `process`, avec ou sans préfixe `node:`) ni n'accède à `process.env`, `process.cwd()` ou `fetch` (`CASE-ARCH-06`).
+- [ ] `AC-2` — Aucun fichier de `server/src/domain/` n'invoque `Math.random()`, `Date.now()` ou `new Date()` sans argument, ni aucun client IA (`CASE-ARCH-07`).
+- [ ] `AC-3` — Les fonctions de `server/src/domain/` sont testables de manière unitaire et synchrone sans base de données ni serveur HTTP, et retournent des résultats identiques à entrées et paramètres identiques (`CASE-ARCH-08`).
 
 ### Revue IA
 
@@ -360,10 +365,10 @@ Scénario : Reproductibilité absolue des moteurs métier
 
 ## SPEC-ARCH-03 — Isolation des effets de bord et connecteurs techniques aveugles (`libs/`)
 
-**Exigence (ownership) :** `REQ-102`, `REQ-108`, `REQ-115` *(et choix d'architecture équipe)*  
-**Appui technique / renvois :** `REQ-103`, `REQ-104`, `REQ-114` (avec règle `R-07` ; `ADR-002` à `ADR-006`, `ADR-009`, `ADR-010`)  
+**Exigence (ownership) :** Choix d'architecture équipe — hors exigences CDC (`ADR-001`, `ADR-003`, `ADR-005` à rédiger)  
+**Appui technique / renvois :** `REQ-102`, `REQ-103`, `REQ-104`, `REQ-108`, `REQ-114`, `REQ-115` (avec contraintes 2 et 3, règle `R-07` ; `ADR-002` à `ADR-006`, `ADR-009`, `ADR-010` à rédiger)  
 **Statut :** proposé  
-**Version :** v1.1 (26/11/2026)
+**Version :** v1.2 (26/11/2026)
 
 ### Règle
 
@@ -415,14 +420,14 @@ Scénario : Cécité métier des couches libs/
 
 ### Ce qui n'est pas défini
 
-- *25/11/2026* — Bibliothèques concrètes encapsulées dans `libs/` (pilote SQL/PostGIS ou SQLite, Argon2/bcrypt, client carte Leaflet/MapLibre, validateur XSD) : tranchées dans `ADR-002`, `ADR-004`, `ADR-006` et `ADR-010`.
+- *25/11/2026* — Bibliothèques concrètes encapsulées dans `libs/` (ex. pilote SQL/PostGIS ou SQLite, Argon2/bcrypt, client carte Leaflet/MapLibre, validateur XSD) : à trancher dans `ADR-002`, `ADR-004`, `ADR-006` et `ADR-010`.
 
 ### Critères d'acceptation
 
-- [ ] `AC-ARCH-03-1` — Aucun import de module I/O ou système Node.js (`fs`, `fs/promises`, `path`, `http`, `https`, `net`, `dgram`, `tls`, `dns`, `stream`, `zlib`, `os`, `child_process`, `worker_threads`, `crypto`, `vm`, `module`, `process`, avec ou sans préfixe `node:` ni sous-chemin) n'apparaît hors de `server/src/libs/` ; `server/src/index.ts` n'importe aucun de ces modules et peut enregistrer les signaux `SIGINT`/`SIGTERM` via l'API globale `process.on` (`CASE-ARCH-03-1`).
-- [ ] `AC-ARCH-03-2` — Aucun accès direct à `process.env` ni à `process.cwd()` n'apparaît hors du connecteur dédié dans `server/src/libs/` ; le reste du serveur consomme la configuration validée issue du service de réunification (`services/` interprétant `config/` sur les entrées de `libs/`) (`CASE-ARCH-03-2`).
-- [ ] `AC-ARCH-03-3` — Les modules de `server/src/libs/` n'importent jamais `server/src/domain/` ni `server/src/config/`, et ceux de `web/src/libs/` n'importent jamais `web/src/config/` (`CASE-ARCH-03-3`).
-- [ ] `AC-ARCH-03-4` — Côté `web/src/`, les accès directs à `fetch`, `import.meta.env`, `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`, `caches`, `Blob` et `navigator.onLine` sont cantonnés à `web/src/libs/`, à l'exception explicite de `fetch` et `caches` dans `web/src/app/sw.ts` / `web/src/app/service-worker.ts` (`CASE-ARCH-03-4`).
+- [ ] `AC-1` — Aucun import de module I/O ou système Node.js (`fs`, `fs/promises`, `path`, `http`, `https`, `net`, `dgram`, `tls`, `dns`, `stream`, `zlib`, `os`, `child_process`, `worker_threads`, `crypto`, `vm`, `module`, `process`, avec ou sans préfixe `node:` ni sous-chemin) n'apparaît hors de `server/src/libs/` ; `server/src/index.ts` n'importe aucun de ces modules et peut enregistrer les signaux `SIGINT`/`SIGTERM` via l'API globale `process.on` (`CASE-ARCH-09`).
+- [ ] `AC-2` — Aucun accès direct à `process.env` ni à `process.cwd()` n'apparaît hors du connecteur dédié dans `server/src/libs/` ; le reste du serveur consomme la configuration validée issue du service de réunification (`services/` interprétant `config/` sur les entrées de `libs/`) (`CASE-ARCH-10`).
+- [ ] `AC-3` — Les modules de `server/src/libs/` n'importent jamais `server/src/domain/` ni `server/src/config/`, et ceux de `web/src/libs/` n'importent jamais `web/src/config/` (`CASE-ARCH-11`).
+- [ ] `AC-4` — Côté `web/src/`, les accès directs à `fetch`, `import.meta.env`, `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`, `caches`, `Blob` et `navigator.onLine` sont cantonnés à `web/src/libs/`, à l'exception explicite de `fetch` et `caches` dans `web/src/app/sw.ts` / `web/src/app/service-worker.ts` (`CASE-ARCH-12`).
 
 ### Revue IA
 
@@ -435,10 +440,10 @@ Scénario : Cécité métier des couches libs/
 
 ## SPEC-ARCH-04 — Inversion de contrôle, Composition Root et neutralité des erreurs HTTP
 
-**Exigence (ownership) :** Choix d'architecture équipe (`ADR-001`, `ADR-011`)  
+**Exigence (ownership) :** Choix d'architecture équipe — hors exigences CDC (`ADR-001`, `ADR-011` à rédiger)  
 **Appui technique / renvois :** `REQ-103`, `REQ-105`, `REQ-106`, `REQ-114` (avec règle `R-07`)  
 **Statut :** proposé  
-**Version :** v1 (25/11/2026)
+**Version :** v1.1 (26/11/2026)
 
 ### Règle
 
@@ -494,9 +499,9 @@ Scénario : Réponse d'erreur HTTP normalisée et neutre
 
 ### Critères d'acceptation
 
-- [ ] `AC-ARCH-04-1` — Les services, contrôleurs et middlewares (via *factories*) reçoivent leurs interfaces de `server/src/types/` et leurs réglages de configuration validés par injection depuis `server/src/index.ts` (sans lecture directe de `libs/env/`), permettant de substituer chaque source externe, dépôt BDD, mailer, IA ou paramètre en test sans appel réseau réel (`CASE-ARCH-04-1`).
-- [ ] `AC-ARCH-04-2` — `server/src/index.ts` est l'unique Composition Root du backend et gère l'arrêt gracieux sur `SIGINT` / `SIGTERM` (`CASE-ARCH-04-2`).
-- [ ] `AC-ARCH-04-3` — Toute réponse d'erreur HTTP API (`4xx`/`5xx`) retourne un JSON `{ message }` non vide, sans stacktrace ni donnée sensible (`CASE-ARCH-04-3`).
+- [ ] `AC-1` — Les services, contrôleurs et middlewares (via *factories*) reçoivent leurs interfaces de `server/src/types/` et leurs réglages de configuration validés par injection depuis `server/src/index.ts` (sans lecture directe de `libs/env/`), permettant de substituer chaque source externe, dépôt BDD, mailer, IA ou paramètre en test sans appel réseau réel (`CASE-ARCH-13`).
+- [ ] `AC-2` — `server/src/index.ts` est l'unique Composition Root du backend et gère l'arrêt gracieux sur `SIGINT` / `SIGTERM` (`CASE-ARCH-14`).
+- [ ] `AC-3` — Toute réponse d'erreur HTTP API (`4xx`/`5xx`) retourne un JSON `{ message }` non vide, sans stacktrace ni donnée sensible (`CASE-ARCH-15`).
 
 ### Revue IA
 
@@ -508,10 +513,10 @@ Scénario : Réponse d'erreur HTTP normalisée et neutre
 
 ## SPEC-ARCH-05 — Paramétrage externalisé et validation au démarrage
 
-**Exigence (ownership) :** `REQ-108`, `REQ-115` (`ADR-003`)  
-**Appui technique / renvois :** règles `R-03`, `R-07`, `R-12`, `R-17`, `R-20` ; renvois `SPEC-METEO-02`, `SPEC-METEO-05`, `SPEC-METEO-06`, `SPEC-CALC-01/02/06/07`, `SPEC-GPX-03`, `SPEC-AUTH-02/03/04`, `SPEC-COMP-03`  
+**Exigence (ownership) :** `REQ-108`, `REQ-115` (avec contrainte 3 ; `ADR-003` à rédiger)  
+**Appui technique / renvois :** `REQ-102`, `REQ-114`, règles `R-03`, `R-07`, `R-10`, `R-12`, `R-17`, `R-20` ; renvois `SPEC-METEO-02`, `SPEC-METEO-05`, `SPEC-METEO-06`, `SPEC-CALC-01/02/05/06/07`, `SPEC-TRAIL-04`, `SPEC-PECHE-02`, `SPEC-GPX-03`, `SPEC-AUTH-02/03/04`, `SPEC-COMP-03`  
 **Statut :** proposé  
-**Version :** v1 (25/11/2026)
+**Version :** v1.1 (26/11/2026)
 
 ### Règle
 
@@ -520,21 +525,22 @@ Scénario : Réponse d'erreur HTTP normalisée et neutre
 > - `libs/` (ex. `server/src/libs/env/`, `web/src/libs/env/` et connecteur fichiers serveur) récupère de façon aveugle les variables d'environnement brutes et les fichiers de configuration ;
 > - `config/` déclare exclusivement les constantes/configurations statiques et les **schémas Zod de validation** de l'environnement et des fichiers externes (zéro I/O) ;
 > - un service dédié de `services/` **réunifie** l'ensemble au démarrage en interprétant les schémas de `config/` sur les entrées de `libs/` (et côté serveur en vérifiant la cohérence géométrique des zones via `domain/` et les références en base via `libs/`):
->   - toute erreur de schéma, valeur manquante/invalide ou **chevauchement de deux zones météo** provoque un **refus bloquant de démarrer** avec un motif explicite (`SPEC-METEO-02` AC-3) ;
+>   - *(précision d'équipe)* toute erreur de schéma, valeur manquante/invalide ou **chevauchement de deux zones météo** provoque un **refus bloquant de démarrer** avec un motif explicite (`SPEC-METEO-02` AC-3) ;
 >   - le retrait ou le renommage d'une zone météo encore référencée par un spot ou un critère du panel pilote **ne bloque pas le démarrage**, mais est **signalé explicitement** au démarrage avec la liste des éléments concernés (`SPEC-METEO-02` AC-5).
 
 #### Inventaire exhaustif des paramètres externalisés
 
 | Origine | Paramètres couverts |
 | :--- | :--- |
-| **Exigés par le CDC (`REQ-108`, `REQ-115`)** | Découpage géographique météo (zones : communes, secteurs d'altitude, stations, emprises, plages d'altitude) et limites de quotas ; paliers de VMA ; valeurs par défaut du profil (âge, poids, taille, VMA) ; seuil d'équivalence des scores trail/pêche (`R-12`) ; âge maximal de fraîcheur par type de donnée (météo, données marines, état des sentiers, vigilances). |
-| **Introduits par les specs (`CALC`, `TRAIL`, `METEO`, `GPX`, `AUTH`)** | Pourcentage de VMA pour les allures (`SPEC-CALC-01`) ; plages de durée cible par palier de niveau (`SPEC-TRAIL-04`) ; fenêtre des pluies récentes (`SPEC-CALC-06`, `SPEC-METEO-05`) et durée de conservation de l'historique interne des pluies (`SPEC-METEO-05`) ; distance maximale d'un point d'eau au tracé (`SPEC-CALC-05`) ; activation et délai maximal d'attente de l'IA gratuite (`SPEC-CALC-07`) ; plafond de points, tolérance d'écart et tolérance de distance GPX (`SPEC-GPX-03`) ; nombre d'échecs avant blocage, durée du blocage, durée de validité des sessions et des liens de réinitialisation (`SPEC-AUTH-02/03/04`). |
+| **Exigés littéralement par le CDC (`REQ-108`, `REQ-115`)** | Découpage géographique météo (`communes`, `secteurs d'altitude`, `stations météo`) et ses limites (`REQ-108`) ; paliers de VMA (`REQ-115`, `R-20`) ; valeurs par défaut du profil (âge, poids, taille, VMA — `REQ-115`, `R-17`) ; seuil d'équivalence des scores trail/pêche (`REQ-115`, `R-12`) ; âge maximal de fraîcheur par type de donnée (`REQ-115`, `R-07` : météo, données marines, état des sentiers). |
+| **Précisions et extensions introduites par les specs (`METEO`, `CALC`, `TRAIL`, `GPX`, `AUTH`, `PECHE`) et choix d'architecture équipe** | Plafonds/limites de quotas des sources externes *(choix d'architecture équipe en appui de `REQ-102` et contrainte 3)* ; nombre d'échecs avant blocage et durée du blocage de connexion *(principe de blocage `REQ-114` ; paramétrage externalisé = choix d'architecture équipe hors `REQ-115`, `SPEC-AUTH-04` AC-4)* ; emprises géométriques et plages d'altitude des zones météo (`SPEC-METEO-02`), fraîcheur du type « vigilances » (`SPEC-METEO-06`) ; pourcentages de VMA pour les allures (`SPEC-CALC-01`) ; plages de durée cible par palier de niveau (`SPEC-TRAIL-04`) ; fenêtre des pluies récentes (`SPEC-METEO-05`, `SPEC-CALC-06`, `SPEC-PECHE-02` / `R-10`) et durée de conservation de l'historique interne des pluies (`SPEC-METEO-05`) ; distance maximale d'un point d'eau au tracé (`SPEC-CALC-05`) ; activation et délai maximal d'attente de l'IA gratuite (`SPEC-CALC-07`) ; plafond de points, tolérance d'écart et tolérance de distance GPX (`SPEC-GPX-03`) ; durée de validité des sessions et des liens de réinitialisation (`SPEC-AUTH-02/03`) ; refus bloquant au démarrage et recommandation rédactionnelle en français pour les journaux d'erreur techniques sans contrôle automatisé de langue *(précisions d'équipe, cohérence `SPEC-ARCH-04`)*. |
 
 ### Portée
 
 - Couvre la déclaration des constantes statiques et schémas Zod dans `server/src/config/` (zéro I/O), la récupération brute dans `server/src/libs/` et la réunification/validation au démarrage par un service de `server/src/services/`.
 - Couvre la vérification géométrique et altimétrique d'absence de chevauchement entre zones météo au démarrage (`SPEC-METEO-02` AC-3, via `domain/`).
 - Couvre la détection non bloquante et le journal de signalement des références orphelines vers une zone météo supprimée ou renommée (`SPEC-METEO-02` AC-5, via les dépôts de `libs/`).
+- Couvre l'externalisation et l'injection des limites de quotas des sources externes vers les connecteurs *(choix d'architecture équipe en appui de `REQ-102` et contrainte 3, hors libellé littéral de `REQ-108`)*.
 - Couvre l'immutabilité de l'objet de configuration validé produit par le service de validation une fois injecté dans les services métier.
 - Ne couvre pas les valeurs numériques métier validées à la recette (seuils de sécurité du panel pilote, grille d'équipement, grille du verdict) → validation client (`CR-001/§6`).
 
@@ -543,14 +549,14 @@ Scénario : Réponse d'erreur HTTP normalisée et neutre
 ```gherkin
 Scénario : Modification d'un paramètre sans modifier le code
   Étant donné l'application démarrée avec un fichier de configuration valide
-  Quand un opérateur modifie un paramètre (ex. seuil d'équivalence, âge maximal météo, palier VMA ou limite d'altitude d'une zone)
+  Quand un opérateur modifie un paramètre du CDC (ex. seuil d'équivalence, âge maximal météo, palier VMA, limite d'altitude d'une zone) ou un paramètre externalisé par choix d'architecture équipe (ex. limite de quota d'une source ou seuil d'échecs de connexion)
   Et redémarre l'instance backend
-  Alors la nouvelle valeur est prise en compte dans les calculs suivants sans modification ni recompilation du code source
+  Alors la nouvelle valeur est prise en compte dans les calculs ou connecteurs suivants sans modification ni recompilation du code source
 
 Scénario : Refus au démarrage sur chevauchement de zones météo
   Étant donné une configuration météo dans laquelle deux zones couvrent un même point géographique à la même altitude
   Quand l'instance backend démarre
-  Alors le démarrage échoue de façon bloquante avec un message explicite en français nommant les zones en conflit
+  Alors le démarrage échoue de façon bloquante avec un motif explicite nommant les zones en conflit
 
 Scénario : Signalement non bloquant d'une zone retirée encore référencée
   Étant donné un spot de pêche ou un critère du panel pilote qui référence la zone "Z-OUEST"
@@ -563,9 +569,9 @@ Scénario : Signalement non bloquant d'une zone retirée encore référencée
 
 | # | Situation | Comportement attendu |
 |---|---|---|
-| 1 | Fichier de configuration absent, illisible ou JSON/YAML mal formé | Refus bloquant au démarrage avec message explicite en français. |
+| 1 | Fichier de configuration absent, illisible ou JSON/YAML mal formé | Refus bloquant au démarrage avec motif explicite *(précision d'équipe ; français recommandé, sans assertion linguistique automatisée)*. |
 | 2 | Paliers de VMA discontinus ou bornes incohérentes (ex. borne min supérieure à borne max) | Refus bloquant au démarrage par validation Zod. |
-| 3 | Valeur négative ou nulle pour un âge maximal, un quota, un seuil d'échecs ou un plafond GPX | Refus bloquant au démarrage par validation Zod. |
+| 3 | Valeur négative ou nulle pour un âge maximal (`REQ-115`) ou pour un paramètre externalisé par choix d'équipe (quota, seuil d'échecs de connexion, plafond GPX) | Refus bloquant au démarrage par validation Zod *(précision d'équipe)*. |
 | 4 | Commune découpée en deux secteurs d'altitude contigus (ex. $< 1500\text{ m}$ et $\ge 1500\text{ m}$) | Accepté au démarrage : la limite exacte appartient au secteur supérieur (`SPEC-METEO-02`), il n'y a pas de chevauchement. |
 
 ### Ce qui n'est pas défini
@@ -575,9 +581,10 @@ Scénario : Signalement non bloquant d'une zone retirée encore référencée
 
 ### Critères d'acceptation
 
-- [ ] `AC-ARCH-05-1` — Modifier chacun des paramètres de `REQ-108` et `REQ-115` (et des paramètres additionnels listés) puis redémarrer change le comportement attendu sans modifier ni recompiler le code (`CASE-ARCH-05-1`).
-- [ ] `AC-ARCH-05-2` — Une configuration invalide ou contenant deux zones météo qui se chevauchent bloque le démarrage du serveur avec un message en français (`CASE-ARCH-05-2`).
-- [ ] `AC-ARCH-05-3` — Une zone retirée encore désignée par un spot ou un critère pilote n'empêche pas le démarrage et produit un signalement explicite des éléments impactés (`CASE-ARCH-05-3`).
+- [ ] `AC-1` — Modifier chacun des paramètres de `REQ-108` et `REQ-115` (et des paramètres additionnels listés) puis redémarrer change le comportement attendu sans modifier ni recompiler le code (`CASE-ARCH-16`).
+- [ ] `AC-2` — Une configuration invalide ou contenant deux zones météo qui se chevauchent bloque le démarrage du serveur avec un motif explicite (`CASE-ARCH-17`, sans contrôle automatisé de langue conformément à `SPEC-ARCH-04`).
+- [ ] `AC-3` — Une zone retirée encore désignée par un spot ou un critère pilote n'empêche pas le démarrage et produit un signalement explicite des éléments impactés (`CASE-ARCH-18`).
+- [ ] `AC-4` — Une limite de quota externalisée *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3)*, modifiée puis suivie d'un redémarrage, borne le comportement des connecteurs sans modification ni recompilation du code (`CASE-ARCH-19`).
 
 ### Revue IA
 
@@ -589,16 +596,16 @@ Scénario : Signalement non bloquant d'une zone retirée encore référencée
 
 ## SPEC-ARCH-06 — Application web orientée mobile, installation sur l'écran d'accueil, hors connexion et purge locale
 
-**Exigence (ownership) :** `REQ-101`, `REQ-109` (avec contraintes 5 et 6 ; `CR-001/Q01`, `Q27` ; `ADR-006`)  
-**Appui technique / renvois :** `SPEC-AUTH-02` AC-7, `SPEC-AUTH-10` AC-5, `SPEC-METEO-06` AC-7  
+**Exigence (ownership) :** `REQ-101`, `REQ-109` (avec contraintes 5 et 6 ; `CR-001/Q01`, `Q27` ; `ADR-006` à rédiger)  
+**Appui technique / renvois :** `REQ-015`, `REQ-019`, `SPEC-AUTH-02` AC-7, `SPEC-AUTH-10` AC-5, `SPEC-METEO-06` AC-7  
 **Statut :** proposé  
-**Version :** v1 (25/11/2026)
+**Version :** v1.1 (26/11/2026)
 
 ### Règle
 
 > L'interface frontend React 19 est une **application web orientée mobile** conçue en priorité pour un usage sur smartphone depuis un navigateur mobile, et propose l'**installation sur l'écran d'accueil** (approche technique PWA connectée) sur les navigateurs qui le permettent (`REQ-101`).
 > L'application fonctionne uniquement connectée : en l'absence de connexion internet, elle affiche un écran dédié indiquant clairement que les informations ne sont pas disponibles et invitant à se reconnecter (`REQ-109`), distinct des messages d'indisponibilité d'une source externe (`SPEC-METEO-06`).
-> Aucune donnée personnelle ni donnée métier sensible n'est mise en cache pour un usage hors ligne ; à la déconnexion (`SPEC-AUTH-02`) comme à la suppression de compte (`SPEC-AUTH-10`), l'intégralité des données personnelles éventuellement présentes dans le navigateur (stockage local, stockage de session, cookies éventuels, IndexedDB et caches de l'application) est effacée.
+> Aucune donnée personnelle ni donnée métier sensible n'est mise en cache pour un usage hors ligne ; à la déconnexion (`SPEC-AUTH-02`) comme à la suppression de compte (`SPEC-AUTH-10`), l'intégralité des données personnelles éventuellement présentes dans le navigateur (stockage local, stockage de session, cookies éventuels, IndexedDB et caches de l'application) est effacée *(décision technique d'équipe du 25/11/2026, hors exigences littérales du CDC, en appui de `REQ-015` / `REQ-019` et en cohérence avec `SPEC-AUTH-02` AC-7 et `SPEC-AUTH-10` AC-5)*.
 
 ### Portée
 
@@ -606,12 +613,17 @@ Scénario : Signalement non bloquant d'une zone retirée encore référencée
 - Couvre le manifeste Web App (`manifest.webmanifest`) et le Service Worker minimal permettant l'installation sur l'écran d'accueil sans mode hors-ligne métier.
 - Couvre la détection de la perte de connexion réseau et l'affichage de l'écran dédié `REQ-109`.
 - Couvre la distinction visuelle et comportementale entre perte de réseau client (`REQ-109`) et panne d'une source externe serveur (`REQ-103` / `SPEC-METEO-06`).
-- Couvre le mécanisme centralisé de purge du stockage navigateur et du cache applicatif déclenché par la déconnexion (`SPEC-AUTH-02` AC-7) et la suppression de compte (`SPEC-AUTH-10` AC-5).
+- Couvre le mécanisme centralisé de purge du stockage navigateur et du cache applicatif déclenché par la déconnexion (`SPEC-AUTH-02` AC-7) et la suppression de compte (`SPEC-AUTH-10` AC-5) *(décision technique d'équipe du 25/11/2026, hors exigences littérales du CDC)*.
 - Ne couvre pas un mode hors-ligne de consultation de cartes ou de prévisions → hors périmètre (`CR-001/Q27`, le fichier `.gpx` prend le relais sur le terrain).
 
 ### Scénarios nominaux
 
 ```gherkin
+Scénario : Parcours complet sur navigateur mobile
+  Étant donné un utilisateur accédant à MeteoSport depuis un smartphone sur un navigateur mobile
+  Quand il parcourt les différents écrans applicatifs
+  Alors tous les écrans sont utilisables de bout en bout sans défilement horizontal parasite ("REQ-101")
+
 Scénario : Installation sur l'écran d'accueil depuis un navigateur compatible
   Étant donné un utilisateur accédant à MeteoSport depuis un navigateur mobile permettant l'installation sur l'écran d'accueil
   Quand le manifeste et le Service Worker minimal sont chargés
@@ -645,9 +657,9 @@ Scénario : Purge locale à la déconnexion ou après suppression de compte
 
 ### Critères d'acceptation
 
-- [ ] `AC-ARCH-06-1` — Tous les écrans applicatifs sont pleinement utilisables sur smartphone mobile et le manifeste + Service Worker minimal satisfont les critères d'installation sur l'écran d'accueil (`CASE-ARCH-06-1`).
-- [ ] `AC-ARCH-06-2` — En mode avion / sans réseau, l'écran dédié `REQ-109` s'affiche et invite à se reconnecter, sans se confondre avec une panne de source externe (`CASE-ARCH-06-2`).
-- [ ] `AC-ARCH-06-3` — Après déconnexion ou suppression de compte (et sur un autre appareil à sa prochaine action connectée), aucune donnée personnelle ne subsiste dans le stockage navigateur ni dans les caches de l'application (`CASE-ARCH-06-3`).
+- [ ] `AC-1` — Tous les écrans applicatifs réussissent un parcours complet sur les smartphones de test de l'équipe sans défilement horizontal parasite, et le manifeste + Service Worker minimal satisfont l'installation sur l'écran d'accueil sur les navigateurs compatibles, vérifiés par l'équipe en dehors de la démonstration client (`REQ-101` ; `CASE-ARCH-20`).
+- [ ] `AC-2` — En mode avion / sans réseau, l'écran dédié `REQ-109` s'affiche et invite à se reconnecter, sans se confondre avec une panne de source externe (`CASE-ARCH-21`).
+- [ ] `AC-3` — Après déconnexion ou suppression de compte (et sur un autre appareil à sa prochaine action connectée), aucune donnée personnelle ne subsiste dans le stockage navigateur ni dans les caches de l'application *(décision technique d'équipe du 25/11/2026 ; `CASE-ARCH-22`)*.
 
 ### Revue IA
 
@@ -659,9 +671,9 @@ Scénario : Purge locale à la déconnexion ou après suppression de compte
 
 ## SPEC-ARCH-07 — Volumétrie de code, compacité et exemptions TSDoc
 
-**Exigence :** Maintenabilité et revue humaine du code (Règle 3 du dépôt : *aucun code livré sans compréhension humaine* ; `ADR-001`, `ADR-011`)  
+**Exigence (ownership) :** Conventions techniques d'équipe — hors exigences CDC (Règle 3 de `tdd/projet/README.template.md` §1 : *aucun code livré sans compréhension humaine* ; `ADR-001`, `ADR-011` à rédiger)  
 **Statut :** proposé  
-**Version :** v1 (25/11/2026)
+**Version :** v1.1 (26/11/2026)
 
 ### Règle
 
@@ -721,9 +733,9 @@ Scénario : Contrôle de l'arité maximale
 
 ### Critères d'acceptation
 
-- [ ] `AC-ARCH-07-1` — Tout fichier `.ts` ou `.tsx` sous `shared/src/`, `web/src/` et `server/src/` respecte la limite de $300$ lignes physiques, ou porte `@fileExemption <motif>` (balise et raison non vide) dans son premier bloc TSDoc en ligne 1 (`CASE-ARCH-07-1`).
-- [ ] `AC-ARCH-07-2` — Toute fonction, méthode ou composant React (`.ts` et `.tsx`) respecte la limite de $300$ lignes physiques, ou porte `@functionExemption <motif>` (balise et raison non vide) dans le bloc TSDoc immédiatement précédent (`CASE-ARCH-07-2`).
-- [ ] `AC-ARCH-07-3` — Aucune fonction ni méthode ne déclare plus de $4$ paramètres positionnels (`CASE-ARCH-07-3`).
+- [ ] `AC-1` — Tout fichier `.ts` ou `.tsx` sous `shared/src/`, `web/src/` et `server/src/` respecte la limite de $300$ lignes physiques, ou porte `@fileExemption <motif>` (balise et raison non vide) dans son premier bloc TSDoc en ligne 1 (`CASE-ARCH-23`).
+- [ ] `AC-2` — Toute fonction, méthode ou composant React (`.ts` et `.tsx`) respecte la limite de $300$ lignes physiques, ou porte `@functionExemption <motif>` (balise et raison non vide) dans le bloc TSDoc immédiatement précédent (`CASE-ARCH-24`).
+- [ ] `AC-3` — Aucune fonction ni méthode ne déclare plus de $4$ paramètres positionnels (`CASE-ARCH-25`).
 
 ### Revue IA
 
@@ -735,7 +747,7 @@ Scénario : Contrôle de l'arité maximale
 
 ## SPEC-ARCH-08 — Typage strict, bannissement de `any` et immutabilité des entrées
 
-**Exigence (ownership) :** Choix d'architecture équipe (`ADR-001`, `ADR-008`)  
+**Exigence (ownership) :** Choix d'architecture équipe — hors exigences CDC (`ADR-001`, `ADR-008` à rédiger)  
 **Appui technique / renvois :** `REQ-107`, `REQ-114`  
 **Statut :** proposé  
 **Version :** v1.1 (26/11/2026)
@@ -782,13 +794,13 @@ Scénario : Immutabilité des paramètres de fonctions
 
 ### Ce qui n'est pas défini
 
-- *25/11/2026* — Mécanisme exact de contrôle de l'immutabilité dans `CASE-ARCH-08-2` (`readonly` / règle ESLint statique et/ou `Object.freeze` en test unitaire sur `domain/`) : à préciser dans `ADR-011`.
+- *25/11/2026* — Mécanisme exact de contrôle de l'immutabilité dans `CASE-ARCH-27` (`readonly` / règle ESLint statique et/ou `Object.freeze` en test unitaire sur `domain/`) : à préciser dans `ADR-011`.
 
 ### Critères d'acceptation
 
-- [ ] `AC-ARCH-08-1` — Aucune occurrence du type `any` n'existe dans `shared/src/`, `web/src/` et `server/src/` (`CASE-ARCH-08-1`).
-- [ ] `AC-ARCH-08-2` — Les paramètres reçus par les fonctions métier et utilitaires ne subissent aucune mutation *in-place* (`CASE-ARCH-08-2`).
-- [ ] `AC-ARCH-08-3` — Les trois workspaces compilent sans erreur sous `strict: true` et `verbatimModuleSyntax: true`, et les entrées externes `unknown` sont validées par schéma Zod sans exigence d'exemption sur les types de retour (`CASE-ARCH-08-3`).
+- [ ] `AC-1` — Aucune occurrence du type `any` n'existe dans `shared/src/`, `web/src/` et `server/src/` (`CASE-ARCH-26`).
+- [ ] `AC-2` — Les paramètres reçus par les fonctions métier et utilitaires ne subissent aucune mutation *in-place* (`CASE-ARCH-27`).
+- [ ] `AC-3` — Les trois workspaces compilent sans erreur sous `strict: true` et `verbatimModuleSyntax: true`, et les entrées externes `unknown` sont validées par schéma Zod sans exigence d'exemption sur les types de retour (`CASE-ARCH-28`).
 
 ### Revue IA
 
@@ -800,9 +812,9 @@ Scénario : Immutabilité des paramètres de fonctions
 
 ## SPEC-ARCH-09 — Complexité algorithmique, conventions de nommage et documentation TSDoc
 
-**Exigence :** Lisibilité, maintenabilité et compréhension humaine (Règle 3 du dépôt ; `ADR-001`, `ADR-011`)  
+**Exigence (ownership) :** Conventions techniques d'équipe — hors exigences CDC (Règle 3 de `tdd/projet/README.template.md` §1 ; `ADR-001`, `ADR-011` à rédiger)  
 **Statut :** proposé  
-**Version :** v1 (25/11/2026)
+**Version :** v1.1 (26/11/2026)
 
 ### Règle
 
@@ -856,9 +868,9 @@ Scénario : Conformité du nommage et de la documentation TSDoc
 
 ### Critères d'acceptation
 
-- [ ] `AC-ARCH-09-1` — Chaque fonction respecte $CC \le 10$ (ou `@complexityExemption`) et une profondeur d'imbrication $\le 3$ sans exemption (`CASE-ARCH-09-1`).
-- [ ] `AC-ARCH-09-2` — Tous les fichiers et symboles respectent les conventions de nommage de la règle (`CASE-ARCH-09-2`).
-- [ ] `AC-ARCH-09-3` — Tous les exports publics portent un bloc TSDoc complet et aucun module ne produit d'effet de bord à l'importation (`CASE-ARCH-09-3`).
+- [ ] `AC-1` — Chaque fonction respecte $CC \le 10$ (ou `@complexityExemption`) et une profondeur d'imbrication $\le 3$ sans exemption (`CASE-ARCH-29`).
+- [ ] `AC-2` — Tous les fichiers et symboles respectent les conventions de nommage de la règle (`CASE-ARCH-30`).
+- [ ] `AC-3` — Tous les exports publics portent un bloc TSDoc complet et aucun module ne produit d'effet de bord à l'importation (`CASE-ARCH-31`).
 
 ### Revue IA
 
@@ -868,11 +880,11 @@ Scénario : Conformité du nommage et de la documentation TSDoc
 
 ---
 
-## SPEC-ARCH-10 — Conformité d'inventaire avec les signatures (`@pendingAudit`) et rapport d'audit (`reports/arch/`)
+## SPEC-ARCH-10 — Conformité d'inventaire avec les signatures (`@pendingAudit`) et rapport d'audit
 
-**Exigence :** Gouvernance du dépôt et traçabilité du kit TDD (`README.md` §1 et §3 ; `tdd/docs/signature/` ; `ADR-011`)  
+**Exigence (ownership) :** Conventions techniques d'équipe — hors exigences CDC (`tdd/projet/README.template.md` §1 et §3 ; `tdd/docs/signature/` ; `ADR-011` à rédiger)  
 **Statut :** proposé  
-**Version :** v1 (25/11/2026)
+**Version :** v1.1 (26/11/2026)
 
 ### Règle
 
@@ -880,14 +892,14 @@ Scénario : Conformité du nommage et de la documentation TSDoc
 > 1. **Échecs bloquants :** tout fichier déclaré dans $L_{\text{doc}}$ absent du disque ; tout fichier présent dans $L_{\text{code}}$ absent de $L_{\text{doc}}$ sans balise `@pendingAudit <motif>` (hors artefacts volatils `*.generated.ts` et déclarations `*.d.ts`) ; tout fichier portant `@deprecated` encore présent dans $L_{\text{doc}}$.
 > 2. **Avertissements tolérés (sans bloquer le build) :** fichier portant `@pendingAudit <motif>` (en cours d'homologation) ou fichier `@deprecated` déjà retiré de $L_{\text{doc}}$ (dette résiduelle à purger).
 > 3. **Interdiction des suffixes destructeurs :** les renommages `*.added.ts` / `*.del.ts` sont proscrits ; toute transition passe par balise TSDoc d'en-tête.
-> 4. **Rapport d'audit opposable :** chaque exécution de la suite d'audit d'architecture génère automatiquement `reports/arch/rapport-arch.md` (revue humaine) et `reports/arch/arch-report.json` (exploitation automatisée), consignant : synthèse exécutive (horodatage, statut global `SUCCÈS` / `AVERTISSEMENTS` / `ÉCHEC`), bilan d'inventaire $L_{\text{code}} \leftrightarrow L_{\text{doc}}$, matrice de conformité du Double DAG, registre exhaustif des exemptions TSDoc actives (`@fileExemption`, `@functionExemption`, `@complexityExemption`) avec fichier/ligne/symbole/motif, et liste des erreurs bloquantes et métriques ($CC$ max, décompte de `any`).
+> 4. **Rapport d'audit opposable :** chaque exécution de la suite d'audit d'architecture génère automatiquement dans le sous-répertoire d'audit d'architecture du dossier `reports` prévu par `tdd/projet/README.template.md` (§3) deux livrables (`rapport-arch.md` pour la revue humaine et `arch-report.json` pour l'exploitation automatisée), consignant : synthèse exécutive (horodatage, statut global `SUCCÈS` / `AVERTISSEMENTS` / `ÉCHEC`), bilan d'inventaire $L_{\text{code}} \leftrightarrow L_{\text{doc}}$, matrice de conformité du Double DAG, registre exhaustif des exemptions TSDoc actives (`@fileExemption`, `@functionExemption`, `@complexityExemption`) avec fichier/ligne/symbole/motif, et liste des erreurs bloquantes et métriques ($CC$ max, décompte de `any`).
 
 ### Portée
 
 - Couvre l'extraction machine-lisible de $L_{\text{doc}}$ depuis `tdd/docs/signature/` via les balises `<!-- SIGNATURE-INVENTORY-START -->` / `<!-- SIGNATURE-INVENTORY-END -->`.
-- Couvre la réconciliation bidirectionnelle $L_{\text{code}} \leftrightarrow L_{\text{doc}}$ sur les sources TypeScript (`*.ts`, `*.tsx`) des trois workspaces (`shared/src/`, `web/src/`, `server/src/`), en excluant `dist/`, `node_modules/`, `reports/`, `*.d.ts`, `*.generated.ts`, les feuilles de style (`*.css`) et les assets statiques (`manifest.webmanifest`, images).
-- Couvre la création automatique de `reports/arch/` et la génération conjointe de `rapport-arch.md` et `arch-report.json`.
-- Ne couvre pas l'archivage historique multi-versions des rapports (chaque exécution met à jour le rapport courant dans `reports/arch/`).
+- Couvre la réconciliation bidirectionnelle $L_{\text{code}} \leftrightarrow L_{\text{doc}}$ sur les sources TypeScript (`*.ts`, `*.tsx`) des trois workspaces (`shared/src/`, `web/src/`, `server/src/`), en excluant les répertoires de compilation, dépendances, rapports (`tdd/projet/README.template.md` §3), déclarations `*.d.ts`, artefacts `*.generated.ts`, feuilles de style (`*.css`) et assets statiques (`manifest.webmanifest`, images).
+- Couvre la création automatique du sous-répertoire d'audit d'architecture sous `reports` (`tdd/projet/README.template.md` §3) et la génération conjointe de `rapport-arch.md` et `arch-report.json`.
+- Ne couvre pas l'archivage historique multi-versions des rapports (chaque exécution met à jour le rapport courant).
 
 ### Scénarios nominaux
 
@@ -899,10 +911,10 @@ Scénario : Réconciliation conforme entre le code et les signatures
   Et aucun fichier non déclaré sans "@pendingAudit" n'existe sur le disque
   Et aucun fichier "@deprecated" ne figure dans les signatures
 
-Scénario : Génération des rapports d'audit sous reports/arch/
+Scénario : Génération des rapports d'audit d'architecture
   Étant donné l'exécution complète de la suite de tests d'architecture
   Quand tous les contrôles sont terminés
-  Alors "reports/arch/rapport-arch.md" et "reports/arch/arch-report.json" sont générés
+  Alors les fichiers "rapport-arch.md" et "arch-report.json" sont générés dans le sous-répertoire d'audit architecture prévu par "tdd/projet/README.template.md" (§3)
   Et ils contiennent le statut global, le bilan d'inventaire, la matrice du Double DAG et le registre complet des exemptions TSDoc
 ```
 
@@ -913,22 +925,86 @@ Scénario : Génération des rapports d'audit sous reports/arch/
 | 1 | Fichier déclaré dans `tdd/docs/signature/` manquant sur le disque | Échec bloquant (`ÉCHEC`) listant le fichier manquant dans le rapport. |
 | 2 | Fichier créé dans `server/src/` hors signature sans `@pendingAudit` | Échec bloquant (`ÉCHEC`) listant le fichier non autorisé. |
 | 3 | Fichier annoté à la fois `@pendingAudit` et `@deprecated` | Rejet bloquant pour incohérence de statut. |
-| 4 | Répertoire `reports/arch/` absent avant le lancement de l'audit | Créé automatiquement sans erreur. |
+| 4 | Sous-répertoire de rapports d'audit absent avant le lancement de l'audit | Créé automatiquement sans erreur dans le répertoire `reports` prévu par `tdd/projet/README.template.md` (§3). |
 | 5 | Aucune exemption TSDoc présente dans le code | Le registre des exemptions indique explicitement « Aucune exemption active requise ». |
 
 ### Ce qui n'est pas défini
 
-- *25/11/2026* — Format exact des identifiants de modules dans les tableaux de signature (ex. `SHD-001`, `WEB-001`, `SRV-001`) : défini lors de la rédaction de `tdd/docs/signature/` le 25/11/2026.
+- *25/11/2026* — Format exact des identifiants de modules dans les tableaux de signature (ex. `SHD-001`, `WEB-001`, `SRV-001`) : à définir lors de la rédaction de `tdd/docs/signature/`.
 
 ### Critères d'acceptation
 
-- [ ] `AC-ARCH-10-1` — Le harnais extrait $L_{\text{doc}}$ depuis les balises `SIGNATURE-INVENTORY-START/END` et échoue de manière bloquante sur tout fichier manquant, tout fichier intrus sans `@pendingAudit`, ou tout fichier `@deprecated` présent dans $L_{\text{doc}}$ (`CASE-ARCH-10-1`).
-- [ ] `AC-ARCH-10-2` — Les fichiers `@pendingAudit` ou `@deprecated` hors signature produisent un `AVERTISSEMENT` sans bloquer le build (`CASE-ARCH-10-2`).
-- [ ] `AC-ARCH-10-3` — Les fichiers `reports/arch/rapport-arch.md` et `reports/arch/arch-report.json` sont générés à chaque exécution avec la synthèse, le bilan d'inventaire, la matrice du Double DAG, les avertissements et le registre complet des exemptions TSDoc (`CASE-ARCH-10-3`).
+- [ ] `AC-1` — Le harnais extrait $L_{\text{doc}}$ depuis les balises `SIGNATURE-INVENTORY-START/END` et échoue de manière bloquante sur tout fichier manquant, tout fichier intrus sans `@pendingAudit`, ou tout fichier `@deprecated` présent dans $L_{\text{doc}}$ (`CASE-ARCH-32`).
+- [ ] `AC-2` — Les fichiers `@pendingAudit` ou `@deprecated` hors signature produisent un `AVERTISSEMENT` sans bloquer le build (`CASE-ARCH-33`).
+- [ ] `AC-3` — Les fichiers `rapport-arch.md` et `arch-report.json` sont générés à chaque exécution dans le sous-répertoire d'audit d'architecture prévu par `tdd/projet/README.template.md` (§3), avec la synthèse, le bilan d'inventaire, la matrice du Double DAG, les avertissements et le registre complet des exemptions TSDoc (`CASE-ARCH-34`).
 
 ### Revue IA
 
 | Remarque de l'IA | Décision | Motif |
 |---|---|---|
-| Générer les rapports dans `reports/arch/` au lieu de `out/arch/` | Acceptée | Aligne la sortie sur l'arborescence officielle du projet (`reports/` défini dans `README.md` §3). |
+| Aligner la sortie des rapports d'audit sur l'arborescence officielle | Acceptée | Aligne la génération de `rapport-arch.md` et `arch-report.json` sur le répertoire `reports` prévu par `tdd/projet/README.template.md` (§3). |
 | Supprimer la tolérance historique `*.added.ts` / `*.del.ts` | Acceptée | Projet démarrant de zéro : autant appliquer directement la gouvernance propre `@pendingAudit` / `@deprecated`. |
+
+---
+
+## SPEC-ARCH-11 — Démonstration de bout en bout en local, coût nul et respect des quotas
+
+**Exigence (ownership) :** `REQ-102`, `REQ-111` (avec contraintes 2, 3 et 8 du CDC §7 ; `CR-001/Q07`, `Q28`, `Q37` ; Objectif 7)  
+**Appui technique / renvois :** `REQ-015`, `REQ-023` ; `SPEC-AUTH-03`, `SPEC-METEO-01`, `SPEC-ARCH-04`, `SPEC-ARCH-05` ; [`ADR-001`](../docs/adr/ADR-001.md) *(et `ADR-002`, `ADR-004`, `ADR-005` à rédiger)*  
+**Statut :** proposé  
+**Version :** v1 (26/11/2026)
+
+### Règle
+
+> L'application complète est exécutable et démontrable de bout en bout en local (`localhost`), sans aucune mise en ligne publique ni aucun hébergement payant (`REQ-111`, `REQ-102`, contraintes 2 et 8 ; déploiement local cadré par `ADR-001`).
+> Aucun budget de réalisation et aucun coût récurrent ne sont admis pour l'environnement de démonstration local, la persistance locale, la réception locale des liens de réinitialisation *(appui `REQ-015` / `SPEC-AUTH-03`)* ou les dépendances et services annexes (`REQ-102`, contrainte 2 ; le catalogue des sources de données externes gratuites relève de `SPEC-METEO-01`).
+> Lors de son exécution, l'application respecte les limites de quotas des sources gratuites via les plafonds configurés au déploiement sans modification du code *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3, `SPEC-ARCH-05`)*.
+> La démonstration de validation s'effectue auprès du client en local sur les scénarios de recette du panel pilote (La Possession → Mafate, Roche Écrite, Piton des Neiges ; `REQ-111`, `REQ-023`, contrainte 8, Objectif 7), complétés par la recommandation pêche et le comparateur *(précision d'équipe / couverture Objectifs 5 et 6, hors libellé littéral de `REQ-111`)*, préalablement à tout investissement d'hébergement.
+
+### Portée
+
+- Couvre le démarrage local complet (interface web et API métier) et l'exécution de bout en bout en local sans mise en ligne publique (`REQ-111`).
+- Couvre l'absence totale d'hébergement payant, de licence payante et de service tiers payant dans la chaîne d'exécution locale (`REQ-102`, contrainte 2).
+- Couvre l'application effective des limites de quotas externalisées côté connecteurs lors de l'exécution *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3, `SPEC-ARCH-05`)*.
+- Couvre la démonstration au client sur les scénarios de recette du panel pilote (`REQ-111`, `REQ-023`), étendue par l'équipe aux parcours pêche et comparateur *(précision d'équipe / couverture Objectifs 5 et 6, hors libellé littéral de `REQ-111`)*.
+- Ne couvre pas la documentation du catalogue des sources gratuites ni l'estimation du nombre d'appels → `SPEC-METEO-01` (`REQ-113`).
+- Ne couvre pas les parcours sur smartphones de test et l'installation sur l'écran d'accueil par l'équipe hors démonstration client → `SPEC-ARCH-06` (`REQ-101`).
+
+### Scénarios nominaux
+
+```gherkin
+Scénario : Démonstration complète en local sur les scénarios du panel pilote et les parcours pêche / comparateur
+  Étant donné l'environnement applicatif démarré en local sans mise en ligne publique
+  Quand le client exécute la démonstration sur les scénarios de recette du panel pilote (itinéraires trail) ainsi que sur la recommandation pêche et le comparateur (extension d'équipe)
+  Alors tous les parcours fonctionnent de bout en bout en local
+  Et aucune connexion à un hébergement public payant n'est requise
+
+Scénario : Absence de coût récurrent et de service payant en local
+  Étant donné l'inventaire des dépendances applicatives et des services locaux utilisés pour la démonstration
+  Quand on vérifie les conditions d'utilisation de chaque composant et service annexe
+  Alors aucun hébergement payant, aucune API payante ni aucun service tiers à coût récurrent n'est requis
+
+Scénario : Respect des limites de quotas configurées
+  Étant donné une limite de quota externalisée pour une source gratuite
+  Quand l'application atteint ce plafond d'appels sur la période configurée
+  Alors les connecteurs n'émettent plus d'appel dépassant le quota configuré
+  Et l'indisponibilité éventuelle de la donnée est signalée explicitement sans inventer de valeur ("R-07", "SPEC-METEO-06")
+```
+
+### Cas limites
+
+| # | Situation | Comportement attendu |
+|---|---|---|
+| 1 | Dépendance, fonds de carte, service d'envoi d'e-mails ou fournisseur IA exigeant une clé payante ou un abonnement | Rejeté : toute dépendance, fonds de carte ou service requis pour les parcours Must doit être gratuit (0 €) ; seule une option telle que le fournisseur IA (`REQ-009`) peut être désactivée au profit du comportement nominal sans dégrader le socle (`REQ-102`, contrainte 2). |
+| 2 | Démonstration locale nécessitant l'exposition publique sur un serveur distant | Rejetée : l'instance complète doit être autonome et démontrable en local (`REQ-111`, contrainte 8). |
+| 3 | Plafond de quota d'une source externe atteint pendant la démonstration | Le connecteur respecte la limite configurée sans dépassement et la vue affiche l'état indisponible/périmé selon `SPEC-METEO-06` sans extrapoler (`R-07`). |
+
+### Ce qui n'est pas défini
+
+- *26/11/2026* — Procédure et jeu de données de démonstration local pré-chargé (référentiels du panel pilote et comptes de test) : à formaliser dans le protocole de démonstration / recette.
+
+### Critères d'acceptation
+
+- [ ] `AC-1` — L'application démarre de bout en bout en local sans mise en ligne publique et exécute avec succès la démonstration client sur les scénarios de recette du panel pilote (`REQ-111`, contrainte 8) ainsi que *(précision d'équipe / couverture Objectifs 5 et 6, hors libellé littéral de `REQ-111`)* sur les parcours de démonstration pêche et comparateur (`CASE-ARCH-35`).
+- [ ] `AC-2` — L'environnement de démonstration local et l'inventaire complet des dépendances et services annexes ne comportent aucun hébergement payant, aucune source payante et aucun service tiers à coût récurrent (`REQ-102`, contrainte 2 ; `CASE-ARCH-36`).
+- [ ] `AC-3` — Une limite de quota externalisée *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3)*, modifiée puis suivie d'un redémarrage, borne effectivement les appels des connecteurs sans modification ni recompilation du code (`CASE-ARCH-37`).
