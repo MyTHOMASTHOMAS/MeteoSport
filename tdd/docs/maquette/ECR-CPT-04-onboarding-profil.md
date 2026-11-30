@@ -1,6 +1,6 @@
 # ECR-CPT-04 — Onboarding : profil facultatif après inscription
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 1)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ adapté — « choix de l'activité » et « position » retirés
 **Exigences :** REQ-016, REQ-017, REQ-018 ; R-13, R-17, R-20
 **Specs :** `SPEC-AUTH-01` (scénario 1 : « le formulaire de profil facultatif lui est proposé »), `SPEC-AUTH-05`, `SPEC-AUTH-06`

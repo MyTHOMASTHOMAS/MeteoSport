@@ -35,7 +35,7 @@ FORMULAIRE
 ┌────────────────────────────────────┐
 │ ←  Départ → arrivée                │
 ├────────────────────────────────────┤
-│ Aujourd'hui, mer. 26/11  (fixe)    │
+│ Aujourd'hui, jeu. 26/11  (fixe)    │
 │ Départ                             │
 │ [ La Possession            ⌖ 🗺 ] │
 │ Arrivée                            │

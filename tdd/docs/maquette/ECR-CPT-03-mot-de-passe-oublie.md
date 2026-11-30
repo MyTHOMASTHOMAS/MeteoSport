@@ -1,6 +1,6 @@
 # ECR-CPT-03 — Mot de passe oublié (demande et nouveau mot de passe)
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 1)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme
 **Exigences :** REQ-015, REQ-114
 **Specs :** `SPEC-AUTH-03`, `SPEC-AUTH-04` (robustesse)

@@ -24,7 +24,7 @@ Depuis un point de départ, obtenir une trace sur sentiers officiels balisés qu
 ┌────────────────────────────────────┐
 │ ←  Suggestion de trace             │
 ├────────────────────────────────────┤
-│ Aujourd'hui, mer. 26/11  (fixe)    │
+│ Aujourd'hui, jeu. 26/11  (fixe)    │
 │ Départ                             │
 │ [ La Possession            ⌖ 🗺 ] │
 │ Heure de départ  [ 07:12 ]         │

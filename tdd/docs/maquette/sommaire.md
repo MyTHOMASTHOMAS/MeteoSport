@@ -1,7 +1,7 @@
 # Écrans — wireframes et maquettes — MeteoSport
 
 Une fiche `.md` par écran, alignée sur le CDC v1.3 (`tdd/docs/cdc/cahier-des-charges-v1.md`), le CR-001 (`tdd/docs/cr/cr-001.md`), les specs (`tdd/specs/`) et les ADR (`tdd/docs/adr/`).
-Figma : wireframes dans [MeteoSport — Wireframes](https://www.figma.com/design/iCNdczdR8hG9BgCFyWRndc) (équipe `ivan-cda`) ; maquettes dans le [fichier d'origine](https://www.figma.com/design/tumktxBKJcXX6wQOcEA7qV), page « Maquette ». La page « Wireframes » du fichier d'origine n'est plus la référence. Nom de marque « Sentier & Marée » et données affichées : **provisoires**.
+Figma : wireframes dans [MeteoSport — Wireframes](https://www.figma.com/design/iCNdczdR8hG9BgCFyWRndc) (équipe `ivan-cda`) ; maquettes de priorité 1 dans ce même fichier, page « Maquettes » (composants : page « Composants ») ; les 6 autres maquettes dans le [fichier d'origine](https://www.figma.com/design/tumktxBKJcXX6wQOcEA7qV), page « Maquette ». La page « Wireframes » du fichier d'origine n'est plus la référence. Nom de marque « Sentier & Marée » et données affichées : **provisoires**.
 
 **Version :** v1 (26/11/2026)
 
@@ -31,10 +31,10 @@ Statut Figma, donné séparément pour le wireframe et la maquette : ✅ fait ·
 
 | Code | Écran | Figma | Conformité |
 |---|---|---|---|
-| [ECR-CPT-01](./ECR-CPT-01-inscription.md) | Inscription (4 étapes) | ✅ wireframe · ⬜ maquette | ✅ |
-| [ECR-CPT-02](./ECR-CPT-02-connexion.md) | Connexion (utilisateurs **et** administrateur) | ✅ wireframe · ⬜ maquette | ✅ |
-| [ECR-CPT-03](./ECR-CPT-03-mot-de-passe-oublie.md) | Mot de passe oublié + nouveau mot de passe | ✅ wireframe · ⬜ maquette | ✅ |
-| [ECR-CPT-04](./ECR-CPT-04-onboarding-profil.md) | Onboarding : profil facultatif | ✅ wireframe · ⬜ maquette | ⚠ activité et position retirées |
+| [ECR-CPT-01](./ECR-CPT-01-inscription.md) | Inscription (4 étapes) | ✅ wireframe · ✅ maquette | ✅ |
+| [ECR-CPT-02](./ECR-CPT-02-connexion.md) | Connexion (utilisateurs **et** administrateur) | ✅ wireframe · ✅ maquette | ✅ |
+| [ECR-CPT-03](./ECR-CPT-03-mot-de-passe-oublie.md) | Mot de passe oublié + nouveau mot de passe | ✅ wireframe · ✅ maquette | ✅ |
+| [ECR-CPT-04](./ECR-CPT-04-onboarding-profil.md) | Onboarding : profil facultatif | ✅ wireframe · ✅ maquette | ⚠ activité et position retirées |
 | [ECR-CPT-05](./ECR-CPT-05-profil-reglages.md) | Profil et compte (consentement, export, suppression…) | ✅ wireframe · ⬜ maquette | ⚠ unités et notifications retirées |
 
 ### 3. Trail
@@ -62,7 +62,7 @@ Statut Figma, donné séparément pour le wireframe et la maquette : ✅ fait ·
 
 | Code | Écran | Figma | Conformité |
 |---|---|---|---|
-| [ECR-TRANS-01](./ECR-TRANS-01-aujourdhui-comparateur.md) | « Que voulez-vous faire aujourd'hui ? » | ✅ wireframe · ⬜ maquette (ajouté à la liste) | ✅ (REQ-028 Must) |
+| [ECR-TRANS-01](./ECR-TRANS-01-aujourdhui-comparateur.md) | « Que voulez-vous faire aujourd'hui ? » | ✅ wireframe · ✅ maquette (ajouté à la liste) | ✅ (REQ-028 Must) |
 | [ECR-TRANS-02](./ECR-TRANS-02-meteo-par-zone.md) | Onglet Météo par zone | ✅ wireframe (si validé) · ⬜ maquette en attente du client | ⚠ non couvert, à arbitrer |
 | [ECR-TRANS-03](./ECR-TRANS-03-mes-sorties.md) | Mes sorties | — non produit (hors périmètre) | ⛔ |
 | [ECR-TRANS-04](./ECR-TRANS-04-alertes-notifications.md) | Centre d'alertes et notifications | — non produit (hors périmètre) | ⛔ notifications · ⚠ liste |
@@ -83,7 +83,7 @@ Statut Figma, donné séparément pour le wireframe et la maquette : ✅ fait ·
 
 **Bilan :** 32 fiches — 12 ✅ conformes, 13 ⚠ adaptées ou à arbitrer, 7 ⛔ à ne pas maquetter (dont 2 avec une partie adaptable : `ECR-PECHE-04` pour les positions, `ECR-TRANS-04` pour la liste).
 
-**Avancement Figma (30/11/2026) :** wireframes faits pour 26 fiches (65 écrans ou états) ; maquettes : 6 existantes, 18 à produire, 1 en attente du client (`ECR-TRANS-02`), 1 facultative (`ECR-PECHE-04`) ; 6 fiches non produites.
+**Avancement Figma (30/11/2026) :** wireframes faits pour 26 fiches (65 écrans ou états) ; maquettes : 11 existantes, dont les 5 de priorité 1 (25 écrans ou états), 13 à produire, 1 en attente du client (`ECR-TRANS-02`), 1 facultative (`ECR-PECHE-04`) ; 6 fiches non produites.
 
 ## Navigation
 
@@ -123,7 +123,7 @@ Partout : TRANS-05 (hors connexion, service indisponible, source indisponible)
 
 ## Priorité de production des maquettes
 
-1. `ECR-CPT-01`, `-02`, `-03`, `-04` (derrière le bouton principal de la landing) et `ECR-TRANS-01` (accueil après connexion).
+1. **Fait :** `ECR-CPT-01`, `-02`, `-03`, `-04` (derrière le bouton principal de la landing) et `ECR-TRANS-01` (accueil après connexion).
 2. `ECR-TRAIL-02`, `ECR-TRAIL-07`, `ECR-PECHE-02` (lien entre accueils et détails) ; revue des maquettes existantes `ECR-TRAIL-01`, `-03`, `ECR-PECHE-01`, `-03` avec les règles de leurs fiches.
 3. `ECR-TRAIL-04`, `ECR-TRAIL-05` (réponse à la zone blanche : le `.gpx`).
 4. `ECR-ADM-02`, `-04` en maquette, puis `ECR-ADM-03`, `-01`.

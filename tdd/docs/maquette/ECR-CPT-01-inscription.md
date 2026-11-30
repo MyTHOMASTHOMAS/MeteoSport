@@ -1,6 +1,6 @@
 # ECR-CPT-01 — Inscription
 
-**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 1)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ✅ conforme — parcours en étapes imposé par la spec
 **Exigences :** REQ-015, REQ-017, REQ-018, REQ-020, REQ-114 ; R-13, R-14, R-16
 **Specs :** `SPEC-AUTH-01`, `SPEC-AUTH-04` (robustesse), `SPEC-AUTH-05` (consentement), `SPEC-AUTH-07` (classement)
