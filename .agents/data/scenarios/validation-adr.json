@@ -1,0 +1,67 @@
+{
+  "id": "validation-adr",
+  "name": "Validation des ADR — Scénario Maître",
+  "description": "Scénario maître : exécute la planification globale unique des ADR par le Chef, puis déclenche le cycle récursif de vérification de cohérence ADR / Specs / CDC.",
+  "nodes": [
+    {
+      "id": "n-start",
+      "type": "start",
+      "position": {
+        "x": 60,
+        "y": 200
+      }
+    },
+    {
+      "id": "n-plan",
+      "type": "run",
+      "agentId": "agent-chef-adr",
+      "promptId": "prompt-chef-adr-planification",
+      "position": {
+        "x": 300,
+        "y": 300
+      }
+    },
+    {
+      "id": "n-call-cycle",
+      "type": "callScenario",
+      "targetScenarioId": "validation-adr-cycle",
+      "position": {
+        "x": 520,
+        "y": 160
+      }
+    },
+    {
+      "id": "n-done",
+      "type": "command",
+      "commandLine": "node -e \"console.log('[SUCCÈS-ADR] Vérification de cohérence de tous les ADR terminée.')\"",
+      "position": {
+        "x": 740,
+        "y": 300
+      }
+    }
+  ],
+  "connections": [
+    {
+      "sourceNodeId": "n-start",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-plan",
+      "targetPortIndex": 0,
+      "key": "c0"
+    },
+    {
+      "sourceNodeId": "n-plan",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-call-cycle",
+      "targetPortIndex": 0,
+      "key": "c1"
+    },
+    {
+      "sourceNodeId": "n-call-cycle",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-done",
+      "targetPortIndex": 0,
+      "key": "c2"
+    }
+  ]
+}
+

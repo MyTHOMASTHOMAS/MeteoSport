@@ -1,0 +1,11 @@
+{
+  "name": "meteosport",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "puml:svg": "node scripts/puml-to-svg.js"
+  },
+  "dependencies": {
+    "plantuml-encoder": "^1.4.0"
+  }
+}
