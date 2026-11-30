@@ -1,6 +1,6 @@
 # ECR-TRANS-02 — Onglet Météo : vue d'ensemble par zone
 
-**Statut Figma :** ⬜ demandé
+**Statut Figma :** ✅ wireframe (si validé) · ⬜ maquette en attente du client
 **Conformité :** ⚠ **non couvert par le CDC ni les specs — à arbitrer avant de maquetter**
 **Exigences liées :** REQ-031 (prévisions 3 jours « pour les zones de l'itinéraire ou pour le spot de pêche consulté »), REQ-102, REQ-108, REQ-104 ; R-07, R-18
 **Specs :** `SPEC-METEO-02`, `SPEC-METEO-03`, `SPEC-METEO-06`

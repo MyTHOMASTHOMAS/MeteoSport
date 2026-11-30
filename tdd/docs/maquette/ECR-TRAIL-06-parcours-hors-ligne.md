@@ -1,6 +1,6 @@
 # ECR-TRAIL-06 — Parcours enregistré hors ligne
 
-**Statut Figma :** ⬜ demandé
+**Statut Figma :** — non produit (hors périmètre)
 **Conformité :** ⛔ **hors périmètre — ne pas maquetter**
 **Exigences contraires :** REQ-101, REQ-109 ; contrainte 6 ; CDC §6 « Consultation hors connexion » (CR-001/Q27)
 **Specs :** `SPEC-AUTH-02` (cas 5 : aucune tentative hors ligne), `SPEC-GPX-02` (AC-7)

@@ -1,6 +1,6 @@
 # ECR-CPT-02 — Connexion
 
-**Statut Figma :** ⬜ à produire (priorité 1)
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 1)
 **Conformité :** ✅ conforme
 **Exigences :** REQ-015, REQ-106, REQ-114 ; R-16
 **Specs :** `SPEC-AUTH-02`, `SPEC-AUTH-04`

@@ -1,6 +1,6 @@
 # ECR-PUB-02 — Landing mobile
 
-**Statut Figma :** ✅ maquette · ⬜ wireframe détaillé
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ adapté — page hors session à valider à la recette (voir `ECR-PUB-01`)
 **Exigences :** REQ-101, REQ-015, R-14, R-16
 **Specs :** `SPEC-AUTH-01`, `SPEC-AUTH-02`

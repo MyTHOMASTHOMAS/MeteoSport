@@ -1,6 +1,6 @@
 # ECR-PECHE-04 — Carte des spots (ex-« Carte plein écran des périmètres »)
 
-**Statut Figma :** ⬜ demandé
+**Statut Figma :** ✅ wireframe (positions seulement) · ⬜ maquette facultative
 **Conformité :** ⛔ périmètres : **hors périmètre** · ⚠ carte des positions de spots : adaptation possible
 **Exigences :** REQ-032, REQ-026 ; CDC §6 « Carte précise des zones réglementées en mer » hors périmètre (CR-001/Q32)
 **Specs :** `SPEC-PECHE-02` (portée : carte des zones réglementées exclue), `SPEC-ADMIN-03`, `SPEC-ADMIN-04`
@@ -22,7 +22,7 @@ Affichage plein écran des **spots de la recommandation** à leur position préc
 │ [✕]  Spots · 1 h · Saint-Paul      │
 │                       [⊕][⊖][⌖]   │
 │   ⌂ départ                         │
-│        ①                           │
+│        ①⚠                          │
 │              ②⚠                    │
 │                     ③              │
 ├────────────────────────────────────┤

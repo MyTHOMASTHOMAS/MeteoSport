@@ -1,6 +1,6 @@
 # ECR-ADM-05 — Gestion des spots de pêche (créer, modifier, périmètres)
 
-**Statut Figma :** ⬜ demandé
+**Statut Figma :** — non produit (hors périmètre)
 **Conformité :** ⛔ **hors de l'espace d'administration — ne pas maquetter**
 **Exigences contraires :** REQ-023 phrase 2 (« L'espace d'administration reste limité aux statuts des sentiers et aux alertes »), REQ-032 (référentiels « chargés par import ») ; CDC §6 (carte des zones réglementées)
 **Specs :** `SPEC-ADMIN-01` (AC-3), `SPEC-REF-02`, `SPEC-REF-04` (import lancé par l'équipe projet)

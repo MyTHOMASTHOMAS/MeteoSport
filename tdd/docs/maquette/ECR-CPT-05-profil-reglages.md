@@ -1,6 +1,6 @@
 # ECR-CPT-05 — Profil et compte
 
-**Statut Figma :** ⬜ à produire
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 5)
 **Conformité :** ⚠ adapté — « unités » et « notifications » retirés ; sous-écrans RGPD ajoutés
 **Exigences :** REQ-015 à REQ-020, REQ-105, REQ-114 ; R-13, R-17 ; ZO-26
 **Specs :** `SPEC-AUTH-01` (AC-10, AC-11), `SPEC-AUTH-02`, `SPEC-AUTH-05`, `SPEC-AUTH-06`, `SPEC-AUTH-07`, `SPEC-AUTH-09`, `SPEC-AUTH-10`, `SPEC-AUTH-11`
@@ -22,7 +22,7 @@ Regrouper tout ce qui concerne le compte : données de forme, consentement, clas
 ## Accès et navigation
 
 - Onglet « Compte » de la barre de navigation.
-- Sous-écrans : 5a Données de forme · 5b Classement · 5c Mot de passe · 5d Mes données (export) · 5e Supprimer mon compte · documents → `ECR-PUB-03` · Administration → `ECR-ADM-02` (rôle administrateur seulement).
+- Sous-écrans : 5a Données de forme · 5b Classement · 5c Mot de passe · 5d Mes données (export) · 5e Supprimer mon compte · documents → `ECR-PUB-03` · Administration → `ECR-ADM-01` (entrée de l'espace, rôle administrateur seulement).
 
 ## Wireframe (mobile 360 px)
 
@@ -64,7 +64,7 @@ Regrouper tout ce qui concerne le compte : données de forme, consentement, clas
 │ [        Se déconnecter        ]   │
 └────────────────────────────────────┘
 
-5a — RETRAIT DU CONSENTEMENT (confirmation)
+5a — DONNÉES DE FORME : RETRAIT DU CONSENTEMENT (confirmation)
 ┌────────────────────────────────────┐
 │ Retirer votre consentement ?       │
 │ Votre âge, poids, taille et VMA    │
@@ -118,7 +118,7 @@ Regrouper tout ce qui concerne le compte : données de forme, consentement, clas
 
 ## Recette
 
-`CASE-AUTH-12`, `CASE-AUTH-13`, `CASE-AUTH-29` à `CASE-AUTH-48`, `CASE-AUTH-50` à `CASE-AUTH-60`.
+`CASE-AUTH-12`, `CASE-AUTH-13`, `CASE-AUTH-29` à `CASE-AUTH-39`, `CASE-AUTH-41` à `CASE-AUTH-48`, `CASE-AUTH-50` à `CASE-AUTH-60`.
 
 ## Écarts et points ouverts
 

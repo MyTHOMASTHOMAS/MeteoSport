@@ -1,6 +1,6 @@
 # ECR-ADM-03 — Fiche sentier (administration) : état, origine, historique des forçages
 
-**Statut Figma :** ⬜ à produire (priorité 4)
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 4)
 **Conformité :** ✅ conforme (lecture + actions de `ECR-ADM-02`)
 **Exigences :** REQ-021, REQ-022, REQ-104 ; R-08, R-11
 **Specs :** `SPEC-ADMIN-02`, `SPEC-ADMIN-03`
@@ -31,7 +31,7 @@ Pour un sentier : voir son état effectif et **d'où il vient** (source automati
 │ ouvert · ONF · 26/11 06:00         │
 ├────────────────────────────────────┤
 │ ALERTES EN COURS                   │
-│ ⚠ Éboulement signalé — sans limite │
+│ ⚠ Éboulement signalé — jusqu'au 28/11│
 │ [+ Nouvelle alerte]                │
 ├────────────────────────────────────┤
 │ HISTORIQUE DES FORÇAGES            │

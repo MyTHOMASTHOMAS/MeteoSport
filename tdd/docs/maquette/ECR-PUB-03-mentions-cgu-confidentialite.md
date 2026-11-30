@@ -1,6 +1,6 @@
 # ECR-PUB-03 — Mentions légales, CGU et politique de confidentialité
 
-**Statut Figma :** ⬜ à produire
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 5)
 **Conformité :** ✅ conforme (CGU et politique) · ⚠ mentions légales hors CDC
 **Exigences :** REQ-018, REQ-020, R-14 ; ZO-26, ZO-33 (CDC §11, ouvertes)
 **Specs :** `SPEC-AUTH-01` (cas limites 5 et 9, AC-7, AC-9, AC-11), `SPEC-AUTH-05` (AC-5)
@@ -59,7 +59,7 @@ Afficher trois documents en lecture seule : **conditions d'utilisation (CGU)**, 
 ## Règles à respecter
 
 - Le texte est un **modèle fourni par l'équipe** ; le client le fait valider et en porte la responsabilité (REQ-020).
-- Accessible sans session uniquement dans le parcours d'inscription (`SPEC-AUTH-02`, hypothèse à valider).
+- Sans session, `SPEC-AUTH-02` n'ouvre les CGU et la politique que dans le parcours d'inscription (hypothèse à valider) ; l'accès depuis le pied de page de la landing suit la même hypothèse que la landing (`ECR-PUB-01`).
 
 ## Notes de maquette
 

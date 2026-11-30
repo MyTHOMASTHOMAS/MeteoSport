@@ -1,6 +1,6 @@
 # ECR-TRANS-05 — États vides, erreurs et « hors connexion »
 
-**Statut Figma :** ⬜ à produire (priorité 5)
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 5)
 **Conformité :** ✅ conforme
 **Exigences :** REQ-103, REQ-104, REQ-109 ; R-07 ; contrainte 6
 **Specs :** `SPEC-METEO-06` (AC-6, AC-7), `SPEC-AUTH-02` (cas 3 et 5), `SPEC-TRAIL-03`, `SPEC-TRAIL-05`, `SPEC-TRAIL-07`, `SPEC-CALC-05`, `SPEC-GPX-02` (AC-7)

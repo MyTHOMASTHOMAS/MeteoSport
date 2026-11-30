@@ -1,6 +1,6 @@
 # ECR-TRAIL-02 — Recherche d'itinéraire départ → arrivée (ex-« Liste des parcours avec filtres »)
 
-**Statut Figma :** ⬜ à produire (priorité 2)
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 2)
 **Conformité :** ⚠ adapté — le CDC prévoit une **recherche** qui construit **un** trajet choisi, pas un catalogue filtrable
 **Exigences :** REQ-001, REQ-002, REQ-003, REQ-008 (filtres) ; R-01, R-16, R-18 ; contrainte 4
 **Specs :** `SPEC-TRAIL-01`, `SPEC-TRAIL-02`, `SPEC-TRAIL-03`

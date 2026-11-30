@@ -1,6 +1,6 @@
 # ECR-TRANS-04 — Alertes (centre de notifications)
 
-**Statut Figma :** ⬜ demandé
+**Statut Figma :** — non produit (hors périmètre)
 **Conformité :** ⛔ notifications : **hors exigences** · ⚠ liste des alertes : non demandée, à arbitrer
 **Exigences liées :** REQ-026, REQ-027 ; R-11, R-19
 **Specs :** `SPEC-ADMIN-04`, `SPEC-TRAIL-05` (AC-6), `SPEC-PECHE-01` (AC-4), `SPEC-PECHE-03` (AC-3)

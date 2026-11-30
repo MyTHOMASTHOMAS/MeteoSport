@@ -1,6 +1,6 @@
 # ECR-ADM-02 — État des sentiers : liste, forcer, corriger, saisir
 
-**Statut Figma :** 🟡 wireframe → maquette à produire (priorité 4)
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 4)
 **Conformité :** ✅ conforme — vérifier le wireframe existant sur les règles ci-dessous
 **Exigences :** REQ-021, REQ-004, REQ-104, REQ-106 ; R-02, R-07, R-08 ; CDC §1 (saisie manuelle sans source)
 **Specs :** `SPEC-ADMIN-02`, `SPEC-TRAIL-05` (effet d'un forçage côté utilisateur)

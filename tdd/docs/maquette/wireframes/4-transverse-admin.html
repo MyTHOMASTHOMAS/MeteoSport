@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireframes — Transverse et administration — MeteoSport</title>
+<link rel="stylesheet" href="wireframes.css">
+</head>
+<body>
+<header class="page-hd">
+  <h1>Wireframes — Transverse et administration</h1>
+  <p>Basse fidélité, niveaux de gris, mobile 360 px. Fiches <code>ECR-TRANS-02</code>, <code>-05</code>, <code>-06</code> et <code>ECR-ADM-01</code> à <code>-04</code>. L'espace d'administration se limite à l'état des sentiers et aux alertes.</p>
+</header>
+<nav class="page-nav"><a href="index.html">← Sommaire</a><a href="#trans05">États non nominaux</a><a href="#trans06">Installation</a><a href="#trans02">Météo par zone</a><a href="#adm01">Entrée admin</a><a href="#adm02">État des sentiers</a><a href="#adm03">Fiche sentier</a><a href="#adm04">Alertes</a></nav>
+
+<!-- ============ TRANS-05 ============ -->
+<section class="group" id="trans05">
+  <h2>ECR-TRANS-05 — États vides, erreurs et « hors connexion »</h2>
+  <p class="gnote">Trois situations techniques, trois affichages distincts : pas de connexion ≠ service arrêté ≠ source externe indisponible.</p>
+  <div class="board">
+    <div class="frame"><div class="tag">1 — Pas de connexion <small>(plein écran)</small></div>
+      <div class="screen">
+        <div class="body" style="justify-content:center;align-items:center;text-align:center;gap:14px">
+          <span style="font-size:40px">📶✕</span>
+          <p class="h">Pas de connexion internet</p>
+          <p>Les informations ne sont pas disponibles hors connexion. Reconnectez-vous pour continuer.</p>
+          <div class="note" style="text-align:left">Sur le sentier, suivez le fichier .gpx de votre montre ou de votre GPS.</div>
+          <div class="btn" style="width:100%">Réessayer</div>
+        </div>
+      </div>
+      <div class="anno">Aucune donnée personnelle, aucun formulaire de connexion. Rechargement automatique au retour du réseau. Libellé : proposition.</div>
+    </div>
+    <div class="frame"><div class="tag">2 — Service indisponible <small>(502 / 504)</small></div>
+      <div class="screen">
+        <div class="body" style="justify-content:center;align-items:center;text-align:center;gap:14px">
+          <span style="font-size:40px">⚙</span>
+          <p class="h">Service momentanément indisponible</p>
+          <p>Réessayez dans quelques minutes.</p>
+          <div class="btn" style="width:100%">Réessayer</div>
+        </div>
+      </div>
+      <div class="anno">Même gabarit que 1, pictogramme et texte différents.</div>
+    </div>
+    <div class="frame"><div class="tag">3 — Source externe <small>(bandeau dans le bloc)</small></div>
+      <div class="screen sheet" style="min-height:420px">
+        <div class="body">
+          <div class="warn">Prévision indisponible pour la zone Cirque de Mafate (dernière mise à jour : 25/11 18:00). Aucune valeur n'est estimée.</div>
+          <div class="warn">Sentier S5, portion km 3–5 : hors des zones météo couvertes.</div>
+          <div class="warn">Données marines indisponibles pour le Spot B.</div>
+          <div class="warn">Sentier S6 : état inconnu — source indisponible, vérifiez l'état avant de partir.</div>
+          <span class="muted">Interdit : « ce secteur », « cette zone » sans nom ; valeur de remplacement ; météo d'une zone voisine.</span>
+        </div>
+      </div>
+    </div>
+    <div class="frame"><div class="tag">4 — États vides</div>
+      <div class="screen sheet" style="min-height:420px">
+        <div class="body">
+          <div class="note">Aucun parcours chargé.</div>
+          <div class="note">Aucun spot chargé.</div>
+          <div class="warn">Aucun point d'eau connu sur ce parcours : emportez toute votre réserve d'eau.</div>
+          <span>Clarté : indisponible</span>
+          <div class="warn">Critère retiré : houle (aucune source gratuite).</div>
+          <span class="muted">Aucune alerte : bloc absent (jamais « 0 alerte »).</span>
+        </div>
+      </div>
+    </div>
+    <div class="frame"><div class="tag">5 — Session</div>
+      <div class="screen sheet" style="min-height:420px">
+        <div class="body" style="padding-top:40px">
+          <div class="note">Votre session a expiré, reconnectez-vous.</div>
+          <p class="h" style="text-align:center">Se connecter</p>
+          <div class="field"><label>Adresse électronique</label><div class="input"></div></div>
+          <div class="field"><label>Mot de passe</label><div class="input"></div></div>
+          <div class="btn">Se connecter</div>
+        </div>
+      </div>
+      <div class="anno">Réponse 401 ou compte supprimé sur un autre appareil : purge locale puis connexion.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRANS-06 ============ -->
+<section class="group" id="trans06">
+  <h2>ECR-TRANS-06 — Installation de l'application</h2>
+  <div class="board">
+    <div class="frame"><div class="tag">A — Chromium <small>(bandeau sur « Aujourd'hui »)</small></div>
+      <div class="screen sheet" style="min-height:0">
+        <div class="body">
+          <div class="card"><span>⤓ Ajoutez l'application à votre écran d'accueil pour l'ouvrir plus vite.</span><div class="pair"><span class="btn">Installer</span><span class="btn2">Plus tard</span></div></div>
+        </div>
+      </div>
+      <div class="anno">Jamais affiché sans l'invite native du navigateur. « Plus tard » masque le bandeau pour la session. Pas d'invite sur la landing ni pendant l'inscription.</div>
+    </div>
+    <div class="frame"><div class="tag">B — iOS Safari / Firefox <small>(aide depuis le compte)</small></div>
+      <div class="screen sheet" style="min-height:460px">
+        <div class="hd"><span class="back">←</span><span class="title">Installer l'application</span></div>
+        <div class="body">
+          <b>Sur iPhone (Safari)</b>
+          <span>1. Touchez ⎋ Partager</span>
+          <span>2. « Sur l'écran d'accueil »</span>
+          <b>Sur Firefox (Android)</b>
+          <span>1. Menu ⋮</span>
+          <span>2. « Installer »</span>
+          <div class="note">L'application installée nécessite toujours une connexion internet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRANS-02 ============ -->
+<section class="group" id="trans02">
+  <h2>ECR-TRANS-02 — Météo par zone <small>(⚠ à arbitrer : à produire seulement si le client la valide)</small></h2>
+  <p class="gnote">Non demandée par le CDC (prévisions limitées à l'itinéraire et au spot). Recommandation : pas d'onglet en v1.</p>
+  <div class="board">
+    <div class="frame"><div class="tag">Version si validée</div>
+      <div class="screen">
+        <div class="hd"><span class="title">Météo</span></div>
+        <div class="body">
+          <div class="seg"><span class="on">Auj.</span><span>Demain</span><span>Après-demain</span></div>
+          <div class="img" style="height:140px">Carte des zones du découpage</div>
+          <div class="list">
+            <div><b>La Possession (commune)</b><span>☀ 29° · vent 12 · 0 mm <span class="date">06:00</span></span></div>
+            <div><b>Cirque de Mafate (secteur &gt; 800 m)</b><span>⛅ 21° · vent 8 · 2 mm <span class="date">06:00</span></span></div>
+            <div><b>Plaine des Cafres</b><span class="warn">Prévision indisponible pour la zone Plaine des Cafres</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="anno">Aucune recommandation pour demain, aucun historique.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ADM-01 ============ -->
+<section class="group" id="adm01">
+  <h2>ECR-ADM-01 — Entrée dans l'espace d'administration</h2>
+  <p class="gnote">Pas d'écran de connexion séparé : même connexion que tout compte (ECR-CPT-02), entrée « Administration » dans le compte pour le rôle administrateur.</p>
+  <div class="board">
+    <div class="frame"><div class="tag">Entrée <small>(onglet État des sentiers par défaut)</small></div>
+      <div class="screen sheet" style="min-height:260px">
+        <div class="hd"><span class="back">←</span><span class="title">Administration</span></div>
+        <div class="body">
+          <div class="seg"><span class="on">État des sentiers</span><span>Alertes</span></div>
+          <div class="img" style="height:120px">Contenu de ECR-ADM-02</div>
+        </div>
+      </div>
+      <div class="anno">Deux seules fonctions. Aucune action sur les critères de sécurité ni sur les données personnelles. Grand écran : onglets en barre latérale.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ADM-02 ============ -->
+<section class="group" id="adm02">
+  <h2>ECR-ADM-02 — État des sentiers</h2>
+  <div class="board">
+    <div class="frame"><div class="tag">Liste</div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">État des sentiers</span></div>
+        <div class="body">
+          <div class="input">🔍 Rechercher un sentier</div>
+          <div class="row wrap"><span class="chip on">Tous</span><span class="chip">Forcés</span><span class="chip">Source indisponible</span></div>
+          <div class="list">
+            <div class="go"><b>Sentier S1 · panel pilote</b><span class="state">● ouvert</span><span class="date">source ONF 26/11 06:00</span></div>
+            <div class="go"><b>Sentier S3</b><span class="state">✖ fermé · FORCÉ jusqu'au 28/11</span><span class="muted">par Maximilien · « éboulement »</span></div>
+            <div class="go"><b>Sentier S6 · panel pilote</b><span class="state">? source indisponible depuis 25/11</span></div>
+            <div class="go"><b>Sentier S9</b><span class="muted">aucune source automatique</span><span class="state">saisie manuelle : ouvert</span><span class="date">20/11</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="anno">Tap → ECR-ADM-03. Grand écran : tableau (sentier, panel, état effectif, origine, date, échéance, actions).</div>
+    </div>
+    <div class="frame"><div class="tag">Forcer l'état <small>(panneau)</small></div>
+      <div class="screen">
+        <div class="overlay"><div class="panel">
+          <b>Forcer l'état — Sentier S3</b>
+          <span class="muted">État reçu : ouvert (ONF 26/11 06:00)</span>
+          <div class="field"><label>Nouvel état</label><div class="row"><span class="choice"><span class="radio"></span>Ouvert</span><span class="choice"><span class="radio on"></span>Fermé</span></div></div>
+          <div class="field"><label>Durée *</label>
+            <div class="choice"><span class="radio on"></span><span>Jusqu'au</span><div class="input sm">28/11</div><div class="input sm">18:00</div></div>
+            <div class="choice"><span class="radio"></span><span>Sans limite (jusqu'au retrait)</span></div></div>
+          <div class="field"><label>Motif *</label><div class="input">Éboulement signalé km 4</div></div>
+          <div class="note">Un forçage « ouvert » ne lève pas une désactivation par une règle de sécurité.</div>
+          <div class="pair"><span class="btn2">Annuler</span><span class="btn">Enregistrer</span></div>
+        </div></div>
+      </div>
+      <div class="anno">Valeurs forçables : ouvert / fermé (« désactivé » résulte d'une règle). Aucun champ de critère de sécurité.</div>
+    </div>
+    <div class="frame"><div class="tag">Saisie manuelle <small>(sentier sans source)</small></div>
+      <div class="screen sheet" style="min-height:360px">
+        <div class="overlay"><div class="panel">
+          <b>Saisir l'état — Sentier S9</b>
+          <span class="muted">Aucune source automatique</span>
+          <div class="field"><label>État</label><div class="row"><span class="choice"><span class="radio on"></span>Ouvert</span><span class="choice"><span class="radio"></span>Fermé</span></div></div>
+          <div class="field"><label>Commentaire (facultatif)</label><div class="input"></div></div>
+          <div class="pair"><span class="btn2">Annuler</span><span class="btn">Enregistrer</span></div>
+        </div></div>
+      </div>
+      <div class="anno">Statut et péremption d'une saisie manuelle : non tranchés.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ADM-03 ============ -->
+<section class="group" id="adm03">
+  <h2>ECR-ADM-03 — Fiche sentier et historique des forçages</h2>
+  <div class="board">
+    <div class="frame"><div class="tag">Nominal</div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><div class="col" style="flex:1;gap:0"><span class="title">Sentier S3</span><span class="meta">Panel pilote : non · cotation : …</span></div></div>
+        <div class="body">
+          <div class="lbl">État effectif</div>
+          <b class="state">✖ fermé — FORCÉ</b>
+          <span>jusqu'au 28/11 18:00</span>
+          <div class="pair"><span class="btn2">Retirer le forçage</span><span class="btn2">Modifier</span></div>
+          <span class="muted">État reçu de la source : ouvert · ONF · 26/11 06:00</span>
+          <hr>
+          <div class="lbl">Alertes en cours</div>
+          <div class="alert"><b>Éboulement signalé</b>jusqu'au 28/11</div>
+          <div class="btn2">+ Nouvelle alerte sur ce sentier</div>
+          <hr>
+          <div class="lbl">Historique des forçages</div>
+          <div class="list">
+            <div><b>26/11 08:14 · Maximilien</b><span>fermé jusqu'au 28/11</span><span class="muted">« Éboulement signalé km 4 »</span></div>
+            <div><b>12/11 07:02 · Maximilien</b><span>fermé, sans limite</span><span class="muted">« Radier endommagé »</span><span class="muted">retiré le 15/11 09:30</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="anno">Aucune donnée du référentiel modifiable (tracé, cotation, points d'eau, critères). Historique en lecture seule.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ADM-04 ============ -->
+<section class="group" id="adm04">
+  <h2>ECR-ADM-04 — Alertes (sentiers et spots)</h2>
+  <p class="gnote">Mécanisme unique pour sentiers et spots. Rattachement un par un, jamais par zone dessinée. Une alerte ne ferme pas un sentier et ne retire pas un spot.</p>
+  <div class="board">
+    <div class="frame"><div class="tag">Liste</div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Alertes</span><span class="btn2">+ Créer</span></div>
+        <div class="body">
+          <div class="seg"><span class="on">En cours</span><span>Expirées / retirées</span></div>
+          <div class="row wrap"><span class="chip on">Toutes</span><span class="chip">Sentiers</span><span class="chip">Spots</span></div>
+          <div class="list">
+            <div class="go"><b>⚠ Risque requin</b><span class="muted">Spots : A, B, D · sans limite</span></div>
+            <div class="go"><b>⚠ Réserve naturelle marine</b><span class="muted">Spots : A, C · sans limite</span></div>
+            <div class="go"><b>⚠ Éboulement signalé</b><span class="muted">Sentier : S3 · jusqu'au 28/11</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="anno">Aucune alerte en cours : « Aucune alerte en cours ».</div>
+    </div>
+    <div class="frame"><div class="tag">Créer / modifier</div>
+      <div class="screen">
+        <div class="hd"><span class="back">←</span><span class="title">Nouvelle alerte</span></div>
+        <div class="body">
+          <div class="field"><label>Modèle</label><div class="seg"><span>Libre</span><span class="on">Réserve marine</span><span>Risque requin</span></div></div>
+          <div class="field"><label>Titre</label><div class="input">Réserve naturelle marine</div></div>
+          <div class="field"><label>Texte</label><div class="input" style="min-height:64px"></div></div>
+          <div class="note">« Vérifiez la réglementation locale sur place. » (imposé pour Réserve marine et risque requin)</div>
+          <div class="field"><label>Rattachée à *</label><div class="btn2">+ Ajouter un sentier ou un spot</div><div class="row wrap"><span class="chip">✕ Spot A</span><span class="chip">✕ Spot C</span></div></div>
+          <div class="field"><label>Durée *</label>
+            <div class="choice"><span class="radio"></span><span>Jusqu'au</span><div class="input sm">jj/mm</div><div class="input sm">hh:mm</div></div>
+            <div class="choice"><span class="radio on"></span><span>Sans limite (jusqu'au retrait)</span></div></div>
+          <div class="pair"><span class="btn2 danger">Retirer l'alerte</span><span class="btn">Enregistrer</span></div>
+        </div>
+      </div>
+      <div class="anno">Le dernier rattachement ne peut pas être retiré. Proposition : titre + texte, sans gravité. Aperçu possible tel que sur ECR-PECHE-03.</div>
+    </div>
+    <div class="frame"><div class="tag">Ajouter un rattachement</div>
+      <div class="screen sheet" style="min-height:360px">
+        <div class="overlay"><div class="panel">
+          <div class="input">🔍 Nom du sentier ou du spot</div>
+          <div class="choice"><span class="box"></span>Spot A (Saint-Paul)</div>
+          <div class="choice"><span class="box"></span>Spot C</div>
+          <div class="choice"><span class="box"></span>Sentier S3</div>
+          <div class="btn">Ajouter</div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+</body>
+</html>

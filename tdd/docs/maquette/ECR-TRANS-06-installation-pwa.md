@@ -1,6 +1,6 @@
 # ECR-TRANS-06 — Installation de l'application (écran d'accueil)
 
-**Statut Figma :** ⬜ à produire (priorité 5)
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 5)
 **Conformité :** ✅ conforme
 **Exigences :** REQ-101 ; contrainte 5
 **Specs :** — (`SPEC-ARCH-nn` non rédigée ; décisions portées par `ADR-006`)

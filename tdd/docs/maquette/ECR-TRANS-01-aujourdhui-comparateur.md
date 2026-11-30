@@ -1,6 +1,6 @@
 # ECR-TRANS-01 — « Que voulez-vous faire aujourd'hui ? » (comparateur trail / pêche)
 
-**Statut Figma :** ⬜ **absent de la liste — à ajouter** (exigence Must)
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 1) — **absent de la liste demandée, ajouté** (exigence Must)
 **Conformité :** ✅ conforme
 **Exigences :** REQ-028 ; R-12, R-18, R-19 ; objectif 6
 **Specs :** `SPEC-COMP-01`, `SPEC-COMP-02`, `SPEC-COMP-03`

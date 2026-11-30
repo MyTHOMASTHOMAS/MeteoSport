@@ -1,6 +1,6 @@
 # ECR-TRAIL-04 — Carte plein écran de l'itinéraire
 
-**Statut Figma :** ⬜ à produire (priorité 3)
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 3)
 **Conformité :** ✅ conforme — carte **connectée uniquement**
 **Exigences :** REQ-004, REQ-008, REQ-014, REQ-032, REQ-102 ; R-01, R-09
 **Specs :** `SPEC-TRAIL-05`, `SPEC-TRAIL-07`, `SPEC-CALC-05`

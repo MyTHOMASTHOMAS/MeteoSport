@@ -1,6 +1,6 @@
 # ECR-ADM-06 — Gestion des parcours et des zones
 
-**Statut Figma :** ⬜ demandé
+**Statut Figma :** — non produit (hors périmètre)
 **Conformité :** ⛔ **hors de l'espace d'administration — ne pas maquetter**
 **Exigences contraires :** REQ-023 (critères du panel pilote proposés par l'équipe, validés à la recette, consignés dans le référentiel ; admin limité aux statuts et alertes), REQ-032 (import), REQ-108 (découpage météo paramétré **au déploiement**)
 **Specs :** `SPEC-ADMIN-01` (AC-3, AC-4), `SPEC-REF-01`, `SPEC-REF-04`, `SPEC-REF-05`, `SPEC-METEO-02`

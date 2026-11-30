@@ -1,6 +1,6 @@
 # ECR-ADM-07 — Supervision des sources de données
 
-**Statut Figma :** ⬜ demandé
+**Statut Figma :** — non produit (hors périmètre)
 **Conformité :** ⛔ **hors de l'espace d'administration en v1 — ne pas maquetter** · la partie « état des sentiers » est déjà couverte
 **Exigences liées :** REQ-023 phrase 2 (admin limité aux statuts des sentiers et aux alertes), REQ-103, REQ-104, REQ-113 ; R-07
 **Specs :** `SPEC-ADMIN-01` (AC-3), `SPEC-METEO-01` (catalogue), `SPEC-METEO-06`

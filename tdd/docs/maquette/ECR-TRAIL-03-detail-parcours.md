@@ -1,6 +1,6 @@
 # ECR-TRAIL-03 — Détail d'un itinéraire : météo par zone, état des sentiers, verdict
 
-**Statut Figma :** ✅ maquette · 🟡 wireframe
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ à compléter — l'écran porte la majorité des exigences trail ; vérifier la maquette existante point par point
 **Exigences :** REQ-002 à REQ-009, REQ-012 à REQ-014, REQ-026, REQ-029, REQ-031, REQ-103, REQ-104 ; R-02, R-03, R-04, R-07, R-09, R-11, R-17, R-19, R-20
 **Specs :** `SPEC-TRAIL-02`, `-05`, `-06`, `-07` ; `SPEC-METEO-03`, `-04`, `-06` ; `SPEC-CALC-01` à `-07`
@@ -30,15 +30,20 @@ Afficher le **trajet choisi** et, si un sentier est désactivé, le **trajet con
 │ │                    [⤢ plein écran]│
 │ └────────────────────────────────┘ │
 ├────────────────────────────────────┤
+│ ⛔ Vigilance officielle majeure    │ ← alerte prioritaire si R-19
 │ VERDICT                            │
 │ ┌────────────────────────────────┐ │
 │ │ ● À RISQUE                     │ │
+│ │ • Vigilance officielle majeure │ │
+│ │   sur le secteur               │ │
 │ │ • Pluie 12 mm/h — zone Cirque  │ │
 │ │   de Mafate, 10h, aller        │ │
-│ │ • Pluie récente : radier       │ │
+│ │ • S2, règle « radier           │ │
+│ │   submersible » (pluie         │ │
+│ │   récente) — zone Cirque de    │ │
+│ │   Mafate, 10:05, aller         │ │
 │ │ [Pourquoi ?] → explication     │ │
 │ └────────────────────────────────┘ │
-│ ⛔ Vigilance officielle majeure    │ ← alerte prioritaire si R-19
 ├────────────────────────────────────┤
 │ 24,6 km · 1 950 m D+ · ~6 h 40     │
 │ Difficulté : difficile             │
@@ -53,13 +58,14 @@ Afficher le **trajet choisi** et, si un sentier est désactivé, le **trajet con
 │   07:12–08:30 · zone La Possession │
 │   ☁ 21 °C · vent 15 km/h · 0 mm    │
 │   prévision du 26/11 05:00         │
+│   ⚠ Alerte : travaux signalés      │
+│   (l'état reste « ouvert »)        │
 │ 2 Sentier S2   ⛔ désactivé (règle │
 │   « radier submersible »)          │
 │   10:05 aller · prévision 26/11 05h│
-│ 3 Sentier S3   ? inconnu — source  │
+│ 3 Sentier S6   ? inconnu — source  │
 │   indisponible. Vérifiez l'état    │
 │   avant de partir.                 │
-│   ⚠ Alerte : éboulement signalé    │
 │ … (retour : passages distincts)    │
 ├────────────────────────────────────┤
 │ TRAJET CONSEILLÉ                   │

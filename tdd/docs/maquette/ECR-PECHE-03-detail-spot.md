@@ -1,6 +1,6 @@
 # ECR-PECHE-03 — Détail d'un spot : conditions, prévisions 3 jours, alertes
 
-**Statut Figma :** ✅ maquette · 🟡 wireframe
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ à vérifier — la réserve marine et le risque requin sont des **alertes**, pas des indicateurs calculés
 **Exigences :** REQ-024, REQ-026, REQ-027, REQ-031, REQ-103, REQ-104 ; R-07, R-10, R-11, R-18
 **Specs :** `SPEC-PECHE-02`, `SPEC-PECHE-03`, `SPEC-ADMIN-04`, `SPEC-METEO-03`, `SPEC-METEO-06`
@@ -27,7 +27,7 @@ Page d'un spot : conditions du créneau (si l'utilisateur vient de la recommanda
 │ │ ⚠ Réserve naturelle marine     │ │
 │ │ Vérifiez la réglementation     │ │
 │ │ locale sur place.              │ │
-│ │ jusqu'au 30/11 (ou sans limite)│ │
+│ │ Sans limite (jusqu'au retrait) │ │
 │ └────────────────────────────────┘ │
 │ ┌────────────────────────────────┐ │
 │ │ ⚠ Risque requin                │ │

@@ -1,6 +1,6 @@
 # ECR-TRAIL-05 — Validation du tracé et export GPX
 
-**Statut Figma :** ⬜ à produire (priorité 3)
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 3)
 **Conformité :** ✅ conforme
 **Exigences :** REQ-011, REQ-110, REQ-109 ; R-09 ; contrainte 6
 **Specs :** `SPEC-GPX-01`, `SPEC-GPX-02`, `SPEC-GPX-03`
@@ -25,7 +25,7 @@ A — CONFIRMATION RENFORCÉE (si alerte, verdict non favorable ou vigilance)
 ├────────────────────────────────────┤
 │ ● Verdict : À RISQUE               │
 │ • Sentier S2 désactivé (radier)    │
-│ • Alerte : éboulement signalé (S3) │
+│ • Alerte : travaux signalés (S1)   │
 │ ⛔ Vigilance officielle majeure     │
 │ Vous partez sous votre             │
 │ responsabilité.                    │

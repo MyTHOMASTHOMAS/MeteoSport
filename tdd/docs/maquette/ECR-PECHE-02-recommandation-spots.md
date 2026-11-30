@@ -1,6 +1,6 @@
 # ECR-PECHE-02 — Spots recommandés (ex-« Liste des spots avec filtres »)
 
-**Statut Figma :** ⬜ à produire (priorité 2)
+**Statut Figma :** ✅ wireframe · ⬜ maquette à produire (priorité 2)
 **Conformité :** ⚠ adapté — liste **classée par la recommandation**, sans filtre de technique
 **Exigences :** REQ-024, REQ-025, REQ-026, REQ-027, REQ-104 ; R-07, R-10, R-11
 **Specs :** `SPEC-PECHE-01`, `SPEC-PECHE-02`, `SPEC-ADMIN-04`, `SPEC-METEO-06`
@@ -43,6 +43,8 @@ Montrer, pour le créneau et le point de départ saisis, les spots aux **meilleu
 │   │ ⚠ Réserve naturelle marine :  │ │
 │   │   vérifiez la réglementation  │ │
 │   │   locale sur place            │ │
+│   │ ⚠ Risque requin : vérifiez la │ │
+│   │   réglementation locale       │ │
 │   │ Données du 26/11 06:00        │ │
 │   └──────────────────────────────┘ │
 │ 2 ┌──────────────────────────────┐ │

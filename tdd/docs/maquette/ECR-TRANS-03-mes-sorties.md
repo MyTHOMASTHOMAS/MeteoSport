@@ -1,6 +1,6 @@
 # ECR-TRANS-03 — Mes sorties (enregistrées, à venir)
 
-**Statut Figma :** ⬜ demandé
+**Statut Figma :** — non produit (hors périmètre)
 **Conformité :** ⛔ **hors périmètre — ne pas maquetter**
 **Exigences contraires :** REQ-015 et R-18 ; CDC §6 (recherche bornée au jour même ; sorties sur plusieurs jours ; apprentissage après sortie)
 **Specs :** `SPEC-AUTH-02` (portée : « Ne couvre pas la synchronisation des recherches, itinéraires ou historiques de sortie → hors périmètre », décision validée CR-001/§5.2 n° 17)

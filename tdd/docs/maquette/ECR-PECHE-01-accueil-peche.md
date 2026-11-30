@@ -1,6 +1,6 @@
 # ECR-PECHE-01 — Accueil Pêche (saisie du créneau et du point de départ)
 
-**Statut Figma :** ✅ maquette · 🟡 wireframe
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ à vérifier sur la maquette existante
 **Exigences :** REQ-025, REQ-024 ; R-16, R-18 ; contrainte 4
 **Specs :** `SPEC-PECHE-01`

@@ -1,6 +1,6 @@
 # ECR-PUB-01 — Landing desktop
 
-**Statut Figma :** ✅ maquette · 🟡 wireframe (à détailler)
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ adapté — page hors session à valider à la recette
 **Exigences :** REQ-101, REQ-015, R-14, R-16 ; objectif 7 (démo locale, REQ-111)
 **Specs :** `SPEC-AUTH-01`, `SPEC-AUTH-02` (pages accessibles sans session)
@@ -80,5 +80,5 @@ Présenter l'application à un visiteur sans compte et l'amener à **créer un c
 
 ## Écarts et points ouverts
 
-- **Landing accessible sans session** : `SPEC-AUTH-02` ne liste comme pages sans session que connexion, inscription, réinitialisation, CGU et politique (« Ce qui n'est pas défini », 25/11/2026). Une page de présentation statique, sans donnée, est une **hypothèse à valider à la recette**.
+- **Landing accessible sans session** : `SPEC-AUTH-02` ne liste comme pages sans session que connexion, inscription, réinitialisation, et CGU et politique **dans le parcours d'inscription** (« Ce qui n'est pas défini », 25/11/2026). Une page de présentation statique, sans donnée, et l'accès aux documents depuis son pied de page sont une **hypothèse à valider à la recette** (voir `ECR-PUB-03`).
 - Le CDC ne demande pas de site d'acquisition : la démonstration se fait **en local**, sans mise en ligne publique (REQ-111, contrainte 8).

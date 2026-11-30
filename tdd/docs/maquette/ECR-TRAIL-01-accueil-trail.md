@@ -1,6 +1,6 @@
 # ECR-TRAIL-01 — Accueil Trail
 
-**Statut Figma :** ✅ maquette · 🟡 wireframe
+**Statut Figma :** ✅ wireframe · ✅ maquette
 **Conformité :** ⚠ à vérifier sur la maquette existante (voir « Règles à respecter »)
 **Exigences :** REQ-001, REQ-010, REQ-023, REQ-031 ; R-16, R-18
 **Specs :** `SPEC-TRAIL-01`, `SPEC-TRAIL-04`, `SPEC-METEO-03`
