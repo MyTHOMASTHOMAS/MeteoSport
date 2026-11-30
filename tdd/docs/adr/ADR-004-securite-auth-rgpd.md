@@ -10,7 +10,8 @@
 
 Toute utilisation de l'application exige un compte authentifié (`R-16`,
 `SPEC-AUTH-02` AC-3). Un même compte est utilisé depuis plusieurs appareils
-(`REQ-015`) et il existe deux rôles : utilisateur et administrateur (`REQ-106`).
+(`REQ-015`, `REQ-016`, `REQ-017`, `SPEC-AUTH-06`, `SPEC-AUTH-07`) et il existe
+deux rôles : utilisateur et administrateur (`REQ-106`).
 Les specs `AUTH` fixent des comportements qui contraignent directement le
 mécanisme technique.
 
@@ -32,17 +33,21 @@ mécanisme technique.
 **2. Mots de passe et blocage** (`REQ-114`, `SPEC-AUTH-04`)
 
 - Conservation non réversible ; jamais affiché, exporté ni journalisé (AC-1, AC-6).
+  Règle minimale de robustesse à l'inscription, à la réinitialisation et au
+  changement, contrôlée par Zod (`SPEC-AUTH-04` AC-5, `CASE-AUTH-24`).
 - Blocage temporaire après un nombre d'échecs consécutifs ; le compteur est
   **porté par le compte**, tous appareils confondus (cas 2) ; durée fixe comptée
   depuis l'échec qui atteint le seuil, non prolongée par les tentatives pendant
   le blocage (cas 6). Seuil et durée paramétrables (AC-4).
-- **Un seul message neutre** pour tout refus : identifiant inconnu, mot de passe
-  erroné ou compte bloqué (AC-7). Aucun compteur pour les identifiants inconnus
-  (cas 3).
+- **Un seul message neutre** pour tout refus **de connexion** : identifiant inconnu,
+  mot de passe erroné ou compte bloqué (AC-7), et un message neutre distinct dédié
+  aux actions sensibles en session ouverte (`SPEC-AUTH-04`, « Ce qui n'est pas
+  défini » ; `SPEC-AUTH-10` cas 1 / AC-6 ; `SPEC-AUTH-11` cas 4 / AC-6). Aucun
+  compteur pour les identifiants inconnus (cas 3).
 - Les ressaisies erronées du mot de passe actuel depuis une session ouverte
-  comptent comme des échecs (`SPEC-AUTH-10` cas 1, `SPEC-AUTH-11` AC-5) ; pendant
-  un blocage, ces opérations sont refusées même avec le bon mot de passe
-  (`SPEC-AUTH-10` AC-6, `SPEC-AUTH-11` cas 4).
+  comptent comme des échecs (`SPEC-AUTH-10` cas 1 / AC-7, `SPEC-AUTH-11` AC-5) ;
+  pendant un blocage, ces opérations sont refusées même avec le bon mot de passe
+  (`SPEC-AUTH-10` AC-6, `SPEC-AUTH-11` cas 4 / AC-6).
 
 **3. Réinitialisation du mot de passe** (`SPEC-AUTH-03`, `SPEC-AUTH-11`)
 
@@ -64,7 +69,7 @@ mécanisme technique.
   aussi l'application comme sportif. Les comptes administrateurs sont créés par
   l'équipe ; le flux n'est pas spécifié (`SPEC-ADMIN-01`).
 
-**5. RGPD** (`REQ-018`, `REQ-019`, `R-13`, `SPEC-AUTH-05`, `SPEC-AUTH-09`, `SPEC-AUTH-10`)
+**5. RGPD** (`REQ-018`, `REQ-019`, `REQ-020`, `R-13`, `R-14`, Contrainte 9 (§7), `SPEC-AUTH-01`, `SPEC-AUTH-05`, `SPEC-AUTH-09`, `SPEC-AUTH-10`)
 
 - Export des données personnelles « dans un format lisible et standard », format
   laissé au choix de l'équipe (`SPEC-AUTH-09`) ; données absentes signalées comme
@@ -81,10 +86,13 @@ mécanisme technique.
 - base PostgreSQL retenue par `ADR-002`, qui prévoit d'y stocker les sessions si
   elles sont côté serveur ;
 - paramètres (seuil, durées) externalisés selon `ADR-003` ;
-- interface PWA mobile-first, purge du stockage navigateur traitée par `ADR-006` ;
-- stack fixé par `ADR-001` : backend Express 5 (TypeScript), frontend React 19
+- application web orientée mobile (`REQ-101`, `SPEC-ARCH-06` — choix technique
+  d'équipe : PWA connectée sans mode hors-ligne métier), purge du stockage
+  navigateur traitée par `ADR-006` ;
+- stack fixé par `ADR-001` : backend Express 5 (TypeScript, réponses d'erreur
+  neutres au format JSON `{ message }`, `SPEC-ARCH-04` AC-3), frontend React 19
   compilé et servi par Nginx, qui relaie `/api` vers le backend ; le tout lancé
-  par Docker Compose. Les entrées sont validées avec Zod.
+  par Docker Compose. Les entrées sont validées avec Zod (`SPEC-ARCH-08`).
 
 ## Options envisagées
 
@@ -97,7 +105,7 @@ ensuite.
 
 | | |
 |---|---|
-| Ce qu'elle apporte | Le serveur détient l'état de chaque session : la fermer, c'est supprimer une ligne. La suppression d'un compte efface ses sessions dans la même transaction que ses données (cascade `ADR-002`) : `SPEC-AUTH-10` AC-4 est vrai dès la requête suivante, sans délai. Le blocage ne touche pas aux sessions : `SPEC-AUTH-04` AC-8 est respecté sans rien coder. Si le client demande plus tard de fermer les autres sessions au changement de mot de passe, c'est une requête de suppression filtrée par compte. Cookie `HttpOnly` : l'identifiant n'est pas lisible par le JavaScript de la page. Mécanisme standard : en Express 5, middleware `express-session` avec un stockage PostgreSQL. |
+| Ce qu'elle apporte | Le serveur détient l'état de chaque session : la fermer, c'est supprimer une ligne. La suppression d'un compte efface ses données (cascade `ADR-002`) et supprime ses sessions dans la même transaction (requête dédiée sur le contenu JSON) : `SPEC-AUTH-10` AC-4 est vrai dès la requête suivante, sans délai. Le blocage ne touche pas aux sessions : `SPEC-AUTH-04` AC-8 est respecté sans rien coder. Si le client demande plus tard de fermer les autres sessions au changement de mot de passe, c'est une requête de suppression filtrée par compte. Cookie `HttpOnly` : l'identifiant n'est pas lisible par le JavaScript de la page. Mécanisme standard : en Express 5, middleware `express-session` avec un stockage PostgreSQL. |
 | Ce qu'elle coûte | Une lecture en base par requête (négligeable aux volumes d'une démo). Une protection contre les requêtes intersites forgées (CSRF) est nécessaire, puisque le navigateur envoie le cookie automatiquement. Une table de sessions à purger des sessions expirées. |
 | Ce qu'elle rend difficile plus tard | Une API consommée par des clients non navigateurs (application native) demanderait un second mode d'authentification. Hors périmètre aujourd'hui. |
 
@@ -115,7 +123,7 @@ ensuite.
 |---|---|
 | Ce qu'elle apporte | Compromis courant : la révocation porte sur le jeton de rafraîchissement, stocké en base ; le jeton d'accès expire vite (quelques minutes). |
 | Ce qu'elle coûte | Deux jetons, une rotation, un point de rafraîchissement à sécuriser. La révocation n'est **pas immédiate** : un appareil garde l'accès jusqu'à l'expiration de son jeton d'accès, ce qui contredit « la prochaine action renvoie vers la connexion » (`SPEC-AUTH-10` AC-4). Pour la tenir, il faut vérifier l'existence du compte à chaque requête : le jeton d'accès perd alors son intérêt. |
-| Ce qu'elle rend difficile plus tard | La complexité est payée sans besoin : un seul client (la PWA), servi par la même origine. |
+| Ce qu'elle rend difficile plus tard | La complexité est payée sans besoin : un seul client (l'application web), servi par la même origine. |
 
 ### Points secondaires
 
@@ -176,7 +184,7 @@ export RGPD en **JSON**.
   changement ou la réinitialisation du mot de passe doivent fermer les autres
   sessions, il suffit de supprimer les sessions du compte sauf la session
   courante. Aucun changement de mécanisme.
-- **Un seul client, une seule origine.** La PWA et l'API tournent sur deux
+- **Un seul client, une seule origine.** L'application web et l'API tournent sur deux
   instances (`ADR-001`), mais Nginx relaie `/api` vers le backend : le navigateur
   ne voit qu'une seule origine. Le cookie de session est alors le mécanisme le
   plus simple et le plus sûr (pas de jeton manipulable par le JavaScript de la
@@ -196,35 +204,56 @@ export RGPD en **JSON**.
   de contrôler (`SPEC-AUTH-08` AC-1, cas 4 : rien à confirmer ni infirmer).
 - **Le rôle administrateur ne donne accès à aucune donnée personnelle parce
   qu'aucune route de l'espace d'administration ne les expose**, pas parce qu'un
-  filtre les cache. Cet espace ne contient que sentiers, forçages et alertes
-  (`REQ-023`, `SPEC-AUTH-08` AC-2). Un compte qui porte aussi le rôle
-  utilisateur accède à **ses propres** données par les routes `/api/moi/…`,
-  comme tout utilisateur.
+  filtre les cache. Cet espace ne contient que les statuts des sentiers
+  (forçages) et les alertes, avec consultation des sentiers et spots pour le
+  rattachement (`REQ-023`, `SPEC-ADMIN-01` validée, `SPEC-AUTH-08` AC-2). Un
+  compte qui porte aussi le rôle utilisateur accède à **ses propres** données
+  par les routes `/api/moi/…`, comme tout utilisateur.
 - **JSON pour l'export** parce que c'est le seul des trois formats qui est à la
   fois lisible, standard, exploitable par une machine et capable de représenter
   l'historique du consentement et l'absence de valeur sans contorsion.
 
 ## Conséquences acceptées
 
+- **Double DAG (`SPEC-ARCH-01` à `04`, `09`) et dépendances ouvertes** :
+  - Placement dans le monorepo : schémas `Zod` partagés dans
+    `shared/src/schemas/`, contrats d'infrastructure dans `server/src/types/`,
+    adaptateurs (`argon2`, `Nodemailer`, `connect-pg-simple`, journaliseur)
+    dans `server/src/libs/`, orchestration dans `server/src/services/`,
+    middlewares/contrôleurs HTTP dans `server/src/middlewares/` et
+    `server/src/controllers/`, assemblage et démarrage dans `server/src/index.ts`.
+  - Ces choix restent réversibles vis-à-vis des arbitrages specs ouverts
+    (`ARB-AUTH-01` sur `SPEC-AUTH-11` et le maintien des sessions actives ;
+    `ARB-AUTH-02` et `ZO-26` sur la conservation de preuve post-suppression ;
+    `ZO-33` et son extension à la taille).
+
 **Sessions** (mise en œuvre dans Express 5, `ADR-001`)
 
 - Middleware `express-session`, stockage `connect-pg-simple` dans la base
   d'`ADR-002`. Ce stockage ne relie pas la session au compte par une clé
-  étrangère (une ligne = identifiant, contenu JSON, expiration). À la
+  étrangère (une ligne = identifiant, contenu JSON, expiration). La session
+  héberge aussi l'instantané borné `traceValide` (`ADR-010` : arêtes, sens,
+  critères, états initiaux et vigilances `R-19`, sans géométrie copiée — taille
+  JSON bornée à quelques kilo-octets) ; il suit exactement le cycle de vie de
+  la session (déconnexion, expiration, suppression du compte). À la
   suppression du compte, ses sessions sont donc supprimées par une requête sur
   l'identifiant de compte rangé dans le contenu JSON, dans la même transaction
   que ses données.
 - **À chaque requête, le compte de la session est relu en base.** Un compte
-  absent rend la session invalide : c'est cette relecture qui garantit
-  `SPEC-AUTH-10` AC-4. La suppression des lignes de session n'est que du
-  nettoyage.
+  absent rend la session invalide (réponse HTTP `401` ; l'absence du rôle
+  `administrateur` sur `/api/admin/…` retourne HTTP `403`, `ADR-011`) : c'est
+  cette relecture qui garantit `SPEC-AUTH-10` AC-4. La suppression des lignes de
+  session n'est que du nettoyage.
 - `req.session.regenerate()` à la connexion (pas de fixation de session),
   `req.session.destroy()` à la déconnexion.
 - Cookie `HttpOnly`, `SameSite=Lax`, et `Secure` dès que Nginx sert en HTTPS.
   Option `rolling` avec `maxAge` égal à la durée d'inactivité : le cookie est
-  persistant (la PWA rouverte reste connectée) et prolongé à chaque requête.
-- **Durée d'inactivité proposée : 7 jours**, paramétrable (`ADR-003`). À valider
-  à la recette. Pas de durée de vie absolue en v1.
+  persistant (l'application rouverte reste connectée) et prolongé à chaque requête.
+- **Durée d'inactivité proposée : 7 jours**, paramétrable techniquement en
+  configuration statique / variables d'environnement (`ADR-003` — hors espace
+  d'administration client pour rester compatible avec `REQ-023` / `SPEC-ADMIN-01`
+  et le montage `maxAge` de `express-session`). À valider à la recette. Pas de
+  durée de vie absolue en v1.
 - Express tourne derrière le proxy Nginx : `trust proxy` est activé, et Nginx
   transmet `Host`, `X-Forwarded-For` et `X-Forwarded-Proto` (ce sont les
   « en-têtes nécessaires aux sessions » d'`ADR-001`). Sans cela, Express croit
@@ -232,32 +261,53 @@ export RGPD en **JSON**.
   l'adresse du proxy au lieu de celle du client.
 - Protection CSRF : `SameSite=Lax`, plus un middleware qui refuse toute requête
   modifiant des données si son en-tête `Origin` n'est pas celui de
-  l'application. L'API n'accepte que du JSON : un autre site ne peut pas en
-  envoyer sans passer par un contrôle CORS, que l'API ne configure pas. Le
-  paquet `csurf`, souvent cité, est abandonné par ses mainteneurs et n'est pas
-  utilisé.
+  l'application (couvert par au moins un test d'intégration dans la matrice
+  `AUTH` d'`ADR-011` vérifiant le rejet d'un `Origin` étranger). L'API
+  n'accepte que du JSON : un autre site ne peut pas en envoyer sans passer par
+  un contrôle CORS, que l'API ne configure pas. Le paquet `csurf`, souvent
+  cité, est abandonné par ses mainteneurs et n'est pas utilisé.
 - `connect-pg-simple` supprime lui-même les sessions expirées
-  (`pruneSessionInterval`) : pas de tâche à écrire.
-- Une requête refusée faute de session valide renvoie une réponse qui demande au
-  navigateur d'effacer ses données (`Clear-Site-Data: "storage", "cache"`) : c'est
-  le point d'accroche de `SPEC-AUTH-10` AC-5 sur les autres appareils. Le support
-  de cet en-tête varie selon les navigateurs : `ADR-006` prévoit la purge côté
-  client en complément.
+  (`pruneSessionInterval`), sans tâche applicative supplémentaire à écrire ;
+  son arrêt propre (`close()`) et la fermeture du pool `pg` sont exécutés sur
+  `SIGINT`/`SIGTERM` (`SPEC-ARCH-04` cas 2, `SPEC-ARCH-09`) et à la fin des
+  suites de test (`ADR-011`), afin de ne laisser aucun timer ni handle actif.
+- **Vérification de session non bloquante (`GET /api/auth/session`)** : au
+  démarrage, le frontend interroge `GET /api/auth/session`, qui retourne HTTP
+  `200 { authentifie: false }` (sans `401` ni `Clear-Site-Data`) lorsqu'aucun
+  cookie de session n'est présenté, et `{ authentifie: true, ... }` si la
+  session est valide ; `/api/moi/…` n'est appelé qu'après confirmation d'une
+  session active (`ADR-006`).
+- Une requête vers une route protégée portant un cookie de session invalide,
+  expiré ou révoqué retourne HTTP `401` et demande au navigateur d'effacer son
+  cache (`Clear-Site-Data: "cache"`), sans utiliser la directive `"storage"`
+  afin de ne pas désinscrire le Service Worker nécessaire à `REQ-109`
+  (`ADR-006`) ; `Clear-Site-Data: "cache"` est également renvoyé sur les
+  réponses de déconnexion (`SPEC-AUTH-02` AC-7) et de suppression de compte
+  (`SPEC-AUTH-10` AC-5), en complément de la purge JavaScript côté client
+  (`purgerDonneesLocales()`). En revanche, l'échec d'identification sur
+  `POST /api/auth/connexion` (HTTP `401` avec message neutre) ne renvoie pas
+  `Clear-Site-Data` et ne déclenche pas la purge (`SPEC-AUTH-02` AC-2,
+  `SPEC-AUTH-04` AC-7).
 - Les réponses qui contiennent des données personnelles portent
   `Cache-Control: no-store`, pour que ni le navigateur ni le Service Worker ne les
   conservent (`SPEC-AUTH-02` AC-7, `ADR-006`).
 
-**Démonstration sur téléphone** (décision de l'équipe du 25/11/2026)
+**Démonstration client (`localhost`) et essais équipe sur téléphone (`REQ-101`, `SPEC-ARCH-06`)**
 
-- La démo se fait depuis un téléphone sur le réseau local, en HTTP, avec un
-  navigateur configuré pour traiter l'adresse du poste comme une origine
-  sécurisée. Aucun certificat HTTPS n'est fourni.
-- Ce réglage est indispensable : sans lui, le navigateur désactive le Service
-  Worker (installation PWA et écran hors connexion, `ADR-006`) et ignore
-  `Clear-Site-Data`. La session, elle, fonctionne dans tous les cas.
-- Le cookie de session n'est pas `Secure` pendant la démo, puisqu'elle est en
-  HTTP : acceptable sur un réseau local, pas pour une mise en ligne.
-- Le navigateur et le réglage exacts sont à consigner dans la procédure de démo.
+- La **démonstration client** de bout en bout s'exécute en local sur
+  `localhost` (`CR-001/Q41`, `ADR-001`, `REQ-111`) : `localhost` est traité
+  comme origine sécurisée d'office par les navigateurs, sans réglage particulier.
+- Pour les **essais équipe sur smartphones** sur le réseau local en HTTP
+  (`REQ-101`, `SPEC-ARCH-06` AC-1, hors démonstration client), le navigateur du
+  téléphone de test est configuré pour traiter l'adresse du poste comme une
+  origine sécurisée (ou bascule vers Nginx HTTPS via certificat local `mkcert`,
+  `ADR-006`). Sans ce réglage, le navigateur désactive le Service Worker
+  (installation et écran hors connexion) et ignore `Clear-Site-Data`, tandis que
+  la session fonctionne dans tous les cas.
+- Sur ces essais HTTP réseau local, le cookie de session n'est pas `Secure` :
+  acceptable en test réseau local, pas pour une mise en ligne. Le navigateur et
+  le réglage exacts utilisés par l'équipe sont consignés dans la procédure de
+  tests.
 
 **Vérification du mot de passe : un seul point d'entrée**
 
@@ -266,8 +316,16 @@ export RGPD en **JSON**.
   vérification. C'est lui qui refuse pendant un blocage, compte les échecs et
   remet le compteur à zéro. Les trois parcours ne peuvent pas diverger.
 - Le compte porte deux champs : nombre d'échecs consécutifs et date de fin de
-  blocage. L'incrément est atomique en base (`UPDATE … SET echecs = echecs + 1`),
-  pour que deux tentatives simultanées depuis deux appareils comptent deux fois.
+  blocage. La comparaison temporelle utilise `Horloge.maintenant()` (`ADR-011`
+  point 6, sans `now()` SQL). L'incrément sur échec est atomique en base (avec
+  expression `CASE` conditionnelle : si un blocage antérieur est expiré
+  [`fin_blocage <= Horloge.maintenant()`], `echecs` repart à `1` et
+  `fin_blocage` est effacé, conformément à `SPEC-AUTH-04` AC-2 et cas limite 8 ;
+  sinon `echecs = echecs + 1` et fixation de `fin_blocage` au seuil), pour que
+  deux tentatives simultanées depuis deux appareils comptent deux fois. En cas
+  de vérification réussie avant blocage (connexion ou changement de mot de passe),
+  le service remet `echecs = 0` et `fin_blocage = NULL` (`SPEC-AUTH-04` AC-3,
+  `SPEC-AUTH-11` cas limite 6).
 - Pendant le blocage, la tentative est refusée **avant** la vérification du mot
   de passe et ne modifie ni le compteur ni la date de fin (`SPEC-AUTH-04` cas 6).
 - **Identifiant inconnu** : le service calcule quand même un hachage Argon2id sur
@@ -278,9 +336,23 @@ export RGPD en **JSON**.
   (minimum OWASP). À ajuster si la connexion dépasse environ une demi-seconde
   sur le poste de démo. Le paquet calcule hors du fil principal de Node.js : un
   hachage en cours ne bloque pas les autres requêtes.
-- Le mot de passe, son haché, les jetons de réinitialisation et les identifiants
-  de session sont exclus des journaux (masquage de ces champs dans la
-  configuration du journaliseur, à fixer avec lui), testé par `CASE-AUTH-25`.
+- **Seuils et robustesse provisoires (`REQ-114`, `SPEC-AUTH-04`)** : les valeurs
+  provisoires retenues à l'initialisation sont **`5` échecs consécutifs** avant
+  blocage temporaire de **`15 minutes`**, et une règle minimale de robustesse
+  de **`8 caractères`** (`SPEC-AUTH-04` AC-4/AC-5, à valider à la recette).
+  Comme les durées de session (`7 jours`) et de lien (`30 minutes`) et le
+  serveur `SMTP`, ces paramètres techniques restent en configuration statique /
+  variables d'environnement validées par `Zod` au démarrage (`ADR-003`), hors
+  base et hors espace d'administration client (`REQ-023`, `SPEC-ADMIN-01`).
+- **Journaliseur retenu (`pino` + `redact`, `REQ-102`, `CASE-AUTH-25`)** : la
+  journalisation backend s'appuie sur la bibliothèque libre et gratuite **`pino`**
+  configurée avec **`redact`** sur les champs sensibles (`password`,
+  `motDePasse`, `motDePasseActuel`, `nouveauMotDePasse`, `hash`, `token`,
+  `jeton`, `cookie`, `set-cookie`, `authorization` et chemins imbriqués associés)
+  et flux capturable en mémoire pour `CASE-AUTH-25` (`SPEC-AUTH-04` AC-6,
+  `SPEC-AUTH-11` cas 5, `ADR-011` point 20). Le mot de passe, son haché, les
+  jetons de réinitialisation et les identifiants de session sont ainsi exclus
+  des journaux par construction.
 - Aucune limitation par adresse IP : `SPEC-AUTH-04` renvoie les attaques réseau
   à l'architecture, et une démo locale n'y est pas exposée. Conséquence assumée :
   rien ne freine un essai d'un même mot de passe sur beaucoup d'identifiants
@@ -295,16 +367,24 @@ export RGPD en **JSON**.
   que l'empreinte SHA-256 (un hachage rapide suffit ici : le jeton est aléatoire,
   il ne se devine pas comme un mot de passe), avec sa date d'expiration.
 - **Un seul jeton par compte** : en émettre un nouveau remplace l'ancien
-  (`SPEC-AUTH-03` AC-4). Il est supprimé à l'utilisation (AC-3), au changement de
-  mot de passe (`SPEC-AUTH-11` AC-4) et avec le compte.
-- Durée de validité proposée : **30 minutes**, paramétrable (`ADR-003`). À valider.
+  (`SPEC-AUTH-03` AC-4). Il est supprimé à l'utilisation (AC-3) avec remise à
+  zéro de `echecs` et `fin_blocage` (`SPEC-AUTH-03` AC-5, `SPEC-AUTH-04` AC-2),
+  au changement de mot de passe (`SPEC-AUTH-11` AC-4) et avec le compte.
+- Durée de validité proposée : **30 minutes**, paramétrable techniquement en
+  configuration statique / variables d'environnement (`ADR-003`, hors UI
+  administrateur). À valider à la recette.
 - Réponse à la demande identique et renvoyée sans attendre l'envoi du courriel
-  (envoi par Nodemailer, non attendu par la route), pour que le temps de réponse
-  ne distingue pas une adresse connue d'une inconnue (AC-2).
+  (envoi asynchrone par Nodemailer, non attendu par la route), pour que le
+  temps de réponse ne distingue pas une adresse connue d'une inconnue (AC-2).
+  Les erreurs asynchrones d'envoi SMTP sont capturées et journalisées sans
+  planter le processus Node.js, et l'adaptateur SMTP (`server/src/libs/`) expose
+  un mécanisme de synchronisation déterministe pour les tests (`ADR-011` point
+  13).
 - Mailpit est un service du `docker-compose.yml` d'`ADR-001`, qui le prévoit
   déjà : SMTP sur le réseau interne Docker, page de lecture des courriels
-  publiée sur l'hôte. Le serveur SMTP est un paramètre (`ADR-003`) : passer à un
-  vrai serveur ne change pas le code.
+  publiée sur l'hôte. Le serveur SMTP est un paramètre technique d'exploitation
+  (`ADR-003`, variables d'environnement hors UI admin) : passer à un vrai
+  serveur ne change pas le code.
 
 **Rôles**
 
@@ -324,26 +404,35 @@ export RGPD en **JSON**.
 - Les contrôles sont faits sur le serveur, pas seulement en masquant des liens
   dans l'interface : les routes `/api/admin/…` exigent le rôle `administrateur`
   (`REQ-106`), les routes `/api/moi/…` exigent le rôle `utilisateur`.
-- Un compte qui porte le rôle administrateur ne peut pas être supprimé depuis
-  l'interface : l'équipe retire d'abord le rôle, puis la suppression suit le
-  parcours normal (`SPEC-AUTH-10` cas 4, à reformuler en « compte portant le
-  rôle administrateur »). Sans cette règle, la suppression du compte du client
-  supprimerait aussi le seul accès à l'administration.
+- Un compte qui porte le rôle `administrateur` ne peut pas être supprimé depuis
+  l'interface (`SPEC-AUTH-10` cas limite 4, « compte portant le rôle
+  administrateur ») : un appel à `DELETE /api/moi/compte` reçoit un refus HTTP
+  `403` avec un message explicite (sans fuite inter-comptes). L'équipe retire
+  d'abord le rôle `administrateur` par commande CLI, puis la suppression suit le
+  parcours normal ; les forçages `R-08` et l'historique des paramètres créés
+  par ce compte sont conservés avec `auteur_id` passé à `NULL` (`ON DELETE SET
+  NULL`, repli « compte supprimé », `ADR-002` et `ADR-003`). Sans cette règle,
+  la suppression du compte du client supprimerait aussi le seul accès à
+  l'administration.
 
 **RGPD**
 
 - **Effacement réel, jamais logique.** Le retrait du consentement supprime les
   4 valeurs (pas de marqueur « masqué ») ; la suppression du compte supprime les
-  lignes. C'est l'inverse du choix fait pour les référentiels dans `ADR-002`
-  (élément retiré marqué, pas supprimé), et c'est voulu : ici la loi demande
-  que la donnée disparaisse.
+  lignes (pas de marqueur « supprimé ») : la loi demande que la donnée
+  disparaisse.
 - Export JSON construit **champ par champ à partir d'une liste explicite**,
   jamais en sérialisant l'objet compte : un champ ajouté plus tard au compte
   (comme le haché du mot de passe) ne peut pas fuiter dans l'export par accident
   (`SPEC-AUTH-09` AC-2). En pratique, l'export passe par un schéma Zod qui
-  déclare ses champs : tout champ non déclaré est retiré. Dates au format ISO 8601, encodage UTF-8, valeur
-  absente = `null` (AC-3), clés en français lisibles. Téléchargé en pièce jointe
-  (`Content-Disposition: attachment`), avec `Cache-Control: no-store`.
+  déclare explicitement ses champs (`identifiant`, `date d'inscription`,
+  `attestation d'âge`, `date d'acceptation des CGU`, `état courant et historique
+  du consentement`, `données de forme renseignées`, `classement des sports` —
+  sous réserve des confirmations `ARB-AUTH-02` / `ZO-26` et des arbitrages
+  ouverts) : tout champ non déclaré est retiré. Dates au format ISO 8601,
+  encodage UTF-8, valeur absente = `null` (AC-3), clés en français lisibles.
+  Téléchargé en pièce jointe (`Content-Disposition: attachment`), avec
+  `Cache-Control: no-store`.
 - La démo n'a pas de sauvegarde de base. Si des sauvegardes sont mises en place,
   une donnée effacée y survit : à traiter avec `ZO-26`.
 - La qualification en données de santé (`ZO-33`) ne change pas le mécanisme : le
@@ -353,13 +442,13 @@ export RGPD en **JSON**.
 
 ## Ce qui nous ferait revenir dessus
 
-- Un client autre que la PWA servie par la même origine (application native,
-  API ouverte à des tiers) → ajouter un mode par jeton pour ce client, en gardant
-  la révocation côté serveur.
-- Le navigateur de démo ne traite plus l'adresse du poste comme sécurisée
-  (mise à jour, réglage perdu, autre téléphone) : Service Worker absent, PWA non
-  installable → Nginx sert en HTTPS avec un certificat local (`ADR-006`). Le
-  mécanisme de session ne change pas.
+- Un client autre que l'application web servie par la même origine (application
+  native, API ouverte à des tiers) → ajouter un mode par jeton pour ce client,
+  en gardant la révocation côté serveur.
+- Le navigateur de test équipe ne traite plus l'adresse du poste comme sécurisée
+  (mise à jour, réglage perdu, autre téléphone hors démo client `localhost`) :
+  Service Worker absent, application non installable → Nginx sert en HTTPS avec
+  un certificat local (`ADR-006`). Le mécanisme de session ne change pas.
 - Mise en ligne de l'application → HTTPS obligatoire et cookie `Secure`
   systématique.
 - La recette demande que changement ou réinitialisation du mot de passe ferment

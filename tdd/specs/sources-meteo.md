@@ -96,7 +96,7 @@ Scénario : Critère de pêche sans source gratuite
 **Exigence :** REQ-108 (avec règle R-03 et contraintes 4 et 7 du CDC §7 ; en appui : R-07, REQ-103, R-10, R-19)
 **Renvois :** rattachement indirect des sentiers et spots aux zones REQ-032 (partiel : « les données externes (météo…) sont rattachées aux éléments de ces référentiels »), par la zone de R-03 ← `SPEC-REF-06` ; sentiers et spots eux-mêmes REQ-032 → `SPEC-REF-01`, `SPEC-REF-02` ; critères de sécurité propres à chaque sentier R-06, consignés pour le panel pilote REQ-023 → `SPEC-REF-05` ; prévisions 3 jours des zones et spots REQ-031 → `SPEC-METEO-03` ; pluies récentes R-10 → `SPEC-METEO-05` ; vigilances officielles R-19 et indisponibilité R-07 → `SPEC-METEO-06`, `SPEC-CALC-06` ; mécanisme technique de paramétrage → `SPEC-ARCH-05`
 **Statut :** proposé
-**Version :** v1.3 (26/11/2026)
+**Version :** v1.4 (30/11/2026)
 
 ### Règle
 
@@ -143,6 +143,7 @@ Scénario : Modification du découpage au déploiement
 
 - *24/11/2026* — Découpage initial (zones et limites) pour le panel pilote et la côte : à proposer par l'équipe selon les sources et leurs quotas (`SPEC-METEO-01`).
 - *25/11/2026* — Point exactement sur une limite d'altitude : le CDC (R-03, REQ-108) ne dit rien ; hypothèse de modélisation retenue par l'équipe = secteur supérieur, limite incluse.
+- *30/11/2026* — Point exactement sur la frontière 2D entre deux emprises compatibles en altitude : le CDC (R-03, REQ-108) ne dit rien ; précision d'équipe (`ADR-002`) = une frontière 2D partagée sans surface intérieure commune (aire > 0) n'est pas un chevauchement (`AC-3`), et le point est rattaché de façon déterministe (`REQ-107`) à une seule zone (`AC-1`), à savoir le premier identifiant de zone par ordre lexicographique parmi les zones dont l'emprise couvre ce point (frontière incluse).
 - *25/11/2026* — Définition du chevauchement (cas limite 3) : recouvrement d'un même point (position et altitude) par deux zones, de types identiques ou différents (R-03, REQ-108) ; déduction de AC-1, le CDC ne la formule pas. Le refus bloquant au démarrage en cas de chevauchement (cas limite 3, AC-3) est une précision technique d'équipe (cohérente avec `SPEC-ARCH-05` AC-2), `REQ-108` et `R-03` n'imposant pas les modalités de contrôle au démarrage.
 - *25/11/2026* — Zone désignée par un spot ou un critère puis retirée du découpage (cas limite 4) : le CDC ne dit rien. Décision de l'équipe du 25/11/2026 = le paramétrage n'est pas bloqué ; la référence invalide rend la donnée non évaluable dans le référentiel concerné (`SPEC-REF-02`, `SPEC-REF-05`). Un contrôle bloquant au paramétrage a été écarté. Mode de signalement à l'équipe : non défini.
 - *26/11/2026* — Désignation explicite d'une zone météo par les spots (secteur de pluie ↔ zone météo, `SPEC-REF-02`) et optionnellement par les critères de sécurité du panel pilote (`SPEC-REF-05`) : hypothèses de modélisation d'équipe hors CDC (pour un critère de sécurité, la zone est par défaut celle traversée par le tronçon selon `R-03`).
@@ -164,6 +165,7 @@ Scénario : Modification du découpage au déploiement
 | `C-01`, `M-04`, `M-05`, `M-10` (audit CDC v1.3) | Acceptée (v1.1) | Réconciliation du cas limite 4 avec `SPEC-REF-05` / `R-07` (non évaluable, pas de désactivation automatique) ; ajout `(ou le spot)` au cas limite 2 et `AC-4` ; traçabilité `contraintes 4 et 7`, `R-07`, `REQ-103`, `R-10`, `R-19`, couverture vigilances/pluies récentes et qualification des hypothèses d'équipe (`AC-5`, désignations explicites) ; résolution `SPEC-ARCH-05`. |
 | Points 1, 5 et `V-02` (audit itération 2) | Acceptée (v1.2) | Ajout renvoi `SPEC-METEO-03`, couverture des spots par `position précise` (`REQ-032`) en `Portée`/`AC-1` et hypothèse duale (`REQ-031`/`R-19` vs `R-10`) à réconcilier avec `SPEC-REF-06` ; qualification du refus bloquant en `AC-3` et « Ce qui n'est pas défini » (`SPEC-ARCH-05` AC-2). |
 | Décision d'équipe du 26/11/2026 : confirmation de l'hypothèse duale et réconciliation avec `SPEC-REF-06` | Acceptée (v1.3) | `position précise` du spot utilisée pour les prévisions `REQ-031` et vigilances `R-19` ; `secteur de pluie` (`SPEC-REF-02`) conservé pour la clarté de l'eau `R-10` ; aligné avec `SPEC-REF-06` (`v1.5`). |
+| Décision d'équipe du 30/11/2026 : point exactement sur une frontière 2D (`ADR-002`) | Acceptée (v1.4) | Frontière 2D partagée non assimilée à un chevauchement (`AC-3`, aire intérieure commune > 0) et rattachement déterministe (`REQ-107`, `AC-1`) au premier identifiant de zone par ordre lexicographique (frontière incluse). |
 
 ---
 

@@ -238,7 +238,7 @@ Scénario : Points d'eau d'un sentier
 **Exigence :** REQ-032, REQ-023 (avec règle R-01 et contrainte 4 du CDC §7 — La Réunion uniquement ; en appui : R-06, R-07, R-08, R-11, R-19, REQ-104 ; arbitrage CR-001/§5.3 : référentiels internes chargés par import)
 **Renvois :** forçage d'état conservé R-08 / REQ-021 → `SPEC-ADMIN-02` ; alertes conservées R-11 / REQ-022 → `SPEC-ADMIN-03` ; points d'eau (`SPEC-REF-03`, `REQ-104`, `R-07`) → `SPEC-CALC-05`, `SPEC-METEO-06` ; composition et critères des parcours pilotes R-06 → `SPEC-REF-05` ; grille générale hors panel R-19 → `SPEC-CALC-06` ; existence des zones météo R-03 / REQ-108 → `SPEC-METEO-02`
 **Statut :** proposé
-**Version :** v1.4 (26/11/2026)
+**Version :** v1.5 (30/11/2026)
 
 ### Règle
 
@@ -298,6 +298,7 @@ Scénario : Élément refusé
 | 10 | Critère de sécurité dont la zone météo référencée n'existe pas dans le découpage paramétré | Critère refusé avec le motif (`SPEC-REF-05`, `SPEC-METEO-02`) |
 | 11 | Parcours pilote qui référence un sentier absent du référentiel et du fichier | Composition refusée avec le motif (`SPEC-REF-05`) |
 | 12 | Même identifiant de source (alias) porté par deux éléments *(si table d'alias utilisée)* | *(Choix technique d'équipe hors CDC, voir « Ce qui n'est pas défini »)* Les deux alias sont refusés, motif « correspondance ambiguë » ; les éléments eux-mêmes sont chargés |
+| 12 bis | Alias entrant attribué à un élément B alors qu'il est déjà porté en base par un autre élément A *(si table d'alias utilisée)* | *(Choix technique d'équipe hors CDC, aligné sur `AC-9` et `ADR-002`)* L'alias existant sur A est conservé ; le nouvel alias sur B est refusé avec le motif « alias déjà utilisé par un autre élément en base » ; B est tout de même chargé |
 | 13 | Suppression ou retrait d'un élément du référentiel (y compris appartenant au panel pilote) | *(Hors périmètre V1 — décision d'équipe du 26/11/2026)* Aucun mécanisme de retrait explicite n'est prévu en V1 : un élément absent d'un nouveau fichier n'est pas supprimé automatiquement (cas 6), et la fermeture durable d'un sentier relève du forçage administrateur à « fermé » sans limite de durée (`R-08`, `REQ-021`) |
 | 14 | Appartenance au panel pilote et composition des parcours pilotes | *(Choix de modélisation hors CDC)* Par principe de neutralité de modèle de l'en-tête du CDC (interdiction de figer une structure de données), l'appartenance au panel pilote peut dériver directement de la composition des 3 parcours pilotes (`SPEC-REF-05`) sans imposer de double attribut redondant. Si un double marquage est néanmoins utilisé techniquement, sa cohérence peut être contrôlée à l'import (choix d'équipe) |
 | 15 | Sentier non pilote porteur de critères de sécurité | Refusé avec le motif « critères réservés au panel pilote » (`SPEC-REF-05`, cas limite 5 ; `REQ-023`, `R-19`) |
@@ -308,6 +309,7 @@ Scénario : Élément refusé
 - *24/11/2026* — Refus à l'import d'un sentier sans altitude sur une partie du tracé (cas limite 9) : hypothèse d'équipe cohérente avec `SPEC-CALC-01` cas limite 5 (« Le référentiel doit garantir les altitudes à l'import »), à valider avec le filet résilient de `SPEC-CALC-01` / `SPEC-TRAIL-05`.
 - *24/11/2026* — Doublon d'identifiant dans un fichier (cas limite 4) : refus des deux occurrences, choix d'équipe par prudence hors CDC.
 - *24/11/2026* — Table d'alias et doublon d'alias (cas limite 12) : choix technique d'équipe hors CDC (pour éviter toute ambiguïté lors du rattachement dans `SPEC-REF-06`).
+- *30/11/2026* — Conflit d'alias inter-imports (cas limite 12 bis, `ADR-002`) : choix technique d'équipe hors CDC aligné sur le non-écrasement (`AC-9`) — refus du seul nouvel alias en conflit sur B et conservation de l'alias existant sur A.
 - *24/11/2026* — Format du fichier d'import : choix technique de l'équipe, hors spécification.
 
 ### Critères d'acceptation
@@ -320,7 +322,7 @@ Scénario : Élément refusé
 - [ ] AC-6 — *(Hypothèse d'équipe hors CDC)* Un point d'eau sans sentier de rattachement ou au-delà de la distance maximale paramétrée du tracé est refusé avec son motif (`CASE-REF-19`).
 - [ ] AC-7 — *(Hypothèse d'équipe cohérente avec `SPEC-CALC-01` cas limite 5)* Un sentier sans altitude sur une partie de son tracé est refusé avec son motif (`CASE-REF-20`).
 - [ ] AC-8 — *(Avec hypothèse d'équipe zone dédiée)* Un critère dont la zone météo référencée n'existe pas dans le découpage paramétré (`SPEC-METEO-02`), ou un parcours pilote qui référence un sentier absent, est refusé avec son motif (`CASE-REF-21`).
-- [ ] AC-9 — *(Choix technique d'équipe hors CDC)* Si une table d'alias de source est utilisée, les alias sont chargés avec leur élément et un même alias porté par deux éléments est refusé sans bloquer le chargement des éléments (`CASE-REF-22`).
+- [ ] AC-9 — *(Choix technique d'équipe hors CDC)* Si une table d'alias de source est utilisée, les alias sont chargés avec leur élément et un alias en conflit (porté par deux éléments du fichier ou déjà utilisé en base par un autre élément, cas limites 12 et 12 bis) est refusé sans bloquer le chargement des éléments (`CASE-REF-22`).
 - [ ] AC-10 — Un sentier non pilote porteur de critères de sécurité est refusé avec le motif « critères réservés au panel pilote » (`REQ-023`, `R-19`) (`CASE-REF-23`).
 - [ ] AC-11 — *(Extension inter-specs alignée sur `SPEC-CALC-05`)* Si les points d'eau proviennent d'une source externe, la date de mise à jour de leur source est conservée lors de l'import (`REQ-104`, `R-07`) (`CASE-REF-24`).
 
@@ -333,6 +335,7 @@ Scénario : Élément refusé
 | Typage des champs obligatoires par nature d'élément et distinction position/tracé (cas limites 1–2, `AC-3`), en-tête `**Exigence :**` et renvoi `R-19` complétés | Acceptée (v1.3) | Audit itération 3 (`MIN-01`, `MIN-02`, `V-01`). |
 | Décision d'équipe du 26/11/2026 : import réservé à l'équipe projet (hors UI admin) et aucun mécanisme de retrait en V1 | Acceptée (v1.4) | Respecte la borne d'administration `SPEC-ADMIN-01` (`REQ-023`) et évite tout mécanisme de suppression hors CDC en V1 (`REQ-021` / `R-08` suffit). |
 | Décision d'équipe du 26/11/2026 : aucune obligation d'au moins un critère par sentier pilote ni de double modélisation marqueur/composition | Acceptée (v1.4) | Aligne `SPEC-REF-04` (cas limites 3 et 14) sur `R-19` et la neutralité de modèle du CDC. |
+| Décision d'équipe du 30/11/2026 : conflit d'alias inter-imports (`ADR-002`, cas limite 12 bis) | Acceptée (v1.5) | Aligne `ADR-002` et `SPEC-REF-04` (`AC-9`) : refus du seul nouvel alias en conflit sur B avec motif dédié et conservation de l'alias existant sur A. |
 
 ---
 

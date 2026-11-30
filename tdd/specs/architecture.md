@@ -26,10 +26,10 @@ Les audits statiques d'architecture régissent exclusivement les répertoires so
 
 ## SPEC-ARCH-01 — Double DAG monorepo et étanchéité des couches (`shared`, `web`, `server`)
 
-**Exigence (ownership) :** Choix d'architecture équipe — hors exigences CDC (`ADR-001`, `ADR-011` à rédiger)  
+**Exigence (ownership) :** Choix d'architecture équipe — hors exigences CDC (`ADR-001`, `ADR-011`)  
 **Appui technique / renvois :** `REQ-105`, `REQ-106`, `REQ-107` (avec règles `R-05`, `R-16`)  
 **Statut :** proposé  
-**Version :** v1.1 (26/11/2026)
+**Version :** v1.2 (30/11/2026)
 
 ### Règle
 
@@ -278,8 +278,8 @@ Scénario : Respect du Micro-DAG Express 5 de server (Étage 2C)
 
 ### Ce qui n'est pas défini
 
-- *25/11/2026* — Gestionnaire de workspaces monorepo (npm workspaces vs pnpm workspaces) : à finaliser dans `ADR-001` à l'initialisation du dépôt.
-- *25/11/2026* — Outil d'exécution des contrôles statiques du Double DAG : à préciser dans `ADR-011`.
+- *30/11/2026* — Gestionnaire de workspaces monorepo : **`npm workspaces`** retenu (`ADR-001`, `ARB-ADR-001-02`).
+- *30/11/2026* — Outil d'exécution des contrôles statiques du Double DAG (`CASE-ARCH-01` à `05`) : **`Vitest` + API du compilateur TypeScript (`typescript`) et règles `ESLint` d'`ADR-012`** (`ADR-011`, `ARB-ADR-011-01`).
 
 ### Critères d'acceptation
 
@@ -513,27 +513,28 @@ Scénario : Réponse d'erreur HTTP normalisée et neutre
 
 ## SPEC-ARCH-05 — Paramétrage externalisé et validation au démarrage
 
-**Exigence (ownership) :** `REQ-108`, `REQ-115` (avec contrainte 3 ; `ADR-003` à rédiger)  
+**Exigence (ownership) :** `REQ-108`, `REQ-115` (avec contrainte 3 ; `ADR-003`)  
 **Appui technique / renvois :** `REQ-102`, `REQ-114`, règles `R-03`, `R-07`, `R-10`, `R-12`, `R-17`, `R-20` ; renvois `SPEC-METEO-02`, `SPEC-METEO-05`, `SPEC-METEO-06`, `SPEC-CALC-01/02/05/06/07`, `SPEC-TRAIL-04`, `SPEC-PECHE-02`, `SPEC-GPX-03`, `SPEC-AUTH-02/03/04`, `SPEC-COMP-03`  
 **Statut :** proposé  
-**Version :** v1.1 (26/11/2026)
+**Version :** v1.2 (30/11/2026)
 
 ### Règle
 
-> Tous les paramètres configurables de l'application sont externalisés hors du code source (fichiers de configuration externes et variables d'environnement), afin qu'une modification suivie d'un redémarrage produise son effet sans modifier ni recompiler l'application.
-> Le chargement et la validation s'appuient côté serveur (et selon la même symétrie côté client `web/src/` pour l'environnement navigateur `import.meta.env`) sur la séparation stricte en trois rôles :
-> - `libs/` (ex. `server/src/libs/env/`, `web/src/libs/env/` et connecteur fichiers serveur) récupère de façon aveugle les variables d'environnement brutes et les fichiers de configuration ;
-> - `config/` déclare exclusivement les constantes/configurations statiques et les **schémas Zod de validation** de l'environnement et des fichiers externes (zéro I/O) ;
-> - un service dédié de `services/` **réunifie** l'ensemble au démarrage en interprétant les schémas de `config/` sur les entrées de `libs/` (et côté serveur en vérifiant la cohérence géométrique des zones via `domain/` et les références en base via `libs/`):
->   - *(précision d'équipe)* toute erreur de schéma, valeur manquante/invalide ou **chevauchement de deux zones météo** provoque un **refus bloquant de démarrer** avec un motif explicite (`SPEC-METEO-02` AC-3) ;
->   - le retrait ou le renommage d'une zone météo encore référencée par un spot ou un critère du panel pilote **ne bloque pas le démarrage**, mais est **signalé explicitement** au démarrage avec la liste des éléments concernés (`SPEC-METEO-02` AC-5).
+> Tous les paramètres configurables de l'application sont externalisés hors du code source afin d'évoluer sans modifier ni recompiler l'application :
+> 1. **Paramètres techniques d'exploitation et découpage géographique météo (`REQ-108`, `SPEC-ARCH-05` `AC-4`) :** variables d'environnement et fichiers de configuration statiques (JSON pour les paramètres techniques structurés, GeoJSON pour le découpage météo), lus au démarrage et prenant effet après redémarrage selon la séparation stricte en trois rôles :
+>    - `libs/` (ex. `server/src/libs/env/`, `web/src/libs/env/` et connecteur fichiers serveur) récupère de façon aveugle les variables d'environnement brutes et les fichiers de configuration ;
+>    - `config/` déclare exclusivement les constantes/configurations statiques et les **schémas Zod de validation** de l'environnement et des fichiers externes (zéro I/O) ;
+>    - un service dédié de `services/` **réunifie** l'ensemble au démarrage en interprétant les schémas de `config/` sur les entrées de `libs/` (et côté serveur en vérifiant la cohérence géométrique des zones via `domain/` et les références en base via `libs/`):
+>      - *(précision d'équipe)* toute erreur de schéma, valeur manquante/invalide ou **chevauchement de deux zones météo** provoque un **refus bloquant de démarrer** avec un motif explicite (`SPEC-METEO-02` AC-3) ;
+>      - le retrait ou le renommage d'une zone météo encore référencée par un spot ou un critère du panel pilote **ne bloque pas le démarrage**, mais est **signalé explicitement** au démarrage avec la liste des éléments concernés (`SPEC-METEO-02` AC-5).
+> 2. **Paramètres scalaires métier (`REQ-115` et extensions métier — choix assumé des développeurs dans `ADR-003` Option C, hors CDC `REQ-023` / `SPEC-ADMIN-01`) :** stockés en base PostgreSQL (amorcés par seed au déploiement), modifiables par l'administrateur avec validation `Zod` à l'enregistrement côté serveur (type, bornes, cohérence croisée VMA/plages), historique des modifications et prise d'effet immédiate par jeu de valeurs figé lu au début de chaque calcul (`ADR-003`, `ADR-008`).
 
 #### Inventaire exhaustif des paramètres externalisés
 
 | Origine | Paramètres couverts |
 | :--- | :--- |
 | **Exigés littéralement par le CDC (`REQ-108`, `REQ-115`)** | Découpage géographique météo (`communes`, `secteurs d'altitude`, `stations météo`) et ses limites (`REQ-108`) ; paliers de VMA (`REQ-115`, `R-20`) ; valeurs par défaut du profil (âge, poids, taille, VMA — `REQ-115`, `R-17`) ; seuil d'équivalence des scores trail/pêche (`REQ-115`, `R-12`) ; âge maximal de fraîcheur par type de donnée (`REQ-115`, `R-07` : météo, données marines, état des sentiers). |
-| **Précisions et extensions introduites par les specs (`METEO`, `CALC`, `TRAIL`, `GPX`, `AUTH`, `PECHE`) et choix d'architecture équipe** | Plafonds/limites de quotas des sources externes *(choix d'architecture équipe en appui de `REQ-102` et contrainte 3)* ; nombre d'échecs avant blocage et durée du blocage de connexion *(principe de blocage `REQ-114` ; paramétrage externalisé = choix d'architecture équipe hors `REQ-115`, `SPEC-AUTH-04` AC-4)* ; emprises géométriques et plages d'altitude des zones météo (`SPEC-METEO-02`), fraîcheur du type « vigilances » (`SPEC-METEO-06`) ; pourcentages de VMA pour les allures (`SPEC-CALC-01`) ; plages de durée cible par palier de niveau (`SPEC-TRAIL-04`) ; fenêtre des pluies récentes (`SPEC-METEO-05`, `SPEC-CALC-06`, `SPEC-PECHE-02` / `R-10`) et durée de conservation de l'historique interne des pluies (`SPEC-METEO-05`) ; distance maximale d'un point d'eau au tracé (`SPEC-CALC-05`) ; activation et délai maximal d'attente de l'IA gratuite (`SPEC-CALC-07`) ; plafond de points, tolérance d'écart et tolérance de distance GPX (`SPEC-GPX-03`) ; durée de validité des sessions et des liens de réinitialisation (`SPEC-AUTH-02/03`) ; refus bloquant au démarrage et recommandation rédactionnelle en français pour les journaux d'erreur techniques sans contrôle automatisé de langue *(précisions d'équipe, cohérence `SPEC-ARCH-04`)*. |
+| **Précisions et extensions introduites par les specs (`METEO`, `CALC`, `TRAIL`, `GPX`, `AUTH`, `PECHE`) et choix d'architecture équipe** | Plafonds/limites et marge de sécurité des quotas des sources externes *(choix d'architecture équipe en appui de `REQ-102` et contrainte 3 — configuration technique)* ; nombre d'échecs avant blocage et durée du blocage de connexion *(principe de blocage `REQ-114` ; paramétrage externalisé en configuration technique hors UI admin, `SPEC-AUTH-04` AC-4)* ; emprises géométriques et plages d'altitude des zones météo (`SPEC-METEO-02`), fraîcheur du type « vigilances » (`SPEC-METEO-06`) ; pourcentages de VMA pour les allures (`SPEC-CALC-01`) ; plages de durée cible par palier de niveau (`SPEC-TRAIL-04`) ; fenêtre des pluies récentes (`SPEC-METEO-05`, `SPEC-CALC-06`, `SPEC-PECHE-02` / `R-10`) et durée de conservation de l'historique interne des pluies (`SPEC-METEO-05`) ; distance maximale d'un point d'eau au tracé (`SPEC-CALC-05`) ; paramètres techniques de routage `ADR-007` (distance max point saisi, tolérance jonction, max chemins explorés), fonds de carte `ADR-006` (`web/src/config/`), configuration `SMTP` (`ADR-004`) et connexion API Ollama `ADR-009` (`ia.active`, `ia.delai_attente`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`) ; plafond de points, tolérance d'écart et tolérance de distance GPX (`SPEC-GPX-03`) ; durée de validité des sessions et des liens de réinitialisation (`SPEC-AUTH-02/03`) ; refus bloquant au démarrage et recommandation rédactionnelle en français pour les journaux d'erreur techniques sans contrôle automatisé de langue *(précisions d'équipe, cohérence `SPEC-ARCH-04`)*. |
 
 ### Portée
 
@@ -541,16 +542,15 @@ Scénario : Réponse d'erreur HTTP normalisée et neutre
 - Couvre la vérification géométrique et altimétrique d'absence de chevauchement entre zones météo au démarrage (`SPEC-METEO-02` AC-3, via `domain/`).
 - Couvre la détection non bloquante et le journal de signalement des références orphelines vers une zone météo supprimée ou renommée (`SPEC-METEO-02` AC-5, via les dépôts de `libs/`).
 - Couvre l'externalisation et l'injection des limites de quotas des sources externes vers les connecteurs *(choix d'architecture équipe en appui de `REQ-102` et contrainte 3, hors libellé littéral de `REQ-108`)*.
-- Couvre l'immutabilité de l'objet de configuration validé produit par le service de validation une fois injecté dans les services métier.
+- Couvre l'immutabilité de l'objet de configuration technique/géographique validé au démarrage et l'immutabilité du jeu de paramètres scalaires métier figé en entrée de chaque calcul.
 - Ne couvre pas les valeurs numériques métier validées à la recette (seuils de sécurité du panel pilote, grille d'équipement, grille du verdict) → validation client (`CR-001/§6`).
 
 ### Scénarios nominaux
 
 ```gherkin
 Scénario : Modification d'un paramètre sans modifier le code
-  Étant donné l'application démarrée avec un fichier de configuration valide
-  Quand un opérateur modifie un paramètre du CDC (ex. seuil d'équivalence, âge maximal météo, palier VMA, limite d'altitude d'une zone) ou un paramètre externalisé par choix d'architecture équipe (ex. limite de quota d'une source ou seuil d'échecs de connexion)
-  Et redémarre l'instance backend
+  Étant donné l'application démarrée avec une configuration valide et le seed de paramètres métier en base
+  Quand l'administrateur modifie un paramètre métier de REQ-115 (ex. seuil d'équivalence, âge maximal météo, palier VMA) via l'interface d'administration (ADR-003, choix assumé des développeurs) ou qu'un opérateur modifie un paramètre technique / la limite d'altitude d'une zone météo (REQ-108) et redémarre l'instance backend
   Alors la nouvelle valeur est prise en compte dans les calculs ou connecteurs suivants sans modification ni recompilation du code source
 
 Scénario : Refus au démarrage sur chevauchement de zones météo
@@ -576,13 +576,13 @@ Scénario : Signalement non bloquant d'une zone retirée encore référencée
 
 ### Ce qui n'est pas défini
 
-- *25/11/2026* — Format exact du fichier de configuration statique (JSON vs YAML) : à trancher dans `ADR-003`.
-- *25/11/2026* — Canal exact de notification de l'équipe en cas de zone retirée référencée (journal structuré stdout au démarrage vs entrée dédiée) : à préciser dans `ADR-003`.
+- *30/11/2026* — Format des paramètres techniques et du découpage géographique (`ADR-003`) : variables d'environnement et JSON pour les paramètres techniques structurés, GeoJSON pour le découpage météo ; paramètres scalaires métier en base PostgreSQL (choix assumé des développeurs, écart à `REQ-023` / `SPEC-ADMIN-01` à étendre).
+- *25/11/2026* — Canal exact de notification de l'équipe en cas de zone retirée référencée (journal structuré stdout au démarrage vs entrée dédiée) : journal de démarrage et rapport fichier dans `ADR-003`.
 
 ### Critères d'acceptation
 
-- [ ] `AC-1` — Modifier chacun des paramètres de `REQ-108` et `REQ-115` (et des paramètres additionnels listés) puis redémarrer change le comportement attendu sans modifier ni recompiler le code (`CASE-ARCH-16`).
-- [ ] `AC-2` — Une configuration invalide ou contenant deux zones météo qui se chevauchent bloque le démarrage du serveur avec un motif explicite (`CASE-ARCH-17`, sans contrôle automatisé de langue conformément à `SPEC-ARCH-04`).
+- [ ] `AC-1` — Modifier un paramètre métier de `REQ-115` via l'interface `ADR-003` produit son effet sur les calculs suivants sans recompilation, et modifier le découpage `REQ-108` ou un paramètre technique puis redémarrer change le comportement attendu sans modifier ni recompiler le code (`CASE-ARCH-16`).
+- [ ] `AC-2` — Une configuration invalide (au démarrage ou à l'enregistrement d'un paramètre métier) ou contenant deux zones météo qui se chevauchent est refusée avec un motif explicite (`CASE-ARCH-17`, sans contrôle automatisé de langue conformément à `SPEC-ARCH-04`).
 - [ ] `AC-3` — Une zone retirée encore désignée par un spot ou un critère pilote n'empêche pas le démarrage et produit un signalement explicite des éléments impactés (`CASE-ARCH-18`).
 - [ ] `AC-4` — Une limite de quota externalisée *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3)*, modifiée puis suivie d'un redémarrage, borne le comportement des connecteurs sans modification ni recompilation du code (`CASE-ARCH-19`).
 
@@ -591,6 +591,7 @@ Scénario : Signalement non bloquant d'une zone retirée encore référencée
 | Remarque de l'IA | Décision | Motif |
 |---|---|---|
 | Rassembler tous les paramètres dispersés dans `CALC`, `GPX`, `AUTH`, `METEO` et `TRAIL` | Acceptée | Ferme les renvois ouverts de toutes les specs déjà rédigées dans un point unique traçable. |
+| Décision du 30/11/2026 (`ADR-003`) : séparation paramètres techniques (env/JSON + redémarrage) vs paramètres scalaires métier en base (`ADR-003` Option C, choix assumé des développeurs hors CDC) | Acceptée (v1.2) | Réconcilie `SPEC-ARCH-05` avec le choix assumé sur `ADR-003` Option C tout en gardant les paramètres techniques (quotas, `AUTH`, `SMTP`, cartes, routage, Ollama) hors UI administrateur. |
 
 ---
 
@@ -747,10 +748,10 @@ Scénario : Contrôle de l'arité maximale
 
 ## SPEC-ARCH-08 — Typage strict, bannissement de `any` et immutabilité des entrées
 
-**Exigence (ownership) :** Choix d'architecture équipe — hors exigences CDC (`ADR-001`, `ADR-008` à rédiger)  
+**Exigence (ownership) :** Choix d'architecture équipe — hors exigences CDC (`ADR-001`, `ADR-008`, `ADR-011`, `ADR-012`)  
 **Appui technique / renvois :** `REQ-107`, `REQ-114`  
 **Statut :** proposé  
-**Version :** v1.1 (26/11/2026)
+**Version :** v1.2 (30/11/2026)
 
 ### Règle
 
@@ -794,7 +795,7 @@ Scénario : Immutabilité des paramètres de fonctions
 
 ### Ce qui n'est pas défini
 
-- *25/11/2026* — Mécanisme exact de contrôle de l'immutabilité dans `CASE-ARCH-27` (`readonly` / règle ESLint statique et/ou `Object.freeze` en test unitaire sur `domain/`) : à préciser dans `ADR-011`.
+- *30/11/2026* — Mécanisme de contrôle de l'immutabilité dans `CASE-ARCH-27` : **`readonly` sur les paramètres/types de `server/src/domain/` et `shared/src/utils/` combiné à `Object.freeze` récursif dans les tests unitaires Vitest** (`ADR-011`, `ARB-ADR-011-01`).
 
 ### Critères d'acceptation
 

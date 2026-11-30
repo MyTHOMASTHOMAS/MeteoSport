@@ -699,7 +699,7 @@ Scénario : Export après retrait du consentement
 
 **Exigence :** REQ-019 (avec REQ-105 ; appui : REQ-114 ; contrainte 9 (§7) ; ZO-26)
 **Statut :** proposé
-**Version :** v1.4 (26/11/2026)
+**Version :** v1.5 (30/11/2026)
 
 ### Règle
 
@@ -737,7 +737,7 @@ Scénario : Suppression annulée
 | 1 | Mot de passe de confirmation erroné | Suppression refusée avec le message neutre d'action sensible (`SPEC-AUTH-04`, identique au refus en cas de blocage) ; compte inchangé. Les ressaisies erronées comptent comme des échecs de connexion pour le blocage de `SPEC-AUTH-04`, comme pour `SPEC-AUTH-11` (décision validée le 26/11/2026, voir « Ce qui n'est pas défini ») |
 | 2 | Sessions ouvertes sur d'autres appareils | Fermées : la prochaine action renvoie vers la connexion et efface les données personnelles du compte conservées dans le navigateur de cet appareil (décision validée le 26/11/2026) |
 | 3 | Nouvelle inscription avec le même identifiant après suppression | Autorisée, comme un nouveau compte sans aucune donnée de l'ancien |
-| 4 | Compte administrateur | Hors de ce parcours : les comptes administrateurs sont créés par l'équipe (CDC §4 « Parties prenantes », `SPEC-ADMIN-01`) ; l'exclusion de leur suppression en libre-service est une décision validée le 26/11/2026 (hors périmètre fonctionnel de `AUTH` et `ADMIN`, voir « Ce qui n'est pas défini ») |
+| 4 | Compte portant le rôle administrateur | Hors de ce parcours : les comptes administrateurs sont créés/promus par l'équipe (CDC §4 « Parties prenantes », `SPEC-ADMIN-01`) ; l'exclusion de leur suppression en libre-service est une décision validée le 26/11/2026 (hors périmètre fonctionnel de `AUTH` et `ADMIN`, voir « Ce qui n'est pas défini ») |
 | 5 | Compte bloqué (`SPEC-AUTH-04`) avec une session déjà ouverte | Suppression refusée avec le message neutre d'action sensible (`SPEC-AUTH-04`) jusqu'à la fin du blocage ou jusqu'à sa levée anticipée par une réinitialisation réussie (`SPEC-AUTH-03`), comme le changement de mot de passe (`SPEC-AUTH-11`, cas limite 4) (décision validée le 26/11/2026, voir « Ce qui n'est pas défini ») |
 
 ### Ce qui n'est pas défini
@@ -765,6 +765,7 @@ Scénario : Suppression annulée
 | Remarque de l'IA | Décision | Motif |
 |---|---|---|
 | Décision d'équipe du 26/11/2026 : refus de suppression pendant blocage (`AC-6`), alimentation du compteur d'échecs sur ressaisie erronée (`AC-7`), exclusion de l'auto-suppression admin (`cas limite 4`) et purge navigateur (`AC-5`) | Acceptée (v1.4) | Alignement sécurité (`SPEC-AUTH-04`, `SPEC-AUTH-11`, `SPEC-ARCH-06`) et cohérence avec `SPEC-ADMIN-01` ; `ZO-26` (durée de conservation après suppression) reste en attente client. |
+| Décision d'équipe du 30/11/2026 : précision de formulation du cas limite 4 (`ADR-004`) | Acceptée (v1.5) | Formulation alignée sur le cumul possible des rôles : « Compte portant le rôle administrateur ». |
 
 ---
 
