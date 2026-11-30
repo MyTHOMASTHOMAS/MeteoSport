@@ -1,0 +1,6 @@
+{
+  "id": "exit-chef-adr-decision",
+  "name": "Ordre de sortie décision Chef ADR",
+  "content": "Termine impérativement ta réponse par une ligne contenant uniquement l'une des 3 décisions exactes :\n- 'DECISION: REBOUCLER_MEME_ADR' (si des corrections substantielles apportées nécessitent une nouvelle vérification du même ADR)\n- 'DECISION: ADR_SUIVANT' (si l'ADR actif est stabilisé et qu'il reste d'autres ADR à traiter)\n- 'DECISION: TOUT_TERMINE' (si tous les ADR ont été vérifiés et stabilisés)"
+}
+
