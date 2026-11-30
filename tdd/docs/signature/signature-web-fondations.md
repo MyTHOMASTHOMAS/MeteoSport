@@ -60,7 +60,8 @@ web/src/
 ├── constants/
 │   ├── routes.constants.ts            # [WEB-CST-001] Chemins des écrans
 │   ├── labels.constants.ts            # [WEB-CST-002] Libellés en français
-│   └── layout.constants.ts            # [WEB-CST-003] Points de rupture, zones tactiles, hauteur de carte
+│   ├── layout.constants.ts            # [WEB-CST-003] Points de rupture, zones tactiles, hauteur de carte
+│   └── legal.constants.ts             # [WEB-CST-004] Texte des CGU et de la politique de confidentialité
 ├── types/
 │   ├── view-state.types.ts            # [WEB-TYP-001] États d'un écran
 │   ├── connectivity.types.ts          # [WEB-TYP-002] États de connectivité
@@ -78,13 +79,14 @@ web/src/
 <!-- SIGNATURE-INVENTORY-START -->
 | fileId | filepath | file description |
 | :--- | :--- | :--- |
-| WEB-CST-001 | web/src/constants/routes.constants.ts | Chemins des écrans de l'application (connexion, recherche trail, page sentier, pêche, comparateur, profil, administration). |
-| WEB-CST-002 | web/src/constants/labels.constants.ts | Libellés en français non fournis par l'API : écran hors connexion, service indisponible, verdicts, états de sentier, aide à l'installation. |
+| WEB-CST-001 | web/src/constants/routes.constants.ts | Chemins des écrans de l'application (connexion, recherche trail, page sentier, pêche, comparateur, profil, administration) et nom du paramètre d'URL portant le motif de redirection vers la connexion. |
+| WEB-CST-002 | web/src/constants/labels.constants.ts | Libellés en français non fournis par l'API : écran hors connexion, service indisponible, verdicts, états de sentier, aide à l'installation, « session expirée ». |
 | WEB-CST-003 | web/src/constants/layout.constants.ts | Points de rupture `min-width`, taille minimale des zones tactiles (44 px), hauteur fixe de la carte sur mobile. |
+| WEB-CST-004 | web/src/constants/legal.constants.ts | Texte des CGU et de la politique de confidentialité, version en vigueur importée de `shared/` (`SPEC-AUTH-01` AC-9, AC-11). |
 | WEB-TYP-001 | web/src/types/view-state.types.ts | États d'un écran : chargement, prêt, erreur métier avec message. |
-| WEB-TYP-002 | web/src/types/connectivity.types.ts | États de connectivité : en ligne, hors connexion (`REQ-109`), service indisponible (`502` / `504`). |
+| WEB-TYP-002 | web/src/types/connectivity.types.ts | États de connectivité : en ligne, hors connexion (`REQ-109`), service indisponible (`502` / `504`, ou délai dépassé). |
 | WEB-TYP-003 | web/src/types/map.types.ts | Types des fonds de carte et des couches affichées (tracé, sentiers, points d'eau, spots). |
-| WEB-TYP-004 | web/src/types/http.types.ts | Issues d'un appel à l'API : succès typé, refus avec `{ message }`, session absente, absence de réseau, service indisponible. |
+| WEB-TYP-004 | web/src/types/http.types.ts | Issues d'un appel à l'API : succès typé, fichier reçu (`Blob` et nom), refus avec `{ message }`, session absente, absence de réseau (échec de transport), service indisponible (`502` / `504` ou délai dépassé). |
 | WEB-UTL-001 | web/src/utils/verdict-display.utils.ts | Correspondance entre un verdict et son libellé, son ton visuel et ses mentions (« verdict incomplet », « indicatif »). |
 | WEB-UTL-002 | web/src/utils/freshness-display.utils.ts | Message d'indisponibilité par secteur et date de dernière donnée à afficher, d'après l'état renvoyé par l'API. |
 | WEB-UTL-003 | web/src/utils/geojson-map.utils.ts | Conversion des géométries GeoJSON en positions de carte (altitude ignorée) et calcul de l'emprise d'un tracé. |
@@ -95,8 +97,8 @@ web/src/
 
 ## 4. Spécifications Extérieures des Contrats & Rôles
 
-- **Trois écrans d'erreur distincts (`ADR-006`) :** `connectivity.types.ts` sépare l'absence de réseau (écran `REQ-109`), le backend arrêté (`502` / `504`, « service indisponible ») et la panne d'une source externe, qui n'est pas un état de connectivité mais un message par secteur renvoyé par l'API (`SPEC-ARCH-06` cas limite 1).
-- **Session absente :** l'issue « session absente » de `http.types.ts` correspond à un `401` ; elle déclenche la purge locale dans le client HTTP (voir [`signature-web-infra.md`](./signature-web-infra.md)).
+- **Trois écrans d'erreur distincts (`ADR-006`) :** `connectivity.types.ts` sépare l'absence de réseau (écran `REQ-109`, échec de transport seul), le backend arrêté ou trop lent (`502` / `504` ou délai dépassé, « service indisponible ») et la panne d'une source externe, qui n'est pas un état de connectivité mais un message par secteur renvoyé par l'API (`SPEC-ARCH-06` cas limite 1).
+- **Session absente :** l'issue « session absente » de `http.types.ts` correspond à un `401` ; elle déclenche la purge locale dans le client HTTP, puis la redirection vers la connexion avec le motif « session expirée » (chemin dans `WEB-CST-001`, libellé dans `WEB-CST-002` ; voir [`signature-web-infra.md`](./signature-web-infra.md)).
 - **Arrondis :** les arrondis d'affichage viennent de `shared/src/utils/display-rounding.utils.ts`, pas de `web/src/utils/`, pour rester identiques à ceux décrits par les specs.
 
 ---
@@ -119,6 +121,7 @@ web/src/
 | `WEB-CST-001` | `SPEC-ARCH-06` | `ADR-006` | `CASE-ARCH-20` |
 | `WEB-CST-002` | `SPEC-ARCH-06` AC-2, `REQ-109` | `ADR-006` | `CASE-ARCH-21` |
 | `WEB-CST-003` | `SPEC-ARCH-06` AC-1, `REQ-101` | `ADR-006` | `CASE-ARCH-20` |
+| `WEB-CST-004` | `SPEC-AUTH-01` AC-9, AC-11 | `ADR-004` | `CASE-AUTH-49`, `CASE-AUTH-51` |
 | `WEB-TYP-001` | `SPEC-ARCH-01` AC-5 | `ADR-001` | `CASE-ARCH-05` |
 | `WEB-TYP-002` | `SPEC-ARCH-06` AC-2 | `ADR-006` | `CASE-ARCH-21` |
 | `WEB-TYP-003` | `SPEC-ARCH-06` | `ADR-006` | `CASE-ARCH-05` |
@@ -130,6 +133,6 @@ web/src/
 
 ### 6.2 Sceau Formel d'Attestation
 
-Ce document fixe l'inventaire cible des fondations du frontend : 11 fichiers (`WEB-CST-001..003`, `WEB-TYP-001..004`, `WEB-UTL-001..004`). Le code n'existe pas encore. L'absence de JSX et d'I/O (`CASE-ARCH-03`, `CASE-ARCH-12`) sera vérifiée dès la création des fichiers.
+Ce document fixe l'inventaire cible des fondations du frontend : 12 fichiers (`WEB-CST-001..004`, `WEB-TYP-001..004`, `WEB-UTL-001..004`). Le code n'existe pas encore. L'absence de JSX et d'I/O (`CASE-ARCH-03`, `CASE-ARCH-12`) sera vérifiée dès la création des fichiers.
 
 *Document proposé pour les fondations du frontend (`web/src/constants/`, `types/`, `utils/`), en attente de validation collégiale.*

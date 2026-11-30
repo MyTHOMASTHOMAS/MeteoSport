@@ -18,7 +18,7 @@
 
 ### 1.1 Principes d'Ingénierie & Règles d'Or
 
-1. **Dépendances par injection (`SPEC-ARCH-04` AC-1) :** chaque service est une fabrique qui reçoit ses ports, son journaliseur, son horloge et la configuration validée. Aucun service n'instancie un connecteur ni ne lit `libs/env/`.
+1. **Dépendances par injection (`SPEC-ARCH-04` AC-1) :** chaque service est une fabrique qui reçoit ses ports, son journaliseur, son horloge et la configuration validée. Aucun service n'instancie un connecteur ni ne lit `libs/env/`, sauf `startup-config.service.ts`, qui reçoit le lecteur d'environnement par injection depuis `index.ts` (port `SRV-TYP-013`).
 2. **Instant unique par opération :** un service lit `Horloge.maintenant()` une seule fois au début d'une opération et passe cette valeur aux moteurs (`ADR-011` point 6).
 3. **Jeu de paramètres figé par calcul :** les paramètres sont lus au début d'un calcul et ne changent pas pendant celui-ci (`ADR-003` point 5).
 4. **Les écrans lisent le cache, jamais les sources (`ADR-005` point 1) :** seule la collecte planifiée appelle les sources externes.
@@ -135,11 +135,11 @@ server/src/services/
 <!-- SIGNATURE-INVENTORY-START -->
 | fileId | filepath | file description |
 | :--- | :--- | :--- |
-| SRV-SVC-001 | server/src/services/config/startup-config.service.ts | Réunit lecture brute (`libs/`) et schémas (`config/`) au démarrage : refus bloquant motivé (configuration invalide, zones qui se chevauchent), signalement non bloquant des zones référencées mais absentes (journal et rapport), configuration figée. |
+| SRV-SVC-001 | server/src/services/config/startup-config.service.ts | Réunit lecture brute (`libs/`, valeurs brutes reçues par injection depuis `index.ts` par le port `SRV-TYP-013`) et schémas (`config/`) au démarrage : refus bloquant motivé (configuration invalide, zones qui se chevauchent), signalement non bloquant des zones référencées mais absentes (journal et rapport), configuration figée. |
 | SRV-SVC-002 | server/src/services/config/rule-tables.service.ts | Chargement et validation des tables de règles au démarrage ; une table invalide empêche le démarrage. |
-| SRV-SVC-003 | server/src/services/config/parameters.service.ts | Fourniture du jeu de paramètres courant au début de chaque calcul ; modification par l'administrateur avec historique (conditionnel, revue A-01). |
+| SRV-SVC-003 | server/src/services/config/parameters.service.ts | Fourniture du jeu de paramètres courant au début de chaque calcul (lecture non conditionnelle) ; au démarrage, après la création du pool, contrôle de complétude et de cohérence du jeu lu contre `parameter-catalog.config.ts`, refus bloquant motivé ; modification par l'administrateur avec historique (seule partie conditionnelle, revue A-01). |
 | SRV-SVC-004 | server/src/services/config/public-settings.service.ts | Réglages publics servis au frontend : fonds de carte (adresse, attribution, zoom maximal) et mentions des sources. |
-| SRV-SVC-005 | server/src/services/auth/registration.service.ts | Inscription : âge minimal, CGU, consentement et classement initial, hachage du mot de passe, rôle `utilisateur`. |
+| SRV-SVC-005 | server/src/services/auth/registration.service.ts | Inscription : âge minimal, CGU, consentement et classement initial, hachage du mot de passe, rôle `utilisateur` ; l'inscription réussie renvoie le compte, le contrôleur régénère la session. |
 | SRV-SVC-006 | server/src/services/auth/password-verification.service.ts | Point d'entrée unique de vérification du mot de passe (connexion, suppression, changement) : refus pendant le blocage, compteur d'échecs, hachage factice pour un identifiant inconnu. |
 | SRV-SVC-007 | server/src/services/auth/login.service.ts | Connexion avec message neutre et déconnexion ; renvoie le compte à placer en session sans toucher au cookie. |
 | SRV-SVC-008 | server/src/services/auth/password-reset.service.ts | Demande de réinitialisation (réponse identique, envoi non attendu), jeton unique remplacé à chaque demande, confirmation qui lève le blocage. |
@@ -159,11 +159,11 @@ server/src/services/
 | SRV-SVC-022 | server/src/services/meteo/rain-history-purge.service.ts | Purge de l'historique des pluies au-delà de la durée de conservation paramétrée. |
 | SRV-SVC-023 | server/src/services/meteo/weather-read.service.ts | Lecture du cache avec état de fraîcheur par secteur : prévisions 3 jours, vigilances, données marines, messages d'indisponibilité. |
 | SRV-SVC-024 | server/src/services/calc/calculation-context.service.ts | Construction du contexte complet des moteurs : instant, paramètres, tables, profil effectif, données datées, forçages, coucher du soleil. |
-| SRV-SVC-025 | server/src/services/calc/itinerary-assessment.service.ts | Évaluation d'un itinéraire : heures de passage, météo au passage, état des sentiers, quantités, équipement, points d'eau, verdict et explication. |
+| SRV-SVC-025 | server/src/services/calc/itinerary-assessment.service.ts | Évaluation d'un itinéraire : heures de passage, météo au passage, état des sentiers, quantités, équipement, points d'eau, verdict et explication ; appelé par `trail-search.service.ts` (`SRV-SVC-027`) et `advised-route.service.ts` (`SRV-SVC-029`). |
 | SRV-SVC-026 | server/src/services/calc/explanation.service.ts | Rédaction du texte type, puis reformulation optionnelle par l'IA locale avec délai, contrôle de fidélité et repli sur le texte type. |
-| SRV-SVC-027 | server/src/services/trail/trail-search.service.ts | Recherche départ → arrivée du jour même, contraintes bloquantes et parcours proche, ajustement du trajet choisi. |
+| SRV-SVC-027 | server/src/services/trail/trail-search.service.ts | Recherche départ → arrivée du jour même, contraintes bloquantes et parcours proche, ajustement du trajet choisi ; appelle `itinerary-assessment.service.ts` (`SRV-SVC-025`) et renvoie l'itinéraire avec ses résultats (`SHD-SCH-006`, `SHD-SCH-007`) ; lit les alertes en cours des sentiers empruntés par le service d'alertes (`SRV-SVC-019`). |
 | SRV-SVC-028 | server/src/services/trail/route-suggestion.service.ts | Suggestion d'une trace par plage de distance ou par niveau de l'utilisateur. |
-| SRV-SVC-029 | server/src/services/trail/advised-route.service.ts | Trajet conseillé sur le panel pilote, éventuellement dans un autre secteur ; message d'indisponibilité hors panel. |
+| SRV-SVC-029 | server/src/services/trail/advised-route.service.ts | Trajet conseillé sur le panel pilote, éventuellement dans un autre secteur ; appelle `itinerary-assessment.service.ts` (`SRV-SVC-025`) et renvoie l'itinéraire avec ses résultats ; lit les alertes en cours des sentiers empruntés par le service d'alertes (`SRV-SVC-019`) ; le message d'indisponibilité hors panel est décidé par `SRV-DOM-048`, le service le transmet. |
 | SRV-SVC-030 | server/src/services/trail/trail-page.service.ts | Page d'un sentier : cotation, état et sa date, points d'eau, alertes en cours. |
 | SRV-SVC-031 | server/src/services/peche/fishing-recommendation.service.ts | Recommandation des spots pour le créneau du jour même et le point de départ, avec critères justifiés et alertes. |
 | SRV-SVC-032 | server/src/services/peche/spot-page.service.ts | Page d'un spot : prévisions consultables, données marines datées, alertes et invitation réglementaire du littoral. |
@@ -176,11 +176,12 @@ server/src/services/
 
 ## 4. Spécifications Extérieures des Contrats & Rôles
 
-- **Refus au démarrage :** `startup-config.service.ts` et `rule-tables.service.ts` sont appelés une seule fois par `index.ts`, avant l'écoute HTTP. Un refus arrête le processus avec un motif explicite (`SPEC-ARCH-05` AC-2) ; un signalement (zone référencée mais absente) laisse démarrer (`SPEC-ARCH-05` AC-3).
+- **Refus au démarrage :** `startup-config.service.ts`, `rule-tables.service.ts` et le contrôle de complétude et de cohérence du jeu de paramètres de `parameters.service.ts` (après création du pool, contre `parameter-catalog.config.ts`) sont appelés une seule fois par `index.ts`, avant l'écoute HTTP. Un refus arrête le processus avec un motif explicite (`SPEC-ARCH-05` AC-2, cas limites 2 et 3 ; `ADR-003` point 2) ; un signalement (zone référencée mais absente) laisse démarrer (`SPEC-ARCH-05` AC-3).
 - **Collecte et matrice des pannes :** le registre des sources (`source-registry.service.ts`) est la référence du test d'intégration qui coupe et périme chaque source sur chaque secteur (`ADR-011` point 11). Une source ajoutée sans scénario fait échouer ce test.
 - **Mot de passe refusé ≠ session absente :** les services d'authentification distinguent « mot de passe incorrect » (refus métier) de « session invalide ». Le contrôleur ne doit renvoyer `401` que dans le second cas, car le frontend purge tout sur `401` (revue de cohérence, point A-11).
+- **Résultats de calcul :** la recherche, l'ajustement et le trajet conseillé appellent `itinerary-assessment.service.ts` ; la réponse est l'itinéraire (`SHD-SCH-006`) qui embarque ses résultats (`SHD-SCH-007`) et les alertes en cours de ses sentiers. Aucune route nouvelle.
 - **Tracé validé :** `track-validation.service.ts` renvoie une description du tracé (type, arêtes et sens, positions projetées, aller-retour, empreinte des critères) ; c'est le contrôleur qui la range dans la session. Aucune géométrie n'est copiée (`ADR-010` point 1).
-- **Écran de paramètres conditionnel :** la partie « modification » de `parameters.service.ts` n'existe que si l'option C d'`ADR-003` est confirmée (revue de cohérence, point A-01).
+- **Écran de paramètres conditionnel :** la partie « modification » de `parameters.service.ts` (seule partie conditionnelle : la lecture et le contrôle de démarrage ne le sont pas) n'existe que si l'option C d'`ADR-003` est confirmée (revue de cohérence, point A-01).
 - **Option IA :** `explanation.service.ts` ne transmet à l'IA que les faits d'explication et le texte type ; la réponse de l'API n'attend jamais plus que le délai paramétré (`ADR-009` point 8, `SPEC-CALC-07` AC-3).
 
 ---
@@ -201,9 +202,9 @@ server/src/services/
 
 | ID Fichier | Specs couvertes | ADRs liés | CASEs associés |
 | :--- | :--- | :--- | :--- |
-| `SRV-SVC-001` | `SPEC-ARCH-05`, `SPEC-METEO-02` | `ADR-003` | `CASE-ARCH-16..18`, `CASE-METEO-33` |
+| `SRV-SVC-001` | `SPEC-ARCH-04`, `SPEC-ARCH-05`, `SPEC-METEO-02` | `ADR-003` | `CASE-ARCH-16..18`, `CASE-METEO-33` |
 | `SRV-SVC-002` | `SPEC-CALC-08` | `ADR-008` | `CASE-CALC-33..36` |
-| `SRV-SVC-003` | `SPEC-ARCH-05`, `REQ-115` | `ADR-003` | `CASE-ARCH-16`, `CASE-ARCH-19` |
+| `SRV-SVC-003` | `SPEC-ARCH-05`, `REQ-115` | `ADR-003` | `CASE-ARCH-16`, `CASE-ARCH-17`, `CASE-ARCH-19` |
 | `SRV-SVC-004` | `SPEC-ARCH-06`, `SPEC-METEO-01` | `ADR-005`, `ADR-006` | `CASE-METEO-01..06` |
 | `SRV-SVC-005` | `SPEC-AUTH-01` | `ADR-004` | `CASE-AUTH-01..08`, `CASE-AUTH-49..51` |
 | `SRV-SVC-006` | `SPEC-AUTH-04` | `ADR-004` | `CASE-AUTH-20..26`, `CASE-AUTH-53` |
@@ -226,9 +227,9 @@ server/src/services/
 | `SRV-SVC-024` | `SPEC-CALC-08`, `R-17` | `ADR-008` | `CASE-CALC-33..36` |
 | `SRV-SVC-025` | `SPEC-CALC-01..06`, `SPEC-METEO-04` | `ADR-008` | `CASE-CALC-01..27`, `CASE-METEO-16..18` |
 | `SRV-SVC-026` | `SPEC-CALC-07` | `ADR-009` | `CASE-CALC-28..32` |
-| `SRV-SVC-027` | `SPEC-TRAIL-01..03`, `SPEC-TRAIL-05`, `SPEC-TRAIL-06` | `ADR-007` | `CASE-TRAIL-01..13`, `CASE-TRAIL-18..25` |
+| `SRV-SVC-027` | `SPEC-TRAIL-01..03`, `SPEC-TRAIL-05`, `SPEC-TRAIL-06`, `SPEC-ADMIN-04` | `ADR-007`, `ADR-008` | `CASE-TRAIL-01..13`, `CASE-TRAIL-18..25` |
 | `SRV-SVC-028` | `SPEC-TRAIL-04` | `ADR-007` | `CASE-TRAIL-14..17`, `CASE-TRAIL-33`, `CASE-TRAIL-41`, `CASE-TRAIL-42`, `CASE-TRAIL-51`, `CASE-TRAIL-52` |
-| `SRV-SVC-029` | `SPEC-TRAIL-07` | `ADR-007`, `ADR-008` | `CASE-TRAIL-26..32`, `CASE-TRAIL-36`, `CASE-TRAIL-37` |
+| `SRV-SVC-029` | `SPEC-TRAIL-05`, `SPEC-TRAIL-07`, `SPEC-ADMIN-04` | `ADR-007`, `ADR-008` | `CASE-TRAIL-26..32`, `CASE-TRAIL-36`, `CASE-TRAIL-37` |
 | `SRV-SVC-030` | `SPEC-TRAIL-08`, `SPEC-ADMIN-04` | `ADR-002` | `CASE-TRAIL-46..49` |
 | `SRV-SVC-031` | `SPEC-PECHE-01`, `SPEC-PECHE-02` | `ADR-005`, `ADR-008` | `CASE-PECHE-01`, `CASE-PECHE-02` |
 | `SRV-SVC-032` | `SPEC-PECHE-03`, `SPEC-ADMIN-04` | `ADR-005` | `CASE-PECHE-03`, `CASE-ADMIN-04` |

@@ -14,7 +14,7 @@
 
 ## 1. Contexte, Rôle & Principes Directeurs
 
-`server/src/libs/` est le **seul endroit du backend qui touche le monde extérieur** : variables d'environnement, fichiers, base PostgreSQL / PostGIS, sources météo et marines, serveur SMTP (Mailpit), serveur d'IA local, hachage Argon2id, écriture et validation XML, minuteries. Chaque connecteur implémente un port de `server/src/types/` et reçoit ses réglages par injection.
+`server/src/libs/` est le **seul endroit du backend qui touche le monde extérieur** : variables d'environnement, fichiers, base PostgreSQL / PostGIS, sources météo et marines, serveur SMTP (Mailpit), serveur d'IA local, hachage Argon2id, écriture et validation XML, minuteries. Chaque connecteur implémente un port de `server/src/types/` et reçoit ses réglages par injection, avec deux exceptions : `migration-runner.lib.ts` (utilisé seulement par `cli/`) et `session-store.lib.ts` (magasin `express-session` monté par `app.ts`) n'ont pas de port et sont consommés directement par la racine N6. Un port peut être implémenté par plusieurs connecteurs ; `dependencies.ts` assemble l'objet complet.
 
 ### 1.1 Principes d'Ingénierie & Règles d'Or
 
@@ -76,7 +76,7 @@ $$(\text{env} \parallel \text{clock} \parallel \text{logging} \parallel \text{fs
 ```text
 server/src/libs/
 ├── env/
-│   └── env-reader.lib.ts                  # [SRV-LIB-001] Lecture brute de process.env et process.cwd()
+│   └── env-reader.lib.ts                  # [SRV-LIB-001] Lecture brute de process.env et process.cwd() (port d'environnement)
 ├── clock/
 │   └── system-clock.lib.ts                # [SRV-LIB-002] Horloge système (seul Date.now() du backend)
 ├── logging/
@@ -87,11 +87,11 @@ server/src/libs/
 ├── db/
 │   ├── pg-pool.lib.ts                     # [SRV-LIB-006] Pool PostgreSQL, transactions, fermeture
 │   ├── migration-runner.lib.ts            # [SRV-LIB-007] Exécution des migrations de schéma
-│   ├── session-store.lib.ts               # [SRV-LIB-008] Magasin de sessions connect-pg-simple
-│   ├── account.repository.ts              # [SRV-LIB-009] Comptes, rôles, échecs, jetons
+│   ├── session-store.lib.ts               # [SRV-LIB-008] Magasin de sessions connect-pg-simple (monté par app.ts)
+│   ├── account.repository.ts              # [SRV-LIB-009] Comptes, CGU, rôles, échecs, jetons, sessions du compte
 │   ├── profile.repository.ts              # [SRV-LIB-010] Profil, classement, consentement
-│   ├── referential.repository.ts          # [SRV-LIB-011] Lecture des référentiels
-│   ├── referential-import.repository.ts   # [SRV-LIB-012] Écriture transactionnelle d'un import
+│   ├── referential.repository.ts          # [SRV-LIB-011] Lecture des référentiels (critères de sécurité, alias)
+│   ├── referential-import.repository.ts   # [SRV-LIB-012] Écriture transactionnelle d'un import (critères, alias)
 │   ├── weather-cache.repository.ts        # [SRV-LIB-013] Cache daté et historique des pluies
 │   ├── source-quota.repository.ts         # [SRV-LIB-014] Compteurs d'appels par source
 │   ├── trail-forcing.repository.ts        # [SRV-LIB-015] Forçages d'état et leur journal
@@ -121,18 +121,18 @@ server/src/libs/
 <!-- SIGNATURE-INVENTORY-START -->
 | fileId | filepath | file description |
 | :--- | :--- | :--- |
-| SRV-LIB-001 | server/src/libs/env/env-reader.lib.ts | Seul accès à `process.env` et `process.cwd()` : renvoie les valeurs brutes, non validées, au service de configuration. |
+| SRV-LIB-001 | server/src/libs/env/env-reader.lib.ts | Seul accès à `process.env` et `process.cwd()` : renvoie les valeurs brutes, non validées, au service de configuration. Implémente la partie environnement du port `SRV-TYP-013`. |
 | SRV-LIB-002 | server/src/libs/clock/system-clock.lib.ts | Implémentation système du port `Horloge` ; seul fichier du backend autorisé à appeler `Date.now()` (`ADR-012` point 6). |
 | SRV-LIB-003 | server/src/libs/logging/structured-logger.lib.ts | Journaliseur structuré en JSON sur la sortie standard, qui masque les champs sensibles avant écriture. |
 | SRV-LIB-004 | server/src/libs/fs/data-file-reader.lib.ts | Lecture des fichiers de données (découpage météo, tables de règles, fichiers d'import, schéma XSD) rendus en `unknown`. |
 | SRV-LIB-005 | server/src/libs/fs/report-writer.lib.ts | Écriture des rapports fichier : zones référencées mais absentes au démarrage, compte rendu d'import. |
 | SRV-LIB-006 | server/src/libs/db/pg-pool.lib.ts | Création explicite du pool PostgreSQL, exécution de requêtes et de transactions, fermeture à l'arrêt. |
 | SRV-LIB-007 | server/src/libs/db/migration-runner.lib.ts | Exécution des migrations de schéma versionnées (outil à choisir, `ADR-002`). |
-| SRV-LIB-008 | server/src/libs/db/session-store.lib.ts | Magasin de sessions `connect-pg-simple` et suppression des sessions d'un compte par l'identifiant rangé dans leur contenu. |
-| SRV-LIB-009 | server/src/libs/db/account.repository.ts | Dépôt des comptes : création, rôles, incrément atomique du compteur d'échecs, fin de blocage, jeton de réinitialisation unique, suppression en cascade. |
-| SRV-LIB-010 | server/src/libs/db/profile.repository.ts | Dépôt du profil facultatif, du classement des sports favoris et de l'historique du consentement ; effacement réel au retrait. |
-| SRV-LIB-011 | server/src/libs/db/referential.repository.ts | Lecture des sentiers, jonctions, points d'eau, spots et parcours pilotes (géométries en GeoJSON, version allégée pour l'affichage). |
-| SRV-LIB-012 | server/src/libs/db/referential-import.repository.ts | Écriture d'un import en une transaction : ajouts, mises à jour, retraits marqués, conservation des forçages et alertes rattachés. |
+| SRV-LIB-008 | server/src/libs/db/session-store.lib.ts | Magasin de sessions `connect-pg-simple`, fourni à `express-session` par `app.ts` (sans port). |
+| SRV-LIB-009 | server/src/libs/db/account.repository.ts | Dépôt des comptes : création avec la date d'inscription, la date et la version des CGU acceptées et l'attestation d'âge ; rôles ; incrément atomique du compteur d'échecs ; fin de blocage ; remplacement du jeton de réinitialisation d'un compte ; suppression en cascade, avec celle des sessions du compte (requête sur la table des sessions, par l'identifiant rangé dans leur contenu, dans la transaction de suppression, `ADR-004`). |
+| SRV-LIB-010 | server/src/libs/db/profile.repository.ts | Dépôt du profil facultatif, du classement des sports favoris et de l'historique du consentement ; suppression des quatre valeurs du profil. |
+| SRV-LIB-011 | server/src/libs/db/referential.repository.ts | Lecture des sentiers, jonctions, points d'eau, spots et parcours pilotes (géométries en GeoJSON, version allégée pour l'affichage) ; critères de sécurité des sentiers pilotes (zone, période, statut de validation) lus avec le sentier ; alias de sources lus avec sentiers et spots (`ADR-007`). |
+| SRV-LIB-012 | server/src/libs/db/referential-import.repository.ts | Écriture d'un import en une transaction : ajouts, mises à jour, retraits marqués, conservation des forçages et alertes rattachés ; critères de sécurité des sentiers pilotes et alias de sources écrits avec sentiers et spots (`ADR-007`). |
 | SRV-LIB-013 | server/src/libs/db/weather-cache.repository.ts | Cache des données externes datées par secteur et par source ; historique horaire des pluies (unicité zone × heure) et purge au-delà d'une date. |
 | SRV-LIB-014 | server/src/libs/db/source-quota.repository.ts | Compteur d'appels par source et par jour. |
 | SRV-LIB-015 | server/src/libs/db/trail-forcing.repository.ts | Forçages de l'état des sentiers avec auteur, date, motif et échéance. |
@@ -158,7 +158,7 @@ server/src/libs/
 - **Sources :** chaque fournisseur valide la réponse brute de l'API par un schéma Zod local au fichier et la convertit dans la forme datée du port `weather-source.types.ts`. Il ne décide ni de la fraîcheur ni du quota : le service de collecte consulte le compteur avant l'appel (`ADR-005` point 5).
 - **Tests sans Internet :** les fournisseurs sont testés avec leur vrai code HTTP, `msw` interceptant les requêtes avec des réponses enregistrées (`ADR-011` point 8). Toute requête non prévue fait échouer le test.
 - **Masquage des journaux :** `structured-logger.lib.ts` applique `log-redaction.utils.ts` à chaque entrée ; aucun module n'écrit par `console` (`ADR-012` point 5).
-- **Sessions :** `session-store.lib.ts` fournit le magasin à `express-session` ; la suppression des sessions d'un compte se fait dans la même transaction que la suppression de ses données (`ADR-004`).
+- **Sessions :** `session-store.lib.ts` fournit le magasin à `express-session`, monté par `app.ts` ; la suppression des sessions d'un compte est faite par `account.repository.ts` (requête sur la table des sessions), dans la même transaction que la suppression de ses données (`ADR-004`).
 - **Hachage factice :** `argon2-hasher.lib.ts` expose une vérification sur un haché factice, utilisée quand l'identifiant est inconnu, pour que le temps de réponse ne révèle pas l'existence du compte (`SPEC-AUTH-04` AC-7).
 - **Outil de migration :** `migration-runner.lib.ts` est prévu, mais l'outil (et la façon d'écrire les requêtes) reste à choisir (`ADR-002`, « Conséquences acceptées »).
 - **Référentiel et fonds de carte :** la provenance des tracés, des points d'eau et du contour de l'île n'est pas encore choisie (revue de cohérence, point A-08). Les dépôts ci-dessus n'en dépendent pas, mais les fichiers d'import, si.
@@ -170,7 +170,7 @@ server/src/libs/
 | Couche source | Ce qu'elle PEUT importer | Ce qu'elle NE PEUT PAS importer | Qui PEUT l'importer | Sanctions & Contrôles Vitest |
 | :--- | :--- | :--- | :--- | :--- |
 | **`libs/` (global)** | `shared/`, `types/`, `utils/`, modules Node.js, dépendances techniques (`pg`, `express-session`, `connect-pg-simple`, `argon2`, `nodemailer`, `xmlbuilder2`, `xmllint-wasm`, `zod`) | `domain/`, `config/`, `services/`, N4 à N6 | `services/`, racine N6 | `CASE-ARCH-04`, `CASE-ARCH-09`, `CASE-ARCH-10`, `CASE-ARCH-11` |
-| **`libs/db/*.repository.ts`** | `libs/db/pg-pool.lib.ts`, `types/` | Les autres dossiers de `libs/` | `services/`, `index.ts`, `cli/` | `CASE-ARCH-11` |
+| **`libs/db/*.repository.ts`** | `libs/db/pg-pool.lib.ts`, `types/` | Les autres dossiers de `libs/` | `services/`, `dependencies.ts`, `index.ts`, `cli/` | `CASE-ARCH-11` |
 | **`libs/sources/*.provider.ts`** | `libs/sources/http-json.lib.ts`, `types/`, `zod` | Les autres dossiers de `libs/` | `dependencies.ts` (construction du registre des sources) | `ADR-011` point 8 |
 | **`libs/env/`** | Global `process` | Tout autre dossier | Service de configuration (via la racine N6) | `CASE-ARCH-10` |
 
@@ -188,10 +188,10 @@ server/src/libs/
 | `SRV-LIB-004` | `SPEC-ARCH-05`, `SPEC-REF-04` | `ADR-003`, `ADR-007`, `ADR-008` | `CASE-ARCH-16..18` |
 | `SRV-LIB-005` | `SPEC-METEO-02` AC-5, `SPEC-REF-04` | `ADR-003`, `ADR-007` | `CASE-ARCH-18`, `CASE-METEO-33` |
 | `SRV-LIB-006..007` | `SPEC-ARCH-04` | `ADR-002`, `ADR-011` | `CASE-ARCH-14` |
-| `SRV-LIB-008` | `SPEC-AUTH-02`, `SPEC-AUTH-10` | `ADR-004` | `CASE-AUTH-09..14`, `CASE-AUTH-45..48` |
-| `SRV-LIB-009` | `SPEC-AUTH-01..04`, `SPEC-AUTH-10` | `ADR-002`, `ADR-004` | `CASE-AUTH-15..26`, `CASE-AUTH-45..48` |
+| `SRV-LIB-008` | `SPEC-AUTH-02` | `ADR-004` | `CASE-AUTH-09..14` |
+| `SRV-LIB-009` | `SPEC-AUTH-01..04`, `SPEC-AUTH-10`, `SPEC-AUTH-11` | `ADR-002`, `ADR-004` | `CASE-AUTH-01..08`, `CASE-AUTH-15..26`, `CASE-AUTH-45..48` |
 | `SRV-LIB-010` | `SPEC-AUTH-05..07`, `SPEC-AUTH-09` | `ADR-002`, `ADR-004` | `CASE-AUTH-27..38`, `CASE-AUTH-41..44` |
-| `SRV-LIB-011` | `SPEC-REF-01..03`, `SPEC-TRAIL-08` | `ADR-002`, `ADR-006` | `CASE-REF-01..13` |
+| `SRV-LIB-011` | `SPEC-REF-01..03`, `SPEC-REF-05`, `SPEC-TRAIL-08` | `ADR-002`, `ADR-006`, `ADR-007` | `CASE-REF-01..13`, `CASE-REF-29..30` |
 | `SRV-LIB-012` | `SPEC-REF-04` | `ADR-002`, `ADR-007` | `CASE-REF-14..24` |
 | `SRV-LIB-013` | `SPEC-METEO-01`, `SPEC-METEO-05` | `ADR-002`, `ADR-005` | `CASE-METEO-19..24` |
 | `SRV-LIB-014` | `SPEC-METEO-01`, `SPEC-ARCH-11` | `ADR-005` | `CASE-ARCH-19`, `CASE-ARCH-37` |

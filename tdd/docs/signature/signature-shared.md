@@ -81,7 +81,7 @@ shared/src/
 ├── constants/
 │   ├── verdict.constants.ts            # [SHD-CST-001] Niveaux de verdict et issues d'une règle
 │   ├── sport.constants.ts              # [SHD-CST-002] Sports du classement et activités du comparateur
-│   ├── role.constants.ts               # [SHD-CST-003] Rôles et niveaux d'accès des routes
+│   ├── role.constants.ts               # [SHD-CST-003] Rôles, niveaux d'accès des routes, version des CGU
 │   ├── trail.constants.ts              # [SHD-CST-004] États de sentier, types de trajet, modes de recherche
 │   ├── weather.constants.ts            # [SHD-CST-005] Types de données, types de zone, états de fraîcheur, vigilances
 │   ├── fishing.constants.ts            # [SHD-CST-006] Critères de pêche et tendances de marée
@@ -89,18 +89,18 @@ shared/src/
 │   └── api-paths.constants.ts          # [SHD-CST-008] Chemins de l'API partagés front/back
 ├── schemas/
 │   ├── common.schema.ts                # [SHD-SCH-001] Identifiants, dates, géométries 3D, erreur { message }, fraîcheur
-│   ├── auth.schema.ts                  # [SHD-SCH-002] Inscription, connexion, réinitialisation, changement de mot de passe
+│   ├── auth.schema.ts                  # [SHD-SCH-002] Inscription, connexion, état de session, réinitialisation, mot de passe, suppression
 │   ├── profile.schema.ts               # [SHD-SCH-003] Profil facultatif, classement des sports, consentement
 │   ├── account-export.schema.ts        # [SHD-SCH-004] Format JSON de l'export RGPD
-│   ├── trail-search.schema.ts          # [SHD-SCH-005] Critères de recherche trail et ajustement
-│   ├── itinerary.schema.ts             # [SHD-SCH-006] Itinéraire, tronçons, passages, contraintes, trajet conseillé
+│   ├── trail-search.schema.ts          # [SHD-SCH-005] Critères de recherche trail, ajustement, filtres du trajet conseillé
+│   ├── itinerary.schema.ts             # [SHD-SCH-006] Itinéraire avec ses résultats et alertes, tronçons, passages, contraintes, trajet conseillé
 │   ├── assessment.schema.ts            # [SHD-SCH-007] Temps, quantités, équipement, points d'eau, verdict, explication
 │   ├── weather.schema.ts               # [SHD-SCH-008] Prévisions 3 jours, météo au passage, vigilances, indisponibilités
 │   ├── fishing.schema.ts               # [SHD-SCH-009] Demande et recommandation pêche, prévisions d'un spot
 │   ├── comparator.schema.ts            # [SHD-SCH-010] Demande et résultat du comparateur
-│   ├── gpx.schema.ts                   # [SHD-SCH-011] Validation du tracé et état du tracé validé
+│   ├── gpx.schema.ts                   # [SHD-SCH-011] Validation du tracé, issue de la validation, état du tracé validé
 │   ├── referential.schema.ts           # [SHD-SCH-012] Pages sentier et spot, alertes affichées, invitation littoral
-│   ├── admin.schema.ts                 # [SHD-SCH-013] Forçage d'état, alertes, modification de paramètre
+│   ├── admin.schema.ts                 # [SHD-SCH-013] Forçage d'état, alertes, lecture et modification de paramètre
 │   └── public-settings.schema.ts       # [SHD-SCH-014] Réglages publics servis au frontend (fonds de carte, mentions)
 ├── types/
 │   ├── common.types.ts                 # [SHD-TYP-001] Types dérivés de common.schema
@@ -131,25 +131,25 @@ shared/src/
 | :--- | :--- | :--- |
 | SHD-CST-001 | shared/src/constants/verdict.constants.ts | Niveaux de verdict (`favorable`, `defavorable`, `a_risque`) et issues d'une règle (`declenchee`, `non_declenchee`, `non_evaluable`). |
 | SHD-CST-002 | shared/src/constants/sport.constants.ts | Sports du classement des favoris et activités comparées (`trail`, `peche`). |
-| SHD-CST-003 | shared/src/constants/role.constants.ts | Rôles de compte (`utilisateur`, `administrateur`) et niveaux d'accès des routes (`public`, `utilisateur`, `administrateur`). |
+| SHD-CST-003 | shared/src/constants/role.constants.ts | Rôles de compte (`utilisateur`, `administrateur`), niveaux d'accès des routes (`public`, `utilisateur`, `administrateur`) et version en vigueur des CGU et de la politique de confidentialité. |
 | SHD-CST-004 | shared/src/constants/trail.constants.ts | États d'un sentier, types de trajet (choisi, conseillé, parcours proche), aller simple / aller-retour, sens de passage, modes de recherche, contraintes bloquantes. |
 | SHD-CST-005 | shared/src/constants/weather.constants.ts | Types de données externes, types de zone météo, états de fraîcheur, niveaux de vigilance, horizon de 3 jours. |
 | SHD-CST-006 | shared/src/constants/fishing.constants.ts | Critères de pêche (vent, houle, marée, solunaire, pluie, clarté) et tendances de marée. |
 | SHD-CST-007 | shared/src/constants/territory.constants.ts | Fuseau horaire `Indian/Reunion` et emprise rectangulaire de La Réunion. |
 | SHD-CST-008 | shared/src/constants/api-paths.constants.ts | Chemins de l'API partagés entre les appels du frontend et le registre des routes du backend. |
 | SHD-SCH-001 | shared/src/schemas/common.schema.ts | Schémas communs : identifiants, dates ISO, géométries GeoJSON à altitude, corps d'erreur `{ message }`, date de donnée et sa nature (producteur ou réception). |
-| SHD-SCH-002 | shared/src/schemas/auth.schema.ts | Schémas d'inscription (âge, CGU, consentement), de connexion, de réinitialisation et de changement du mot de passe. |
+| SHD-SCH-002 | shared/src/schemas/auth.schema.ts | Schémas d'inscription (attestation d'âge (booléenne), acceptation des CGU avec leur version, consentement, classement des sports), de connexion, de réinitialisation, de changement du mot de passe et de confirmation de suppression du compte (mot de passe) ; schéma de l'état de session (connecté oui / non, identifiant neutre, rôles ; session absente ⇒ rôles vides), réponse de `GET /api/session` et de la connexion. |
 | SHD-SCH-003 | shared/src/schemas/profile.schema.ts | Schémas du profil facultatif (âge, poids, taille, VMA et bornes plausibles), du classement des sports favoris et du consentement. |
 | SHD-SCH-004 | shared/src/schemas/account-export.schema.ts | Schéma du fichier JSON d'export des données personnelles. |
-| SHD-SCH-005 | shared/src/schemas/trail-search.schema.ts | Schémas des critères de recherche trail (départ/arrivée, heure, aller-retour, dénivelé, difficulté), de la suggestion par distance ou niveau et de l'ajustement d'un trajet. |
-| SHD-SCH-006 | shared/src/schemas/itinerary.schema.ts | Schéma d'un itinéraire : sentiers, tronçons, passages aller et retour, état et cotation, difficulté, contraintes bloquantes, parcours proche, trajet conseillé. |
+| SHD-SCH-005 | shared/src/schemas/trail-search.schema.ts | Schémas des critères de recherche trail (départ/arrivée, heure, aller-retour, dénivelé, difficulté), de la suggestion par distance ou niveau, de l'ajustement d'un trajet et des filtres du trajet conseillé. |
+| SHD-SCH-006 | shared/src/schemas/itinerary.schema.ts | Schéma d'un itinéraire : sentiers, tronçons, passages aller et retour, état et cotation, difficulté, contraintes bloquantes, parcours proche, trajet conseillé. L'itinéraire embarque ses résultats de calcul (`SHD-SCH-007`) et les alertes en cours de ses sentiers. |
 | SHD-SCH-007 | shared/src/schemas/assessment.schema.ts | Schéma des résultats de calcul : temps et heures de passage, eau et nourriture, équipement, points d'eau, verdict, critères en cause, explication. |
 | SHD-SCH-008 | shared/src/schemas/weather.schema.ts | Schémas des prévisions par zone et par heure sur 3 jours, de la météo à l'heure de passage, des vigilances et des messages d'indisponibilité par secteur. |
 | SHD-SCH-009 | shared/src/schemas/fishing.schema.ts | Schémas de la demande pêche (créneau, départ), de la recommandation de spots et des prévisions d'un spot. |
 | SHD-SCH-010 | shared/src/schemas/comparator.schema.ts | Schémas de la demande et du résultat du comparateur trail / pêche. |
-| SHD-SCH-011 | shared/src/schemas/gpx.schema.ts | Schémas de la demande de validation du tracé (avec confirmation explicite) et de l'état du tracé validé. |
+| SHD-SCH-011 | shared/src/schemas/gpx.schema.ts | Schémas de la demande de validation du tracé (avec confirmation explicite), de l'issue de la validation (validé ; confirmation requise avec rappel des alertes et du verdict ; refusé avec recalcul du trajet), état « inconnu » compris, et de l'état du tracé validé. |
 | SHD-SCH-012 | shared/src/schemas/referential.schema.ts | Schémas des pages sentier et spot, des points d'eau, des alertes affichées et de l'invitation réglementaire du littoral. |
-| SHD-SCH-013 | shared/src/schemas/admin.schema.ts | Schémas d'administration : forçage de l'état d'un sentier, alertes, modification d'un paramètre avec motif. |
+| SHD-SCH-013 | shared/src/schemas/admin.schema.ts | Schémas d'administration : forçage de l'état d'un sentier, alertes, lecture des paramètres (conditionnel A-01) et modification d'un paramètre avec motif. |
 | SHD-SCH-014 | shared/src/schemas/public-settings.schema.ts | Schéma des réglages publics lus par le frontend : fonds de carte (adresse des tuiles, attribution, zoom maximal) et mentions des sources. |
 | SHD-TYP-001 | shared/src/types/common.types.ts | Types dérivés de `common.schema.ts`. |
 | SHD-TYP-002 | shared/src/types/auth.types.ts | Types dérivés de `auth.schema.ts`. |
@@ -166,7 +166,7 @@ shared/src/
 | SHD-TYP-013 | shared/src/types/admin.types.ts | Types dérivés de `admin.schema.ts`. |
 | SHD-TYP-014 | shared/src/types/public-settings.types.ts | Types dérivés de `public-settings.schema.ts`. |
 | SHD-UTL-001 | shared/src/utils/datetime.utils.ts | Conversions explicites vers le fuseau de La Réunion, test « même jour » (`R-18`), ajout de durées ; aucune lecture d'horloge. |
-| SHD-UTL-002 | shared/src/utils/display-rounding.utils.ts | Arrondis d'affichage : temps au multiple de 5 minutes, quantités à l'unité supérieure (`SPEC-CALC-01`, `SPEC-CALC-03`). |
+| SHD-UTL-002 | shared/src/utils/display-rounding.utils.ts | Arrondis d'affichage : temps au multiple de 5 minutes, eau au quart de litre supérieur, énergie à la centaine de kcal supérieure (`SPEC-CALC-01`, `SPEC-CALC-03`). |
 | SHD-UTL-003 | shared/src/utils/geo-distance.utils.ts | Distance géodésique entre deux points WGS 84. |
 | SHD-UTL-004 | shared/src/utils/schema-parse.utils.ts | Validation d'une valeur `unknown` par un schéma Zod, renvoyant un résultat typé (succès ou motif) sans exception. |
 <!-- SIGNATURE-INVENTORY-END -->
@@ -193,7 +193,7 @@ shared/src/
 | **`shared/src/` (global)** | `zod`, bibliothèque standard ECMAScript | `web/`, `server/`, tout module Node.js, toute API DOM/navigateur, `process.env`, `import.meta.env` | `web/src/`, `server/src/` | `CASE-ARCH-01`, `CASE-ARCH-02`, `CASE-ARCH-06` |
 | **`constants/` (N0)** | *(aucun import interne)* | `schemas/`, `types/`, `utils/` | `schemas/`, `types/`, `utils/`, `web`, `server` | `CASE-ARCH-02` |
 | **`schemas/` (N1)** | `constants/`, `zod`, autres schémas sans cycle | `types/`, `utils/` | `types/` (`import type`), `utils/`, `web`, `server` | `CASE-ARCH-02` |
-| **`types/` (N2)** | `constants/`, `schemas/` par `import type` uniquement | `utils/`, tout import de valeur, tout code exécutable | `utils/`, `web`, `server` | `CASE-ARCH-05` |
+| **`types/` (N2)** | `constants/`, `schemas/` par `import type` uniquement, `zod` par `import type` uniquement (`z.infer`) | `utils/`, tout import de valeur, tout code exécutable | `utils/`, `web`, `server` | `CASE-ARCH-05` |
 | **`utils/` (N3)** | `constants/`, `schemas/`, `types/` | Tout état global mutable, `Date.now()`, `new Date()` sans argument, `Math.random()`, toute I/O | `web`, `server` | `CASE-ARCH-06`, `CASE-ARCH-27` |
 
 ---
@@ -206,14 +206,14 @@ shared/src/
 | :--- | :--- | :--- | :--- |
 | `SHD-CST-001` | `SPEC-CALC-06`, `R-19` | `ADR-008` | `CASE-CALC-21..27`, `CASE-CALC-39` |
 | `SHD-CST-002` | `SPEC-AUTH-07`, `SPEC-COMP-03` | — | `CASE-AUTH-37`, `CASE-AUTH-38`, `CASE-COMP-03` |
-| `SHD-CST-003` | `SPEC-AUTH-08`, `SPEC-ADMIN-01` | `ADR-004`, `ADR-011` | `CASE-AUTH-39`, `CASE-AUTH-40`, `CASE-ADMIN-01` |
+| `SHD-CST-003` | `SPEC-AUTH-01`, `SPEC-AUTH-08`, `SPEC-ADMIN-01` | `ADR-004`, `ADR-011` | `CASE-AUTH-39`, `CASE-AUTH-40`, `CASE-AUTH-49`, `CASE-AUTH-51`, `CASE-ADMIN-01` |
 | `SHD-CST-004` | `SPEC-TRAIL-01..07` | `ADR-007` | `CASE-TRAIL-01..05`, `CASE-TRAIL-11..13` |
 | `SHD-CST-005` | `SPEC-METEO-02`, `SPEC-METEO-03`, `SPEC-METEO-06` | `ADR-003`, `ADR-005` | `CASE-METEO-07..10`, `CASE-METEO-25..31` |
 | `SHD-CST-006` | `SPEC-PECHE-02` | `ADR-005`, `ADR-008` | `CASE-PECHE-02` |
 | `SHD-CST-007` | `SPEC-REF-04`, `R-18`, contrainte 4 | `ADR-007` | `CASE-TRAIL-03`, `CASE-REF-14..24` |
 | `SHD-CST-008` | `SPEC-ARCH-01` | `ADR-004`, `ADR-011` | `CASE-ARCH-01` |
 | `SHD-SCH-001` | `SPEC-ARCH-04`, `SPEC-ARCH-08`, `SPEC-METEO-06` | `ADR-001`, `ADR-005` | `CASE-ARCH-15`, `CASE-ARCH-28` |
-| `SHD-SCH-002` | `SPEC-AUTH-01..04`, `SPEC-AUTH-11` | `ADR-004` | `CASE-AUTH-01..26`, `CASE-AUTH-55..59` |
+| `SHD-SCH-002` | `SPEC-AUTH-01..04`, `SPEC-AUTH-10`, `SPEC-AUTH-11` | `ADR-004` | `CASE-AUTH-01..26`, `CASE-AUTH-47`, `CASE-AUTH-55..59` |
 | `SHD-SCH-003` | `SPEC-AUTH-05..07` | `ADR-004` | `CASE-AUTH-27..38` |
 | `SHD-SCH-004` | `SPEC-AUTH-09` | `ADR-004` | `CASE-AUTH-41..44` |
 | `SHD-SCH-005` | `SPEC-TRAIL-01`, `SPEC-TRAIL-02`, `SPEC-TRAIL-04` | `ADR-007` | `CASE-TRAIL-01..05`, `CASE-TRAIL-14..17` |

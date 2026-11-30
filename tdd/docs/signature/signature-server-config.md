@@ -20,7 +20,7 @@
 
 1. **Zéro I/O (`SPEC-ARCH-01` cas limite 1) :** aucun module Node.js, aucune lecture de `process.env`, aucun import de `libs/`.
 2. **Aucune valeur métier en dur (`ADR-003` point 2) :** le catalogue déclare les clés, types, unités et bornes de validité des paramètres, jamais leur valeur. Les valeurs initiales vivent dans le script d'amorçage (seed), hors de `src/`.
-3. **Technique et métier séparés :** les réglages techniques (base, SMTP, adresse de l'IA, clé Météo-France, chemins de fichiers) sont des variables d'environnement validées par `env.config.ts` ; les paramètres métier (`REQ-108`, `REQ-115`) sont validés par `parameter-catalog.config.ts`. Ce découpage répond au point A-05 de la revue de cohérence.
+3. **Technique et métier séparés :** les réglages techniques (base, SMTP, adresse de l'IA, clé Météo-France, chemins de fichiers, secret de session, indicateur de cookie sécurisé, niveau de journalisation) sont des variables d'environnement validées par `env.config.ts` ; les paramètres métier (`REQ-108`, `REQ-115`) sont validés par `parameter-catalog.config.ts`. Ce découpage répond au point A-05 de la revue de cohérence.
 4. **Refus explicite :** chaque schéma produit un motif lisible (nom du champ, valeur attendue) que le service de configuration reprend dans le refus de démarrer (`SPEC-ARCH-05` AC-2).
 
 ---
@@ -58,13 +58,13 @@ Les sept fichiers de déclaration sont indépendants ; `index.ts` les réexporte
 
 ```text
 server/src/config/
-├── env.config.ts                    # [SRV-CFG-001] Schéma des variables d'environnement techniques
-├── parameter-catalog.config.ts      # [SRV-CFG-002] Catalogue et schéma des paramètres métier
+├── env.config.ts                    # [SRV-CFG-001] Schéma des variables d'environnement techniques (dont secret de session, cookie sécurisé, journalisation)
+├── parameter-catalog.config.ts      # [SRV-CFG-002] Catalogue et schéma des paramètres métier, contrôle de complétude
 ├── weather-zones.config.ts          # [SRV-CFG-003] Schéma GeoJSON du découpage météo
 ├── referential-import.config.ts     # [SRV-CFG-004] Schémas des fichiers d'import des référentiels
-├── rule-tables.config.ts            # [SRV-CFG-005] Schéma des tables de règles
+├── rule-tables.config.ts            # [SRV-CFG-005] Schéma des tables de règles (dont critères de sentier)
 ├── source-catalog.config.ts         # [SRV-CFG-006] Catalogue statique des sources externes
-├── security.config.ts               # [SRV-CFG-007] Constantes de sécurité (Argon2id, cookie, jetons, en-têtes)
+├── security.config.ts               # [SRV-CFG-007] Constantes de sécurité (Argon2id, options fixes du cookie, jetons, en-têtes)
 └── index.ts                         # [SRV-CFG-008] Point d'entrée public de config/
 ```
 
@@ -73,13 +73,13 @@ server/src/config/
 <!-- SIGNATURE-INVENTORY-START -->
 | fileId | filepath | file description |
 | :--- | :--- | :--- |
-| SRV-CFG-001 | server/src/config/env.config.ts | Schéma Zod des variables d'environnement techniques : connexion à la base, port, serveur SMTP, adresse de l'IA locale, clé Météo-France, chemins des fichiers de données, origine de l'application. |
-| SRV-CFG-002 | server/src/config/parameter-catalog.config.ts | Catalogue des paramètres métier (clé, domaine, type, unité, bornes, libellé) et schéma du jeu complet, avec les contrôles de cohérence (paliers de VMA croissants et sans trou, tolérances positives). |
+| SRV-CFG-001 | server/src/config/env.config.ts | Schéma Zod des variables d'environnement techniques : connexion à la base, port, serveur SMTP, adresse de l'IA locale, clé Météo-France, chemins des fichiers de données, origine de l'application, secret de session, indicateur de cookie sécurisé (HTTPS), niveau de journalisation. |
+| SRV-CFG-002 | server/src/config/parameter-catalog.config.ts | Catalogue des paramètres métier (clé, domaine, type, unité, bornes, libellé) et schéma du jeu complet, avec le contrôle de complétude (toute clé du catalogue est présente dans le jeu lu) et les contrôles de cohérence (paliers de VMA croissants et sans trou, tolérances positives). Domaines de clés : `CALC`, `GPX`, `AUTH`, `METEO`, `TRAIL`, import et routage, IA, fonds de carte, quotas. |
 | SRV-CFG-003 | server/src/config/weather-zones.config.ts | Schéma GeoJSON du découpage météo : identifiant stable, nom, type de zone, emprise, altitudes minimale et maximale éventuelles. |
 | SRV-CFG-004 | server/src/config/referential-import.config.ts | Schémas des fichiers d'import : sentiers (`LineString` à altitude), jonctions, points d'eau, parcours pilotes, spots, retraits. |
-| SRV-CFG-005 | server/src/config/rule-tables.config.ts | Schéma d'une table de règles : identifiant, version, référence publique, date de validation client, lignes (donnée, agrégation, seuil, résultat). |
+| SRV-CFG-005 | server/src/config/rule-tables.config.ts | Schéma d'une table de règles : identifiant, version, référence publique, date de validation client ; lignes : donnée nommée, agrégation, opérateur de comparaison, seuil, résultat. Pour un critère de sentier : zone météo, période, sensibilité, statut de validation à la recette (même liste que `SRV-DOM-005`). |
 | SRV-CFG-006 | server/src/config/source-catalog.config.ts | Catalogue statique des sources : producteur, données fournies, fréquence de mise à jour, quota publié et marge, attribution et conditions d'utilisation. |
-| SRV-CFG-007 | server/src/config/security.config.ts | Constantes de sécurité : paramètres Argon2id de départ, nom et options du cookie de session, taille des jetons, en-têtes `Clear-Site-Data` et `Cache-Control`. |
+| SRV-CFG-007 | server/src/config/security.config.ts | Constantes de sécurité : paramètres Argon2id de départ, nom et options fixes du cookie de session (`HttpOnly`, `SameSite=Lax`, `rolling`), taille des jetons, en-têtes `Clear-Site-Data` et `Cache-Control`. `maxAge` vient du paramètre de durée d'inactivité et `Secure` de l'indicateur de `env.config.ts` (`ADR-004`). |
 | SRV-CFG-008 | server/src/config/index.ts | Point d'entrée public de `config/`, importé par le service de configuration. |
 <!-- SIGNATURE-INVENTORY-END -->
 
@@ -110,11 +110,11 @@ server/src/config/
 
 | ID Fichier | Specs couvertes | ADRs liés | CASEs associés |
 | :--- | :--- | :--- | :--- |
-| `SRV-CFG-001` | `SPEC-ARCH-05`, `SPEC-ARCH-11` | `ADR-003`, `ADR-012` | `CASE-ARCH-16`, `CASE-ARCH-17` |
-| `SRV-CFG-002` | `SPEC-ARCH-05`, `REQ-108`, `REQ-115` | `ADR-003` | `CASE-ARCH-16`, `CASE-ARCH-17`, `CASE-ARCH-19` |
+| `SRV-CFG-001` | `SPEC-ARCH-05`, `SPEC-ARCH-11` | `ADR-003`, `ADR-004`, `ADR-012` | `CASE-ARCH-16`, `CASE-ARCH-17` |
+| `SRV-CFG-002` | `SPEC-ARCH-05`, `REQ-108`, `REQ-115` | `ADR-003`, `ADR-004`, `ADR-005`, `ADR-006`, `ADR-007`, `ADR-009` | `CASE-ARCH-16`, `CASE-ARCH-17`, `CASE-ARCH-19` |
 | `SRV-CFG-003` | `SPEC-METEO-02` | `ADR-003` | `CASE-ARCH-17`, `CASE-METEO-07..10` |
 | `SRV-CFG-004` | `SPEC-REF-04` | `ADR-007` | `CASE-REF-14..24` |
-| `SRV-CFG-005` | `SPEC-CALC-08`, `R-05` | `ADR-008` | `CASE-CALC-33..36` |
+| `SRV-CFG-005` | `SPEC-CALC-08`, `SPEC-REF-05`, `R-05` | `ADR-008` | `CASE-CALC-33..36` |
 | `SRV-CFG-006` | `SPEC-METEO-01`, `REQ-113` | `ADR-005` | `CASE-METEO-01..06` |
 | `SRV-CFG-007` | `SPEC-AUTH-02`, `SPEC-AUTH-04`, `REQ-114` | `ADR-004` | `CASE-AUTH-09..14`, `CASE-AUTH-20..26` |
 | `SRV-CFG-008` | `SPEC-ARCH-05` | `ADR-003` | `CASE-ARCH-16` |

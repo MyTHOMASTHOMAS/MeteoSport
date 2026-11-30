@@ -94,28 +94,28 @@ web/src/
 | :--- | :--- | :--- |
 | WEB-LAY-001 | web/src/layouts/connectivity-layout.tsx | Gabarit racine qui remplace l'écran courant par l'écran hors connexion ou « service indisponible » selon la connectivité. |
 | WEB-LAY-002 | web/src/layouts/public-layout.tsx | Gabarit des écrans accessibles sans session (connexion, inscription, réinitialisation, mentions légales). |
-| WEB-LAY-003 | web/src/layouts/main-layout.tsx | Coque mobile de l'application connectée : en-tête, navigation principale, bouton d'installation, contenu. |
+| WEB-LAY-003 | web/src/layouts/main-layout.tsx | Coque mobile de l'application connectée : en-tête, navigation principale, bouton d'installation, contenu, pied de page avec les mentions des sources (Open-Meteo CC BY 4.0…) lues par `WEB-HK-020` (`ADR-005`, `SPEC-METEO-01`). |
 | WEB-LAY-004 | web/src/layouts/auth-guard-layout.tsx | Garde de session : renvoie vers la connexion si aucun compte n'est connecté. |
-| WEB-LAY-005 | web/src/layouts/admin-guard-layout.tsx | Garde du rôle administrateur : affiche un refus si le compte n'a pas le rôle. |
+| WEB-LAY-005 | web/src/layouts/admin-guard-layout.tsx | Garde du rôle administrateur : affiche un refus si le compte n'a pas le rôle ; porte la navigation interne de l'espace d'administration (« État des sentiers », « Alertes »). |
 | WEB-PG-001 | web/src/pages/login-page.tsx | Écran de connexion. |
-| WEB-PG-002 | web/src/pages/registration-page.tsx | Écran d'inscription. |
+| WEB-PG-002 | web/src/pages/registration-page.tsx | Écran d'inscription ; une inscription réussie redirige vers `WEB-PG-014` en mode « bienvenue » (`SPEC-AUTH-01`, `ECR-CPT-04`). |
 | WEB-PG-003 | web/src/pages/password-reset-request-page.tsx | Écran de demande du lien de réinitialisation. |
 | WEB-PG-004 | web/src/pages/password-reset-page.tsx | Écran de saisie du nouveau mot de passe à partir du lien. |
-| WEB-PG-005 | web/src/pages/legal-page.tsx | Conditions d'utilisation et politique de confidentialité. |
+| WEB-PG-005 | web/src/pages/legal-page.tsx | Conditions d'utilisation et politique de confidentialité, affichées par `legal-documents` (`WEB-FT-040`). |
 | WEB-PG-006 | web/src/pages/home-page.tsx | Accueil connecté : choix entre trail, pêche et comparateur. |
 | WEB-PG-007 | web/src/pages/trail-search-page.tsx | Écran de recherche trail (départ → arrivée, ou par distance ou niveau). |
-| WEB-PG-008 | web/src/pages/trail-result-page.tsx | Résultat d'une recherche : carte, itinéraire, état des sentiers, météo au passage, verdict, quantités, équipement, points d'eau, alertes, export GPX. |
+| WEB-PG-008 | web/src/pages/trail-result-page.tsx | Résultat d'une recherche : carte, itinéraire, état des sentiers, météo au passage, prévisions 3 jours des zones de l'itinéraire (`WEB-FT-023`, `WEB-HK-011`), verdict, quantités, équipement, points d'eau, alertes, export GPX. |
 | WEB-PG-009 | web/src/pages/advised-route-page.tsx | Trajet conseillé sur le panel pilote, avec son explication et son export GPX. |
 | WEB-PG-010 | web/src/pages/trail-page.tsx | Page d'un sentier : cotation, état, points d'eau, alertes en cours. |
 | WEB-PG-011 | web/src/pages/fishing-page.tsx | Saisie du créneau et recommandation des spots. |
 | WEB-PG-012 | web/src/pages/spot-page.tsx | Page d'un spot : prévisions, données marines, alertes, invitation réglementaire du littoral. |
 | WEB-PG-013 | web/src/pages/comparator-page.tsx | Comparateur trail / pêche du jour même. |
-| WEB-PG-014 | web/src/pages/profile-page.tsx | Profil, classement des sports, consentement, mot de passe, export et suppression du compte. |
+| WEB-PG-014 | web/src/pages/profile-page.tsx | Profil, classement des sports, consentement, mot de passe, accès aux CGU et à la politique de confidentialité (`WEB-FT-040`), entrée « Administration » visible avec le rôle (`ECR-CPT-05`), export et suppression du compte ; en mode « bienvenue » après l'inscription : profil facultatif, message « consentement refusé », bouton « Plus tard » (`ECR-CPT-04`). |
 | WEB-PG-015 | web/src/pages/admin-trail-status-page.tsx | Administration de l'état des sentiers (forçages). |
 | WEB-PG-016 | web/src/pages/admin-alerts-page.tsx | Administration des alertes. |
 | WEB-PG-017 | web/src/pages/admin-parameters-page.tsx | Administration des paramètres (conditionnel, revue A-01). |
 | WEB-PG-018 | web/src/pages/not-found-page.tsx | Écran de route inconnue. |
-| WEB-APP-001 | web/src/app/router.tsx | Table des routes de l'application et application des gabarits et gardes. |
+| WEB-APP-001 | web/src/app/router.tsx | Table des routes de l'application et application des gabarits et gardes ; après une inscription réussie, redirection vers `WEB-PG-014` en mode « bienvenue » (profil facultatif, `SPEC-AUTH-01`, `ECR-CPT-04`). |
 | WEB-APP-002 | web/src/app/App.tsx | Composant racine : gabarit de connectivité et routeur. |
 | WEB-APP-003 | web/src/app/main.tsx | Démarrage : configuration validée, enregistrement du Service Worker, montage de React ; seul fichier du frontend à effet au chargement. |
 <!-- SIGNATURE-INVENTORY-END -->
@@ -148,18 +148,18 @@ web/src/
 | ID Fichier | Specs couvertes | ADRs liés | CASEs associés |
 | :--- | :--- | :--- | :--- |
 | `WEB-LAY-001` | `SPEC-ARCH-06` AC-2, `REQ-109` | `ADR-006` | `CASE-ARCH-21` |
-| `WEB-LAY-002..003` | `SPEC-ARCH-06` AC-1, `REQ-101` | `ADR-006` | `CASE-ARCH-20` |
+| `WEB-LAY-002..003` | `SPEC-ARCH-06` AC-1, `REQ-101`, `SPEC-METEO-01` (`WEB-LAY-003`) | `ADR-005`, `ADR-006` | `CASE-ARCH-20`, `CASE-METEO-01..06` |
 | `WEB-LAY-004` | `SPEC-AUTH-02`, `R-16` | `ADR-004` | `CASE-AUTH-09..14` |
 | `WEB-LAY-005` | `SPEC-ADMIN-01` | `ADR-004` | `CASE-ADMIN-01` |
 | `WEB-PG-001..005` | `SPEC-AUTH-01..05` | `ADR-004` | `CASE-AUTH-01..32` |
 | `WEB-PG-006` | `SPEC-ARCH-06` | `ADR-006` | `CASE-ARCH-20` |
-| `WEB-PG-007..010` | `SPEC-TRAIL-01..08`, `SPEC-CALC-01..07`, `SPEC-METEO-04`, `SPEC-GPX-01..02` | `ADR-007`, `ADR-008`, `ADR-010` | `CASE-TRAIL-01..60`, `CASE-GPX-01..15` |
+| `WEB-PG-007..010` | `SPEC-TRAIL-01..08`, `SPEC-CALC-01..07`, `SPEC-METEO-03`, `SPEC-METEO-04`, `SPEC-GPX-01..02` | `ADR-007`, `ADR-008`, `ADR-010` | `CASE-TRAIL-01..60`, `CASE-GPX-01..15` |
 | `WEB-PG-011..012` | `SPEC-PECHE-01..03`, `SPEC-ADMIN-04` | `ADR-005` | `CASE-PECHE-01..03`, `CASE-ADMIN-04` |
 | `WEB-PG-013` | `SPEC-COMP-01..03` | `ADR-008` | `CASE-COMP-01..03` |
-| `WEB-PG-014` | `SPEC-AUTH-05..11` | `ADR-004`, `ADR-006` | `CASE-AUTH-27..62` |
+| `WEB-PG-014` | `SPEC-AUTH-01` AC-11, `SPEC-AUTH-05..11` | `ADR-004`, `ADR-006` | `CASE-AUTH-27..62` |
 | `WEB-PG-015..017` | `SPEC-ADMIN-01..03`, `SPEC-ARCH-05` | `ADR-003`, `ADR-004` | `CASE-ADMIN-01..04` |
-| `WEB-PG-018` | `SPEC-ARCH-06` | `ADR-006` | `CASE-ARCH-20` |
-| `WEB-APP-001..003` | `SPEC-ARCH-04`, `SPEC-ARCH-06`, `SPEC-ARCH-09` | `ADR-001`, `ADR-006` | `CASE-ARCH-13`, `CASE-ARCH-20`, `CASE-ARCH-31` |
+| `WEB-PG-018` | — | `ADR-001` | `CASE-ARCH-20` |
+| `WEB-APP-001..003` | `SPEC-ARCH-04`, `SPEC-ARCH-06`, `SPEC-ARCH-09`, `SPEC-AUTH-01` (`WEB-APP-001`) | `ADR-001`, `ADR-006` | `CASE-ARCH-13`, `CASE-ARCH-20`, `CASE-ARCH-31` |
 
 ### 6.2 Sceau Formel d'Attestation
 

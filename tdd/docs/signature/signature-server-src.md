@@ -7,7 +7,7 @@
 **Domaine :** `SERVER-ROOT`  
 **Couche DAG :** Étage 2C — N5 `routes/`, N6 `app.ts`, `dependencies.ts`, `index.ts`, `cli/`  
 **Peut importer :** `routes/` → `shared/`, `types/`, `controllers/`, `middlewares/` ; racine → toutes les couches de `server/src/`  
-**Peut être importé par :** `routes/` → racine uniquement ; racine → *(personne ; `app.ts` est importé par `index.ts` et par les tests d'intégration)*  
+**Peut être importé par :** `routes/` → racine uniquement ; `dependencies.ts` → `app.ts`, `index.ts`, `cli/` et les tests d'intégration ; `app.ts` → `index.ts` et les tests d'intégration (`cli/` n'importe pas `app.ts`) ; `index.ts`, `cli/` → *(personne)*  
 **Référentiel :** [`signature.md`](./signature.md), [`architecture.md`](../../specs/architecture.md) (`SPEC-ARCH-03`, `SPEC-ARCH-04`, `SPEC-ARCH-05`, `SPEC-ARCH-09`, `SPEC-ARCH-11`), [`ADR-001`](../adr/ADR-001-architecture-stack-locale.md), [`ADR-003`](../adr/ADR-003-parametrage-externalise.md), [`ADR-004`](../adr/ADR-004-securite-auth-rgpd.md), [`ADR-005`](../adr/ADR-005-sources-gratuites-quotas-cache.md), [`ADR-007`](../adr/ADR-007-graphe-sentiers-import-routage.md), [`ADR-011`](../adr/ADR-011-strategie-tests-tdd.md).
 
 ---
@@ -21,7 +21,7 @@ La racine de `server/src/` est la **Composition Root** du backend. `ADR-011` (po
 ### 1.1 Principes d'Ingénierie & Règles d'Or
 
 1. **Registre unique (`ADR-011` point 18) :** aucune route n'est montée hors du registre ; une route sans niveau d'accès ne compile pas.
-2. **Assemblage en un seul endroit (`SPEC-ARCH-04` AC-2) :** seuls `app.ts`, `dependencies.ts`, `index.ts` et `cli/` instancient des connecteurs et des services.
+2. **Assemblage limité à la racine (écart à `SPEC-ARCH-04` AC-2, déclaré au §4.3 de [`signature.md`](./signature.md)) :** `SPEC-ARCH-04` AC-2 fait de `index.ts` l'unique Composition Root ; ici, seuls `app.ts`, `dependencies.ts`, `index.ts` et `cli/` instancient des connecteurs et des services.
 3. **Démarrage explicite (`SPEC-ARCH-09`) :** seuls `index.ts` et les fichiers de `cli/` produisent un effet à l'exécution ; `app.ts` et `dependencies.ts` n'exportent que des fonctions.
 4. **Pas d'I/O directe dans la racine (`SPEC-ARCH-03` AC-1) :** `index.ts` n'importe aucun module Node.js ; il enregistre `SIGINT` / `SIGTERM` par le global `process.on`.
 5. **Arrêt propre (`SPEC-ARCH-04` cas limite 2) :** à `SIGTERM`, le serveur cesse d'accepter des requêtes, termine celles en cours, arrête la collecte planifiée et ferme le pool de la base.
@@ -48,7 +48,7 @@ La racine de `server/src/` est la **Composition Root** du backend. `ADR-011` (po
 
 ### 2.2 Micro-DAG Intra-Couche (Ordre Topologique Strict)
 
-$$\text{routes/<domaine>} \prec \text{routes/route-registry} \prec \text{dependencies} \prec \text{app} \prec (\text{index} \parallel \text{cli})$$
+$$\text{routes/<domaine>} \prec \text{routes/route-registry} \prec \text{dependencies} \prec \text{app} \prec \text{index} \qquad \text{dependencies} \prec \text{cli}$$
 
 ```text
   routes/auth · me · trail · weather · fishing · comparator · gpx · admin · settings
@@ -58,11 +58,11 @@ $$\text{routes/<domaine>} \prec \text{routes/route-registry} \prec \text{depende
                                   │
                                   ▼
        dependencies.ts ─────►  app.ts  (creerApplication, sans écoute)
-             │                    │
-             ├────────────────────┼─────────────────┐
-             ▼                    ▼                 ▼
-        cli/*.cli.ts          index.ts       tests d'intégration
-                       (écoute, collecte, signaux)
+         │         │              │
+         ▼         │              ├───────────────────┐
+    cli/*.cli.ts   │              ▼                   ▼
+                   └────────►  index.ts       tests d'intégration
+                          (écoute, collecte, signaux)
 ```
 
 ---
@@ -108,14 +108,14 @@ server/src/
 | SRV-RTE-007 | server/src/routes/gpx.routes.ts | Définitions des routes de validation du tracé et de téléchargement du GPX. |
 | SRV-RTE-008 | server/src/routes/admin.routes.ts | Définitions des routes `/api/admin/…` (niveau `administrateur`). |
 | SRV-RTE-009 | server/src/routes/settings.routes.ts | Définition de la route des réglages d'affichage. |
-| SRV-RTE-010 | server/src/routes/route-registry.routes.ts | Registre unique des routes : concaténation des définitions, montage sur le routeur Express avec contrôle d'accès, validation et `no-store`. |
+| SRV-RTE-010 | server/src/routes/route-registry.routes.ts | Registre unique des routes : concaténation des définitions, montage sur le routeur Express reçu de `app.ts` par injection (typé par `http.types.ts`, sans importer `express`), avec contrôle d'accès, validation et `no-store`. |
 | SRV-CLI-001 | server/src/cli/migrate.cli.ts | Commande d'exécution des migrations de schéma (outil à choisir, `ADR-002`). |
 | SRV-CLI-002 | server/src/cli/seed-parameters.cli.ts | Commande d'amorçage des paramètres à partir du fichier de valeurs initiales versionné (`ADR-003` point 2). |
 | SRV-CLI-003 | server/src/cli/import-referentials.cli.ts | Commande d'import et de retrait des référentiels, avec compte rendu affiché et écrit (`ADR-007` point 3). |
 | SRV-CLI-004 | server/src/cli/admin-role.cli.ts | Commande d'ajout ou de retrait du rôle administrateur sur un compte existant (`ADR-004`, `docker compose exec`). |
-| SRV-ROOT-001 | server/src/dependencies.ts | Fabrique des dépendances de production à partir de la configuration validée : pool, magasin de sessions, dépôts, horloge, journaliseur, sources, courriel, IA, outils GPX. |
-| SRV-ROOT-002 | server/src/app.ts | `creerApplication(dependances)` : instancie services, middlewares et contrôleurs, monte le registre et renvoie l'application Express sans l'écouter (`ADR-011` point 2). |
-| SRV-ROOT-003 | server/src/index.ts | Démarrage réel : configuration validée ou refus, tables de règles, graphe en mémoire, `creerApplication`, écoute, collecte planifiée, arrêt propre sur `SIGINT` / `SIGTERM`. |
+| SRV-ROOT-001 | server/src/dependencies.ts | Fabrique des dépendances de production à partir de la configuration validée : pool, magasin de sessions, dépôts, horloge, journaliseur, sources, courriel, IA, outils GPX, hacheur de mots de passe et générateur de jetons (`SRV-TYP-010`), lecteur de fichiers et d'environnement et écrivain de rapports (`SRV-TYP-013`), planificateur (`SRV-TYP-016`). |
+| SRV-ROOT-002 | server/src/app.ts | `creerApplication(dependances)` : instancie services, middlewares et contrôleurs, crée le routeur Express, monte le registre dessus et renvoie l'application Express sans l'écouter (`ADR-011` point 2). |
+| SRV-ROOT-003 | server/src/index.ts | Démarrage réel : configuration validée ou refus, contrôle du jeu de paramètres (refus bloquant), tables de règles, graphe en mémoire, `creerApplication`, écoute, collecte planifiée, arrêt propre sur `SIGINT` / `SIGTERM`. |
 <!-- SIGNATURE-INVENTORY-END -->
 
 ---
@@ -124,13 +124,14 @@ server/src/
 
 - **Séquence de démarrage (`index.ts`) :**
   1. service de configuration : lecture brute (`libs/env`, fichiers), validation (`config/`), chevauchement des zones (`domain/meteo`) ; refus bloquant ou configuration figée ;
-  2. création des dépendances de production (`dependencies.ts`) ;
-  3. chargement et validation des tables de règles (refus bloquant si invalide) ;
-  4. contrôle des références à des zones absentes (journal + rapport, non bloquant) ;
-  5. construction du graphe et du découpage par zone en mémoire (`ADR-007`) ;
-  6. `creerApplication(dependances)` puis écoute du port ;
-  7. démarrage de la collecte planifiée et de la purge de l'historique des pluies ;
-  8. enregistrement de `SIGINT` / `SIGTERM`.
+  2. création des dépendances de production (`dependencies.ts`), dont le pool de la base ;
+  3. lecture du jeu de paramètres, contrôle de complétude et de cohérence contre `parameter-catalog.config.ts` (`parameters.service.ts`), refus bloquant motivé (`ADR-003` point 2, `SPEC-ARCH-05` cas limites 2 et 3) ;
+  4. chargement et validation des tables de règles (refus bloquant si invalide) ;
+  5. contrôle des références à des zones absentes (journal + rapport, non bloquant) ;
+  6. construction du graphe et du découpage par zone en mémoire (`ADR-007`) ;
+  7. `creerApplication(dependances)` puis écoute du port ;
+  8. démarrage de la collecte planifiée et de la purge de l'historique des pluies ;
+  9. enregistrement de `SIGINT` / `SIGTERM`.
 - **Point d'entrée testable :** les tests d'intégration appellent `creerApplication` avec des doubles (horloge fixe, sources simulées, courriel en mémoire, IA simulée) et écoutent sur le port `0` (`ADR-011` point 2).
 - **`trust proxy` :** activé dans `app.ts`, puisque Express tourne derrière Nginx (`ADR-004`).
 - **Écarts à la spec d'architecture (à intégrer par l'équipe) :**
@@ -145,7 +146,8 @@ server/src/
 | Couche source | Ce qu'elle PEUT importer | Ce qu'elle NE PEUT PAS importer | Qui PEUT l'importer | Sanctions & Contrôles Vitest |
 | :--- | :--- | :--- | :--- | :--- |
 | **`routes/` (N5)** | `shared/`, `types/`, `controllers/`, `middlewares/` | `domain/`, `libs/`, `config/`, `services/`, racine | `app.ts` | `CASE-ARCH-04` |
-| **`dependencies.ts`, `app.ts` (N6)** | Toutes les couches de `server/src/` | Modules Node.js d'I/O, `process.env` | `index.ts`, `cli/`, tests d'intégration | `CASE-ARCH-09`, `CASE-ARCH-14` |
+| **`dependencies.ts` (N6)** | Toutes les couches de `server/src/` | Modules Node.js d'I/O, `process.env` | `app.ts`, `index.ts`, `cli/`, tests d'intégration | `CASE-ARCH-09`, `CASE-ARCH-14` |
+| **`app.ts` (N6)** | Toutes les couches de `server/src/` | Modules Node.js d'I/O, `process.env`, `cli/` | `index.ts`, tests d'intégration (pas `cli/`) | `CASE-ARCH-09`, `CASE-ARCH-14` |
 | **`index.ts`, `cli/` (N6)** | Toutes les couches de `server/src/` | Modules Node.js d'I/O (global `process.on` permis), `process.env` | *(personne)* | `CASE-ARCH-09`, `CASE-ARCH-14` |
 
 ---
