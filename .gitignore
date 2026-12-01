@@ -14,3 +14,4 @@ test-results/
 .agents/docs
 # Rendus PlantUML (seules les sources .puml sont versionnées)
 *.svg
+.local/
