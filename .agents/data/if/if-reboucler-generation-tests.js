@@ -1,9 +1,8 @@
 /**
- * Script d'aiguillage If — Décision de rebouclage pour generation-tests.
- * Reçoit le sac d'entrées et détermine si le workflow doit continuer (port 0) ou s'arrêter (port 1).
+ * Script d'aiguillage If — Décision après revue par lot du Chef pour generation-tests.
  *
  * @param {Record<string, { blockType: string, value: unknown, power: number }>} sac
- * @returns {boolean} true -> port 0 (continuer/reboucler), false -> port 1 (fin)
+ * @returns {boolean} true -> port 0 (continuer), false -> port 1 (fin)
  */
 export default function ifRebouclerGenerationTests(sac) {
   if (!sac || typeof sac !== 'object') {
@@ -25,14 +24,12 @@ export default function ifRebouclerGenerationTests(sac) {
 
     if (!text) continue;
 
-    // Priorité à l'ordre d'arrêt explicite
     if (text.includes('DECISION: TOUT_TERMINE')) {
       return false;
     }
 
-    // Décisions déclenchant la poursuite de la boucle
     if (
-      text.includes('DECISION: CORRIGER_TEST') ||
+      text.includes('DECISION: CONTINUER') ||
       text.includes('DECISION: TEST_SUIVANT') ||
       text.includes('REBOUCLER')
     ) {
@@ -42,4 +39,3 @@ export default function ifRebouclerGenerationTests(sac) {
 
   return false;
 }
-

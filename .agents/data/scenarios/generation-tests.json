@@ -1,14 +1,14 @@
 {
   "id": "generation-tests",
-  "name": "Génération des Tests TDD (Chef + Dev Testeur)",
-  "description": "Workflow TDD sans exécution de tests, reprenable après coupure : le Chef crée et maintient la liste de travail (sans jamais perdre sa mémoire), le Dev Testeur garde sa mémoire sur une même SPEC (y compris lors des corrections) et n'a sa mémoire effacée par ClearContext qu'au changement de SPEC.",
+  "name": "Génération des Tests TDD (Chef lot de 10 + Dev Testeur)",
+  "description": "Workflow TDD sans exécution de tests, reprenable après coupure : le Chef planifie, le Dev Testeur écrit chaque test et met à jour planification.md (avec ClearContext uniquement au changement de SPEC), puis le Chef contrôle et corrige si besoin tous les 10 tests écrits.",
   "nodes": [
     {
       "id": "n-start",
       "type": "start",
       "position": {
-        "x": 60,
-        "y": 200
+        "x": 62.054433210643886,
+        "y": 456.2852713283728
       }
     },
     {
@@ -17,27 +17,18 @@
       "agentId": "agent-chef-tests",
       "promptId": "prompt-chef-tests-planification",
       "position": {
-        "x": 254.03712567770796,
-        "y": 413.57168171251635
-      }
-    },
-    {
-      "id": "n-clean",
-      "type": "command",
-      "commandLine": "node scripts/validation/clean-turn-reports-tests.mjs",
-      "requiredPower": 1,
-      "position": {
-        "x": 362.76430749887305,
-        "y": -8.969350545451505
+        "x": 178.1757772823239,
+        "y": 118.99709394496662
       }
     },
     {
       "id": "n-if-spec",
       "type": "if",
       "ifScriptId": "if-changement-spec",
+      "requiredPower": 1,
       "position": {
-        "x": 622.1478482535914,
-        "y": 424.64639101720525
+        "x": 618.0315579763322,
+        "y": 541.1346594149488
       }
     },
     {
@@ -45,8 +36,8 @@
       "type": "clearContext",
       "agentId": "agent-dev-testeur",
       "position": {
-        "x": 851.5546480491064,
-        "y": 219.4466994837866
+        "x": 545.3711218259461,
+        "y": 24.171373175340644
       }
     },
     {
@@ -56,8 +47,17 @@
       "promptId": "prompt-dev-testeur-ecriture",
       "requiredPower": 1,
       "position": {
-        "x": 1080.95024995857,
-        "y": 416.42154371256015
+        "x": 1110.250900693721,
+        "y": 31.255059577130417
+      }
+    },
+    {
+      "id": "n-if-chef",
+      "type": "if",
+      "ifScriptId": "if-controle-chef-10",
+      "position": {
+        "x": 1090.4914552162504,
+        "y": 401.0675474851552
       }
     },
     {
@@ -67,26 +67,45 @@
       "promptId": "prompt-chef-tests-verification",
       "exitId": "exit-chef-tests-decision",
       "position": {
-        "x": 1167.5560078854855,
-        "y": 214.51246032242344
+        "x": 1473.3940777915689,
+        "y": 49.91396087620728
       }
     },
     {
-      "id": "n-if",
+      "id": "n-if-fin",
       "type": "if",
       "ifScriptId": "if-reboucler-generation-tests",
       "position": {
-        "x": 1606.0329392009132,
-        "y": 210.05010273099924
+        "x": 1586.7561714925487,
+        "y": 369.276911464399
+      }
+    },
+    {
+      "id": "n-clean-batch",
+      "type": "command",
+      "commandLine": "node scripts/validation/clean-turn-reports-tests.mjs",
+      "position": {
+        "x": 1814.5060110831364,
+        "y": 18.078865048406342
+      }
+    },
+    {
+      "id": "n-if-termine",
+      "type": "if",
+      "ifScriptId": "if-workflow-termine",
+      "position": {
+        "x": 1100.4396898956809,
+        "y": 718.8391694991441
       }
     },
     {
       "id": "n-done",
       "type": "command",
-      "commandLine": "node -e \"const fs=require('fs');if(fs.existsSync('out/generation-tests/last-spec.txt'))fs.unlinkSync('out/generation-tests/last-spec.txt');console.log('[SUCCÈS-TESTS] Génération et vérification de tous les tests terminées.')\"",
+      "commandLine": "node -e \"const fs=require('fs');for(const f of ['out/generation-tests/last-spec.txt','out/generation-tests/rapport-batch.md'])if(fs.existsSync(f))fs.unlinkSync(f);console.log('[SUCCÈS-TESTS] Génération et revue de tous les tests terminées.')\"",
+      "requiredPower": 1,
       "position": {
-        "x": 1523.153092799094,
-        "y": 419.7496179196332
+        "x": 1705.0077595021294,
+        "y": 594.7492087508112
       }
     }
   ],
@@ -101,23 +120,23 @@
     {
       "sourceNodeId": "n-plan",
       "sourcePortIndex": 0,
-      "targetNodeId": "n-clean",
+      "targetNodeId": "n-if-spec",
       "targetPortIndex": 0,
       "key": "init"
     },
     {
-      "sourceNodeId": "n-if",
-      "sourcePortIndex": 0,
-      "targetNodeId": "n-clean",
+      "sourceNodeId": "n-if-termine",
+      "sourcePortIndex": 1,
+      "targetNodeId": "n-if-spec",
       "targetPortIndex": 0,
-      "key": "loop"
+      "key": "dev_loop"
     },
     {
-      "sourceNodeId": "n-clean",
+      "sourceNodeId": "n-clean-batch",
       "sourcePortIndex": 0,
       "targetNodeId": "n-if-spec",
       "targetPortIndex": 0,
-      "key": "0"
+      "key": "batch_loop"
     },
     {
       "sourceNodeId": "n-if-spec",
@@ -143,6 +162,13 @@
     {
       "sourceNodeId": "n-dev",
       "sourcePortIndex": 0,
+      "targetNodeId": "n-if-chef",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-if-chef",
+      "sourcePortIndex": 0,
       "targetNodeId": "n-chef-verif",
       "targetPortIndex": 0,
       "key": "0"
@@ -150,16 +176,37 @@
     {
       "sourceNodeId": "n-chef-verif",
       "sourcePortIndex": 0,
-      "targetNodeId": "n-if",
+      "targetNodeId": "n-if-fin",
       "targetPortIndex": 0,
       "key": "0"
     },
     {
-      "sourceNodeId": "n-if",
+      "sourceNodeId": "n-if-fin",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clean-batch",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-if-fin",
       "sourcePortIndex": 1,
       "targetNodeId": "n-done",
       "targetPortIndex": 0,
+      "key": "after_chef"
+    },
+    {
+      "sourceNodeId": "n-if-chef",
+      "sourcePortIndex": 1,
+      "targetNodeId": "n-if-termine",
+      "targetPortIndex": 0,
       "key": "0"
+    },
+    {
+      "sourceNodeId": "n-if-termine",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-done",
+      "targetPortIndex": 0,
+      "key": "already_done"
     }
   ]
 }

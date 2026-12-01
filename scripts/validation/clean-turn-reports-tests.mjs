@@ -6,9 +6,8 @@ if (!fs.existsSync(outDir)) {
   fs.mkdirSync(outDir, { recursive: true });
 }
 
-// Supprime uniquement le rapport temporaire du dev testeur du tour précédent
-// (planification.md est conservé intact car il porte l'avancement et les retours du Chef)
-const reportsToClean = ["rapport-dev.md"];
+// Supprime le rapport de lot après revue du Chef (planification.md et last-spec.txt sont conservés)
+const reportsToClean = ["rapport-batch.md", "rapport-dev.md"];
 for (const file of reportsToClean) {
   const target = path.join(outDir, file);
   if (fs.existsSync(target)) {
@@ -16,6 +15,4 @@ for (const file of reportsToClean) {
     console.log(`[CLEAN-TESTS] Supprimé : ${file}`);
   }
 }
-console.log(
-  "[CLEAN-TESTS] Rapport temporaire réinitialisé pour le nouveau tour.",
-);
+console.log("[CLEAN-TESTS] Lot réinitialisé pour les 10 prochains tests.");
