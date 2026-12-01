@@ -263,7 +263,7 @@ Les 15 points relevés pendant la rédaction ont été tranchés le 01/12/2026. 
 
 ### Désaccords entre documents (à régler avant d'écrire les tests)
 
-Relevés pendant la rédaction des fiches. Les ADR, les signatures et les diagrammes n'ont pas été modifiés. Les fiches n'imposent ni route ni code HTTP, sauf `79` : le code `403` vient de l'`ADR-004`. Les diagrammes `uml/domain/` et les cas `ARCH` cités ci-dessous sont sur `main` ou `origin/main`, pas encore sur la branche `ivan/cases-auth`.
+Relevés pendant la rédaction des fiches. Les ADR, les signatures et les diagrammes n'ont pas été modifiés. Les fiches n'imposent ni route ni code HTTP, sauf `79` : le code `403` vient de l'`ADR-004`.
 
 | Sujet | Premier document | Second document |
 |---|---|---|
