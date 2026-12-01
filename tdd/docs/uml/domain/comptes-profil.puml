@@ -1,0 +1,113 @@
+@startuml domain-comptes-profil
+' ============================================================================
+' MeteoSport — Domaine détaillé : COMPTES, PROFIL ET VALEURS PAR DÉFAUT
+' Specs : SPEC-AUTH-01 à -11, SPEC-CALC-02, SPEC-CALC-08
+' Version : v2 (30/11/2026) — vue d'ensemble : tdd/docs/uml/domain.puml
+' Les classes grisées <<externe>> sont détaillées dans un autre diagramme.
+' ============================================================================
+
+title Domaine — Comptes et profil
+
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+  BackgroundColor<<calculé>> #F1F8E9
+  BorderColor<<calculé>> #558B2F
+  BackgroundColor<<externe>> #EEEEEE
+  BorderColor<<externe>> #9E9E9E
+  FontColor<<externe>> #616161
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+package "Comptes et profil" {
+
+class "Compte" as Compte {
+  identifiant : adresse électronique, non modifiable
+  mot de passe : jamais conservé en clair
+  rôles : pratiquant, administrateur [1..*]
+  attestation « 15 ans ou plus »
+  CGU acceptées : version et date
+  échecs de connexion consécutifs
+  bloqué jusqu'à : instant [0..1]
+}
+
+class "Consentement aux données de forme" as Consentement {
+  recueilli le : instant
+  retiré le : instant [0..1]
+}
+
+class "Profil de forme" as Profil {
+  âge [0..1]
+  poids [0..1]
+  taille [0..1]
+  VMA [0..1]
+}
+
+class "Classement des sports favoris" as Classement {
+  ordre : trail et pêche, ordonnés
+}
+}
+
+package "Règles fixes" {
+
+class "Profil effectif" as ProfilEffectif <<calculé>> {
+  âge, poids, taille, VMA : saisis ou par défaut
+  valeurs par défaut appliquées
+  /niveau
+}
+
+class "Paramétrage métier" as Parametrage {
+  paliers de VMA
+  valeurs par défaut du profil
+  plages plausibles
+  seuil d'équivalence trail / pêche
+  âge maximal par type de donnée
+  fenêtre des pluies récentes
+}
+}
+
+class "Forçage d'état" as Forcage <<externe>>
+
+Compte "1" *-- "0..1" Consentement
+Compte "1" *-- "0..1" Profil : n'existe qu'avec un\nconsentement en cours
+Compte "1" *-- "1" Classement
+Forcage "0..*" --> "1" Compte : auteur\n(administrateur)
+ProfilEffectif ..> Profil : complète
+ProfilEffectif ..> Parametrage : valeurs par défaut,\npaliers de VMA
+
+note right of Compte
+  R-16 : toute utilisation exige un compte.
+  REQ-114 : blocage après 5 échecs pendant
+  15 min ; même message neutre à chaque refus.
+  Un compte administrateur ne se supprime
+  pas en libre-service (SPEC-AUTH-10).
+end note
+
+note bottom of Profil
+  R-13 : enregistré seulement avec le
+  consentement ; son retrait efface le profil.
+  R-17 : chaque valeur est facultative.
+end note
+
+note bottom of ProfilEffectif
+  R-17 : une valeur absente est remplacée
+  par la valeur par défaut paramétrée, et
+  l'utilisateur en est averti.
+  R-20 : niveau déduit de la VMA par paliers ;
+  sans effet sur la difficulté d'un sentier.
+end note
+
+note bottom of Classement
+  Ne sert qu'à départager trail et pêche
+  quand leurs scores sont équivalents (R-12).
+end note
+
+@enduml

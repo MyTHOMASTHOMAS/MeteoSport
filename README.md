@@ -11,7 +11,7 @@ Application de prévisions météorologiques adaptées à la pratique sportive.
 - **Ivan**
 
 **Période de réalisation :** Du 23 novembre 2026 au 09 décembre 2026  
-**Dernière mise à jour :** 30/11/2026
+**Dernière mise à jour :** 01/12/2026
 
 ---
 
