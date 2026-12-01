@@ -31,7 +31,7 @@ LISTE
 ├────────────────────────────────────┤
 │ Sentier S3                         │
 │ ✖ fermé · FORCÉ jusqu'au 28/11     │
-│ par admin@exemple.re               │
+│ par Administrateur                 │
 │ « Éboulement signalé km 4 »        │
 ├────────────────────────────────────┤
 │ Sentier S6 · panel pilote          │
@@ -67,7 +67,7 @@ FORCER L'ÉTAT (panneau)
 |---|---|---|
 | Accès | Rôle administrateur seulement | `SPEC-ADMIN-02` AC-1 |
 | Remplacement | L'état forcé remplace l'état **reçu de la source** pendant la durée ou jusqu'au retrait | AC-2, R-08 |
-| Journal | Auteur (proposition à valider : l'adresse du compte, faute de nom), date et motif enregistrés pour chaque forçage | AC-3, R-08 |
+| Journal | Auteur, date et motif enregistrés pour chaque forçage ; l'auteur est affiché comme « Administrateur », sans adresse électronique (décision du 01/12/2026, à valider par l'équipe) | AC-3, R-08 |
 | Sans source | Saisie manuelle de l'état | AC-4, CDC §1 |
 | Fin | À l'échéance ou au retrait, l'état reçu de la source s'applique de nouveau | AC-2 |
 | Règles de sécurité | Continuent de s'appliquer à un sentier forcé « ouvert » : l'info-bulle doit le dire | `SPEC-TRAIL-05` (règle, cas limite 7, AC-7) |
