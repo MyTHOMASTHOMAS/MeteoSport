@@ -1,0 +1,143 @@
+@startuml collecte-sources-externes
+' ============================================================================
+' MeteoSport — Diagramme de séquence : COLLECTE PLANIFIÉE DES SOURCES EXTERNES
+' Pas un cas d'utilisation : tâche du serveur qui alimente le cache lu par
+' tous les cas d'utilisation (trail, pêche, comparateur, prévisions).
+' Sources : tdd/specs/sources-meteo.md (SPEC-METEO-01, -02, -05, -06),
+'           tdd/specs/architecture.md (SPEC-ARCH-05),
+'           ADR-005 (sources gratuites, quotas, cache)
+' Version : v1 (01/12/2026) — à relire et arbitrer par l'équipe
+' ============================================================================
+
+title MeteoSport — Séquence : collecte planifiée des données externes
+
+autonumber "<b>[00]"
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 320
+skinparam sequence {
+  ParticipantBackgroundColor #F8FBFF
+  ParticipantBorderColor #3A6EA5
+  LifeLineBorderColor #3A6EA5
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+box "Serveur (server/)" #F4F8FC
+  participant "Composition Root\n(src/index.ts)" as Root
+  participant "Planificateur" as Planif
+  participant "Service de collecte\n(services/)" as Coll
+  participant "Services métier\n(trail, pêche,\ncomparateur)" as Metier
+end box
+database "Base PostgreSQL\n(cache, compteurs,\nhistorique des pluies)" as Base
+box "Sources externes gratuites" #FFF5F0
+  participant "Open-Meteo\nForecast" as OMF
+  participant "Open-Meteo\nMarine" as OMM
+  participant "Météo-France\nVigilance (974)" as MF
+end box
+
+' ---------------------------------------------------------------------------
+== Démarrage ==
+' ---------------------------------------------------------------------------
+Root -> Root : valider le paramétrage (Zod) : découpage Z zones / S spots,\nplafonds de quotas + marge, âges maximaux (SPEC-ARCH-05)
+note right of Root
+  Paramétrage invalide (zones qui se
+  chevauchent…) : démarrage refusé
+  avec le motif (SPEC-METEO-02, AC-3).
+end note
+Root -> Planif : démarrer
+note right of Root
+  Aucun minuteur lancé à l'import.
+  Arrêt propre sur SIGINT / SIGTERM.
+end note
+
+' ---------------------------------------------------------------------------
+== Prévisions par zone — toutes les heures (24 × Z appels / jour) ==
+' ---------------------------------------------------------------------------
+loop chaque zone Z du découpage
+  Planif -> Coll : collecter(Forecast, Z)
+  Coll -> Base : date de dernière mise à jour de Z
+  alt prochaine publication de la source pas encore atteinte
+    note over Coll : pas d'appel (SPEC-METEO-01, AC-5)
+  else donnée à renouveler
+    Coll -> Base : lire le compteur du jour (Forecast)
+    alt compteur ≥ plafond − marge de sécurité
+      note over Coll
+        Quota atteint : plus aucun appel jusqu'au
+        renouvellement ; les données vieillissent
+        (SPEC-METEO-01, cas limite 2).
+      end note
+    else quota disponible
+      Coll -> Base : incrémenter le compteur (persisté)
+      Coll -> OMF : prévisions horaires 3 jours de Z :\npluie, température, vent, rafales,\nindice UV / ensoleillement
+      OMF --> Coll : réponse (ou erreur, ou délai dépassé)
+      Coll -> Coll : valider la réponse (schéma Zod)
+      alt réponse valide
+        Coll -> Base : enregistrer les prévisions de Z\n(source, date de mise à jour du producteur,\nà défaut date de réception)
+        Coll -> Base : historique des pluies : pour chaque heure écoulée,\nconserver la dernière prévision reçue (SPEC-METEO-05)
+      else erreur, refus ou réponse invalide
+        Coll -> Coll : journaliser l'erreur
+        note over Coll, Base
+          Aucune source de repli : la donnée précédente
+          reste en cache avec sa date et vieillit (R-07).
+        end note
+      end
+    end
+  end
+end
+
+' ---------------------------------------------------------------------------
+== Données marines par spot — toutes les heures (24 × S appels / jour) ==
+' ---------------------------------------------------------------------------
+loop chaque spot S
+  Planif -> Coll : collecter(Marine, S)
+  note over Coll : mêmes contrôles : cadence, quota, validation, erreur
+  Coll -> OMM : houle (hauteur, période, direction),\nniveau de la mer (sea_level_height_msl)
+  OMM --> Coll : données marines
+  Coll -> Base : enregistrer pour S\n(marée exploitée en tendance horaire, présentée comme estimation)
+end
+
+' ---------------------------------------------------------------------------
+== Vigilances — toutes les 15 min (96 appels / jour, indépendant de Z) ==
+' ---------------------------------------------------------------------------
+Planif -> Coll : collecter(Vigilance, 974)
+note over Coll : mêmes contrôles : cadence, quota, validation, erreur
+Coll -> MF : /vigilanceom/flux/dernier (clé API)
+MF --> Coll : niveaux par phénomène pour 974
+Coll -> Base : enregistrer, rattacher aux zones (SPEC-METEO-02)
+
+' ---------------------------------------------------------------------------
+== Purge — une fois par jour ==
+' ---------------------------------------------------------------------------
+Planif -> Coll : purger
+Coll -> Base : supprimer l'historique des pluies au-delà\nde la durée de conservation (SPEC-METEO-05, AC-6)
+
+' ---------------------------------------------------------------------------
+== Lecture par une requête utilisateur (à tout moment) ==
+' ---------------------------------------------------------------------------
+Metier -> Base : lire la donnée (secteur, type)
+Base --> Metier : valeur + date, ou rien
+Metier -> Metier : âge = maintenant − date ;\ncomparer à l'âge maximal du type (ADR-003)
+alt âge ≤ âge maximal (limite incluse)
+  note over Metier : valeur affichée avec sa date (REQ-104)
+else âge > âge maximal
+  note over Metier
+    Message nommant le secteur (zone, spot)
+    + date de dernière mise à jour ; aucune valeur
+    présentée comme courante (SPEC-METEO-06).
+  end note
+else aucune donnée jamais reçue
+  note over Metier
+    Message d'indisponibilité pour le secteur,
+    sans date inventée (cas limite 10).
+  end note
+end
+
+note across
+  Hors collecte : le solunaire est calculé localement (suncalc, sans appel ni quota) ;
+  l'état des sentiers est saisi par l'administrateur (SPEC-ADMIN-02), aucune source automatique.
+end note
+
+@enduml

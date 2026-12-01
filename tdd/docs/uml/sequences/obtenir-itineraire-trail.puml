@@ -1,0 +1,202 @@
+@startuml obtenir-itineraire-trail
+' ============================================================================
+' MeteoSport — Diagramme de séquence : OBTENIR UN ITINÉRAIRE TRAIL
+' Cas d'utilisation : « Obtenir un itinéraire trail pour le jour même »
+' Sources : tdd/specs/trail.md (SPEC-TRAIL-01, -02, -03, -05, -07),
+'           tdd/specs/calculs.md (SPEC-CALC-01, -03 à -07),
+'           tdd/specs/sources-meteo.md (SPEC-METEO-04, -06),
+'           ADR-005 (cache), ADR-007 (graphe), ADR-008 (moteurs purs),
+'           ADR-009 (explications)
+' Version : v1 (01/12/2026) — à relire et arbitrer par l'équipe
+' Hors séquence : mode par distance ou niveau (SPEC-TRAIL-04), export GPX.
+' ============================================================================
+
+title MeteoSport — Séquence : obtenir un itinéraire trail pour le jour même
+
+autonumber "<b>[00]"
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 320
+skinparam sequence {
+  ParticipantBackgroundColor #F8FBFF
+  ParticipantBorderColor #3A6EA5
+  LifeLineBorderColor #3A6EA5
+  ActorBorderColor #3A6EA5
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+actor "Pratiquant" as P
+participant "Application web\n(web/)" as Web
+box "Serveur (server/)" #F4F8FC
+  participant "API + service\nrecherche trail\n(services/)" as Svc
+  participant "Routage\n(domain/,\ngraphe en mémoire)" as Rout
+  participant "Moteurs de calcul\n(domain/,\nrègles fixes)" as Calc
+  participant "Explications\n(services/\nexplications/)" as Expl
+end box
+database "Base PostgreSQL\n(profil, cache météo,\nforçages, alertes)" as Base
+participant "Ollama\n(externe,\noptionnel)" as IA
+
+' ---------------------------------------------------------------------------
+== Saisie des critères (SPEC-TRAIL-01) ==
+' ---------------------------------------------------------------------------
+P -> Web : ouvre la recherche trail
+Web --> P : formulaire : heure de départ = heure courante,\ndate = aujourd'hui (non modifiable)
+P -> Web : départ, arrivée, aller simple ou aller-retour,\ndénivelé accepté, [difficulté maximale]
+note right of Web
+  Heure pré-remplie non modifiée :
+  remise à l'heure courante au lancement (AC-1).
+end note
+Web -> Svc : POST recherche trail (critères)
+
+Svc -> Svc : contrôle de session (R-16)
+break utilisateur non authentifié
+  Svc --> Web : 401 — accès refusé
+end
+
+Svc -> Svc : contrôle des critères ;\ndate ramenée au jour même (R-18)
+break critère absent ou invalide (AC-4)
+  Svc --> Web : 400 — champ en cause
+  Web --> P : message ; recherche non lancée
+end
+note right of Svc
+  Cas bloquants : départ ou arrivée manquant,
+  hors La Réunion (contrainte 4), départ = arrivée
+  en aller simple, heure modifiée déjà passée,
+  dénivelé absent ou ≤ 0.
+end note
+
+' ---------------------------------------------------------------------------
+== Construction du trajet choisi (SPEC-TRAIL-02, SPEC-TRAIL-03) ==
+' ---------------------------------------------------------------------------
+Svc -> Base : lire le profil effectif
+Base --> Svc : VMA, poids, ou valeurs par défaut\net données remplacées (R-17)
+
+Svc -> Rout : construire le trajet choisi (critères)
+note right of Rout
+  Graphe chargé et sentiers découpés en
+  tronçons par zone météo au démarrage (ADR-007).
+  L'état des sentiers n'entre pas dans la
+  construction : le plus court en distance sous
+  le dénivelé et la difficulté max (AC-7).
+end note
+
+alt itinéraire trouvé
+  Rout --> Svc : trajet choisi (tronçons par zone ;\naller + retour si aller-retour)
+else aucun itinéraire valide (SPEC-TRAIL-03)
+  Rout --> Svc : contraintes bloquantes\n+ parcours proche éventuel
+  break aucun parcours proche
+    Svc --> Web : contraintes bloquantes, aucun tracé
+    Web --> P : « aucun parcours proche trouvé » (R-01)
+  end
+  note over Svc
+    Le parcours proche devient le trajet choisi ;
+    les contraintes bloquantes restent affichées.
+  end note
+end
+
+' ---------------------------------------------------------------------------
+== Heures de passage, puis météo du passage (SPEC-CALC-01, SPEC-METEO-04) ==
+' ---------------------------------------------------------------------------
+Svc -> Calc : temps de parcours (tronçons, VMA effective)
+Calc --> Svc : plage entrée–sortie de chaque tronçon,\naller puis retour ; avertissements :\nVMA par défaut, arrivée après coucher du soleil ou minuit
+note right of Svc
+  L'ordre compte : la météo d'un tronçon
+  dépend de son heure de passage (R-03).
+  Les tronçons sont recoupés à chaque
+  créneau horaire (SPEC-METEO-04, cas limite 6).
+end note
+
+Svc -> Base : lire, pour les zones × créneaux traversés :\nprévisions horaires, vigilances, cumul de pluie 48 h,\nétat des sentiers et forçages, alertes en cours
+Base --> Svc : données + date de mise à jour
+note right of Base
+  Lecture du cache uniquement :
+  aucune requête utilisateur n'appelle
+  les sources externes (ADR-005).
+end note
+Svc -> Svc : contrôle de fraîcheur par type de donnée\n→ à jour, périmée ou absente (SPEC-METEO-06)
+
+' ---------------------------------------------------------------------------
+== État des sentiers et trajet conseillé (SPEC-TRAIL-05, SPEC-TRAIL-07) ==
+' ---------------------------------------------------------------------------
+Svc -> Calc : état de chaque sentier à son heure de passage
+Calc --> Svc : ouvert, fermé, désactivé par règle ou inconnu,\navec date (forçage administrateur prioritaire, R-08)
+
+alt sentier du panel pilote désactivé
+  Svc -> Rout : candidats parmi les 3 parcours pilotes\n(filtres utilisateur, sans sentier désactivé)
+  Rout --> Svc : candidats
+  loop chaque candidat
+    Svc -> Calc : heures de passage, état au passage, verdict
+    Calc --> Svc : candidat disponible ou écarté\n(état inconnu = écarté)
+  end
+  Svc -> Svc : sélection déterministe (règles fixes) ;\nà verdict égal, candidat sans alerte R-11 préféré
+  note over Svc
+    Aucun candidat valide :
+    « aucun trajet conseillé disponible ».
+    Jamais d'autre horaire proposé (R-04).
+  end note
+else sentier désactivé hors panel pilote
+  note over Svc
+    « trajet conseillé non disponible
+    pour ce parcours » (REQ-008)
+  end note
+else aucun sentier désactivé
+  note over Svc : pas de trajet conseillé
+end
+
+' ---------------------------------------------------------------------------
+== Résultats de chaque trajet affiché (SPEC-CALC-03 à SPEC-CALC-06) ==
+' ---------------------------------------------------------------------------
+loop trajet choisi [+ trajet conseillé]
+  Svc -> Calc : quantités d'eau et de nourriture, équipement,\npoints d'eau, verdict
+  Calc --> Svc : résultats + faits d'explication
+end
+note right of Calc
+  Fonctions pures : toutes les entrées
+  sont passées en paramètre (ADR-008).
+  Verdict : la valeur la plus grave l'emporte.
+  Vigilance majeure → « à risque » + alerte prioritaire.
+  Donnée manquante → critère « non évaluable »,
+  verdict au moins « défavorable », « verdict incomplet ».
+  Hors panel → « indicatif, sentier non calibré ».
+end note
+
+' ---------------------------------------------------------------------------
+== Explications (SPEC-CALC-07, ADR-009) ==
+' ---------------------------------------------------------------------------
+Svc -> Expl : expliquer(faits d'explication)
+note right of Expl
+  Les faits ne contiennent aucune
+  donnée du profil (AC-5).
+end note
+Expl -> Expl : rediger(faits) → texte type
+
+opt IA_ACTIVE = true (désactivée par défaut)
+  Expl -> IA : reformuler(faits, texte type)\ndélai max IA_DELAI_ATTENTE (4 000 ms)
+  IA --> Expl : texte reformulé, erreur ou délai dépassé
+  Expl -> Expl : controler(texte, faits, noms du référentiel)
+  alt texte accepté
+    note over Expl
+      Texte IA retenu, avec la mention
+      « texte rédigé automatiquement ».
+    end note
+  else texte rejeté, erreur ou délai dépassé
+    note over Expl : repli sur le texte type
+  end
+end
+Expl --> Svc : explication
+
+' ---------------------------------------------------------------------------
+== Affichage ==
+' ---------------------------------------------------------------------------
+Svc --> Web : 200 — trajet choisi [+ conseillé] et, pour chacun :\ntronçons, météo par passage datée, états datés,\nalertes en cours, verdict, quantités, équipement,\npoints d'eau + avertissement R-09, explication,\nmessages d'indisponibilité par secteur nommé
+Web --> P : trajet choisi et trajet conseillé côte à côte,\nchacun avec son verdict
+
+note across
+  Ajustement du trajet choisi (SPEC-TRAIL-02, AC-4) : rejoue la séquence depuis « Heures de passage »
+  et annule toute validation GPX antérieure (SPEC-GPX-01, AC-4).
+end note
+
+@enduml
