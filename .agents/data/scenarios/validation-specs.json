@@ -1,14 +1,14 @@
 {
   "id": "validation-specs",
-  "name": "Validation des Spécifications — Scénario Maître",
-  "description": "Scénario maître : exécute la planification globale unique par le Chef, puis déclenche le cycle récursif de validation.",
+  "name": "Validation des Spécifications",
+  "description": "Scénario unifié : exécute la planification globale par le Chef, puis boucle directement (nettoyage des rapports, ClearContext des agents, audit contradictoire, application et décision If) jusqu'à stabilisation de toutes les spécifications.",
   "nodes": [
     {
       "id": "n-start",
       "type": "start",
       "position": {
-        "x": 60,
-        "y": 200
+        "x": -56.50748152982435,
+        "y": 103.17967532266367
       }
     },
     {
@@ -17,17 +17,85 @@
       "agentId": "agent-chef",
       "promptId": "prompt-chef-planification",
       "position": {
-        "x": 306.25,
-        "y": 315.68359375
+        "x": 218.0449728499413,
+        "y": -47.82892854960393
       }
     },
     {
-      "id": "n-call-cycle",
-      "type": "callScenario",
-      "targetScenarioId": "validation-specs-cycle",
+      "id": "n-clean",
+      "type": "command",
+      "commandLine": "node scripts/validation/clean-turn-reports.mjs",
+      "requiredPower": 1,
       "position": {
-        "x": 506.953125,
-        "y": 160.296875
+        "x": 292.2648273858932,
+        "y": 455.6045846438791
+      }
+    },
+    {
+      "id": "n-clear-chef",
+      "type": "clearContext",
+      "agentId": "agent-chef",
+      "position": {
+        "x": 534.6466512641559,
+        "y": -45.646170617718525
+      }
+    },
+    {
+      "id": "n-clear-chercheur",
+      "type": "clearContext",
+      "agentId": "agent-chercheur",
+      "position": {
+        "x": 692.5374516225727,
+        "y": 140.2057690981827
+      }
+    },
+    {
+      "id": "n-clear-verif",
+      "type": "clearContext",
+      "agentId": "agent-verificateur",
+      "position": {
+        "x": 862.8760048836352,
+        "y": -48.1464462411363
+      }
+    },
+    {
+      "id": "n-chercheur",
+      "type": "run",
+      "agentId": "agent-chercheur",
+      "promptId": "prompt-chercheur-analyse",
+      "position": {
+        "x": 1076.9727331304116,
+        "y": 89.97905262024852
+      }
+    },
+    {
+      "id": "n-verif",
+      "type": "run",
+      "agentId": "agent-verificateur",
+      "promptId": "prompt-verificateur-contradiction",
+      "position": {
+        "x": 1203.5397051021494,
+        "y": -56.53208914970372
+      }
+    },
+    {
+      "id": "n-chef-apply",
+      "type": "run",
+      "agentId": "agent-chef",
+      "promptId": "prompt-chef-application",
+      "exitId": "exit-chef-decision",
+      "position": {
+        "x": 1435.902522018667,
+        "y": 90.84375920314636
+      }
+    },
+    {
+      "id": "n-if",
+      "type": "if",
+      "ifScriptId": "if-reboucler-verification",
+      "position": {
+        "x": 1815.8129114885185,
+        "y": 102.89143979503106
       }
     },
     {
@@ -35,8 +103,8 @@
       "type": "command",
       "commandLine": "node -e \"console.log('[SUCCÈS] Validation de toutes les spécifications terminée avec succès.')\"",
       "position": {
-        "x": 677.02734375,
-        "y": 322.61328125
+        "x": 2218.4112648323394,
+        "y": 215.0263495501647
       }
     }
   ],
@@ -46,21 +114,77 @@
       "sourcePortIndex": 0,
       "targetNodeId": "n-plan",
       "targetPortIndex": 0,
-      "key": "c0"
+      "key": "0"
     },
     {
       "sourceNodeId": "n-plan",
       "sourcePortIndex": 0,
-      "targetNodeId": "n-call-cycle",
+      "targetNodeId": "n-clean",
       "targetPortIndex": 0,
-      "key": "c1"
+      "key": "init"
     },
     {
-      "sourceNodeId": "n-call-cycle",
+      "sourceNodeId": "n-if",
       "sourcePortIndex": 0,
+      "targetNodeId": "n-clean",
+      "targetPortIndex": 0,
+      "key": "loop"
+    },
+    {
+      "sourceNodeId": "n-clean",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clear-chef",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-clear-chef",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clear-chercheur",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-clear-chercheur",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clear-verif",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-clear-verif",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-chercheur",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-chercheur",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-verif",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-verif",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-chef-apply",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-chef-apply",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-if",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-if",
+      "sourcePortIndex": 1,
       "targetNodeId": "n-done",
       "targetPortIndex": 0,
-      "key": "c2"
+      "key": "0"
     }
   ]
 }

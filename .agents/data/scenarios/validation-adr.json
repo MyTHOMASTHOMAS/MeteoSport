@@ -1,14 +1,14 @@
 {
   "id": "validation-adr",
-  "name": "Validation des ADR — Scénario Maître",
-  "description": "Scénario maître : exécute la planification globale unique des ADR par le Chef, puis déclenche le cycle récursif de vérification de cohérence ADR / Specs / CDC.",
+  "name": "Validation des ADR",
+  "description": "Scénario unifié : exécute la planification globale des ADR par le Chef, puis boucle directement (nettoyage des rapports ADR, ClearContext des agents, audit contradictoire, application / arbitrages et décision If) jusqu'à vérification complète de tous les ADR.",
   "nodes": [
     {
       "id": "n-start",
       "type": "start",
       "position": {
-        "x": 60,
-        "y": 200
+        "x": 56.387001176884226,
+        "y": 4.100388486904308
       }
     },
     {
@@ -17,17 +17,85 @@
       "agentId": "agent-chef-adr",
       "promptId": "prompt-chef-adr-planification",
       "position": {
-        "x": 300,
-        "y": 300
+        "x": 111.40453077767987,
+        "y": 187.41148090944077
       }
     },
     {
-      "id": "n-call-cycle",
-      "type": "callScenario",
-      "targetScenarioId": "validation-adr-cycle",
+      "id": "n-clean",
+      "type": "command",
+      "commandLine": "node scripts/validation/clean-turn-reports-adr.mjs",
+      "requiredPower": 1,
       "position": {
-        "x": 520,
-        "y": 160
+        "x": 548.8681816487782,
+        "y": 485.82239298266563
+      }
+    },
+    {
+      "id": "n-clear-chef",
+      "type": "clearContext",
+      "agentId": "agent-chef-adr",
+      "position": {
+        "x": 467.34030398603807,
+        "y": 55.33010817897177
+      }
+    },
+    {
+      "id": "n-clear-chercheur",
+      "type": "clearContext",
+      "agentId": "agent-chercheur-adr",
+      "position": {
+        "x": 707.2642761390576,
+        "y": 224.49119989940306
+      }
+    },
+    {
+      "id": "n-clear-verif",
+      "type": "clearContext",
+      "agentId": "agent-verificateur-adr",
+      "position": {
+        "x": 888.1133714310024,
+        "y": 44.30342345907297
+      }
+    },
+    {
+      "id": "n-chercheur",
+      "type": "run",
+      "agentId": "agent-chercheur-adr",
+      "promptId": "prompt-chercheur-adr-analyse",
+      "position": {
+        "x": 1122.8759166938567,
+        "y": 213.88011059143966
+      }
+    },
+    {
+      "id": "n-verif",
+      "type": "run",
+      "agentId": "agent-verificateur-adr",
+      "promptId": "prompt-verificateur-adr-contradiction",
+      "position": {
+        "x": 1313.8802869709968,
+        "y": 34.28891466179102
+      }
+    },
+    {
+      "id": "n-chef-apply",
+      "type": "run",
+      "agentId": "agent-chef-adr",
+      "promptId": "prompt-chef-adr-application",
+      "exitId": "exit-chef-adr-decision",
+      "position": {
+        "x": 1699.5911077398698,
+        "y": 33.72620266925111
+      }
+    },
+    {
+      "id": "n-if",
+      "type": "if",
+      "ifScriptId": "if-reboucler-verification-adr",
+      "position": {
+        "x": 1556.1462168505611,
+        "y": 231.2836094758466
       }
     },
     {
@@ -35,8 +103,8 @@
       "type": "command",
       "commandLine": "node -e \"console.log('[SUCCÈS-ADR] Vérification de cohérence de tous les ADR terminée.')\"",
       "position": {
-        "x": 740,
-        "y": 300
+        "x": 1908.6049946899182,
+        "y": 453.7591010998278
       }
     }
   ],
@@ -46,22 +114,77 @@
       "sourcePortIndex": 0,
       "targetNodeId": "n-plan",
       "targetPortIndex": 0,
-      "key": "c0"
+      "key": "0"
     },
     {
       "sourceNodeId": "n-plan",
       "sourcePortIndex": 0,
-      "targetNodeId": "n-call-cycle",
+      "targetNodeId": "n-clean",
       "targetPortIndex": 0,
-      "key": "c1"
+      "key": "init"
     },
     {
-      "sourceNodeId": "n-call-cycle",
+      "sourceNodeId": "n-if",
       "sourcePortIndex": 0,
+      "targetNodeId": "n-clean",
+      "targetPortIndex": 0,
+      "key": "loop"
+    },
+    {
+      "sourceNodeId": "n-clean",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clear-chef",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-clear-chef",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clear-chercheur",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-clear-chercheur",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clear-verif",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-clear-verif",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-chercheur",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-chercheur",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-verif",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-verif",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-chef-apply",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-chef-apply",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-if",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-if",
+      "sourcePortIndex": 1,
       "targetNodeId": "n-done",
       "targetPortIndex": 0,
-      "key": "c2"
+      "key": "0"
     }
   ]
 }
-
