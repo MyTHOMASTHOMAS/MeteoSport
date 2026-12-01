@@ -92,7 +92,25 @@ async function convertPumlToSvg(pumlFilePath) {
     );
   }
 
-  const svgContent = await response.text();
+  let svgContent = await response.text();
+
+  // Le serveur public plantuml.com (version bêta) rend parfois tout le texte
+  // d'un diagramme avec une largeur nulle : boîtes écrasées, SVG illisible.
+  // Dans ce cas, on régénère le diagramme via Kroki.
+  if (url.length <= PLANTUML_GET_URL_LIMIT && svgContent.includes('textLength="0"')) {
+    console.log(`  ℹ️  Rendu plantuml.com défectueux (texte de largeur nulle) — nouvelle génération via Kroki POST`);
+    const krokiResponse = await fetch(KROKI_PLANTUML_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      body: pumlContent,
+    });
+    if (!krokiResponse.ok) {
+      throw new Error(
+        `Échec de la requête vers Kroki (HTTP ${krokiResponse.status} ${krokiResponse.statusText}) pour ${relativePumlPath}`,
+      );
+    }
+    svgContent = await krokiResponse.text();
+  }
 
   // Vérification que le contenu retourné est bien un SVG valide
   if (!svgContent.includes('<svg') && !svgContent.includes('</svg>')) {

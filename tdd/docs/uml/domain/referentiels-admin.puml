@@ -1,0 +1,149 @@
+@startuml domain-referentiels-admin
+' ============================================================================
+' MeteoSport — Domaine détaillé : RÉFÉRENTIELS INTERNES ET ADMINISTRATION
+' Specs : SPEC-REF-01 à -05, SPEC-ADMIN-02 à -04
+' Version : v2 (30/11/2026) — vue d'ensemble : tdd/docs/uml/domain.puml
+' Les classes grisées <<externe>> sont détaillées dans un autre diagramme.
+' ============================================================================
+
+title Domaine — Référentiels internes et administration
+
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+  BackgroundColor<<externe>> #EEEEEE
+  BorderColor<<externe>> #9E9E9E
+  FontColor<<externe>> #616161
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+package "Référentiels internes" {
+
+  abstract class "Activité" as Activite {
+    identifiant
+    nom
+  }
+
+  class "Sentier" as Sentier {
+    cotation officielle
+    tracé avec altitudes
+    longueur
+    dénivelés positif et négatif
+    /appartient au panel pilote
+  }
+
+  class "Spot de pêche" as Spot {
+    position précise
+    commune [0..1]
+  }
+
+  class "Point de jonction" as Jonction {
+    position
+  }
+
+  class "Point d'eau" as PointEau {
+    identifiant
+    position
+    nom [0..1]
+    indicatif : toujours
+    date de la source [0..1]
+  }
+
+  class "Parcours pilote" as ParcoursPilote {
+    nom
+  }
+
+  class "Critère de sécurité" as Critere {
+    sensibilité : radier, boue, ravine…
+    condition de déclenchement
+    validé à la recette : oui / non
+  }
+}
+
+package "Administration" {
+
+  class "Forçage d'état" as Forcage {
+    état forcé : ouvert / fermé
+    posé le : instant
+    échéance : instant [0..1]
+    retiré le : instant [0..1]
+    motif
+    /en vigueur
+  }
+
+  class "Alerte" as Alerte {
+    début : instant
+    échéance : instant [0..1]
+    retirée le : instant [0..1]
+    contenu : non défini par le CDC
+    /en cours
+  }
+}
+
+class "Zone météo" as Zone <<externe>>
+class "Compte" as Compte <<externe>>
+
+Activite <|-- Sentier
+Activite <|-- Spot
+Jonction "0..*" -- "2..*" Sentier : relie
+PointEau "0..*" -- "1..*" Sentier : situé sur
+ParcoursPilote "0..*" o-- "1..*" Sentier : composé de\n{ordered}
+Sentier "1" *-- "0..*" Critere
+Critere "0..*" --> "0..1" Zone : zone dédiée\n(hypothèse d'équipe)
+Spot "0..*" --> "0..1" Zone : secteur de pluie
+
+Sentier "1" *-- "0..*" Forcage
+Forcage "0..*" --> "1" Compte : auteur
+Alerte "0..*" --> "1..*" Activite : rattachée à
+
+note top of Activite
+  R-11 : une « activité » est un sentier
+  ou un spot de pêche précis.
+  REQ-032 : seuls les éléments des
+  référentiels sont proposés.
+end note
+
+note bottom of ParcoursPilote
+  Panel fermé : exactement 3 parcours
+  (La Possession → Mafate, Roche Écrite,
+  Piton des Neiges), sans variante.
+  « Appartient au panel pilote » se
+  déduit de cette composition.
+end note
+
+note bottom of Critere
+  R-06, REQ-023 : réservé aux sentiers du
+  panel pilote. Un seul critère déclenché
+  désactive le sentier (R-02). Non validé
+  à la recette : inactif.
+end note
+
+note bottom of Forcage
+  R-08 : l'état forcé remplace l'information
+  reçue jusqu'à l'échéance ou au retrait ;
+  sans échéance = sans limite. Auteur et
+  motif ne sont jamais montrés à
+  l'utilisateur. Les critères de sécurité
+  s'appliquent même sur un sentier forcé
+  « ouvert ».
+end note
+
+note bottom of Alerte
+  R-11 : activités choisies une par une,
+  jamais un secteur géographique.
+  Réserve naturelle marine et risque requin
+  sont des alertes comme les autres ; elles
+  invitent à vérifier la réglementation
+  locale (REQ-027). Une alerte ne
+  désactive pas un sentier.
+end note
+
+@enduml
