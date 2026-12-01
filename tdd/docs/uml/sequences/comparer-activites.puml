@@ -1,0 +1,154 @@
+@startuml comparer-activites
+' ============================================================================
+' MeteoSport — Diagramme de séquence : COMPARER LES ACTIVITÉS DU JOUR
+' Cas d'utilisation : « Savoir quelle activité est la plus propice »
+' Sources : tdd/specs/comparateur.md (SPEC-COMP-01, -02, -03),
+'           tdd/specs/calculs.md (SPEC-CALC-06), tdd/specs/peche.md (SPEC-PECHE-02),
+'           tdd/specs/sources-meteo.md (SPEC-METEO-06), ADR-005, ADR-008
+' Version : v1 (01/12/2026) — à relire et arbitrer par l'équipe
+' ============================================================================
+
+title MeteoSport — Séquence : savoir quelle activité est la plus propice
+
+autonumber "<b>[00]"
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 320
+skinparam sequence {
+  ParticipantBackgroundColor #F8FBFF
+  ParticipantBorderColor #3A6EA5
+  LifeLineBorderColor #3A6EA5
+  ActorBorderColor #3A6EA5
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+actor "Pratiquant" as P
+participant "Application web\n(web/)" as Web
+box "Serveur (server/)" #F4F8FC
+  participant "API + service\ncomparateur\n(services/)" as Svc
+  participant "Référentiels\n(en mémoire)" as Ref
+  participant "Verdict trail\n(domain/,\nSPEC-CALC-06)" as Trail
+  participant "Évaluation pêche\n(domain/,\nSPEC-PECHE-02)" as Peche
+  participant "Comparateur\n(domain/,\nSPEC-COMP)" as Comp
+end box
+database "Base PostgreSQL\n(profil, paramétrage,\ncache météo)" as Base
+
+' ---------------------------------------------------------------------------
+== Saisie (SPEC-COMP-01) ==
+' ---------------------------------------------------------------------------
+P -> Web : « Que voulez-vous faire aujourd'hui ? »
+P -> Web : temps disponible, point de départ,\n[heure de début plus tard dans la journée]
+Web -> Svc : POST comparaison (temps, départ, [heure])
+
+Svc -> Svc : contrôle de session (R-16)
+break utilisateur non authentifié
+  Svc --> Web : 401 — accès refusé
+end
+
+Svc -> Svc : contrôle de la saisie
+break temps ou point de départ manquant, ou départ hors La Réunion
+  Svc --> Web : 400 — motif (hors périmètre : contrainte 4)
+  Web --> P : message ; aucune comparaison
+end
+note right of Svc
+  Temps disponible = temps passé sur place,
+  trajet en plus. Sans heure de début :
+  heure courante. Jour même seulement (R-18).
+end note
+
+' ---------------------------------------------------------------------------
+== Candidats proches du point de départ ==
+' ---------------------------------------------------------------------------
+Svc -> Base : paramétrage : rayon « proche », seuil d'équivalence,\nâges maximaux ; profil : classement des sports favoris
+Base --> Svc : paramètres + classement
+Svc -> Ref : sentiers du panel pilote proches ;\nspots de pêche proches
+Ref --> Svc : sentiers pilotes, spots (+ distances)
+break aucun sentier pilote proche ou aucun spot (cas limite 6)
+  Svc --> Web : absence de données comparables
+  Web --> P : message ; pas de comparaison unilatérale
+end
+
+' ---------------------------------------------------------------------------
+== Données du jour ==
+' ---------------------------------------------------------------------------
+Svc -> Base : prévisions, vigilances, pluies récentes,\ndonnées marines, état des sentiers
+Base --> Svc : données + date de mise à jour
+Svc -> Svc : contrôle de fraîcheur\n→ à jour, périmée ou absente (SPEC-METEO-06)
+
+' ---------------------------------------------------------------------------
+== Évaluations indépendantes ==
+' ---------------------------------------------------------------------------
+par côté trail
+  loop chaque sentier pilote proche
+    Svc -> Trail : verdict du sentier sur le créneau
+    Trail --> Svc : favorable, défavorable ou à risque\n(+ critères, critères non évaluables)
+  end
+  note right of Trail
+    Point ouvert (SPEC-COMP-02) : application
+    du verdict à un sentier sans itinéraire
+    construit (heures de passage, secteur R-19).
+  end note
+else côté pêche
+  loop chaque spot proche
+    Svc -> Peche : évaluer : vent, houle, tendance de marée,\nsolunaire (calcul local), pluie, clarté estimée\n(cumul du secteur de pluie), distance
+    Peche --> Svc : score + critères justifiants ;\ncritères sans source retirés et signalés (REQ-024)
+  end
+end
+
+' ---------------------------------------------------------------------------
+== Comparaison (SPEC-COMP-01, -02, -03) ==
+' ---------------------------------------------------------------------------
+Svc -> Comp : comparer(évaluations trail, évaluations pêche,\nvigilances, classement, seuil)
+Comp -> Comp : agréger : trail « au moins défavorable » si TOUS\nles sentiers proches sont défavorables ou à risque ;\nscore trail, score pêche
+
+alt vigilance officielle majeure sur le secteur (R-19)
+  note over Comp
+    Alerte prioritaire ; aucune sortie jugée
+    favorable ; libellé prudent (pas de « propice »).
+  end note
+else source des vigilances indisponible ou périmée
+  note over Comp
+    Message explicite ; l'absence de vigilance
+    n'est jamais présentée comme confirmée.
+  end note
+end
+
+alt une activité non évaluable (aucune source exploitable)
+  note over Comp
+    Activité marquée non évaluable ;
+    ne déclenche pas le cas double défavorable.
+  end note
+else trail au moins défavorable ET pêche défavorable (SPEC-COMP-02)
+  note over Comp
+    « Aucune sortie recommandée » : prime sur R-12.
+    Score conservé à titre explicatif.
+  end note
+else écart des scores < seuil d'équivalence (SPEC-COMP-03)
+  alt classement des sports favoris présent
+    note over Comp : départage par l'ordre des sports favoris (R-12)
+  else classement absent ou corrompu
+    note over Comp
+      Pas de départage ; invitation
+      à renseigner le classement.
+    end note
+  end
+else cas général
+  note over Comp : activité au meilleur score
+end
+Comp --> Svc : résultat + justification
+
+' ---------------------------------------------------------------------------
+== Affichage ==
+' ---------------------------------------------------------------------------
+Svc --> Web : 200 — score comparatif justifié, type d'activité,\nalerte R-19 éventuelle, messages par zone météo,\ndates des informations externes affichées
+Web --> P : score comparatif et activité la plus propice
+
+note across
+  Aucun sentier ni spot nommé dans le résultat : les alertes locales (REQ-026, R-11, REQ-027) ne s'appliquent pas ici.
+  Elles s'affichent sur les parcours trail et pêche une fois l'activité choisie (décision du 30/11/2026).
+end note
+
+@enduml

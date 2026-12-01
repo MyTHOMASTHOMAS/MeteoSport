@@ -142,7 +142,7 @@ export function AdminSentiers() {
             <BadgeEtat etat={etat.etat} libelle={libelleForce(etat.forcage ?? etat.saisie)} />
             <div className="discret">
               <p>{etat.origine}</p>
-              {etat.forcage && <p>{finAlerte(etat.forcage)} · {etat.forcage.auteur}</p>}
+              {etat.forcage && <p>{finAlerte(etat.forcage)} · Administrateur</p>}
               {etat.forcage && <p>« {etat.forcage.motif} »</p>}
             </div>
             <Link href={lienSentier(s.id)} className="lien">Voir {s.id}</Link>
@@ -205,7 +205,7 @@ export function AdminSentier({ id }: { id: string }) {
         {historique.length === 0 && <p>Aucune entrée.</p>}
         {historique.map((f) => (
           <div key={f.id}>
-            <p className="discret">{dateHeure(f.date)} · {f.auteur}</p>
+            <p className="discret">{dateHeure(f.date)} · Administrateur</p>
             <p>{ETATS[f.etat]}{f.type === 'forcage' && ` · ${finAlerte(f).toLowerCase()}`}</p>
             {f.motif && <p>« {f.motif} »</p>}
             {f.retireLe && <p>Retiré le {dateHeure(f.retireLe)}</p>}

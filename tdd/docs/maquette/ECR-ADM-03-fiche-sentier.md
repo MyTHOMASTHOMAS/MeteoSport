@@ -35,10 +35,10 @@ Pour un sentier : voir son état effectif et **d'où il vient** (source automati
 │ [+ Nouvelle alerte]                │
 ├────────────────────────────────────┤
 │ HISTORIQUE DES FORÇAGES            │
-│ 26/11 08:14 · admin@exemple.re     │
+│ 26/11 08:14 · Administrateur       │
 │  fermé jusqu'au 28/11              │
 │  « Éboulement signalé km 4 »       │
-│ 12/11 07:02 · admin@exemple.re     │
+│ 12/11 07:02 · Administrateur       │
 │  fermé, sans limite                │
 │  « Radier endommagé »              │
 │  retiré le 15/11 09:30             │
@@ -50,7 +50,7 @@ Pour un sentier : voir son état effectif et **d'où il vient** (source automati
 | Bloc | Règle | Source |
 |---|---|---|
 | Origine de l'état | Automatique (source + date) / forçage (échéance) / saisie manuelle (date) | R-08, CDC §1, REQ-104 |
-| Historique | Chaque forçage : auteur, date, motif, durée, retrait éventuel ; lecture seule | R-08, `SPEC-ADMIN-02` AC-3 |
+| Historique | Chaque forçage : auteur affiché comme « Administrateur », sans adresse électronique, date, motif, durée, retrait éventuel ; lecture seule | R-08, `SPEC-ADMIN-02` AC-3 |
 | Alertes | Alertes en cours rattachées ; lien vers leur édition | R-11 |
 
 ## Règles à respecter

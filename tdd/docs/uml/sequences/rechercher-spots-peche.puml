@@ -1,0 +1,162 @@
+@startuml rechercher-spots-peche
+' ============================================================================
+' MeteoSport — Diagramme de séquence : TROUVER LE MEILLEUR SPOT DE PÊCHE
+' Cas d'utilisation : « Trouver le meilleur spot de pêche »
+' Sources : tdd/specs/peche.md (SPEC-PECHE-01, SPEC-PECHE-02),
+'           tdd/specs/sources-meteo.md (SPEC-METEO-01, -02, -05, -06),
+'           tdd/specs/referentiels.md (SPEC-REF-02, SPEC-REF-06),
+'           ADR-005 (sources, cache), ADR-008 (moteurs purs)
+' Version : v1 (01/12/2026) — à relire et arbitrer par l'équipe
+' Hors séquence : fiche d'un spot et prévisions 3 jours (SPEC-PECHE-03).
+' ============================================================================
+
+title MeteoSport — Séquence : trouver le meilleur spot de pêche
+
+autonumber "<b>[00]"
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 320
+skinparam sequence {
+  ParticipantBackgroundColor #F8FBFF
+  ParticipantBorderColor #3A6EA5
+  LifeLineBorderColor #3A6EA5
+  ActorBorderColor #3A6EA5
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+actor "Pratiquant" as P
+participant "Application web\n(web/)" as Web
+box "Serveur (server/)" #F4F8FC
+  participant "API + service\nrecherche pêche\n(services/)" as Svc
+  participant "Référentiels\n(en mémoire)" as Ref
+  participant "Calcul solunaire\n(libs/, suncalc)" as Sol
+  participant "Évaluation pêche\n(domain/,\nrègles fixes)" as Peche
+end box
+database "Base PostgreSQL\n(cache météo et marin,\nhistorique des pluies,\nalertes)" as Base
+
+' ---------------------------------------------------------------------------
+== Saisie du créneau et du point de départ (SPEC-PECHE-01) ==
+' ---------------------------------------------------------------------------
+P -> Web : créneau sur place (durée, [heure de début]),\npoint de départ
+Web -> Svc : POST recherche pêche (créneau, départ)
+
+Svc -> Svc : contrôle de session (R-16)
+break utilisateur non authentifié
+  Svc --> Web : 401 — accès refusé
+end
+
+Svc -> Svc : contrôle de la saisie ; caler le créneau
+break créneau ou point de départ manquant
+  Svc --> Web : 400 — champ en cause
+  Web --> P : message ; recherche non lancée
+end
+note right of Svc
+  Créneau = temps passé sur place, trajet en plus.
+  Sans heure de début : à partir de l'heure courante.
+  Jour même seulement (R-18).
+  Modalité de blocage d'une saisie incomplète :
+  à confirmer à la recette.
+end note
+
+' ---------------------------------------------------------------------------
+== Spots candidats ==
+' ---------------------------------------------------------------------------
+Svc -> Ref : spots du référentiel situés à La Réunion
+Ref --> Svc : spots : position précise, secteur de pluie,\nzone météo (rattachée par la position précise)
+break référentiel vide
+  Svc --> Web : aucun spot
+  Web --> P : message explicite ; aucun spot inventé (AC-7)
+end
+Svc -> Svc : distance départ → chaque spot
+note right of Svc
+  La distance est un critère de la
+  recommandation, pas un filtre
+  d'exclusion (décision du 30/11/2026).
+end note
+
+' ---------------------------------------------------------------------------
+== Données du créneau ==
+' ---------------------------------------------------------------------------
+Svc -> Base : critères marqués « sans source » au catalogue
+Base --> Svc : critères à retirer (REQ-024)
+break tous les critères sont sans source gratuite
+  Svc --> Web : aucune recommandation qualifiée
+  Web --> P : message d'absence totale de sources (cas limite 6)
+end
+
+Svc -> Base : pour chaque spot, sur le créneau :\nvent et pluie de sa zone, données marines du spot\n(houle, niveau de la mer), vigilances de sa zone,\ncumul de pluie de son secteur de pluie,\nalertes en cours rattachées au spot
+Base --> Svc : données + date de mise à jour
+Svc -> Svc : contrôle de fraîcheur par type\n→ à jour, périmée ou absente (SPEC-METEO-06)
+Svc -> Sol : phases et position de la lune, soleil\n(créneau, position de chaque spot)
+Sol --> Svc : données solunaires (calcul local, sans quota)
+
+' ---------------------------------------------------------------------------
+== Évaluation de chaque spot (SPEC-PECHE-02) ==
+' ---------------------------------------------------------------------------
+loop chaque spot
+  Svc -> Peche : évaluer(vent, houle, tendance de marée,\nsolunaire, pluie, cumul de pluie, distance)
+  Peche -> Peche : clarté de l'eau
+
+  alt secteur de pluie valide et cumul disponible
+    note over Peche
+      Clarté présentée comme une estimation
+      fondée sur les pluies récentes (R-10).
+    end note
+  else secteur absent ou invalide, ou cumul indisponible
+    note over Peche
+      Clarté « indisponible » : aucune valeur
+      estimée ni injectée dans le calcul (AC-4).
+    end note
+  end
+
+  Peche -> Peche : score du spot sur les critères disponibles
+  note right of Peche
+    Critère sans source gratuite → retiré, retrait signalé.
+    Critère indisponible ou périmé → écarté pour ce spot
+    seulement, signalé, aucune valeur inventée (AC-7).
+    Aucune distinction de technique de pêche.
+  end note
+
+  alt vigilance officielle majeure sur la zone du spot (R-19)
+    note over Peche
+      Spot gardé dans le classement, statut
+      explicitement non favorable + alerte prioritaire.
+    end note
+  else source des vigilances indisponible ou périmée
+    note over Peche
+      Signalé ; l'absence de vigilance n'est
+      jamais présentée comme confirmée.
+    end note
+  end
+
+  Peche --> Svc : score, critères explicatifs, statut,\nretraits et indisponibilités signalés
+end
+
+' ---------------------------------------------------------------------------
+== Classement ==
+' ---------------------------------------------------------------------------
+Svc -> Peche : classer(évaluations)
+Peche --> Svc : spots classés
+alt aucun spot favorable
+  note over Svc
+    Classement informatif : critères défavorables de chaque
+    spot, mention « aucun spot favorable » (cas limite 7).
+    Distinct du cas « aucune sortie » du comparateur.
+  end note
+end
+
+' ---------------------------------------------------------------------------
+== Affichage (SPEC-PECHE-01) ==
+' ---------------------------------------------------------------------------
+Svc --> Web : 200 — spots classés et, pour chacun : critères explicatifs\navec date de mise à jour, clarté (estimation ou indisponible),\nalertes en cours, alerte prioritaire R-19, retraits signalés
+Web --> P : classement des spots du jour
+
+note across
+  Chaque spot proposé affiche ses alertes en cours (REQ-026, R-11). Les alertes réglementaires du littoral
+  (Réserve naturelle marine, risque requin) invitent à vérifier la réglementation locale sur place (REQ-027, contrainte 10).
+end note
+
+@enduml
