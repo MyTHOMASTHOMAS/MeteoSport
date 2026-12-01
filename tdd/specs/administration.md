@@ -94,7 +94,7 @@ Scénario : Périmètre fonctionnel de l'espace d'administration
 - Couvre la cessation du remplacement à l'échéance de la durée fixée ou après retrait du forçage (R-08).
 - Couvre la saisie manuelle d'état lorsqu'aucune source automatique n'est trouvée (CDC §1) comme **cas d'emploi** de `REQ-021` / `R-08` (durée fixée ou sans limite ; auteur, date, motif) — pas un mécanisme distinct.
 - Couvre l'enregistrement de l'auteur, de la date et du motif de chaque forçage (R-08).
-- Couvre, côté administration, la production d'un état de sentier (forçage, correction ou saisie manuelle — REQ-021, R-08, CDC §1) consommable ensuite par `REQ-004` / `R-02` côté `TRAIL` (affichage d'état ; signalement d'état fermé/désactivé sur le trajet choisi — `REQ-004`/`R-02` ; exclusion du trajet conseillé pour tout sentier désactivé au sens de `R-02`, par règle de sécurité ou fermeture) ; `ADMIN` ne spécifie ni la liste des valeurs d'état forçables (→ Ce qui n'est pas défini), ni ces effets d'affichage/routage.
+- Couvre, côté administration, la production d'un état de sentier (forçage, correction ou saisie manuelle — REQ-021, R-08, CDC §1) consommable ensuite par `REQ-004` / `R-02` côté `TRAIL` (affichage d'état ; signalement d'état fermé/désactivé sur le trajet choisi — `REQ-004`/`R-02` ; exclusion du trajet conseillé pour tout sentier désactivé au sens de `R-02`, par règle de sécurité ou fermeture) ; les valeurs forçables retenues sont `ouvert` et `fermé` (décision du 30/11/2026) ; les effets d'affichage/routage restent hors `ADMIN` → `TRAIL`.
 - L'évaluation des règles de sécurité / désactivation (`R-02`) et l'ordre de priorité forçage / source / règles de sécurité relèvent de `TRAIL` (`REQ-004`, `R-02`, `SPEC-TRAIL-05` dans `tdd/specs/trail.md`, décision du 25/11/2026 : les règles de sécurité continuent de s'appliquer sur un sentier forcé « ouvert », lecture restrictive).
 - Ne couvre pas la conservation du forçage lors d'une mise à jour par import des référentiels (ni la fermeture durable sans suppression V1 via un forçage « fermé » sans limite) → domaine `REF` (`SPEC-REF-04` `AC-4`, cas limites 5 et 13 dans `tdd/specs/referentiels.md`), ni la conservation des informations externes sous-jacentes pendant qu'un forçage est actif → domaine `REF` (`SPEC-REF-06` cas limite 4 dans `tdd/specs/referentiels.md`). Par précision d'équipe / protection des données alignée inter-specs sur `SPEC-TRAIL-05` (`AC-2`, `AC-7`), `SPEC-CALC-06` (cas limite 8) et `SPEC-CALC-07` (cas limite 8 dans `tdd/specs/calculs.md`) *(hors lettre explicite de `R-08`)*, l'`auteur` et le `motif` enregistrés au titre de `R-08` restent internes à l'administration et ne sont jamais exposés à l'utilisateur final.
 - En l'absence de distinction dans le CDC, les deux verbes de REQ-021 (« forcer ou corriger ») relèvent du même mécanisme de remplacement de R-08, sans créer de second mécanisme non spécifié (→ Revue IA).
@@ -151,8 +151,9 @@ Scénario : Saisie manuelle d'état sans source automatique
 
 ### Ce qui n'est pas défini
 
-- *30/11/2026* — Liste des valeurs d'état forçables (`REQ-021`, `REQ-004`) : décision retenue le 30/11/2026 en cohérence avec `SPEC-TRAIL-05` = valeurs **`ouvert`** et **`fermé`** pour le forçage administrateur (`R-08`), la désactivation par règle de sécurité restant calculée par `SPEC-TRAIL-05`.
-- *24/11/2026* — Représentation technique de « sans limite » (R-08 : jusqu'à retrait par l'administrateur ; à arrêter en conception technique / `ADR`).
+- *(néant — décisions techniques closes)*  
+  - *30/11/2026* — Valeurs d'état forçables : **`ouvert`** et **`fermé`** (cohérence `SPEC-TRAIL-05` ; désactivation par règle de sécurité calculée hors forçage).  
+  - *01/12/2026* — « Sans limite » / retrait : colonnes `expire_le TIMESTAMPTZ NULL` et `retire_le TIMESTAMPTZ NULL` (`ADR-002`) ; actif ssi `retire_le IS NULL AND (expire_le IS NULL OR expire_le > maintenant)` avec `Horloge.maintenant()` (`ADR-011`).
 
 ### Critères d'acceptation
 
@@ -171,7 +172,8 @@ Scénario : Saisie manuelle d'état sans source automatique
 | Saisie manuelle sans source (CDC §1) vs R-08 | Unifiée sous R-08 | CDC §1 = cas d'emploi de `REQ-021` / `R-08` (durée, retrait, journalisation) ; pas de mécanisme « saisie simple » parallèle |
 | Audit CDC v1.3 (`ANOM-ADMIN-02`, `ANOM-ADMIN-05`, `AJOUT-V-ADMIN-01`, `04`, `05`) | Acceptée (v2, 26/11/2026) | Portée alignée sur `SPEC-TRAIL-05` (lecture restrictive), renvois `SPEC-REF-04`/`06` et non-exposition `auteur`/`motif`, bascule item post-forçage en « Ne couvre pas », tags `REQ-032`, cas limite 5 (`R-16`) et appuis en en-tête |
 | Audit CDC v1.3 itération 2 (`P1`, `P3`, `AJOUT-V-ADMIN-02`) | Acceptée (v3, 26/11/2026) | Renvoi resserré vers `SPEC-REF-06` cas limite 4, ajout explicite du retrait de forçage (`cas limites 1 et 5`, `AC-1`), alignement `REQ-032`/`SPEC-AUTH-02` `AC-3` en `AC-1` et ajout d'`AC-5` (non-exposition `auteur`/`motif`) |
-| Décision d'équipe du 30/11/2026 : valeurs forçables arrêtées à `ouvert` et `fermé` (cohérence `SPEC-TRAIL-05`) et confirmation des arbitrages d'espace admin / non-exposition `auteur`/`motif` (`AC-5`) | Acceptée (v4) | Resserrement minimal cohérent avec `SPEC-TRAIL-05` (`cas limite 7`, `v16`), `SPEC-AUTH-08` et `SPEC-REF-04` ; représentation technique « sans limite » renvoyée en `ADR`. |
+| Décision d'équipe du 30/11/2026 : valeurs forçables arrêtées à `ouvert` et `fermé` (cohérence `SPEC-TRAIL-05`) et confirmation des arbitrages d'espace admin / non-exposition `auteur`/`motif` (`AC-5`) | Acceptée (v4) | Resserrement minimal cohérent avec `SPEC-TRAIL-05` (`cas limite 7`, `v16`), `SPEC-AUTH-08` et `SPEC-REF-04` ; représentation technique « sans limite » tranchée dans `ADR-002` (`expire_le` / `retire_le`). |
+| Alignement sommaire CASE / `ADR-002` (`expire_le`, `retire_le`) | Acceptée (01/12/2026) | Ferme le point ouvert « sans limite » pour `CASE-ADMIN-02` / `03`. |
 
 ---
 
@@ -242,8 +244,8 @@ Scénario : Fin d'une alerte à l'échéance de sa durée fixée
 ### Ce qui n'est pas défini
 
 - *24/11/2026* — Champs de contenu d'une alerte générique (titre, texte, sévérité, etc.) au-delà de l'existence de l'alerte, de son rattachement (REQ-022, R-11) et, pour les alertes réglementaires du littoral, de l'invitation obligatoire à vérifier la réglementation locale sur place (REQ-027 → SPEC-ADMIN-04).
-- *24/11/2026* — Représentation technique de « sans limite » pour une alerte.
 - *25/11/2026* — Statut d'alerte sans rattachement : exclu conformément à R-11 qui impose le rattachement direct de chaque alerte à des activités précises dès sa création.
+- *(clos 01/12/2026)* — Représentation technique de « sans limite » pour une alerte : `expire_le TIMESTAMPTZ NULL` + `retire_le TIMESTAMPTZ NULL` (`ADR-002`), même règle d'activité que les forçages.
 
 ### Critères d'acceptation
 
