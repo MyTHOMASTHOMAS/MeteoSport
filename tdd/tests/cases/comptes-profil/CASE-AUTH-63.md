@@ -1,7 +1,7 @@
 # CASE-AUTH-63 — Inscription abandonnée : aucun compte ni donnée conservés
 
 **Spécification :** `SPEC-AUTH-01`
-**Critère d'acceptation :** `AC-12`
+**Critère d'acceptation :** aucun AC dédié ; cas limite 3
 **Type :** acceptation
 **Niveau de risque :** élevé
 

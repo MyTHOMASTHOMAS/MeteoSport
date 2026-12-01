@@ -50,7 +50,7 @@ Et un second appareil sans session n'est pas connecté
 - les données enregistrées avec le compte, couvertes par `CASE-AUTH-06` ;
 - l'enregistrement et la modification du classement, couverts par `CASE-AUTH-37` ;
 - la conservation non réversible du mot de passe, couverte par `CASE-AUTH-20` ;
-- l'affichage du profil facultatif après l'inscription (scénario nominal), qui n'est porté par aucun critère : voir `P-10` dans le [sommaire](./sommaire.md).
+- l'affichage du profil facultatif après l'inscription (scénario nominal), couvert par `CASE-AUTH-71`.
 
 ---
 

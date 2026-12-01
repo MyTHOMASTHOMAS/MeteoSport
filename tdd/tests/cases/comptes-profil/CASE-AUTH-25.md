@@ -59,7 +59,7 @@ Et aucun journal ne contient un mot de passe, un haché, le jeton du lien ou un 
 - la conservation des mots de passe en base, couverte par `CASE-AUTH-20` ;
 - le jeton dans le courriel et l'identifiant de session dans le cookie, nécessaires à leur fonctionnement ;
 - un message écrit hors du journaliseur, que le contrôle de code d'`ADR-012` interdit ;
-- l'affichage du mot de passe pendant sa saisie, avec le bouton 👁 des maquettes : voir `P-16` dans le [sommaire](./sommaire.md).
+- l'affichage du mot de passe pendant sa saisie, avec le bouton 👁 des maquettes, couvert par `CASE-AUTH-78`.
 
 ---
 

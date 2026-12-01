@@ -42,7 +42,7 @@ Et il peut consulter son propre profil
 - les refus de connexion, couverts par `CASE-AUTH-10` et `CASE-AUTH-26` ;
 - la remise à zéro du compteur d'échecs, couverte par `CASE-AUTH-22` ;
 - les valeurs du profil et du classement sur plusieurs appareils, couvertes par `CASE-AUTH-13` ;
-- un identifiant saisi avec d'autres majuscules, que la spec ne définit pas : voir `P-11` dans le [sommaire](./sommaire.md) ;
+- un identifiant saisi avec d'autres majuscules, couvert par `CASE-AUTH-77` ;
 - le retour à la page demandée avant la connexion, volontairement sans critère dans la spec.
 
 ---

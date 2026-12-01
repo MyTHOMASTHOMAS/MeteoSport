@@ -61,7 +61,7 @@ Alors une connexion avec ces identifiants est acceptée sur un autre appareil
 - le blocage et sa durée, couverts par `CASE-AUTH-21` ;
 - le refus complet des anciens identifiants d'un compte supprimé, couvert par `CASE-AUTH-46` ;
 - les messages des actions sensibles, couverts par `CASE-AUTH-60` et `CASE-AUTH-61` ;
-- la durée des réponses, qui n'est pas mesurée ; pour un compte bloqué, voir `P-17` dans le [sommaire](./sommaire.md) ;
+- la durée des réponses, qui n'est pas mesurée ; pour un compte bloqué, le risque est accepté (décision `P-17` du [sommaire](./sommaire.md)) ;
 - la formulation exacte du message et le code de réponse : la fiche demande seulement qu'ils soient identiques.
 
 ---

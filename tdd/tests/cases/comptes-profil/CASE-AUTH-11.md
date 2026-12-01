@@ -46,7 +46,7 @@ Et les fonctions publiques du registre correspondent exactement à cette liste
 
 ## Ce que ce cas ne vérifie pas
 
-- le retour de l'interface vers la connexion ou l'inscription (`SPEC-AUTH-01`, cas limite 6 ; `SPEC-AUTH-02`, cas limite 2) : voir `P-14` dans le [sommaire](./sommaire.md) ;
+- le retour de l'interface vers la connexion ou l'inscription (`SPEC-AUTH-01`, cas limite 6 ; `SPEC-AUTH-02`, cas limite 2), couvert par `CASE-AUTH-74` ;
 - les CGU et la politique de confidentialité à l'inscription, affichées par l'interface et couvertes par `CASE-AUTH-49` et `CASE-AUTH-31` ;
 - l'accès après une déconnexion ou une expiration, couvert par `CASE-AUTH-12` et `CASE-AUTH-14` ;
 - les droits d'un utilisateur connecté sans rôle administrateur, couverts par `CASE-ADMIN-01` ;

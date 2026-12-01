@@ -10,7 +10,7 @@
 Une session inactive trop longtemps ne donne plus accès à l'application.
 Si cette règle casse, un appareil oublié reste connecté, ou la personne suivante
 peut voir les données du compte précédent. Cette fiche couvre la partie serveur de
-`AC-6` ; le retour de l'interface vers la connexion relève de `P-14`.
+`AC-6` ; le retour de l'interface vers la connexion relève de `CASE-AUTH-74`.
 
 ## Cas
 
@@ -54,7 +54,7 @@ Alors elle obtient une VMA de 12,6 km/h et aucune donnée de Julien
 
 ## Ce que ce cas ne vérifie pas
 
-- le retour de l'interface vers la connexion et l'effacement des données affichées, compris dans `AC-6` mais visibles seulement dans le navigateur : voir `P-14` dans le [sommaire](./sommaire.md) ;
+- le retour de l'interface vers la connexion et l'effacement des données affichées, compris dans `AC-6` mais visibles seulement dans le navigateur, couverts par `CASE-AUTH-74` ;
 - l'accès sans aucune session et après une déconnexion, couverts par `CASE-AUTH-11` et `CASE-AUTH-12` ;
 - les tentatives d'accès croisé entre deux comptes connectés, couvertes par `CASE-AUTH-39` ;
 - l'instant exact de 10 080 minutes, que la spec ne définit pas ;

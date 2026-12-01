@@ -1,7 +1,7 @@
 # CASE-AUTH-70 — Réinitialisation complète, du courriel reçu à la connexion
 
 **Spécification :** `SPEC-AUTH-03`
-**Critère d'acceptation :** `AC-7`
+**Critère d'acceptation :** aucun AC dédié ; scénario « Réinitialisation réussie » (et `ADR-011`, point 13)
 **Type :** acceptation
 **Niveau de risque :** critique
 

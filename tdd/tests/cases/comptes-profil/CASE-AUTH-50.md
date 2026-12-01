@@ -46,7 +46,7 @@ Et aucun compte n'a l'identifiant "nouveau@exemple.re"
 
 ## Ce que ce cas ne vérifie pas
 
-- l'affichage de l'identifiant en lecture seule dans le compte (cas limite 8) : ce test serveur ne peut pas le voir, voir `P-13` dans le [sommaire](./sommaire.md) ;
+- l'affichage de l'identifiant en lecture seule dans le compte (cas limite 8) : ce test serveur ne peut pas le voir, il est couvert par `CASE-AUTH-73` ;
 - l'accès au compte d'un autre utilisateur, couvert par `CASE-AUTH-39` ;
 - la suppression du compte pour changer d'adresse, couverte par `CASE-AUTH-45` et `CASE-AUTH-67`.
 

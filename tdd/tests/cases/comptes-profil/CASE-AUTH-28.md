@@ -54,7 +54,7 @@ Alors la demande est acceptée et ses quatre données sont enregistrées
 
 ## Ce que ce cas ne vérifie pas
 
-- l'état des champs et le message à l'écran (cas limite 2) : voir `P-18` dans le [sommaire](./sommaire.md) ;
+- l'état des champs et le message à l'écran (cas limite 2), couverts par `CASE-AUTH-75` ;
 - l'absence de données juste après une inscription sans consentement, couverte par `CASE-AUTH-05` ;
 - l'effacement des données lors du retrait, couvert par `CASE-AUTH-29` ;
 - le consentement donné depuis le profil, couvert par `CASE-AUTH-32` ;

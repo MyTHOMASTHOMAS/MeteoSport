@@ -54,7 +54,7 @@ Alors les deux demandes sont acceptées et les deux VMA sont enregistrées
 
 ## Ce que ce cas ne vérifie pas
 
-- l'état des champs à l'écran avant et après l'accord : voir `P-18` dans le [sommaire](./sommaire.md) ;
+- l'état des champs à l'écran avant et après l'accord, couvert par `CASE-AUTH-75` ;
 - l'accord non coché à l'ouverture depuis le profil, couvert par `CASE-AUTH-27` ;
 - le refus de la saisie sans consentement, couvert par `CASE-AUTH-28` ;
 - les anciennes valeurs qui ne reviennent pas, couvertes par `CASE-AUTH-29` ;

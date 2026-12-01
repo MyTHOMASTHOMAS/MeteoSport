@@ -55,7 +55,7 @@ Exemples :
 - deux sports au même rang, couverts par `CASE-AUTH-38` ;
 - l'enregistrement d'un classement valide, couvert par `CASE-AUTH-37` ;
 - l'utilisation du classement par le comparateur, couverte par `CASE-COMP-03` ;
-- l'ordre affiché par défaut, qui ne doit pas être envoyé sans confirmation (`ECR-CPT-01`) : ce test serveur ne peut pas le voir, voir `P-12` dans le [sommaire](./sommaire.md) ;
+- l'ordre affiché par défaut, qui ne doit pas être envoyé sans confirmation (`ECR-CPT-01`) : ce test serveur ne peut pas le voir, il est couvert par `CASE-AUTH-72` ;
 - la formulation exacte du message affiché.
 
 ---

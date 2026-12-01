@@ -51,7 +51,7 @@ Et une connexion avec "Lagon-2027" est acceptée
 - la levée du blocage, couverte par `CASE-AUTH-19` ;
 - la conservation non réversible du mot de passe, couverte par `CASE-AUTH-20` ;
 - les sessions déjà ouvertes : elles restent actives selon une hypothèse de l'équipe, volontairement sans critère dans la spec ;
-- une adresse saisie avec d'autres majuscules, que la spec ne définit pas : voir `P-11` dans le [sommaire](./sommaire.md).
+- une adresse saisie avec d'autres majuscules, couverte par `CASE-AUTH-77`.
 
 ---
 

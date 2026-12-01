@@ -69,7 +69,7 @@ Alors une connexion avec "Lagon-2027" est acceptée à 10h04
 - la modification du seuil et de la durée, couverte par `CASE-AUTH-23` ;
 - le contenu des refus, couvert par `CASE-AUTH-10` et `CASE-AUTH-26` ;
 - les échecs venant du changement de mot de passe ou de la suppression du compte, couverts par `CASE-AUTH-59` et `CASE-AUTH-62` ;
-- deux échecs exactement simultanés : voir `P-15` dans le [sommaire](./sommaire.md).
+- deux échecs exactement simultanés : la règle reste dans `ADR-004`, sans CASE (décision `P-15` du [sommaire](./sommaire.md)).
 
 ---
 

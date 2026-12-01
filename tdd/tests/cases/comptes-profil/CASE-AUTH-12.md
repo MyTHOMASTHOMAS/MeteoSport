@@ -47,7 +47,7 @@ Et l'appareil B peut toujours consulter le profil
 
 ## Ce que ce cas ne vérifie pas
 
-- le retour de l'interface vers la connexion : voir `P-14` dans le [sommaire](./sommaire.md) ;
+- le retour de l'interface vers la connexion, couvert par `CASE-AUTH-74` ;
 - l'effacement des données du navigateur, couvert par `CASE-AUTH-52` ;
 - les fonctions d'administration sans session, couvertes par `CASE-AUTH-11` ;
 - l'expiration d'une session, couverte par `CASE-AUTH-14` ;

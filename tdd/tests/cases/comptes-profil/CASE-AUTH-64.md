@@ -1,7 +1,7 @@
 # CASE-AUTH-64 — Mot de passe refusé : le lien reste valable jusqu'à son expiration
 
 **Spécification :** `SPEC-AUTH-03`
-**Critère d'acceptation :** `AC-6`
+**Critère d'acceptation :** aucun AC dédié ; cas limite 4
 **Type :** acceptation
 **Niveau de risque :** modéré
 

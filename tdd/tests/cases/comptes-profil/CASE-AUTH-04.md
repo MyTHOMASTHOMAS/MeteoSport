@@ -51,7 +51,7 @@ Et le visiteur n'est pas connecté
 
 - le message neutre à la connexion et à la réinitialisation, couvert par `CASE-AUTH-10`, `CASE-AUTH-16` et `CASE-AUTH-26` ;
 - la nouvelle inscription après la suppression d'un compte, couverte par `CASE-AUTH-67` ;
-- un identifiant qui ne diffère que par les majuscules : la spec ne définit pas ce cas, voir `P-11` dans le [sommaire](./sommaire.md) ;
+- un identifiant qui ne diffère que par les majuscules, couvert par `CASE-AUTH-77` ;
 - la formulation exacte du message affiché.
 
 ---

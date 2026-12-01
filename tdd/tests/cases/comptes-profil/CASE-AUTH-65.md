@@ -1,7 +1,7 @@
 # CASE-AUTH-65 — Données effacées par l'utilisateur : consentement toujours actif
 
 **Spécification :** `SPEC-AUTH-05`
-**Critère d'acceptation :** `AC-7`
+**Critère d'acceptation :** aucun AC dédié ; cas limites 6 et 8 (et `SPEC-AUTH-06`, cas limites 5 et 8)
 **Type :** acceptation
 **Niveau de risque :** élevé
 
@@ -52,7 +52,7 @@ Alors la demande est acceptée et cette VMA est enregistrée
 
 ## Ce que ce cas ne vérifie pas
 
-- les champs toujours modifiables à l'écran : voir `P-18` dans le [sommaire](./sommaire.md) ; le test vérifie que le serveur accepte une nouvelle saisie ;
+- les champs toujours modifiables à l'écran, couverts par `CASE-AUTH-75` ; le test vérifie que le serveur accepte une nouvelle saisie ;
 - la saisie, la modification et l'effacement de chaque donnée, couverts par `CASE-AUTH-33` ;
 - l'application et le signalement des valeurs par défaut, couverts par `CASE-AUTH-35` ;
 - le retrait explicite du consentement, couvert par `CASE-AUTH-29` et `CASE-AUTH-30`.

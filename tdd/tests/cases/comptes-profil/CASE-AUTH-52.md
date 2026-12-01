@@ -61,8 +61,8 @@ Et seul le précache de la coquille peut rester
 
 - la fermeture de la session côté serveur, couverte par `CASE-AUTH-12` ;
 - la purge après la suppression du compte, couverte par `CASE-AUTH-54` ;
-- la purge après l'expiration d'une session : voir `P-14` dans le [sommaire](./sommaire.md) ;
-- le mécanisme commun de purge, couvert par `CASE-ARCH-22`, dont la limite avec ce cas reste à fixer avec le domaine `ARCH` ;
+- la purge après l'expiration d'une session, couverte par `CASE-ARCH-22` ;
+- le mécanisme commun de purge, couvert par `CASE-ARCH-22` ;
 - le cache HTTP interne du navigateur, que le test ne peut pas lire ;
 - les navigateurs autres que Chromium.
 
