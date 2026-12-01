@@ -9,7 +9,7 @@
 
 **Exigence :** REQ-015, REQ-017, REQ-018, REQ-020 (avec règles R-13, R-14, R-16 ; contrainte 9 (§7) ; appui : REQ-114 ; ZO-26, ZO-33)
 **Statut :** proposé
-**Version :** v1.3 (26/11/2026)
+**Version :** v1.4 (30/11/2026)
 
 ### Règle
 
@@ -101,12 +101,14 @@ Scénario : CGU non acceptées
 - [ ] AC-9 — Les conditions d'utilisation sont consultables depuis le parcours d'inscription, avant leur acceptation, sans perte de la saisie en cours (REQ-020) (`CASE-AUTH-49`, numéroté en fin de chaîne pour ne pas décaler les cas existants).
 - [ ] AC-10 — Aucune fonction ne permet à un utilisateur connecté de modifier son identifiant (décision validée, 25–26/11/2026) (`CASE-AUTH-50`).
 - [ ] AC-11 — Les CGU en vigueur sont consultables depuis le compte d'un utilisateur connecté (décision validée, 25–26/11/2026) (`CASE-AUTH-51`).
+- [ ] AC-12 — Si le visiteur abandonne l'inscription avant la fin, aucun compte n'est créé et aucune donnée n'est conservée (cas limite 3) (`CASE-AUTH-63`).
 
 ### Revue IA
 
 | Remarque de l'IA | Décision | Motif |
 |---|---|---|
 | Décision d'équipe du 26/11/2026 : dates d'inscription/CGU (`AC-6`), identifiant non modifiable en v1 (`AC-10`), consultation des CGU depuis le compte (`AC-11`) et sans perte de saisie (`AC-9`) | Acceptée (v1.3) | Choix de preuve RGPD et d'ergonomie validés ; la validation juridique des modèles CGU (`REQ-020`) et politique (`REQ-018`) reste attendue côté client (`CR-001/§6`). |
+| Contrôle de couverture des cas de test du 30/11/2026 : l'abandon de l'inscription (cas limite 3) n'a pas de critère d'acceptation | Acceptée (v1.4) | Ajout de `AC-12` (`CASE-AUTH-63`), en fin de numérotation pour ne pas décaler les cas existants ; règle inchangée. |
 
 ---
 
@@ -197,7 +199,7 @@ Scénario : Déconnexion
 
 **Exigence :** REQ-015, REQ-114
 **Statut :** proposé
-**Version :** v1.2 (26/11/2026)
+**Version :** v1.4 (30/11/2026)
 
 ### Règle
 
@@ -255,12 +257,15 @@ Scénario : Demande pour une adresse inconnue
 - [ ] AC-3 — Un lien expiré ou déjà utilisé est refusé (`CASE-AUTH-17`).
 - [ ] AC-4 — Seul le dernier lien émis est valable (`CASE-AUTH-18`).
 - [ ] AC-5 — Une réinitialisation réussie lève le blocage d'un compte bloqué après échecs (décision de l'équipe du 25/11/2026) (`CASE-AUTH-19`).
+- [ ] AC-6 — Lorsqu'un nouveau mot de passe non conforme est refusé, le lien de réinitialisation reste valable jusqu'à son expiration (cas limite 4) (`CASE-AUTH-64`).
+- [ ] AC-7 — Depuis l'interface, l'utilisateur peut demander un lien, ouvrir celui reçu par courriel, y compris sur un autre appareil, choisir un nouveau mot de passe, puis se connecter avec (scénario « Réinitialisation réussie » ; ouverture sur un autre appareil : précision d'équipe) (`CASE-AUTH-70`).
 
 ### Revue IA
 
 | Remarque de l'IA | Décision | Motif |
 |---|---|---|
-| | | |
+| Contrôle de couverture des cas de test du 30/11/2026 : la validité du lien après le refus d'un mot de passe non conforme (cas limite 4) n'a pas de critère d'acceptation | Acceptée (v1.3) | Ajout de `AC-6` (`CASE-AUTH-64`), en fin de numérotation pour ne pas décaler les cas existants ; règle inchangée. |
+| Contrôle des tests de bout en bout du 30/11/2026 : aucun critère ne couvre le parcours complet dans l'interface avec le courriel reçu, alors que l'`ADR-011` (point 13) prévoit sa lecture en bout en bout | Acceptée (v1.4) | Ajout de `AC-7` (`CASE-AUTH-70`), en fin de numérotation pour ne pas décaler les cas existants ; règle inchangée. |
 
 ---
 
@@ -362,7 +367,7 @@ Scénario : Mot de passe jamais conservé en clair
 
 **Exigence :** REQ-018, REQ-019 (avec règles R-13, R-17 ; contrainte 9 (§7) ; ZO-26, ZO-33)
 **Statut :** proposé
-**Version :** v1.3 (26/11/2026)
+**Version :** v1.4 (30/11/2026)
 
 ### Règle
 
@@ -434,12 +439,14 @@ Scénario : Consultation de la politique de confidentialité
 - [ ] AC-4 — Le retrait ne supprime ni le compte, ni l'attestation d'âge, ni le classement des sports, et sa date est enregistrée (`CASE-AUTH-30`).
 - [ ] AC-5 — La politique de confidentialité est consultable à l'inscription (sans perte de la saisie en cours) et depuis le compte (`CASE-AUTH-31`).
 - [ ] AC-6 — Un consentement donné depuis le profil après l'inscription rend les champs saisissables et sa date est enregistrée (décision validée le 26/11/2026) (`CASE-AUTH-32`).
+- [ ] AC-7 — Lorsque l'utilisateur efface lui-même ses données de forme, son consentement reste actif, les champs restent saisissables et son attestation d'âge est inchangée (cas limites 6 et 8 ; `SPEC-AUTH-06`, cas limites 5 et 8) (`CASE-AUTH-65`).
 
 ### Revue IA
 
 | Remarque de l'IA | Décision | Motif |
 |---|---|---|
 | Décision d'équipe du 26/11/2026 : octroi ultérieur du consentement (`AC-6`), historique daté du consentement comme preuve et consultation sans perte de saisie (`AC-5`) | Acceptée (v1.3) | Choix RGPD et d'ergonomie validés ; `ZO-26`, `ZO-33` (dont rattachement de la taille) et validation du modèle de politique (`REQ-018`, `CR-001/§6`) restent en attente client. |
+| Contrôle de couverture des cas de test du 30/11/2026 : l'effacement des données par l'utilisateur lui-même (cas limites 6 et 8 ; `SPEC-AUTH-06`, cas limites 5 et 8) n'a pas de critère d'acceptation | Acceptée (v1.4) | Ajout de `AC-7` (`CASE-AUTH-65`), en fin de numérotation pour ne pas décaler les cas existants ; règle inchangée. |
 
 ---
 
@@ -447,7 +454,7 @@ Scénario : Consultation de la politique de confidentialité
 
 **Exigence :** REQ-016 (avec règle R-17 ; appui : R-13, R-20 (déduction du niveau via VMA → `SPEC-CALC-02`), contrainte 9 (§7) ; ZO-26, ZO-33 ; paramétrage des valeurs par défaut sous REQ-115 → `SPEC-ARCH-05`)
 **Statut :** proposé
-**Version :** v1.1 (26/11/2026)
+**Version :** v1.2 (30/11/2026)
 
 ### Règle
 
@@ -515,12 +522,13 @@ Scénario : Profil partiellement renseigné
 - [ ] AC-2 — Une valeur hors plage est refusée avec un message, bornes incluses acceptées (`CASE-AUTH-34`).
 - [ ] AC-3 — Une donnée absente est remplacée par la valeur par défaut et l'utilisateur est averti (`CASE-AUTH-35`).
 - [ ] AC-4 — Le profil indique, pour chaque donnée, si la valeur est saisie ou par défaut (`CASE-AUTH-36`).
+- [ ] AC-5 — Une valeur non numérique est refusée avec un message ; une valeur décimale située dans la plage est acceptée pour le poids, la taille et la VMA, mais refusée pour l'âge avec un message invitant à saisir un nombre entier d'années (cas limites 2 et 3 ; règle de l'âge : hypothèse de l'équipe, à valider à la recette) (`CASE-AUTH-66`).
 
 ### Revue IA
 
 | Remarque de l'IA | Décision | Motif |
 |---|---|---|
-| | | |
+| Contrôle de couverture des cas de test du 30/11/2026 : le format des valeurs saisies (non numériques, cas limite 2 ; décimales, cas limite 3) n'a pas de critère d'acceptation | Acceptée (v1.2) | Ajout de `AC-5` (`CASE-AUTH-66`), en fin de numérotation pour ne pas décaler les cas existants ; règle inchangée. |
 
 ---
 
@@ -699,7 +707,7 @@ Scénario : Export après retrait du consentement
 
 **Exigence :** REQ-019 (avec REQ-105 ; appui : REQ-114 ; contrainte 9 (§7) ; ZO-26)
 **Statut :** proposé
-**Version :** v1.5 (30/11/2026)
+**Version :** v1.6 (30/11/2026)
 
 ### Règle
 
@@ -759,6 +767,7 @@ Scénario : Suppression annulée
 - [ ] AC-5 — Après suppression, aucune donnée personnelle du compte ne reste dans le stockage navigateur (`localStorage`, `sessionStorage`, `IndexedDB`, cookies éventuels) ni dans les caches de l'application web orientée mobile de l'appareil utilisé, ni des autres appareils après leur prochaine action (précision technique ; cf. `SPEC-ARCH-06` AC-3 ; décision validée le 26/11/2026) (`CASE-AUTH-54`).
 - [ ] AC-6 — Pendant un blocage (`SPEC-AUTH-04`), la suppression demandée depuis une session déjà ouverte est refusée avec le message neutre d'action sensible (`SPEC-AUTH-04`), même avec le bon mot de passe (décision validée le 26/11/2026) (`CASE-AUTH-60`).
 - [ ] AC-7 — Des ressaisies répétées d'un mot de passe de confirmation erroné comptent comme des échecs de connexion pour le blocage de `SPEC-AUTH-04` (décision validée le 26/11/2026) (`CASE-AUTH-62`).
+- [ ] AC-8 — Après la suppression d'un compte, une nouvelle inscription avec le même identifiant est autorisée et crée un nouveau compte sans aucune donnée de l'ancien (cas limite 3) (`CASE-AUTH-67`).
 
 ### Revue IA
 
@@ -766,6 +775,7 @@ Scénario : Suppression annulée
 |---|---|---|
 | Décision d'équipe du 26/11/2026 : refus de suppression pendant blocage (`AC-6`), alimentation du compteur d'échecs sur ressaisie erronée (`AC-7`), exclusion de l'auto-suppression admin (`cas limite 4`) et purge navigateur (`AC-5`) | Acceptée (v1.4) | Alignement sécurité (`SPEC-AUTH-04`, `SPEC-AUTH-11`, `SPEC-ARCH-06`) et cohérence avec `SPEC-ADMIN-01` ; `ZO-26` (durée de conservation après suppression) reste en attente client. |
 | Décision d'équipe du 30/11/2026 : précision de formulation du cas limite 4 (`ADR-004`) | Acceptée (v1.5) | Formulation alignée sur le cumul possible des rôles : « Compte portant le rôle administrateur ». |
+| Contrôle de couverture des cas de test du 30/11/2026 : la nouvelle inscription avec l'identifiant d'un compte supprimé (cas limite 3) n'a pas de critère d'acceptation | Acceptée (v1.6) | Ajout de `AC-8` (`CASE-AUTH-67`), en fin de numérotation pour ne pas décaler les cas existants ; règle inchangée. |
 
 ---
 
@@ -774,7 +784,7 @@ Scénario : Suppression annulée
 **Exigence (ownership) :** Extension d'équipe (validée le 26/11/2026) — hors exigences CDC (REQ-015 ne demande pas le changement de mot de passe authentifié)  
 **Appui technique / renvois :** REQ-114 (règles de sécurité applicables), SPEC-AUTH-03, SPEC-AUTH-04
 **Statut :** proposé
-**Version :** v1.2 (26/11/2026)
+**Version :** v1.3 (30/11/2026)
 
 ### Règle
 
@@ -834,9 +844,12 @@ Scénario : Mot de passe actuel erroné
 - [ ] AC-4 — Un lien de réinitialisation émis avant le changement est refusé (`CASE-AUTH-58`).
 - [ ] AC-5 — Des saisies répétées d'un mot de passe actuel erroné comptent comme des échecs de connexion pour le blocage de `SPEC-AUTH-04` (décision validée le 26/11/2026) (`CASE-AUTH-59`).
 - [ ] AC-6 — Pendant un blocage (`SPEC-AUTH-04`), le changement de mot de passe depuis une session déjà ouverte est refusé avec le message neutre d'action sensible (`SPEC-AUTH-04`, identique au refus pour mot de passe actuel erroné hors blocage), même avec le bon mot de passe actuel (décision validée le 26/11/2026, cas limite 4) (`CASE-AUTH-61`).
+- [ ] AC-7 — Un nouveau mot de passe identique à l'actuel est accepté s'il est conforme (cas limite 2) (`CASE-AUTH-68`).
+- [ ] AC-8 — Après un changement réussi, l'utilisateur reste connecté sur cet appareil et les sessions ouvertes sur ses autres appareils restent actives (scénario « Changement réussi » ; décision validée le 26/11/2026 pour les autres appareils) (`CASE-AUTH-69`).
 
 ### Revue IA
 
 | Remarque de l'IA | Décision | Motif |
 |---|---|---|
 | Décision d'équipe du 26/11/2026 : maintien de l'extension `SPEC-AUTH-11`, compteur partagé avec `SPEC-AUTH-04` (remis à zéro en cas de changement réussi avant blocage) et message neutre d'action sensible | Acceptée (v1.2) | Alignement sécurité `REQ-114` et cohérence avec `SPEC-AUTH-04` et `SPEC-AUTH-10`. |
+| Contrôle de couverture des cas de test du 30/11/2026 : le nouveau mot de passe identique à l'actuel (cas limite 2) et le maintien des sessions ouvertes après un changement réussi n'ont pas de critère d'acceptation | Acceptée (v1.3) | Ajout de `AC-7` (`CASE-AUTH-68`) et `AC-8` (`CASE-AUTH-69`), en fin de numérotation pour ne pas décaler les cas existants ; règle inchangée. |
