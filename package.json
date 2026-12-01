@@ -2,11 +2,43 @@
   "name": "meteosport",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "web",
+    "e2e"
+  ],
   "scripts": {
     "maquette": "npm run dev --prefix maquettes",
-    "puml:svg": "node scripts/puml-to-svg.js"
+    "puml:svg": "node scripts/puml-to-svg.js",
+    "typecheck": "tsc --noEmit -p shared/tsconfig.json && tsc --noEmit -p server/tsconfig.json && tsc --noEmit -p web/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json && tsc --noEmit -p tests/helpers/tsconfig.json",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "qualite": "npm run typecheck && npm run lint && npm run format:check",
+    "test:unit": "TZ=UTC vitest run --config vitest.config.ts",
+    "test:unit:watch": "TZ=UTC vitest --config vitest.config.ts",
+    "test:integration": "docker compose --profile test up -d db-test --wait && TZ=UTC vitest run --config vitest.integration.config.ts",
+    "test:e2e": "docker compose up -d --build --wait && npm run test:e2e -w @meteosport/e2e",
+    "arch:rapport": "TZ=UTC vitest run --config vitest.config.ts arch"
   },
   "dependencies": {
     "plantuml-encoder": "^1.4.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.26.0",
+    "@playwright/test": "^1.52.0",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^22.15.0",
+    "@vitest/coverage-v8": "^3.1.0",
+    "eslint": "^9.26.0",
+    "eslint-config-prettier": "^10.1.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "jsdom": "^26.1.0",
+    "msw": "^2.8.0",
+    "prettier": "^3.5.0",
+    "typescript": "^5.8.0",
+    "typescript-eslint": "^8.32.0",
+    "vitest": "^3.1.0"
   }
 }

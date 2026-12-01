@@ -1,0 +1,15 @@
+node_modules/
+dist/
+out/
+maquettes/
+.agents/
+reports/
+coverage/
+playwright-report/
+test-results/
+tdd/
+collab/
+README.md
+scripts/bundle-doc/
+scripts/puml-to-svg.js
+*.svg

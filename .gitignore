@@ -2,6 +2,14 @@
 node_modules/
 dist/
 out/
+reports/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
 .claude/launch.json
 .agents/docs
 # Rendus PlantUML (seules les sources .puml sont versionnées)
