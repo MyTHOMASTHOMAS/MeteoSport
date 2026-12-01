@@ -1,7 +1,7 @@
 {
   "id": "generation-tests",
   "name": "Génération des Tests TDD (Chef + Dev Testeur)",
-  "description": "Workflow TDD sans exécution de tests : le Chef crée et maintient la liste de travail (sans jamais perdre sa mémoire), le Dev Testeur (mémoire réinitialisée à chaque tour) écrit chaque test depuis le CASE et imagine ses imports à partir des signatures sous tdd/docs/signature/, puis le Chef valide et fait avancer au test suivant jusqu'à complétion.",
+  "description": "Workflow TDD sans exécution de tests, reprenable après coupure : le Chef crée et maintient la liste de travail (sans jamais perdre sa mémoire), le Dev Testeur garde sa mémoire sur une même SPEC (y compris lors des corrections) et n'a sa mémoire effacée par ClearContext qu'au changement de SPEC.",
   "nodes": [
     {
       "id": "n-start",
@@ -17,8 +17,8 @@
       "agentId": "agent-chef-tests",
       "promptId": "prompt-chef-tests-planification",
       "position": {
-        "x": 241.9088460053627,
-        "y": 345.2701677759875
+        "x": 254.03712567770796,
+        "y": 413.57168171251635
       }
     },
     {
@@ -27,8 +27,17 @@
       "commandLine": "node scripts/validation/clean-turn-reports-tests.mjs",
       "requiredPower": 1,
       "position": {
-        "x": 573.740620935062,
-        "y": -60.01094923410915
+        "x": 362.76430749887305,
+        "y": -8.969350545451505
+      }
+    },
+    {
+      "id": "n-if-spec",
+      "type": "if",
+      "ifScriptId": "if-changement-spec",
+      "position": {
+        "x": 622.1478482535914,
+        "y": 424.64639101720525
       }
     },
     {
@@ -36,8 +45,8 @@
       "type": "clearContext",
       "agentId": "agent-dev-testeur",
       "position": {
-        "x": 592.6751083500186,
-        "y": 360.63597616441547
+        "x": 851.5546480491064,
+        "y": 219.4466994837866
       }
     },
     {
@@ -45,9 +54,10 @@
       "type": "run",
       "agentId": "agent-dev-testeur",
       "promptId": "prompt-dev-testeur-ecriture",
+      "requiredPower": 1,
       "position": {
-        "x": 703.6402523792307,
-        "y": 197.20266889958057
+        "x": 1080.95024995857,
+        "y": 416.42154371256015
       }
     },
     {
@@ -57,8 +67,8 @@
       "promptId": "prompt-chef-tests-verification",
       "exitId": "exit-chef-tests-decision",
       "position": {
-        "x": 958.6016872089049,
-        "y": 337.8367341950804
+        "x": 1167.5560078854855,
+        "y": 214.51246032242344
       }
     },
     {
@@ -66,17 +76,17 @@
       "type": "if",
       "ifScriptId": "if-reboucler-generation-tests",
       "position": {
-        "x": 1062.6014402289493,
-        "y": 203.85431228811052
+        "x": 1606.0329392009132,
+        "y": 210.05010273099924
       }
     },
     {
       "id": "n-done",
       "type": "command",
-      "commandLine": "node -e \"console.log('[SUCCÈS-TESTS] Génération et vérification de tous les tests terminées.')\"",
+      "commandLine": "node -e \"const fs=require('fs');if(fs.existsSync('out/generation-tests/last-spec.txt'))fs.unlinkSync('out/generation-tests/last-spec.txt');console.log('[SUCCÈS-TESTS] Génération et vérification de tous les tests terminées.')\"",
       "position": {
-        "x": 1284.0739286387973,
-        "y": 385.82936070380686
+        "x": 1523.153092799094,
+        "y": 419.7496179196332
       }
     }
   ],
@@ -105,6 +115,13 @@
     {
       "sourceNodeId": "n-clean",
       "sourcePortIndex": 0,
+      "targetNodeId": "n-if-spec",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-if-spec",
+      "sourcePortIndex": 0,
       "targetNodeId": "n-clear-dev",
       "targetPortIndex": 0,
       "key": "0"
@@ -114,7 +131,14 @@
       "sourcePortIndex": 0,
       "targetNodeId": "n-dev",
       "targetPortIndex": 0,
-      "key": "0"
+      "key": "clear"
+    },
+    {
+      "sourceNodeId": "n-if-spec",
+      "sourcePortIndex": 1,
+      "targetNodeId": "n-dev",
+      "targetPortIndex": 0,
+      "key": "keep"
     },
     {
       "sourceNodeId": "n-dev",
