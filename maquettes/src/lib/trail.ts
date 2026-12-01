@@ -385,13 +385,16 @@ export function rechercher(
   return { statut: 'bloque', contraintes: bloquantes, proche }
 }
 
-export type Objectif = { mode: 'distance'; min: number; max: number } | { mode: 'niveau' }
+export type Objectif = { mode: 'distance'; min: number; max: number } | { mode: 'niveau'; niveau: string }
 
 /** Suggestion par distance ou par niveau : la trace la plus proche du milieu de la plage (SPEC-TRAIL-04). */
 export function suggerer(
   depart: string, objectif: Objectif, criteres: CriteresCalcul & Filtres, profil: Profil, ctx: Contexte,
 ): Recherche {
-  const p = palier(profil.vma)
+  // Le niveau choisi fixe seulement la plage de durée ; la VMA reste utilisée pour estimer les temps.
+  const p = objectif.mode === 'niveau'
+    ? PARAMS.paliers.find((x) => x.nom === objectif.niveau) ?? palier(profil.vma)
+    : palier(profil.vma)
   const [min, max] = objectif.mode === 'distance' ? [objectif.min, objectif.max] : [p.dureeMin, p.dureeMax]
   const valeur = (t: Trajet) => (objectif.mode === 'distance' ? t.km : t.duree)
   const tous = depuis(depart, criteres, profil, ctx)
