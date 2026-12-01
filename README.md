@@ -11,7 +11,7 @@ Application de prévisions météorologiques adaptées à la pratique sportive.
 - **Ivan**
 
 **Période de réalisation :** Du 23 novembre 2026 au 09 décembre 2026  
-**Dernière mise à jour :** 30/11/2026
+**Dernière mise à jour :** 01/12/2026
 
 ---
 
@@ -23,7 +23,7 @@ Ce tableau Kanban permet de piloter et suivre l'avancement des tâches de l'équ
 
 | 📥 Backlog / À faire | 🚧 En cours (WIP) | 🔍 En revue / Test | ✅ Terminé (Done) |
 | :--- | :--- | :--- | :--- |
-| **Écriture et validation des cases**<br>📅 *01/12/2026*<br>🏷️ `Tests`<br>👤 **TiBenoit / MaxLaMenace**<br><hr>**Écriture des tests**<br>📅 *02/12/2026*<br>🏷️ `Tests`<br>👤 **TiBenoit / MaxLaMenace**<br><hr>**Écriture du code**<br>📅 *03/12/2026*<br>🏷️ `Développement`<br>👤 **TiBenoit / MaxLaMenace / Ivan** | **Écriture des signatures**<br>📅 *30/11/2026*<br>🏷️ `Architecture`<br>👤 **TiBenoit / MaxLaMenace**<br><hr>**Diagrammes PlantUML**<br>📅 *30/11/2026*<br>🏷️ `Conception`<br>👤 **TiBenoit / MaxLaMenace**<br><hr>**Maquettage**<br>📅 *26/11/2026*<br>🏷️ `Interface`<br>👤 **Ivan** | **Validation des ADR**<br>📅 *30/11/2026*<br>🏷️ `Architecture`<br>👤 **TiBenoit / MaxLaMenace / Ivan** | **Découverte du projet**<br>📅 *23/11/2026*<br>🏷️ `Onboarding`<br>👤 **TiBenoit / MaxLaMenace / Ivan**<br><hr>**Édition & validation du CR-01**<br>📅 *23–24/11/2026*<br>🏷️ `Documentation`<br>👤 **TiBenoit / MaxLaMenace / Ivan**<br><hr>**Édition & validation du CDC V1**<br>📅 *24/11/2026*<br>🏷️ `Documentation`<br>👤 **TiBenoit / MaxLaMenace / Ivan**<br><hr>**Écriture et validation des specs**<br>📅 *24/11/2026*<br>🏷️ `Spécifications`<br>👤 **TiBenoit / MaxLaMenace / Ivan**<br><hr>**Écriture et validation de SPEC ARCH**<br>📅 *24/11/2026*<br>🏷️ `Architecture`<br>👤 **TiBenoit**<br><hr>**Écriture des ADR**<br>📅 *25/11/2026*<br>🏷️ `Architecture`<br>👤 **TiBenoit / MaxLaMenace / Ivan** |
+| **Écriture et validation des cases**<br>📅 *01/12/2026*<br>🏷️ `Tests`<br>👤 **TiBenoit / MaxLaMenace**<br><hr>**Écriture des tests**<br>📅 *02/12/2026*<br>🏷️ `Tests`<br>👤 **TiBenoit / MaxLaMenace**<br><hr>**Écriture du code**<br>📅 *03/12/2026*<br>🏷️ `Développement`<br>👤 **TiBenoit / MaxLaMenace / Ivan** | **Écriture des signatures**<br>📅 *30/11/2026*<br>🏷️ `Architecture`<br>👤 **TiBenoit / MaxLaMenace**<br><hr>**Diagrammes PlantUML**<br>📅 *30/11/2026*<br>🏷️ `Conception`<br>👤 **TiBenoit / MaxLaMenace** | **Validation des ADR**<br>📅 *30/11/2026*<br>🏷️ `Architecture`<br>👤 **TiBenoit / MaxLaMenace / Ivan** | **Découverte du projet**<br>📅 *23/11/2026*<br>🏷️ `Onboarding`<br>👤 **TiBenoit / MaxLaMenace / Ivan**<br><hr>**Édition & validation du CR-01**<br>📅 *23–24/11/2026*<br>🏷️ `Documentation`<br>👤 **TiBenoit / MaxLaMenace / Ivan**<br><hr>**Édition & validation du CDC V1**<br>📅 *24/11/2026*<br>🏷️ `Documentation`<br>👤 **TiBenoit / MaxLaMenace / Ivan**<br><hr>**Écriture et validation des specs**<br>📅 *24/11/2026*<br>🏷️ `Spécifications`<br>👤 **TiBenoit / MaxLaMenace / Ivan**<br><hr>**Écriture et validation de SPEC ARCH**<br>📅 *24/11/2026*<br>🏷️ `Architecture`<br>👤 **TiBenoit**<br><hr>**Écriture des ADR**<br>📅 *25/11/2026*<br>🏷️ `Architecture`<br>👤 **TiBenoit / MaxLaMenace / Ivan**<br><hr>**Maquettage**<br>📅 *26/11/2026*<br>🏷️ `Interface`<br>👤 **Ivan** |
 
 ---
 
@@ -49,7 +49,7 @@ Ce tableau Kanban permet de piloter et suivre l'avancement des tâches de l'équ
 | `TSK-16` | **Écriture des ADR** | **Ivan** | 25/11/2026 | ✅ **Terminé** | 🔴 Haute | Participation à la rédaction des ADR dans `tdd/docs/adr/` |
 | `TSK-17` | **Écriture des signatures** | **TiBenoit** | 30/11/2026 | 🟡 **En cours** | 🔴 Haute | Rédaction des signatures d'architecture dans `tdd/docs/signature/` |
 | `TSK-18` | **Écriture des signatures** | **MaxLaMenace** | 30/11/2026 | 🟡 **En cours** | 🔴 Haute | Rédaction des signatures d'architecture dans `tdd/docs/signature/` |
-| `TSK-19` | **Maquettage** | **Ivan** | 26/11/2026 | 🟡 **En cours** | 🔴 Haute | Maquettes de l'interface, en cours depuis le 26/11 |
+| `TSK-19` | **Maquettage** | **Ivan** | 26/11/2026 | ✅ **Terminé** | 🔴 Haute | Maquettes de l'interface réalisées |
 | `TSK-20` | **Validation des ADR** | **TiBenoit** | 30/11/2026 | 🔍 **En validation** | 🔴 Haute | Revue des ADR rédigés dans `tdd/docs/adr/` |
 | `TSK-21` | **Validation des ADR** | **MaxLaMenace** | 30/11/2026 | 🔍 **En validation** | 🔴 Haute | Revue des ADR rédigés dans `tdd/docs/adr/` |
 | `TSK-22` | **Validation des ADR** | **Ivan** | 30/11/2026 | 🔍 **En validation** | 🔴 Haute | Revue des ADR rédigés dans `tdd/docs/adr/` |
@@ -101,7 +101,7 @@ Ce tableau Kanban permet de piloter et suivre l'avancement des tâches de l'équ
 - [x] ✅ **24/11/2026** : Écriture des specs *(Terminé, validé)*
 - [x] ✅ **25/11/2026** : Écriture des ADR *(Terminé)*
 - [ ] 🔍 **30/11/2026** : Validation des ADR *(En validation)*
-- [ ] 🟡 **26/11/2026** : Maquettage *(En cours)*
+- [x] ✅ **26/11/2026** : Maquettage *(Terminé)*
 - [ ] ⚪ **03/12/2026** : Écriture du code
 
 ---
@@ -216,7 +216,7 @@ Types : `spec`, `design`, `test`, `feat`, `fix`, `docs`, `chore`.
 - **25/11/2026** : ADR rédigés (TiBenoit / MaxLaMenace / Ivan)
 - **26/11/2026** : Début du maquettage (Ivan)
 - **30/11/2026** : Signatures et diagrammes PlantUML en cours (TiBenoit / MaxLaMenace) ; ADR en validation ; maquettage toujours en cours (Ivan)
-- **01/12/2026** : Écriture et validation des cases (TiBenoit / MaxLaMenace)
+- **01/12/2026** : Maquettage terminé (Ivan) ; écriture et validation des cases (TiBenoit / MaxLaMenace)
 - **02/12/2026** : Écriture des tests (TiBenoit / MaxLaMenace)
 - **03/12/2026** : Écriture du code (TiBenoit / MaxLaMenace / Ivan)
 - **Push quotidien** : Chaque soir pour synchroniser le travail de l'équipe
