@@ -188,10 +188,10 @@ et un script vérifie la correspondance CASE ↔ test.
 
    | Niveau | Outil | Ce qui tourne | Domaines et sujets |
    |---|---|---|---|
-   | Unitaire | Vitest (incl. API compilateur TypeScript pour `ARCH`) | Une fonction, un module ou un audit AST/inventaire ; ni base, ni réseau, ni horloge réelle | `CALC`, `PECHE`, `COMP` (moteurs et évaluateur de règles, `ADR-008`) ; routage `TRAIL` (`ADR-007`) et évaluateur d'état/critères des sentiers (`SPEC-TRAIL-05`, `SPEC-REF-05`, `SPEC-TRAIL-07` `AC-12`) ; vérification documentaire `tdd/docs/regles-calcul.md` (`CASE-CALC-36`, `CASE-TRAIL-55`) ; sérialisation et simplification `GPX` ; gabarits d'explication et `controler` (`ADR-009`) ; calcul de fraîcheur ; fonctions pures et schémas `Zod` de `shared/src/` (`SPEC-ARCH-01`, `SPEC-ARCH-02`, `SPEC-ARCH-08`) ; immutabilité `readonly` + `Object.freeze` (`CASE-ARCH-27`) ; audits structurels `CASE-ARCH-01`..`12` et `CASE-ARCH-23`..`36` (Double DAG, pureté, confinement, compacité, nommage/TSDoc, réconciliation `tdd/docs/signature/`) |
-   | Intégration API / service | Vitest + `fetch` natif (API) ou appel direct service/CLI | L'application Express complète (`creerApplication`) ou les services/CLI métier sur la base `db-test`, avec sources, courriel et IA simulés | `AUTH`, `ADMIN`, collecte et cache `METEO`, `GPX` (validation, relecture, non-remise `CASE-GPX-20`, session expirée `CASE-GPX-21`), paramètres scalaires métier (`ADR-003` Option C) via `/api/admin/...` (avec historique et jeu figé en cours de calcul) ; validation au démarrage / réinstanciation `creerApplication` des paramètres techniques env/statiques et du découpage GeoJSON (`CASE-ARCH-13`..`19`) ; imports `REF` (`SPEC-REF-04`, `CASE-REF-14`..`24`) par service/CLI sans route HTTP (`ADR-007`) ; `REQ-103`, `REQ-105`, `REQ-106`, `REQ-114` |
+   | Unitaire | Vitest (incl. API compilateur TypeScript pour `ARCH`) | Une fonction, un module ou un audit AST/inventaire ; ni base, ni réseau, ni horloge réelle | `CALC`, `PECHE`, `COMP` (moteurs et évaluateur de règles, `ADR-008`) ; routage `TRAIL` (`ADR-007`) et évaluateur d'état/critères des sentiers (`SPEC-TRAIL-05`, `SPEC-REF-05`, `SPEC-TRAIL-07` `AC-12`) ; vérification documentaire `tdd/docs/regles-calcul.md` (`CASE-CALC-36`, `CASE-TRAIL-55`) ; sérialisation et simplification `GPX` ; gabarits d'explication et `controler` (`ADR-009`) ; calcul de fraîcheur ; fonctions pures et schémas `Zod` de `shared/src/` (`SPEC-ARCH-01`, `SPEC-ARCH-02`, `SPEC-ARCH-08`) ; immutabilité `readonly` + `Object.freeze` (`CASE-ARCH-27`) ; audits structurels `CASE-ARCH-01`..`12` et `CASE-ARCH-23`..`34` (Double DAG, pureté, confinement, compacité, nommage/TSDoc, réconciliation `tdd/docs/signature/`) ; audit coût nul `CASE-ARCH-36` |
+   | Intégration API / service | Vitest + `fetch` natif (API) ou appel direct service/CLI | L'application Express complète (`creerApplication`) ou les services/CLI métier sur la base `db-test`, avec sources, courriel et IA simulés | `AUTH`, `ADMIN`, collecte et cache `METEO`, `GPX` (validation, relecture, non-remise `CASE-GPX-20`, session expirée `CASE-GPX-21`), paramètres scalaires métier (`ADR-003` Option C) via `/api/admin/...` (avec historique et jeu figé en cours de calcul) ; validation au démarrage / réinstanciation `creerApplication` des paramètres techniques env/statiques et du découpage GeoJSON (`CASE-ARCH-13`..`19`) ; persistance quota runtime `CASE-ARCH-37` ; imports `REF` (`SPEC-REF-04`, `CASE-REF-14`..`24`) par service/CLI sans route HTTP (`ADR-007`) ; `REQ-103`, `REQ-105`, `REQ-106`, `REQ-114` |
    | Composant | Vitest + Testing Library + jsdom | Un composant React ou un module du frontend (`web/src/`) | Seulement là où une règle se joue dans le navigateur : client HTTP unique (`GET /api/sante` au démarrage / `online`, `GET /api/auth/session`, `401` hors `POST /api/auth/connexion` → purge, erreur réseau → écran d'indisponibilité, `502`/`504` → service indisponible), `purgerDonneesLocales()` et affichage de la mention Open-Meteo (CC BY 4.0) (`ADR-006`) |
-   | Bout en bout | Playwright (Chromium) | Les images compilées, lancées par Docker Compose | `CASE-AUTH-52` et `54` (purge du stockage navigateur, des caches et des cookies via `document.cookie` et contextes Playwright, `ADR-006`), `CASE-ARCH-20` à `22` (`REQ-101` / `REQ-109` en mode avion / purge), révocation sur un second appareil (`SPEC-AUTH-10` AC-4 / `CASE-AUTH-48`), précache sans `/api/` (`ADR-006`), mention Open-Meteo (CC BY 4.0), un parcours nominal recherche trail → téléchargement GPX (fiche manuelle pour `CASE-ARCH-37` démonstration locale et `CASE-GPX-18` montres/GPS) |
+   | Bout en bout | Playwright (Chromium) | Les images compilées, lancées par Docker Compose | `CASE-AUTH-52` et `54` (purge du stockage navigateur, des caches et des cookies via `document.cookie` et contextes Playwright, `ADR-006`), `CASE-ARCH-20` à `22` (`REQ-101` / `REQ-109` en mode avion / purge), `CASE-ARCH-35` (smoke CI `La Possession → Mafate` + suite démo panel/pêche/comparateur, `REQ-111`), révocation sur un second appareil (`SPEC-AUTH-10` AC-4 / `CASE-AUTH-48`), précache sans `/api/` (`ADR-006`), mention Open-Meteo (CC BY 4.0), un parcours nominal recherche trail → téléchargement GPX (fiche manuelle pour `CASE-ARCH-37` quota runtime local et `CASE-GPX-18` montres/GPS) |
 
 2. **Point d'entrée testable.** Le backend expose une fonction
    `creerApplication(dependances)` isolée (sans effet de bord à l'importation)
@@ -235,12 +235,14 @@ et un script vérifie la correspondance CASE ↔ test.
      `shared/src/utils/` et par `Object.freeze` récursif appliqué sur les
      données d'entrée dans leurs tests unitaires Vitest.
    - **Rattachement complet :** `CASE-ARCH-13`..`19` (`SPEC-ARCH-04`/`05`) en
-     intégration/unitaire (`creerApplication`, arrêt propre, Zod env/GeoJSON) ;
-     `CASE-ARCH-20`..`22` (`SPEC-ARCH-06`) en composant/Playwright ;
-     `CASE-ARCH-35`..`36` (`SPEC-ARCH-11`) en contrôle CI/statique (licences
-     gratuites et zéro appel externe par défaut) ; `CASE-ARCH-37` (`SPEC-ARCH-11`
-     démonstration locale complète) tracé par fiche manuelle de recette sous
-     `tdd/docs/` comme `CASE-GPX-18`.
+     intégration (`creerApplication`, arrêt propre, Zod env/GeoJSON, quota
+     config `CASE-ARCH-19`) ; `CASE-ARCH-20`..`22` (`SPEC-ARCH-06`) en
+     composant/Playwright ; `CASE-ARCH-35` (`SPEC-ARCH-11` AC-1) en E2E
+     Playwright (smoke CI + suite démo locale Docker) ; `CASE-ARCH-36`
+     (`SPEC-ARCH-11` AC-2) en audit CI/statique des licences et services à
+     coût nul ; `CASE-ARCH-37` (`SPEC-ARCH-11` AC-3) en intégration
+     (persistance compteur quota + `SPEC-METEO-06`/`R-07`) complétée par
+     fiche manuelle de recette sous `tdd/docs/` comme `CASE-GPX-18`.
 
 ### Traçabilité CASE → test
 

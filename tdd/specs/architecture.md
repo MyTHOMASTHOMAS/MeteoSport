@@ -253,6 +253,7 @@ Scénario : Respect du Micro-DAG React 19 de web (Étage 2B)
   Et aucun composant unitaire de "components/ui/" n'importe "hooks/", de composant métier, d'API ou de page
   Et aucun fichier des couches N0 à N5 (y compris "services/", "hooks/" et "libs/") ne contient ou n'importe de JSX
   Et aucune page de "pages/" n'importe une autre page
+  Et aucun fichier de "web/src/" n'importe un module natif Node.js (avec ou sans préfixe "node:" ni sous-chemin)
 
 Scénario : Respect du Micro-DAG Express 5 de server (Étage 2C)
   Étant donné les fichiers situés sous "server/src/"
@@ -285,7 +286,7 @@ Scénario : Respect du Micro-DAG Express 5 de server (Étage 2C)
 
 - [ ] `AC-1` — Le graphe global de dépendances du monorepo est strictement acyclique et respecte l'isolation $\text{shared} \prec (\text{web} \parallel \text{server})$ (`CASE-ARCH-01`).
 - [ ] `AC-2` — `shared/src/` respecte strictement $\text{constants} \prec \text{schemas} \prec \text{types} \prec \text{utils}$, sans aucun import Node.js ni navigateur (`CASE-ARCH-02`).
-- [ ] `AC-3` — `web/src/` respecte la matrice d'admissibilité N0 à N10 sans dépendance ascendante, avec isolation mutuelle `libs/` vs `config/` et réunification via `services/`, sans JSX dans N0–N5 et sans import croisé entre `pages/` (`CASE-ARCH-03`).
+- [ ] `AC-3` — `web/src/` respecte la matrice d'admissibilité N0 à N10 sans dépendance ascendante, avec isolation mutuelle `libs/` vs `config/` et réunification via `services/`, sans JSX dans N0–N5, sans import croisé entre `pages/`, et sans aucun import natif Node.js (`CASE-ARCH-03`).
 - [ ] `AC-4` — `server/src/` respecte la matrice d'admissibilité N0 à N6 : isolation mutuelle entre `domain/`, `libs/` et `config/`, réunification exclusivement via `services/` (et `index.ts`), et étanchéité de `controllers/` et `middlewares/` vis-à-vis de `domain/`, `libs/` et `config/` (`CASE-ARCH-04`).
 - [ ] `AC-5` — Les dossiers `types/` de chaque workspace ne contiennent aucune instruction exécutable runtime et n'utilisent exclusivement que des déclarations `import type` (notamment depuis `schemas/` pour `z.infer<typeof ...>`), garanties par `verbatimModuleSyntax: true` et l'audit AST (`CASE-ARCH-05`).
 
@@ -584,7 +585,7 @@ Scénario : Signalement non bloquant d'une zone retirée encore référencée
 - [ ] `AC-1` — Modifier un paramètre métier de `REQ-115` via l'interface `ADR-003` produit son effet sur les calculs suivants sans recompilation, et modifier le découpage `REQ-108` ou un paramètre technique puis redémarrer change le comportement attendu sans modifier ni recompiler le code (`CASE-ARCH-16`).
 - [ ] `AC-2` — Une configuration invalide (au démarrage ou à l'enregistrement d'un paramètre métier) ou contenant deux zones météo qui se chevauchent est refusée avec un motif explicite (`CASE-ARCH-17`, sans contrôle automatisé de langue conformément à `SPEC-ARCH-04`).
 - [ ] `AC-3` — Une zone retirée encore désignée par un spot ou un critère pilote n'empêche pas le démarrage et produit un signalement explicite des éléments impactés (`CASE-ARCH-18`).
-- [ ] `AC-4` — Une limite de quota externalisée *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3)*, modifiée puis suivie d'un redémarrage, borne le comportement des connecteurs sans modification ni recompilation du code (`CASE-ARCH-19`).
+- [ ] `AC-4` — Une limite de quota externalisée en configuration technique *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3)*, modifiée puis suivie d'une réinstanciation `creerApplication`, est lue et appliquée par les connecteurs sans modification ni recompilation du code (`CASE-ARCH-19` ; la persistance du compteur et le signalement `SPEC-METEO-06`/`R-07` relèvent de `SPEC-ARCH-11` AC-3 / `CASE-ARCH-37`).
 
 ### Revue IA
 
@@ -966,7 +967,7 @@ Scénario : Génération des rapports d'audit d'architecture
 
 - Couvre le démarrage local complet (interface web et API métier) et l'exécution de bout en bout en local sans mise en ligne publique (`REQ-111`).
 - Couvre l'absence totale d'hébergement payant, de licence payante et de service tiers payant dans la chaîne d'exécution locale (`REQ-102`, contrainte 2).
-- Couvre l'application effective des limites de quotas externalisées côté connecteurs lors de l'exécution *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3, `SPEC-ARCH-05`)*.
+- Couvre le respect runtime des quotas : persistance du compteur après redémarrage et signalement `SPEC-METEO-06`/`R-07` *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3 ; la seule lecture/application du plafond config relève de `SPEC-ARCH-05` AC-4)*.
 - Couvre la démonstration au client sur les scénarios de recette du panel pilote (`REQ-111`, `REQ-023`), étendue par l'équipe aux parcours pêche et comparateur *(précision d'équipe / couverture Objectifs 5 et 6, hors libellé littéral de `REQ-111`)*.
 - Ne couvre pas la documentation du catalogue des sources gratuites ni l'estimation du nombre d'appels → `SPEC-METEO-01` (`REQ-113`).
 - Ne couvre pas les parcours sur smartphones de test et l'installation sur l'écran d'accueil par l'équipe hors démonstration client → `SPEC-ARCH-06` (`REQ-101`).
@@ -985,11 +986,12 @@ Scénario : Absence de coût récurrent et de service payant en local
   Quand on vérifie les conditions d'utilisation de chaque composant et service annexe
   Alors aucun hébergement payant, aucune API payante ni aucun service tiers à coût récurrent n'est requis
 
-Scénario : Respect des limites de quotas configurées
-  Étant donné une limite de quota externalisée pour une source gratuite
-  Quand l'application atteint ce plafond d'appels sur la période configurée
-  Alors les connecteurs n'émettent plus d'appel dépassant le quota configuré
+Scénario : Respect runtime des limites de quotas (persistance + signalement)
+  Étant donné une limite de quota externalisée pour une source gratuite et un compteur quotidien persisté
+  Quand l'application atteint ce plafond puis redémarre une seconde fois le même jour
+  Alors le compteur persistant est relu et les connecteurs n'émettent plus d'appel dépassant le quota
   Et l'indisponibilité éventuelle de la donnée est signalée explicitement sans inventer de valeur ("R-07", "SPEC-METEO-06")
+  # Note : la seule application du plafond lu en config après une réinstanciation relève de SPEC-ARCH-05 AC-4 / CASE-ARCH-19
 ```
 
 ### Cas limites
@@ -1008,4 +1010,4 @@ Scénario : Respect des limites de quotas configurées
 
 - [ ] `AC-1` — L'application démarre de bout en bout en local sans mise en ligne publique et exécute avec succès la démonstration client sur les scénarios de recette du panel pilote (`REQ-111`, contrainte 8) ainsi que *(précision d'équipe / couverture Objectifs 5 et 6, hors libellé littéral de `REQ-111`)* sur les parcours de démonstration pêche et comparateur (`CASE-ARCH-35`).
 - [ ] `AC-2` — L'environnement de démonstration local et l'inventaire complet des dépendances et services annexes ne comportent aucun hébergement payant, aucune source payante et aucun service tiers à coût récurrent (`REQ-102`, contrainte 2 ; `CASE-ARCH-36`).
-- [ ] `AC-3` — Une limite de quota externalisée *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3)*, modifiée puis suivie d'un redémarrage, borne effectivement les appels des connecteurs sans modification ni recompilation du code (`CASE-ARCH-37`).
+- [ ] `AC-3` — Une limite de quota externalisée *(précision d'architecture équipe en appui de `REQ-102` et contrainte 3)* est respectée en exécution : le compteur quotidien persisté survit à un second redémarrage le même jour, aucun appel sortant ne dépasse le plafond, et l'indisponibilité est signalée sans valeur inventée (`R-07`, `SPEC-METEO-06` ; `CASE-ARCH-37` — distinct de `SPEC-ARCH-05` AC-4 / `CASE-ARCH-19`).

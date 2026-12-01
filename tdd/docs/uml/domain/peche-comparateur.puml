@@ -1,0 +1,120 @@
+@startuml domain-peche-comparateur
+' ============================================================================
+' MeteoSport — Domaine détaillé : PÊCHE ET COMPARATEUR
+' Specs : SPEC-PECHE-01 à -03, SPEC-COMP-01 à -03
+' Version : v2 (30/11/2026) — vue d'ensemble : tdd/docs/uml/domain.puml
+' Les classes grisées <<externe>> sont détaillées dans un autre diagramme.
+' ============================================================================
+
+title Domaine — Pêche et comparateur
+
+hide empty members
+hide circle
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+  BackgroundColor<<calculé>> #F1F8E9
+  BorderColor<<calculé>> #558B2F
+  BackgroundColor<<externe>> #EEEEEE
+  BorderColor<<externe>> #9E9E9E
+  FontColor<<externe>> #616161
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+package "Pêche" {
+
+  class "Recherche pêche" as RecherchePeche {
+    date : jour même
+    point de départ
+    créneau : durée sur place
+    heure de début, par défaut l'heure courante
+  }
+
+  class "Recommandation de spots" as Recommandation <<calculé>> {
+    critères retirés faute de source
+    /recommandation qualifiée : oui / non
+  }
+
+  class "Évaluation d'un spot" as EvalSpot <<calculé>> {
+    rang
+    score
+    statut : favorable / non favorable
+    distance depuis le point de départ
+    tendance de marée : montante, descendante, étale
+    solunaire
+    critères écartés : source indisponible
+    justification
+  }
+
+  class "Clarté de l'eau estimée" as Clarte <<calculé>> {
+    estimation ou « indisponible »
+  }
+}
+
+package "Comparateur" {
+
+  class "Comparaison du jour" as Comparaison <<calculé>> {
+    date : jour même
+    temps disponible
+    point de départ
+    score trail
+    score pêche
+    /activité la plus propice [0..1]
+    aucune sortie recommandée : oui / non
+    justification
+  }
+}
+
+class "Spot de pêche" as Spot <<externe>>
+class "Données marines" as DonneesMarines <<externe>>
+class "Prévision horaire" as Prevision <<externe>>
+class "Vigilance officielle" as Vigilance <<externe>>
+class "Relevé de pluie" as RelevePluie <<externe>>
+class "Verdict" as Verdict <<externe>>
+class "Classement des sports favoris" as Classement <<externe>>
+
+RecherchePeche "1" --> "1" Recommandation : produit
+Recommandation "1" *-- "0..*" EvalSpot : {ordered}
+EvalSpot "0..*" --> "1" Spot
+EvalSpot "1" *-- "1" Clarte
+EvalSpot ..> DonneesMarines
+EvalSpot ..> Prevision
+EvalSpot ..> Vigilance
+Clarte ..> RelevePluie : cumul sur le\nsecteur de pluie
+
+Comparaison ..> Verdict : sentiers pilotes\nproches
+Comparaison ..> EvalSpot : spots proches
+Comparaison ..> Classement : départage
+
+note right of EvalSpot
+  REQ-024 : vent, houle, marée, solunaire,
+  pluie, clarté et distance ; aucune
+  technique de pêche distinguée.
+  Vigilance majeure : spot gardé au
+  classement mais non favorable.
+  Les alertes en cours du spot s'affichent.
+end note
+
+note bottom of Clarte
+  R-10 : estimée à partir des pluies récentes,
+  présentée comme une estimation.
+  Pas de pluie ou pas de secteur de pluie :
+  « indisponible », sans valeur de remplacement.
+end note
+
+note right of Comparaison
+  REQ-028 : trail et pêche défavorables
+  → aucune sortie recommandée.
+  R-12 : écart sous le seuil → seul l'ordre
+  des sports favoris départage.
+  Trail « à risque » compte comme au moins
+  défavorable.
+end note
+
+@enduml
