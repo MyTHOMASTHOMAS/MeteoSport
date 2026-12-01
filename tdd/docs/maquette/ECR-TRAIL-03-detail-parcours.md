@@ -5,7 +5,7 @@
 **Exigences :** REQ-002 à REQ-009, REQ-012 à REQ-014, REQ-026, REQ-029, REQ-031, REQ-103, REQ-104 ; R-02, R-03, R-04, R-07, R-09, R-11, R-17, R-19, R-20
 **Specs :** `SPEC-TRAIL-02`, `-05`, `-06`, `-07`, `-08` ; `SPEC-METEO-03`, `-04`, `-06` ; `SPEC-CALC-01` à `-07`
 **ADR :** `ADR-006` (carte Leaflet), `ADR-008` (calculs déterministes), `ADR-009` (explications)
-**Version :** v1 (26/11/2026)
+**Version :** v2 (01/12/2026)
 
 ## Objectif
 
@@ -76,6 +76,7 @@ Afficher le **trajet choisi** et, si un sentier est désactivé, le **trajet con
 ├────────────────────────────────────┤
 │ TRAJET CONSEILLÉ                   │
 │ Roche Écrite — évite S2 (radier)   │
+│ Verdict : ● À RISQUE               │
 │ [Voir le trajet conseillé]         │
 ├────────────────────────────────────┤
 │ À EMPORTER                         │
@@ -108,7 +109,7 @@ Afficher le **trajet choisi** et, si un sentier est désactivé, le **trajet con
 | Difficulté | Cotation officielle par sentier + difficulté globale « déduite » ; « cotation non renseignée » si absente | `SPEC-TRAIL-06` |
 | Sentiers | Ordre du parcours ; état ouvert / fermé / désactivé par une règle de sécurité / inconnu — source indisponible ; **date** de l'information ; alertes R-11 en cours | `SPEC-TRAIL-05` |
 | Météo par tronçon | Prévision de la zone à l'heure de passage ; une prévision par créneau traversé ; aller et retour séparés ; date de la prévision | `SPEC-METEO-04` |
-| Trajet conseillé | Affiché à côté dès qu'un sentier du panel pilote est désactivé ; sinon messages « trajet conseillé non disponible pour ce parcours » ou « aucun trajet conseillé disponible » | `SPEC-TRAIL-07` |
+| Trajet conseillé | Bloc avec son **verdict** sur l'écran du trajet choisi (décision `P-10` des cases TRAIL) et onglet détaillé, dès qu'un sentier du panel pilote est désactivé ; sinon messages « trajet conseillé non disponible pour ce parcours » ou « aucun trajet conseillé disponible » | `SPEC-TRAIL-07` |
 | À emporter | Eau et nourriture (règles fixes) ; avertissement nommant chaque valeur par défaut ; équipement avec son motif, sans doublon | `SPEC-CALC-03`, `-04` |
 | Points d'eau | Position, date de la source, avertissement R-09 **toujours**, y compris quand il n'y en a pas | `SPEC-CALC-05` |
 | Prévisions 3 jours | Jour même au surlendemain, heure par heure et par jour, par zone de l'itinéraire ; heures passées du jour non affichées | `SPEC-METEO-03` |
@@ -145,11 +146,9 @@ Tap sur un sentier : nom, cotation officielle, état et date, source (automatiqu
 
 ## Recette
 
-`CASE-TRAIL-05`, `-08`, `-09`, `-18` à `-37`, `-43`, `-45` à `-49` ; `CASE-METEO-11` à `-18`, `-25` à `-34` ; `CASE-CALC-01` à `-31`.
+`CASE-TRAIL-05`, `-08`, `-09`, `-18` à `-32`, `-34` à `-37`, `-43` à `-50`, `-53` à `-56`, `-58` à `-61`, `-63`, `-64`, `-68` à `-77` ; `CASE-METEO-11` à `-18`, `-25` à `-34` ; `CASE-CALC-01` à `-31`.
 
 ## Écarts et points ouverts
 
 - Ajustement du trajet : forme non définie (`SPEC-TRAIL-02`).
-- Trajet conseillé ajustable ou non : non défini (`SPEC-TRAIL-07`).
-- Critère de choix du trajet conseillé et verdict minimal : en attente d'arbitrage (`SPEC-TRAIL-07`).
 - « Page de sentier » (REQ-026) : domaine porteur **tranché** (`TRAIL`) et affichage des alertes en cours défini par `SPEC-TRAIL-08`. Restent ouverts : le contenu hors alertes, non défini par la spec (celui du panneau est une proposition), et l'accès à la page de **chaque** sentier du référentiel (AC-1), car le panneau ne s'ouvre que depuis un itinéraire.

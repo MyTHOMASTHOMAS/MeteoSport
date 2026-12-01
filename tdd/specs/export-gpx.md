@@ -21,14 +21,15 @@ Domaines voisins auxquels ce domaine renvoie :
 
 **Exigence :** REQ-011 (avec règles R-01, R-02, R-04, R-16, R-19 ; arbitrage `AMB-08`, CR-001/§5.3 ; en appui : REQ-002, REQ-003, REQ-004, REQ-008, REQ-026, REQ-029, REQ-103, R-07, R-08, R-11, Contrainte 6)
 **Statut :** revue IA faite
-**Version :** v5 (30/11/2026)
+**Version :** v6 (01/12/2026)
 
 ### Règle
 
-> L'utilisateur valide un seul tracé parmi ceux affichés : le trajet choisi ou, s'il est
-> affiché, le trajet conseillé. Seul un tracé validé peut être téléchargé. Toute modification
-> du trajet choisi, du trajet conseillé ou des critères de la recherche après validation annule
-> cette validation, quel que soit le tracé validé.
+> L'utilisateur valide un seul tracé parmi ceux affichés par la dernière recherche : le trajet
+> choisi ou, s'il est affiché, le trajet conseillé. Seul un tracé validé peut être téléchargé.
+> Toute modification du trajet choisi, du trajet conseillé ou des critères de la recherche après
+> validation, comme toute nouvelle recherche, annule cette validation, quel que soit le tracé
+> validé.
 
 ### Portée
 
@@ -37,7 +38,8 @@ Domaines voisins auxquels ce domaine renvoie :
 - Couvre la validation d'un tracé, trajet choisi ou trajet conseillé, dont le verdict n'est pas favorable (REQ-029, R-19) ou dont le secteur est sous vigilance officielle majeure (R-19) *(avec rappel éventuel des alertes administrateur R-11 / REQ-026 en cours sur le tracé, sans qu'une alerte R-11 seule déclenche de confirmation sur un sentier ouvert à verdict favorable — hypothèse d'équipe)*.
 - Couvre la relecture de l'état des sentiers, du verdict et des vigilances R-19 au moment de la validation *(hypothèse d'équipe, avec traitement asymétrique de l'`état inconnu` entre trajet choisi et trajet conseillé aligné sur `SPEC-TRAIL-07` AC-8 et AC-9)*.
 - Couvre la validation d'un parcours proche proposé faute d'itinéraire valide (`SPEC-TRAIL-03`).
-- Couvre l'annulation de la validation quand un tracé ou les critères changent.
+- Couvre l'annulation de la validation quand un tracé ou les critères changent, ou quand une nouvelle recherche est lancée, même aux mêmes critères *(décision d'équipe du 01/12/2026)*.
+- Couvre le refus de valider un tracé qui ne figure pas parmi ceux de la dernière recherche (tracé d'une recherche précédente ou construit hors de l'application) *(décision d'équipe du 01/12/2026)*.
 - Couvre le refus de validation si la session a expiré (R-16, `SPEC-AUTH-02`, cas limite 3).
 - Ne couvre pas la construction du trajet choisi et la suggestion de trace → `SPEC-TRAIL-02`, `SPEC-TRAIL-04`.
 - Ne couvre pas le calcul du trajet conseillé → `SPEC-TRAIL-07`.
@@ -91,6 +93,8 @@ Scénario : Modification après validation
 | 8 | Verdict « défavorable » ou « à risque », ou vigilance officielle majeure sur le secteur, que le tracé soit le trajet choisi ou le trajet conseillé | La validation reste possible après confirmation ; le verdict et, le cas échéant, l'alerte prioritaire sont rappelés (hypothèse). |
 | 9 | Session expirée au moment de valider | Aucune validation (R-16) ; l'utilisateur est invité à se reconnecter. |
 | 10 | Trajet conseillé validé, puis ajustement du trajet choisi | La validation est annulée, même si le tracé validé n'a pas été ajusté : le trajet conseillé dépend du trajet choisi et peut être recalculé (`SPEC-TRAIL-07`). |
+| 11 | Nouvelle recherche lancée après validation, avec les mêmes critères | La validation est annulée *(décision d'équipe du 01/12/2026)* : la nouvelle recherche relit les états, le verdict et les vigilances, et l'utilisateur valide de nouveau à partir de ce qu'elle affiche. |
+| 12 | Demande de validation d'un tracé absent de la dernière recherche (tracé d'une recherche précédente, ou construit hors de l'application) | Refusée ; aucun tracé n'est validé *(décision d'équipe du 01/12/2026)*. Sans itinéraire ni parcours proche (cas limite 4), aucune validation n'est donc possible. |
 
 ### Ce qui n'est pas défini
 
@@ -100,17 +104,19 @@ Scénario : Modification après validation
 - *30/11/2026* — Changement d'état d'un sentier, du verdict ou des vigilances `R-19` entre l'affichage et la validation (`AC-6`, `cas limites 7 et 7 bis`). Décision validée le 30/11/2026 : l'état, le verdict et les vigilances sont relus au moment de la validation. Si un sentier du trajet choisi est devenu fermé ou désactivé, ou si le verdict se dégrade / qu'une vigilance majeure survient, l'utilisateur en est averti avant de confirmer. Si un sentier du trajet conseillé est devenu désactivé, ce trajet ne respecte plus `R-02` : sa validation est refusée et il est recalculé. Pour un sentier basculé à `état inconnu` (`SPEC-TRAIL-05`, cas limites 3–4) : sur un trajet choisi, il n'est pas désactivé (`SPEC-TRAIL-07` `AC-8`, `R-02`) et déclenche un avertissement avant confirmation ; sur un trajet conseillé, il est écarté (`SPEC-TRAIL-07` `AC-9`, choix de prudence d'équipe) et recalculé.
 - *30/11/2026* — Ajustement du trajet conseillé : non ajustable directement en v1 (`SPEC-TRAIL-07` v13, décision validée le 26/11/2026 ; aucun impact requis sur `AC-4`).
 - *30/11/2026* — Conservation du tracé validé (retéléchargement plus tard dans la journée, après déconnexion). Décision validée le 30/11/2026 : le tracé validé n'est pas conservé au-delà de la session de préparation (`R-16`).
+- *01/12/2026* — Nouvelle recherche aux mêmes critères après validation (`AC-4`, `cas limite 11`). Le CDC et la v5 ne parlaient que de « modification ». Décision d'équipe du 01/12/2026 : toute nouvelle recherche annule la validation, comme le prévoyait déjà la signature du contrôleur `TRAIL` (`SRV-CTL-004`) ; une recherche relance la relecture des états, du verdict et des vigilances, et ne doit pas laisser en place un tracé validé sur la foi de l'affichage précédent.
+- *01/12/2026* — Validation d'un tracé absent de la dernière recherche (`AC-5`, `cas limite 12`). Décision d'équipe du 01/12/2026 : refusée. Le serveur ne valide que les tracés proposés par la dernière recherche de la session, ce qui exclut un tracé ancien ou construit côté client (`ADR-010`, options T1 et T3).
 
 ### Critères d'acceptation
 
 - [ ] AC-1 — L'utilisateur peut valider le trajet choisi ou, s'il est affiché, le trajet conseillé ; un seul tracé est validé à la fois (`CASE-GPX-01`).
 - [ ] AC-2 — Sans tracé validé, aucun fichier ne peut être téléchargé (`CASE-GPX-02`).
 - [ ] AC-3 — *(Décision d'équipe validée le 30/11/2026 hors lettre stricte de `REQ-011`)* Valider un trajet choisi qui contient un sentier fermé ou désactivé (`REQ-004`, `R-02`), ou un tracé (trajet choisi ou trajet conseillé) dont le verdict n'est pas favorable (`REQ-029`, `R-19`) ou dont le secteur est sous vigilance officielle majeure (`R-19`), exige une confirmation après rappel des alertes (y compris les alertes `R-11` / `REQ-026` en cours, sans qu'une alerte `R-11` seule déclenche de confirmation sur un sentier ouvert à verdict favorable) et du verdict (`CASE-GPX-03`).
-- [ ] AC-4 — Toute modification du trajet choisi, du trajet conseillé ou des critères après validation annule la validation, quel que soit le tracé validé (`CASE-GPX-04`).
-- [ ] AC-5 — Un parcours proche (`SPEC-TRAIL-03`) se valide comme un trajet choisi (`CASE-GPX-05`).
+- [ ] AC-4 — Toute modification du trajet choisi, du trajet conseillé ou des critères après validation annule la validation, quel que soit le tracé validé ; *(décision d'équipe du 01/12/2026)* toute nouvelle recherche, même aux mêmes critères, l'annule aussi (`CASE-GPX-04`).
+- [ ] AC-5 — Un parcours proche (`SPEC-TRAIL-03`) se valide comme un trajet choisi ; *(décision d'équipe du 01/12/2026)* seul un tracé proposé par la dernière recherche peut être validé, si bien que sans itinéraire ni parcours proche aucune validation n'est possible (`CASE-GPX-05`).
 - [ ] AC-6 — *(Relecture à la validation : décision d'équipe validée le 30/11/2026 hors lettre stricte de `REQ-011`)* L'état des sentiers, le verdict et les vigilances `R-19` sont relus au moment de la validation : un trajet conseillé qui emprunte désormais un sentier désactivé ne peut pas être validé (exigence `R-02`) et est recalculé ; un trajet conseillé dont un sentier bascule à `état inconnu` est également refusé et recalculé (`SPEC-TRAIL-07` `AC-9`), tandis qu'un trajet choisi passé à `état inconnu` n'est pas bloqué automatiquement (`SPEC-TRAIL-07` `AC-8`, `R-02`) mais avertit l'utilisateur avant confirmation ; toute dégradation vers un verdict non favorable ou une vigilance majeure `R-19` déclenche le rappel et la confirmation (`CASE-GPX-06`).
 
-> *Délégation inter-domaine (`R-16`) :* le cas limite 9 (session expirée au moment de valider) est couvert par `SPEC-AUTH-02` AC-6 (`CASE-AUTH-14`, cas limite 3), sans création d'un cas `CASE-GPX-*` redondant.
+> *Délégation inter-domaine (`R-16`) :* le cas limite 9 (session expirée au moment de valider) est couvert par `SPEC-AUTH-02` AC-6 (`CASE-AUTH-14`, cas limite 3) pour le mécanisme d'expiration, et par le test du registre des routes (`ADR-011`, point 18) pour le refus de la route de validation sans session valide, sans création d'un cas `CASE-GPX-*` redondant.
 
 ### Revue IA
 
@@ -123,6 +129,7 @@ Scénario : Modification après validation
 | Audit CDC v1.3 itération 1 (`ANOM-GPX-04`, `ANOM-GPX-05`, `ANOM-GPX-06`, `ANOM-GPX-07`, `AJOUT-V-GPX-02`) : qualification des hypothèses d'AC, frontière R-11/REQ-026, asymétrie `état inconnu` (`SPEC-TRAIL-07` AC-8 vs AC-9), dégradation verdict/R-19 et appuis CDC. | Acceptée (v3) | En-tête complété en appui ; Portée, cas limites 7 et 7 bis, hypothèses, AC-3 et AC-6 mis à jour avec ancrage R-02 pour le trajet conseillé désactivé. |
 | Audit CDC v1.3 itération 2 (`ANOM-GPX-V2-01`, `ANOM-GPX-V2-02`, `ANOM-GPX-V2-03`) : appui `R-07`/`REQ-103` en en-tête, Portée et délégation explicite `R-16` vers `SPEC-AUTH-02` AC-6 (`CASE-AUTH-14`), et renvois `TRAIL` (`SPEC-TRAIL-05` AC-6, `SPEC-TRAIL-07` AC-10, `SPEC-TRAIL-08` AC-3). | Acceptée (v4) | En-tête domaine/spec, Portée, « Ce qui n'est pas défini » et note de délégation sous les AC mis à jour. |
 | Décision d'équipe du 30/11/2026 : confirmation (`AC-3`, portée `R-11`), relecture à la validation avec asymétrie `état inconnu` (`AC-6`), non-ajustabilité du trajet conseillé en v1 (`SPEC-TRAIL-07`) et non-conservation hors session | Acceptée (v5) | Alignement complet avec `SPEC-TRAIL-07` (`v13`) et `SPEC-AUTH-02` (`v1.3`). |
+| Analyse de cohérence spec ↔ fiches `CASE-GPX` du 01/12/2026 : `CASE-GPX-04` (nouvelle recherche aux mêmes critères) et `CASE-GPX-05` (tracé absent de la dernière recherche) testaient des règles venues de `SRV-CTL-004` et d'`ADR-010`, absentes de la spec ; la note de délégation du cas limite 9 citait `CASE-AUTH-14`, qui n'essaie pas la route de validation. | Acceptée (v6) | Décision d'équipe du 01/12/2026 de garder les deux règles : Règle, Portée, cas limites 11 et 12, « Ce qui n'est pas défini », `AC-4` et `AC-5` mis à jour ; note de délégation complétée par le test du registre des routes. |
 
 ---
 
@@ -258,7 +265,7 @@ Scénario : Aucune donnée personnelle
 
 **Exigence :** REQ-110 (objectif 4 du CDC ; avec règle R-01 ; en appui : REQ-002, REQ-011, REQ-014, R-09, REQ-023, REQ-115 pour les paramètres de simplification inventoriés dans `SPEC-ARCH-05`)
 **Statut :** revue IA faite
-**Version :** v5 (30/11/2026)
+**Version :** v6 (01/12/2026)
 
 ### Règle
 
@@ -266,9 +273,10 @@ Scénario : Aucune donnée personnelle
 > des appareils de test de l'équipe : le tracé s'y affiche, fidèle au tracé validé, et peut
 > être suivi. Une trace trop longue pour les appareils est simplifiée sous le nombre maximal de
 > points paramétré, dans les tolérances d'écart et de distance fixées ; à la production, le
-> respect du nombre maximal de points prime pour garantir l'import sur les appareils de test,
-> et tout dépassement des tolérances d'écart ou de distance imposé par ce plafond sur un sentier
-> en lacets du panel pilote ne fait pas échouer la production mais déclenche l'ajustement des
+> respect du nombre maximal de points prime pour garantir l'import sur les appareils de test.
+> Tout dépassement des tolérances d'écart ou de distance constaté après la simplification,
+> qu'il soit imposé par ce plafond ou dû aux lacets d'un sentier, ne fait pas échouer la
+> production : il est signalé et, constaté sur le panel pilote, déclenche l'ajustement des
 > paramètres de simplification à la recette (`CR-001/§6`).
 
 ### Portée
@@ -306,8 +314,8 @@ Scénario : Simplification d'une trace longue
   Étant donné un tracé validé d'environ 50 km dont la géométrie dépasse le nombre maximal de points paramétré
   Quand le fichier .gpx est produit
   Alors la trace compte au plus le nombre maximal de points (prioritaire pour garantir l'import sur les appareils de test)
-  Et l'écart entre la trace simplifiée et le tracé du référentiel respecte la tolérance d'écart paramétrée (hors dépassement imposé par le plafond maximal de points sur un sentier en lacets du panel pilote, traité par ajustement des paramètres à la recette)
-  Et l'écart de distance entre la trace simplifiée et le tracé du référentiel respecte la tolérance de distance paramétrée (hors dépassement imposé par le plafond maximal de points sur un sentier en lacets du panel pilote, traité par ajustement des paramètres à la recette)
+  Et l'écart entre la trace simplifiée et le tracé du référentiel respecte la tolérance d'écart paramétrée (hors dépassement imposé par le plafond ou dû aux lacets d'un sentier, signalé et traité par ajustement des paramètres à la recette)
+  Et l'écart de distance entre la trace simplifiée et le tracé du référentiel respecte la tolérance de distance paramétrée (hors dépassement imposé par le plafond ou dû aux lacets d'un sentier, signalé et traité par ajustement des paramètres à la recette)
   Et le départ, l'arrivée, le point de demi-tour d'un aller-retour et les jonctions entre sentiers restent des points de la trace
   Et les points de passage des points d'eau ne sont pas modifiés
 ```
@@ -321,7 +329,7 @@ Scénario : Simplification d'une trace longue
 | 3 | Trace sous le nombre maximal de points | Aucune simplification : tous les points du référentiel sont exportés. |
 | 4 | Caractères spéciaux dans un nom (`&`, `<`, `>`, apostrophe, guillemet) | Échappés là où le format l'exige (`&` et `<` dans tout texte ; apostrophe et guillemet seulement dans une valeur d'attribut) ; le nom s'affiche sans altération à l'import. |
 | 5 | Point sans altitude (`SPEC-GPX-02`, cas limite 6) | Le fichier reste conforme : l'altitude est facultative dans le format. |
-| 6 | Conflit entre plafond de points et tolérances d'écart ou de distance sur un sentier en lacets | À la production, le plafond maximal de points prime pour garantir l'import sur les appareils de test ; tout dépassement des tolérances d'écart ou de distance imposé par ce plafond sur le panel pilote ne fait pas échouer la production mais déclenche l'ajustement des paramètres de simplification à la recette (`CR-001/§6`). |
+| 6 | Dépassement des tolérances après simplification : plafond qui oblige à relever la tolérance d'écart, ou sentier en lacets dont la distance raccourcit au-delà de la tolérance de distance même à la tolérance d'écart nominale | À la production, le plafond maximal de points prime pour garantir l'import sur les appareils de test ; le dépassement ne fait pas échouer la production, il est signalé (`ADR-010`, point 11) et, constaté sur le panel pilote, déclenche l'ajustement des paramètres de simplification à la recette (`CR-001/§6`). |
 
 ### Ce qui n'est pas défini
 
@@ -330,14 +338,15 @@ Scénario : Simplification d'une trace longue
 - *24/11/2026* (synchronisé le *26/11/2026*) — Nombre maximal de points et tolérance d'écart de la simplification. Hypothèse retenue : deux paramètres ; le nombre maximal est fixé au plus petit plafond constaté sur les appareils de test, la tolérance d'écart à 10 m. *(Extensions d'équipe hors liste littérale de REQ-115, déjà inventoriées dans `SPEC-ARCH-05` du domaine `ARCH` validé ; valeurs cibles à confirmer à la recette selon `CR-001/§6`.)*
 - *24/11/2026* (synchronisé le *26/11/2026*) — Tolérance de distance entre la trace exportée, la distance affichée par l'appareil et celle de l'application. Hypothèse retenue : 2 %, paramétrable. *(Extension d'équipe hors liste littérale de REQ-115, déjà inventoriée dans `SPEC-ARCH-05` du domaine `ARCH` validé ; valeur cible à confirmer à la recette selon `CR-001/§6`.)*
 - *30/11/2026* — Conflit entre le nombre maximal de points et les tolérances : sur un sentier en lacets, une simplification à 10 m peut raccourcir la distance de plus de 2 %. Décision validée le 30/11/2026 : à la production, le nombre maximal de points prime pour garantir l'import (`AC-3`, `AC-4`) ; tout dépassement constaté sur les jeux de référence du panel pilote déclenche l'ajustement des deux tolérances à la recette (`CR-001/§6`).
+- *01/12/2026* — Portée de la tolérance au dépassement (`Règle`, `cas limite 6`, `AC-3`, `AC-4`). La v5 ne tolérait que le dépassement « imposé par ce plafond », alors qu'à la tolérance d'écart nominale de 10 m, un sentier en lacets peut déjà raccourcir la distance de plus de 2 % (décision du 30/11/2026 ci-dessus, `CASE-GPX-19` cas 6). Alignement du 01/12/2026 sur cette décision et sur `ADR-010` point 11 : tout dépassement constaté après simplification est signalé sans faire échouer la production.
 - *30/11/2026* — Contrôle de conformité à chaque production de fichier (`AC-5`), ou seulement par les tests automatisés. Décision validée le 30/11/2026 : les deux ; le contrôle bloquant à la production protège l'utilisateur d'un fichier inutilisable en zone sans réseau.
 
 ### Critères d'acceptation
 
 - [ ] AC-1 — *(Choix technique validé le 30/11/2026 hors lettre stricte de `REQ-110`)* Chaque fichier produit sur les jeux de référence est conforme au schéma public du format GPX 1.1 (`CASE-GPX-16`).
 - [ ] AC-2 — Les noms accentués et les caractères spéciaux sont restitués sans altération à l'import (`CASE-GPX-17`).
-- [ ] AC-3 — Le fichier de chaque parcours du panel pilote, en aller simple et en aller-retour, s'importe sans erreur sur chaque appareil de test, avec une distance égale à celle de l'application à la tolérance de distance près *(paramètre hors liste littérale de `REQ-115`, inventorié dans `SPEC-ARCH-05`, valeur finale à confirmer à la recette ; en cas de conflit sur un sentier en lacets où le plafond de points prime, le dépassement constaté ne fait pas échouer l'AC de production mais déclenche l'ajustement des paramètres de simplification à la recette selon `CR-001/§6`)* (`CASE-GPX-18`).
-- [ ] AC-4 — *(Décision d'équipe validée le 30/11/2026 ; valeurs finales des paramètres `SPEC-ARCH-05` arrêtées à la recette)* Une trace trop longue est simplifiée sous le nombre maximal de points (prioritaire à la production pour garantir l'import), dans la tolérance d'écart et la tolérance de distance (tout dépassement des tolérances d'écart ou de distance imposé par ce plafond sur un sentier en lacets du panel pilote ne fait pas échouer l'AC de production mais déclenche l'ajustement des paramètres de simplification à la recette selon `CR-001/§6`) ; le départ, l'arrivée, le point de demi-tour et les jonctions restent des points de la trace, et les points d'eau ne sont pas modifiés (`CASE-GPX-19`).
+- [ ] AC-3 — Le fichier de chaque parcours du panel pilote, en aller simple et en aller-retour, s'importe sans erreur sur chaque appareil de test, avec une distance égale à celle de l'application à la tolérance de distance près *(paramètre hors liste littérale de `REQ-115`, inventorié dans `SPEC-ARCH-05`, valeur finale à confirmer à la recette ; un dépassement constaté après simplification, imposé par le plafond de points ou dû aux lacets d'un sentier, ne fait pas échouer l'AC de production mais déclenche l'ajustement des paramètres de simplification à la recette selon `CR-001/§6`)* (`CASE-GPX-18`).
+- [ ] AC-4 — *(Décision d'équipe validée le 30/11/2026 ; valeurs finales des paramètres `SPEC-ARCH-05` arrêtées à la recette)* Une trace trop longue est simplifiée sous le nombre maximal de points (prioritaire à la production pour garantir l'import), dans la tolérance d'écart et la tolérance de distance (tout dépassement de ces tolérances constaté après simplification, imposé par ce plafond ou dû aux lacets d'un sentier, est signalé sans faire échouer l'AC de production et, constaté sur le panel pilote, déclenche l'ajustement des paramètres de simplification à la recette selon `CR-001/§6`) ; le départ, l'arrivée, le point de demi-tour et les jonctions restent des points de la trace, et les points d'eau ne sont pas modifiés (`CASE-GPX-19`).
 - [ ] AC-5 — *(Contrôle bloquant à la production : décision d'équipe validée le 30/11/2026 hors lettre stricte de `REQ-110`)* Un fichier non conforme au schéma n'est jamais remis ; un message signale l'erreur (`CASE-GPX-20`).
 
 ### Revue IA
@@ -353,3 +362,4 @@ Scénario : Simplification d'une trace longue
 | Audit CDC v1.3 itération 1 (`ANOM-GPX-02`, `ANOM-GPX-03`, `ANOM-GPX-07`) : levée de la contradiction plafond de points vs tolérance de distance (Règle, Scénario 4, cas limite 6, « Ce qui n'est pas défini », AC-3, AC-4), synchronisation avec `SPEC-ARCH-05` et qualification des extensions `REQ-110`/`REQ-115`. | Acceptée (v3) | En-tête, Règle, Scénario 4, cas limite 6 ajouté, « Ce qui n'est pas défini », AC-1, AC-3, AC-4 et AC-5 mis à jour. |
 | Audit CDC v1.3 itération 2 (`ANOM-GPX-V2-07`, `AJOUT-V-GPX-V2-02`) : alignement de la priorité du plafond de points sur *les deux* tolérances (écart et distance) dans la Règle, le Scénario 4, le cas limite 6 et AC-4. | Acceptée (v4) | Règle, Scénario 4, cas limite 6 et AC-4 harmonisés avec « Ce qui n'est pas défini ». |
 | Décision d'équipe du 30/11/2026 : choix `GPX 1.1` (`AC-1`), contrôle XSD bloquant à la production (`AC-5`), simplification avec préservation des jonctions et priorité au plafond de points (`AC-4`) | Acceptée (v5) | Socle technique validé ; liste des appareils de test (`Objectif 4`) et seuils finaux (`SPEC-ARCH-05`) restent à arrêter en recette / `ADR-007`. |
+| Analyse de cohérence spec ↔ fiches `CASE-GPX` du 01/12/2026 : la Règle, le Scénario 4, le cas limite 6, `AC-3` et `AC-4` ne toléraient que le dépassement « imposé par ce plafond », ce qui laissait sans règle un sentier en lacets raccourci de plus de 2 % à la tolérance d'écart nominale (`CASE-GPX-19` cas 6). | Acceptée (v6) | Formulation alignée sur la décision du 30/11/2026 et sur `ADR-010` point 11 : tout dépassement constaté après simplification est signalé sans faire échouer la production. |

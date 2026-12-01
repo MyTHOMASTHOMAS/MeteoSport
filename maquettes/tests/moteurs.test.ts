@@ -109,6 +109,15 @@ test('suggestion 40–50 km depuis La Possession : 42 km', () => {
   assert.equal(calcul('ilet-a-malheur').indicatif, true)
 })
 
+test('suggestion par niveau : le niveau choisi fixe la plage, même différent de celui de la VMA', () => {
+  const sansFiltre = { ...criteres, denivele: 0 }
+  const debutant = suggerer('La Possession', { mode: 'niveau', niveau: 'débutant' }, sansFiltre, { ...profil, vma: 16 }, ctx)
+  assert.equal(debutant.statut, 'bloque')
+  assert.match(debutant.statut === 'bloque' ? debutant.contraintes[0] : '', /« débutant »/)
+  const confirme = suggerer('La Possession', { mode: 'niveau', niveau: 'confirmé' }, sansFiltre, { ...profil, vma: 8 }, ctx)
+  assert.match(confirme.statut === 'bloque' ? confirme.contraintes[0] : '', /« confirmé »/)
+})
+
 test('export : une alerte seule ne demande pas de confirmation ; un sentier dégradé est détecté', () => {
   const t = calcul('roche-ecrite')
   assert.equal(confirmationRequise(t), false)

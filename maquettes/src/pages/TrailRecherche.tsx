@@ -234,8 +234,10 @@ export function TrailRecherche() {
       ...controlerSortie(sortie, true),
       arrivee: controlerLieu(arrivee, "Indiquez un lieu d'arrivée."),
     }
-    if (depart && depart === destination && sortie.type === 'aller') {
-      trouvees.arrivee = "Le départ et l'arrivée sont identiques : choisissez l'aller-retour ou une autre arrivée."
+    if (depart && depart === destination) {
+      trouvees.arrivee = sortie.type === 'aller'
+        ? "Le départ et l'arrivée sont identiques : choisissez l'aller-retour ou une autre arrivée."
+        : "Le départ et l'arrivée sont identiques : choisissez une autre arrivée ou la suggestion de trace."
     }
     setErreurs(trouvees)
     if (Object.values(trouvees).some(Boolean) || !depart || !destination) return focaliserErreur()
@@ -264,7 +266,7 @@ export function TrailRecherche() {
   )
 }
 
-/** ECR-TRAIL-07 : par distance ou par niveau, jamais les deux. Le niveau se déduit de la VMA. */
+/** ECR-TRAIL-07 : par distance ou par niveau, jamais les deux. Le niveau proposé vient de la VMA et reste modifiable. */
 export function TrailSuggestion() {
   const { profil, ctx } = useApp()
   const [mode, setMode] = useState<'distance' | 'niveau'>('distance')
@@ -276,7 +278,8 @@ export function TrailSuggestion() {
   const [erreurs, setErreurs] = useState<Erreurs>({})
   const { enCours, bloque, effacer, ouvrir, lancer } = useRecherche()
   const changer = (c: Partial<Sortie>) => setSortie({ ...sortie, ...c })
-  const niveau = palier(profil.vma)
+  const [nomNiveau, setNomNiveau] = useState<string>(palier(profil.vma).nom)
+  const niveau = PARAMS.paliers.find((p) => p.nom === nomNiveau) ?? palier(profil.vma)
   const demande = mode === 'distance' ? `${min} à ${max} km` : `niveau ${niveau.nom}`
 
   if (bloque) {
@@ -305,7 +308,7 @@ export function TrailSuggestion() {
     const criteres = enCriteres(sortie)
     const objectif = mode === 'distance' && bas !== null && haut !== null
       ? { mode: 'distance' as const, min: bas, max: haut }
-      : { mode: 'niveau' as const }
+      : { mode: 'niveau' as const, niveau: niveau.nom }
     lancer(() => suggerer(depart.nom, objectif, criteres, profil, ctx), { ...criteres, demande })
   }
 
@@ -324,7 +327,7 @@ export function TrailSuggestion() {
           libelle="Je cherche"
           valeur={mode}
           onChange={setMode}
-          options={[{ valeur: 'distance', libelle: 'Une distance' }, { valeur: 'niveau', libelle: 'Mon niveau' }]}
+          options={[{ valeur: 'distance', libelle: 'Une distance' }, { valeur: 'niveau', libelle: 'Un niveau' }]}
         />
         {mode === 'distance' ? (
           <div className="pile serre">
@@ -336,16 +339,19 @@ export function TrailSuggestion() {
           </div>
         ) : (
           <>
-            <Bloc>
-              <strong>Votre niveau : {niveau.nom}</strong>
-              <span className="discret">
-                Durée visée : de {enDuree(niveau.dureeMin)} à {enDuree(niveau.dureeMax)}
-                {profil.vma !== null && `. Niveau déduit de votre VMA, ${nombre(profil.vma, profil.vma % 1 ? 1 : 0)} km/h`}.
-              </span>
-            </Bloc>
+            <Selection
+              libelle="Niveau souhaité"
+              valeur={niveau.nom}
+              onChange={setNomNiveau}
+              options={PARAMS.paliers.map((p) => ({ valeur: p.nom, libelle: p.nom }))}
+            />
+            <p className="aide">
+              Durée visée : de {enDuree(niveau.dureeMin)} à {enDuree(niveau.dureeMax)}, pour toute la sortie.
+              {profil.vma !== null && ` Niveau proposé d'après votre VMA (${nombre(profil.vma, profil.vma % 1 ? 1 : 0)} km/h) : ${palier(profil.vma).nom}.`}
+            </p>
             {profil.vma === null && (
-              <Message type="avertissement" titre="Niveau par défaut utilisé">
-                VMA non renseignée : le niveau vient de la VMA par défaut ({PARAMS.vmaDefaut} km/h).
+              <Message type="avertissement" titre="Niveau par défaut proposé">
+                VMA non renseignée : le niveau proposé ({palier(null).nom}) vient de la VMA par défaut ({PARAMS.vmaDefaut} km/h). Vous pouvez en choisir un autre.
               </Message>
             )}
           </>
