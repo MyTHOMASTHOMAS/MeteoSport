@@ -1,0 +1,143 @@
+@startuml reinitialiser-mot-de-passe
+' ============================================================================
+' MeteoSport — Diagramme de séquence : CONNEXION, BLOCAGE APRÈS ÉCHECS
+'                                       ET RÉINITIALISATION DU MOT DE PASSE
+' Cas d'utilisation : « Se connecter » et « Gérer son compte » (mot de passe oublié)
+' Sources : tdd/specs/comptes-profil.md (SPEC-AUTH-02, -03, -04),
+'           ADR-004 (sessions serveur, Argon2id, jeton haché, Mailpit)
+' Version : v1 (01/12/2026) — à relire et arbitrer par l'équipe
+' Valeurs provisoires (à valider à la recette, paramétrables par env.) :
+'   5 échecs consécutifs, blocage fixe de 15 min, lien valable 30 min,
+'   mot de passe de 8 caractères minimum.
+' ============================================================================
+
+title MeteoSport — Séquence : connexion, blocage après échecs et réinitialisation du mot de passe
+
+autonumber "<b>[00]"
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 320
+skinparam sequence {
+  ParticipantBackgroundColor #F8FBFF
+  ParticipantBorderColor #3A6EA5
+  LifeLineBorderColor #3A6EA5
+  ActorBorderColor #3A6EA5
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #B8A200
+}
+
+actor "Utilisateur inscrit" as U
+participant "Application web\n(web/)" as Web
+box "Serveur (server/)" #F4F8FC
+  participant "API auth\n(controllers/)" as API
+  participant "Vérification du\nmot de passe\n(services/)" as Verif
+  participant "Réinitialisation\n(services/)" as Reinit
+end box
+database "Base PostgreSQL\n(comptes, sessions,\njetons)" as Base
+participant "Serveur SMTP\n(Mailpit en démo)" as SMTP
+
+' ---------------------------------------------------------------------------
+== Connexion et blocage après échecs (SPEC-AUTH-02, SPEC-AUTH-04) ==
+' ---------------------------------------------------------------------------
+U -> Web : identifiant + mot de passe
+Web -> API : POST /api/auth/connexion
+API -> Verif : verifier(identifiant, mot de passe)
+note right of Verif
+  Point d'entrée unique, aussi utilisé par la
+  suppression du compte (SPEC-AUTH-10) et le
+  changement de mot de passe (SPEC-AUTH-11) :
+  les trois parcours ne peuvent pas diverger.
+end note
+Verif -> Base : lire le compte : haché Argon2id,\nechecs, fin_blocage
+Base --> Verif : compte (ou rien)
+
+alt identifiant inconnu
+  Verif -> Verif : hachage Argon2id sur une valeur factice\n(même temps de réponse qu'un compte existant)
+  Verif --> API : refus — aucun compteur tenu
+else compte bloqué (fin_blocage > maintenant)
+  Verif --> API : refus avant toute vérification du mot de passe ;\ncompteur et fin de blocage inchangés (cas limite 6)
+else mot de passe correct
+  Verif -> Base : echecs = 0, fin_blocage = NULL
+  Verif --> API : succès
+  API -> Base : régénérer la session (anti-fixation),\nl'enregistrer (connect-pg-simple)
+  API --> Web : 200 + cookie HttpOnly, SameSite=Lax
+  Web --> U : accès à l'application, profil chargé
+else mot de passe erroné
+  Verif -> Base : incrément atomique (CASE) :\n• blocage antérieur expiré → echecs = 1, fin_blocage = NULL\n• sinon echecs + 1 ; au 5e échec,\n  fin_blocage = maintenant + 15 min
+  Verif --> API : refus
+end
+
+opt refus (les trois cas ci-dessus)
+  API --> Web : 401 — message neutre unique\n(sans Clear-Site-Data ni purge locale)
+  Web --> U : « Identifiant ou mot de passe incorrect, ou accès\ntemporairement indisponible. Réessayez plus tard\nou réinitialisez votre mot de passe. »
+end
+note over U, API
+  La réponse ne révèle ni l'existence du compte ni le blocage (AC-7).
+  Le compteur est porté par le compte : les échecs de tous les appareils s'additionnent.
+  Le blocage ne ferme pas les sessions déjà ouvertes (AC-8) : seules les nouvelles
+  connexions et les actions confirmées par mot de passe sont refusées.
+end note
+
+' ---------------------------------------------------------------------------
+== Demande de réinitialisation (SPEC-AUTH-03) ==
+' ---------------------------------------------------------------------------
+U -> Web : « mot de passe oublié » + adresse
+Web -> API : POST demande de réinitialisation (adresse)
+API ->> Reinit : demander(adresse) — non attendu
+API --> Web : 200 — même message de confirmation\nque l'adresse soit connue ou non (AC-2)
+Web --> U : « Si un compte existe, un lien a été envoyé. »
+note right of API
+  La route répond sans attendre le traitement
+  ni l'envoi : le temps de réponse ne distingue
+  pas une adresse connue d'une inconnue.
+end note
+
+Reinit -> Base : chercher le compte par adresse
+alt adresse connue
+  Reinit -> Reinit : jeton aléatoire ≥ 128 bits
+  Reinit -> Base : enregistrer SHA-256(jeton) + expiration (30 min),\nen remplaçant le jeton précédent du compte (AC-4)
+  Reinit ->> SMTP : courriel avec le lien contenant le jeton en clair
+  alt échec d'envoi SMTP
+    Reinit -> Reinit : journaliser l'erreur (pino, jeton masqué par redact),\nsans arrêter le processus
+  end
+else adresse inconnue
+  note over Reinit : aucun courriel envoyé
+end
+
+' ---------------------------------------------------------------------------
+== Utilisation du lien (SPEC-AUTH-03) ==
+' ---------------------------------------------------------------------------
+U -> SMTP : ouvre le courriel (page locale Mailpit en démo)
+U -> Web : suit le lien (jeton dans l'URL)
+U -> Web : saisit le nouveau mot de passe
+Web -> API : POST confirmation (jeton, nouveau mot de passe)
+API -> Reinit : confirmer(jeton, nouveau mot de passe)
+Reinit -> Base : chercher par SHA-256(jeton)
+Base --> Reinit : compte + expiration (ou rien)
+
+alt jeton introuvable (déjà utilisé ou remplacé) ou expiré
+  Reinit --> API : refus
+  API --> Web : 400 — lien invalide ou expiré
+  Web --> U : invitation à refaire une demande (AC-3)
+else nouveau mot de passe < 8 caractères
+  Reinit --> API : refus avec le motif
+  API --> Web : 400 — motif
+  note over Reinit : le jeton reste valable jusqu'à son expiration (cas limite 4)
+else jeton valide et mot de passe conforme
+  Reinit -> Reinit : hacher le nouveau mot de passe (Argon2id)
+  Reinit -> Base : en une transaction :\n• remplacer le haché (l'ancien mot de passe cesse de valoir)\n• supprimer le jeton (usage unique)\n• echecs = 0, fin_blocage = NULL (lève le blocage, AC-5)
+  Reinit --> API : succès
+  API --> Web : 200
+  Web --> U : invitation à se connecter avec le nouveau mot de passe
+end
+
+note across
+  Pourquoi la réinitialisation lève le blocage : un tiers peut bloquer un compte en échouant exprès ;
+  la réinitialisation est la parade prévue, le titulaire n'attend pas 15 minutes (décision du 25/11/2026).
+  Sessions déjà ouvertes : elles restent actives après réinitialisation (hypothèse d'équipe, réversible selon ADR-004).
+  Aucun mot de passe, haché ni jeton n'apparaît dans un affichage, un export ou un journal (SPEC-AUTH-04, AC-6).
+end note
+
+@enduml
