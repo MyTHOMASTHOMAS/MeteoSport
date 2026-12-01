@@ -5,7 +5,7 @@
 **Exigences :** REQ-001, REQ-002, REQ-003, REQ-008 (filtres) ; R-01, R-16, R-18 ; contrainte 4
 **Specs :** `SPEC-TRAIL-01`, `SPEC-TRAIL-02`, `SPEC-TRAIL-03`
 **ADR :** `ADR-007` (routage), `ADR-006` (saisie possible par un point sur la carte)
-**Version :** v1 (26/11/2026)
+**Version :** v2 (01/12/2026)
 
 ## Objectif
 
@@ -71,6 +71,7 @@ AUCUN ITINÉRAIRE VALIDE
 |---|---|---|
 | Départ ou arrivée vide | Recherche bloquée, champ signalé | `SPEC-TRAIL-01` cas 1 |
 | Départ = arrivée en aller simple | Message : choisir l'aller-retour ou une autre arrivée | cas 2 |
+| Départ = arrivée en aller-retour | Message : choisir une autre arrivée ou la suggestion de trace | décision `P-14` des cases TRAIL |
 | Heure modifiée antérieure à maintenant | Refus avec message (à valider) ; heure pré-remplie non modifiée remise à l'heure courante | cas 3, AC-1 |
 | Dénivelé nul, négatif, non numérique | Refus avec message | cas 4 |
 | Point hors de La Réunion | Refus | cas 6, contrainte 4 |
@@ -94,7 +95,7 @@ AUCUN ITINÉRAIRE VALIDE
 
 ## Recette
 
-`CASE-TRAIL-01` à `CASE-TRAIL-13`, `CASE-TRAIL-38` à `CASE-TRAIL-40`.
+`CASE-TRAIL-01` à `CASE-TRAIL-13`, `CASE-TRAIL-38` à `CASE-TRAIL-40`, `CASE-TRAIL-57`, `CASE-TRAIL-61`, `CASE-TRAIL-62`, `CASE-TRAIL-65`.
 
 ## Écarts et points ouverts
 

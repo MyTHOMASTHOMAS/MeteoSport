@@ -76,7 +76,7 @@ Bornes incluses ; hors plage → refus avec la plage acceptée (AC-2).
 
 ## Règles à respecter
 
-- La VMA donne le niveau par paliers paramétrables (R-20) ; ne pas afficher de « niveau » choisi par l'utilisateur (`SPEC-TRAIL-04` : niveau toujours déduit de la VMA).
+- La VMA donne le niveau par paliers paramétrables (R-20) ; ne pas afficher de « niveau » à choisir dans le profil. Le niveau souhaité se choisit seulement dans la suggestion de trace (`ECR-TRAIL-07`, `SPEC-TRAIL-04` AC-2).
 - Le profil n'influe jamais sur la difficulté affichée des sentiers (R-20).
 
 ## Notes de maquette
