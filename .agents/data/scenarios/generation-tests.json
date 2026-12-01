@@ -1,0 +1,141 @@
+{
+  "id": "generation-tests",
+  "name": "Génération des Tests TDD (Chef + Dev Testeur)",
+  "description": "Workflow TDD sans exécution de tests : le Chef crée et maintient la liste de travail (sans jamais perdre sa mémoire), le Dev Testeur (mémoire réinitialisée à chaque tour) écrit chaque test depuis le CASE et imagine ses imports à partir des signatures sous tdd/docs/signature/, puis le Chef valide et fait avancer au test suivant jusqu'à complétion.",
+  "nodes": [
+    {
+      "id": "n-start",
+      "type": "start",
+      "position": {
+        "x": 60,
+        "y": 200
+      }
+    },
+    {
+      "id": "n-plan",
+      "type": "run",
+      "agentId": "agent-chef-tests",
+      "promptId": "prompt-chef-tests-planification",
+      "position": {
+        "x": 241.9088460053627,
+        "y": 345.2701677759875
+      }
+    },
+    {
+      "id": "n-clean",
+      "type": "command",
+      "commandLine": "node scripts/validation/clean-turn-reports-tests.mjs",
+      "requiredPower": 1,
+      "position": {
+        "x": 573.740620935062,
+        "y": -60.01094923410915
+      }
+    },
+    {
+      "id": "n-clear-dev",
+      "type": "clearContext",
+      "agentId": "agent-dev-testeur",
+      "position": {
+        "x": 592.6751083500186,
+        "y": 360.63597616441547
+      }
+    },
+    {
+      "id": "n-dev",
+      "type": "run",
+      "agentId": "agent-dev-testeur",
+      "promptId": "prompt-dev-testeur-ecriture",
+      "position": {
+        "x": 703.6402523792307,
+        "y": 197.20266889958057
+      }
+    },
+    {
+      "id": "n-chef-verif",
+      "type": "run",
+      "agentId": "agent-chef-tests",
+      "promptId": "prompt-chef-tests-verification",
+      "exitId": "exit-chef-tests-decision",
+      "position": {
+        "x": 958.6016872089049,
+        "y": 337.8367341950804
+      }
+    },
+    {
+      "id": "n-if",
+      "type": "if",
+      "ifScriptId": "if-reboucler-generation-tests",
+      "position": {
+        "x": 1062.6014402289493,
+        "y": 203.85431228811052
+      }
+    },
+    {
+      "id": "n-done",
+      "type": "command",
+      "commandLine": "node -e \"console.log('[SUCCÈS-TESTS] Génération et vérification de tous les tests terminées.')\"",
+      "position": {
+        "x": 1284.0739286387973,
+        "y": 385.82936070380686
+      }
+    }
+  ],
+  "connections": [
+    {
+      "sourceNodeId": "n-start",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-plan",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-plan",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clean",
+      "targetPortIndex": 0,
+      "key": "init"
+    },
+    {
+      "sourceNodeId": "n-if",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clean",
+      "targetPortIndex": 0,
+      "key": "loop"
+    },
+    {
+      "sourceNodeId": "n-clean",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clear-dev",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-clear-dev",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-dev",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-dev",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-chef-verif",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-chef-verif",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-if",
+      "targetPortIndex": 0,
+      "key": "0"
+    },
+    {
+      "sourceNodeId": "n-if",
+      "sourcePortIndex": 1,
+      "targetNodeId": "n-done",
+      "targetPortIndex": 0,
+      "key": "0"
+    }
+  ]
+}

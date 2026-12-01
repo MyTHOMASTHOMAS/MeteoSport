@@ -1,0 +1,6 @@
+{
+  "id": "exit-chef-tests-decision",
+  "name": "Ordre de sortie décision Chef Tests",
+  "content": "Termine impérativement ta réponse par une ligne contenant uniquement l'une des 3 décisions exactes :\n- 'DECISION: CORRIGER_TEST' (si le fichier de test du CASE actif nécessite des corrections avant validation)\n- 'DECISION: TEST_SUIVANT' (si le test du CASE actif est validé et qu'il reste d'autres CASE à traiter)\n- 'DECISION: TOUT_TERMINE' (si tous les CASE du plan de travail ont été générés et validés)"
+}
+
