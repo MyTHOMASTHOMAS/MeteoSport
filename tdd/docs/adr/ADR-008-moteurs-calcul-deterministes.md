@@ -270,7 +270,14 @@ entrées explicitement.
      `SPEC-COMP-02` AC-1) ; si toutes les sources requises pour une activité
      sont indisponibles ou périmées, elle bascule en état « non évaluable »
      sans faux double défavorable (`R-07`, `SPEC-COMP-01` cas limite 5,
-     `SPEC-COMP-02`) ; le double défavorable prime sur le départage, puis
+     `SPEC-COMP-02`) ; de même, une indisponibilité **partielle** ne compte
+     pas : une activité défavorable uniquement par des critères non
+     évaluables (plancher « défavorable » avec « verdict incomplet » de
+     `SPEC-CALC-06` cas limite 9, par exemple vigilance seule indisponible)
+     ne déclenche pas le double défavorable, alors qu'un critère défavorable
+     ou à risque établi sur des données disponibles compte toujours
+     (`SPEC-COMP-02` cas limite 8 et AC-7, décision d'équipe du 01/12/2026) ;
+     le double défavorable prime sur le départage, puis
      seuil d'équivalence et ordre des sports favoris (`R-12`, `SPEC-COMP-03`),
      sans inventer de préférence si le classement des sports favoris manque
      (`SPEC-AUTH-07` cas limite 2, `SPEC-COMP-03`).
@@ -376,7 +383,9 @@ entrées explicitement.
     majeure et du secteur (`SPEC-CALC-06`), ainsi que la confirmation en
     recette des décisions du 30/11/2026 (calage par défaut du créneau,
     exclusion provisoire des critères indisponibles, maintien sous `R-19`, cas
-    vides, agrégation `« à risque »` ≥ `« défavorable »` dans `SPEC-COMP-02`).
+    vides, agrégation `« à risque »` ≥ `« défavorable »` dans `SPEC-COMP-02`)
+    et de celle du 01/12/2026 (indisponibilité partielle sans double
+    défavorable, `SPEC-COMP-02` cas limite 8).
   Ces choix seront exprimés dans les tables de règles (et paramètres `ADR-003`
   pour le rayon ou les pondérations numériques) une fois tranchés et validés ;
   l'architecture reste agnostique et ne les présume pas.
