@@ -40,7 +40,7 @@ les contraintes détaillées et les données calculées.
 | 27 | Classement sports | `code_sport` | Sport | AN | 30 | O | → Sport ; les deux sports |
 | 28 | Classement sports | `rang` | Rang de préférence | N | 1 | O | 1 ou 2, unique par compte |
 | 29 | Jeton réinitialisation | `id` | Identifiant | ID | | O | |
-| 30 | Jeton réinitialisation | `compte_id` | Compte | ID | | O | → Compte, cascade |
+| 30 | Jeton réinitialisation | `compte_id` | Compte | ID | | O | → Compte, cascade ; unique |
 | 31 | Jeton réinitialisation | `empreinte` | Empreinte SHA-256 | AN | 64 | O | Unique |
 | 32 | Jeton réinitialisation | `expire_le` | Expiration | DH | | O | + 30 min |
 | 33 | Activité | `id` | Identifiant interne | ID | | O | Clé primaire, partagée avec le sentier ou le spot |

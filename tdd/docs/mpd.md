@@ -135,6 +135,9 @@ garantir. Seule `vigilance` garde un `id`, faute de clé naturelle connue
 Autres garanties ajoutées au niveau physique :
 
 - `compte.attestation_15_ans` doit valoir `TRUE` (`REQ-015`) ;
+- `jeton_reinitialisation.compte_id` : unique, un seul jeton par compte
+  (`SPEC-AUTH-03` AC-4, `ADR-004`) : une nouvelle demande remplace l'ancien
+  jeton dans la même transaction ;
 - `jeton_reinitialisation.empreinte` : 64 caractères hexadécimaux, unique ;
   l'usage unique est assuré par la suppression du jeton dans la transaction
   qui change le mot de passe (`SPEC-AUTH-03`), d'où l'absence de date

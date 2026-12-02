@@ -95,7 +95,7 @@ package "Comptes et profil" {
   }
   class jeton_reinitialisation <<table>> {
     {field} PK id : uuid
-    {field} FK compte_id : uuid
+    {field} FK UQ compte_id : uuid
     {field} UQ empreinte : char(64)
     {field} expire_le : timestamptz
   }
@@ -301,7 +301,7 @@ compte ||--o{ classement_sport
 sport ||--o{ classement_sport
 compte ||--o{ consentement
 compte ||--o| profil_forme
-compte ||--o{ jeton_reinitialisation
+compte ||--o| jeton_reinitialisation
 
 activite ||--o| sentier
 activite ||--o| spot_peche

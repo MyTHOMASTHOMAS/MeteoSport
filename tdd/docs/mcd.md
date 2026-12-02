@@ -73,7 +73,7 @@ DONNEE_DATEE.)*
 | CLASSER | COMPTE | 2,2 | SPORT | 0,n | rang | Un compte classe toujours les deux sports | `REQ-017`, `SPEC-AUTH-01` AC-8, `SPEC-AUTH-07` |
 | CONSENTIR | COMPTE | 0,n | CONSENTEMENT | 1,1 | | Un compte donne zéro ou plusieurs consentements (historique) | `R-13`, `SPEC-AUTH-05` |
 | RENSEIGNER | COMPTE | 0,1 | PROFIL_FORME | 1,1 | | Un compte a au plus un profil de forme | `R-13`, `R-17` |
-| DEMANDER | COMPTE | 0,n | JETON_REINITIALISATION | 1,1 | | Un compte demande zéro ou plusieurs réinitialisations | `SPEC-AUTH-03` |
+| DEMANDER | COMPTE | 0,1 | JETON_REINITIALISATION | 1,1 | | Un compte a au plus un jeton en cours : une nouvelle demande remplace l'ancien jeton et son utilisation le supprime | `SPEC-AUTH-03` (AC-3, AC-4), `ADR-004` |
 | RELIER | POINT_JONCTION | 2,n | SENTIER | 0,n | | Une jonction relie au moins deux sentiers | `referentiels-admin.puml` |
 | JALONNER | POINT_EAU | 1,n | SENTIER | 0,n | | Un point d'eau est situé sur au moins un sentier | `SPEC-REF-03` |
 | COMPOSER | PARCOURS_PILOTE | 1,n | SENTIER | 0,n | ordre | Un parcours pilote est une suite ordonnée de sentiers | `REQ-023`, `SPEC-REF-05` AC-1 |
