@@ -70,7 +70,6 @@ class "JETON_REINITIALISATION" as JETON <<entité>> {
   <u>id_jeton</u>
   empreinte
   expire_le
-  utilise_le
 }
 
 ' ---------------------------------------------------------------------------

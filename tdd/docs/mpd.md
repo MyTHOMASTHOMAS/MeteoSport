@@ -136,6 +136,9 @@ Autres garanties ajoutées au niveau physique :
 
 - `compte.attestation_15_ans` doit valoir `TRUE` (`REQ-015`) ;
 - `jeton_reinitialisation.empreinte` : 64 caractères hexadécimaux, unique ;
+  l'usage unique est assuré par la suppression du jeton dans la transaction
+  qui change le mot de passe (`SPEC-AUTH-03`), d'où l'absence de date
+  d'utilisation ;
 - `sentier.trace` : `LineStringZ` d'au moins deux points, valide ; un tracé
   sans altitude est refusé par le type de colonne ;
 - `serie_meteo`, `historique_pluie`, `donnees_marines` : `creneau` à l'heure

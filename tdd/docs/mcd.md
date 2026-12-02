@@ -38,7 +38,7 @@
 | SPORT | code_sport | libelle_sport | Comptes |
 | CONSENTEMENT | id_consentement | recueilli_le, retire_le | Comptes |
 | PROFIL_FORME | id_profil | age, poids, taille, vma, modifie_le | Comptes |
-| JETON_REINITIALISATION | id_jeton | empreinte, expire_le, utilise_le | Comptes |
+| JETON_REINITIALISATION | id_jeton | empreinte, expire_le | Comptes |
 | ACTIVITE | id_activite | nom, maj_le | Référentiels |
 | SENTIER *(sous-type d'ACTIVITE)* | id_activite | cotation, trace, longueur, denivele_positif, denivele_negatif | Référentiels |
 | SPOT_PECHE *(sous-type d'ACTIVITE)* | id_activite | position, commune | Référentiels |
