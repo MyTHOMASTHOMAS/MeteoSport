@@ -185,7 +185,6 @@ Sert uniquement à départager trail et pêche quand leurs scores sont
 | `compte_id` | Compte | `ID` | O | T | Clé étrangère, `ON DELETE CASCADE` | `ADR-002` |
 | `empreinte` | Empreinte SHA-256 du jeton | `TEXTE(64)` | O | C | Le jeton en clair n'est jamais stocké ; unique | `SPEC-AUTH-03`, `ADR-004` |
 | `expire_le` | Expiration | `INSTANT` | O | C | Création + 30 min (provisoire) | `ADR-004` |
-| `utilise_le` | Utilisation | `INSTANT` | F | T | Usage unique | `SPEC-AUTH-03` |
 
 #### `session` — Session serveur (technique)
 

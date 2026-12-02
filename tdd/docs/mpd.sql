@@ -134,7 +134,6 @@ CREATE TABLE jeton_reinitialisation (
   compte_id   UUID        NOT NULL REFERENCES compte (id) ON DELETE CASCADE,
   empreinte   CHAR(64)    NOT NULL,
   expire_le   TIMESTAMPTZ NOT NULL,
-  utilise_le  TIMESTAMPTZ,
   CONSTRAINT jeton_empreinte_uq UNIQUE (empreinte),
   CONSTRAINT jeton_empreinte_ck CHECK (empreinte ~ '^[0-9a-f]{64}$')
 );

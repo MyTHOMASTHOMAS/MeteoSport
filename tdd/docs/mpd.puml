@@ -98,7 +98,6 @@ package "Comptes et profil" {
     {field} FK compte_id : uuid
     {field} UQ empreinte : char(64)
     {field} expire_le : timestamptz
-    {field} utilise_le ? : timestamptz
   }
   class session <<technique>> {
     {field} PK sid : varchar
