@@ -1,0 +1,315 @@
+@startuml mcd
+' ============================================================================
+' MeteoSport — Modèle conceptuel de données (MCD, Merise 2)
+' Sources : tdd/docs/dictionnaire-donnees.md, tdd/docs/uml/domain/*.puml,
+'           ADR-002 (persistance)
+' Version : v1 (02/12/2026) — à relire par l'équipe
+' Lecture : rectangles = entités (identifiant souligné) ;
+'           cartouches arrondis = associations (attributs portés éventuels) ;
+'           cardinalités (min,max) écrites côté entité ;
+'           flèche creuse = spécialisation (héritage Merise 2) ;
+'           (1,1) entre parenthèses = identification relative.
+' ============================================================================
+
+title MeteoSport — Modèle conceptuel de données (MCD)
+
+hide circle
+hide empty members
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 50
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+  BackgroundColor<<association>> #FFF8E1
+  BorderColor<<association>> #B8860B
+  RoundCorner<<association>> 40
+}
+skinparam stereotypeCBackgroundColor transparent
+hide <<association>> stereotype
+hide <<entité>> stereotype
+
+' ---------------------------------------------------------------------------
+' Entités — Comptes et profil
+' ---------------------------------------------------------------------------
+class "COMPTE" as COMPTE <<entité>> {
+  <u>id_compte</u>
+  email
+  mot_de_passe_empreinte
+  attestation_15_ans
+  inscrit_le
+  cgu_version
+  cgu_acceptees_le
+  echecs_connexion
+  bloque_jusqu_a
+}
+class "ROLE" as ROLE <<entité>> {
+  <u>code_role</u>
+  libelle_role
+}
+class "SPORT" as SPORT <<entité>> {
+  <u>code_sport</u>
+  libelle_sport
+}
+class "CONSENTEMENT" as CONSENTEMENT <<entité>> {
+  <u>id_consentement</u>
+  recueilli_le
+  retire_le
+}
+class "PROFIL_FORME" as PROFIL <<entité>> {
+  <u>id_profil</u>
+  age
+  poids
+  taille
+  vma
+  modifie_le
+}
+class "JETON_REINITIALISATION" as JETON <<entité>> {
+  <u>id_jeton</u>
+  empreinte
+  expire_le
+  utilise_le
+}
+
+' ---------------------------------------------------------------------------
+' Entités — Référentiels internes
+' ---------------------------------------------------------------------------
+class "ACTIVITE" as ACTIVITE <<entité>> {
+  <u>id_activite</u>
+  nom
+  maj_le
+}
+class "SENTIER" as SENTIER <<entité>> {
+  cotation
+  trace
+  longueur
+  denivele_positif
+  denivele_negatif
+}
+class "SPOT_PECHE" as SPOT <<entité>> {
+  position
+  commune
+}
+class "POINT_JONCTION" as JONCTION <<entité>> {
+  <u>id_jonction</u>
+  position
+}
+class "POINT_EAU" as POINT_EAU <<entité>> {
+  <u>id_point_eau</u>
+  position
+  nom
+  source_maj_le
+}
+class "PARCOURS_PILOTE" as PARCOURS <<entité>> {
+  <u>id_parcours</u>
+  nom
+}
+class "CRITERE_SECURITE" as CRITERE <<entité>> {
+  <u>id_critere</u>
+  sensibilite
+  condition
+  valide_recette
+}
+class "ALIAS_SOURCE" as ALIAS <<entité>> {
+  <u>alias</u>
+}
+
+' ---------------------------------------------------------------------------
+' Entités — Administration
+' ---------------------------------------------------------------------------
+class "FORCAGE_ETAT" as FORCAGE <<entité>> {
+  <u>id_forcage</u>
+  etat_force
+  pose_le
+  expire_le
+  retire_le
+  motif
+}
+class "ALERTE" as ALERTE <<entité>> {
+  <u>id_alerte</u>
+  debut
+  expire_le
+  retire_le
+  contenu
+}
+
+' ---------------------------------------------------------------------------
+' Entités — Météo et données externes
+' ---------------------------------------------------------------------------
+class "SOURCE" as SOURCE <<entité>> {
+  <u>code_source</u>
+  producteur
+  donnees_fournies
+  frequence_maj
+  quotas
+  conditions_utilisation
+  justification_fiabilite
+}
+class "ZONE_METEO" as ZONE <<entité>> {
+  <u>id_zone</u>
+  nom
+  type_zone
+  emprise
+  altitude_min
+  altitude_max
+}
+class "DONNEE_DATEE" as DONNEE <<entité>> {
+  <u>id_donnee</u>
+  maj_le
+}
+class "PREVISION_HORAIRE" as PREVISION <<entité>> {
+  creneau
+  type_donnee
+  valeur
+}
+class "RELEVE_PLUIE" as RELEVE <<entité>> {
+  creneau
+  hauteur
+}
+class "VIGILANCE" as VIGILANCE <<entité>> {
+  niveau
+  debut
+  fin
+}
+class "DONNEE_MARINE" as MARINE <<entité>> {
+  creneau
+  houle
+  vent
+  hauteur_maree
+}
+class "ETAT_SENTIER_RECU" as ETAT <<entité>> {
+  etat
+}
+
+' ---------------------------------------------------------------------------
+' Entités — Paramétrage
+' ---------------------------------------------------------------------------
+class "PARAMETRE" as PARAMETRE <<entité>> {
+  <u>cle</u>
+  domaine
+  valeur
+  unite
+  borne_min
+  borne_max
+  libelle
+}
+class "MODIFICATION_PARAMETRE" as MODIF <<entité>> {
+  <u>id_modification</u>
+  ancienne_valeur
+  nouvelle_valeur
+  motif
+  modifie_le
+}
+
+' ---------------------------------------------------------------------------
+' Associations
+' ---------------------------------------------------------------------------
+class "AVOIR" as A_ROLE <<association>>
+class "CLASSER" as A_CLASSER <<association>> {
+  rang
+}
+class "CONSENTIR" as A_CONSENTIR <<association>>
+class "RENSEIGNER" as A_RENSEIGNER <<association>>
+class "DEMANDER" as A_DEMANDER <<association>>
+
+class "RELIER" as A_RELIER <<association>>
+class "JALONNER" as A_JALONNER <<association>>
+class "COMPOSER" as A_COMPOSER <<association>> {
+  ordre
+}
+class "PROTÉGER" as A_PROTEGER <<association>>
+class "SURVEILLER" as A_SURVEILLER <<association>>
+class "DÉSIGNER" as A_DESIGNER <<association>>
+class "ATTRIBUER" as A_ATTRIBUER <<association>>
+
+class "FORCER" as A_FORCER <<association>>
+class "POSER" as A_POSER <<association>>
+class "RATTACHER" as A_RATTACHER <<association>>
+
+class "ARROSER" as A_ARROSER <<association>>
+class "FOURNIR" as A_FOURNIR <<association>>
+class "PRÉVOIR" as A_PREVOIR <<association>>
+class "MESURER" as A_MESURER <<association>>
+class "EXPOSER" as A_EXPOSER <<association>>
+class "DÉCRIRE" as A_DECRIRE <<association>>
+class "SIGNALER" as A_SIGNALER <<association>>
+
+class "HISTORISER" as A_HISTORISER <<association>>
+class "EFFECTUER" as A_EFFECTUER <<association>>
+
+' --- Comptes et profil ------------------------------------------------------
+COMPTE "1,n" -- A_ROLE
+A_ROLE -- "0,n" ROLE
+COMPTE "2,2" -- A_CLASSER
+A_CLASSER -- "0,n" SPORT
+COMPTE "0,n" -- A_CONSENTIR
+A_CONSENTIR -- "1,1" CONSENTEMENT
+COMPTE "0,1" -- A_RENSEIGNER
+A_RENSEIGNER -- "1,1" PROFIL
+COMPTE "0,n" -- A_DEMANDER
+A_DEMANDER -- "1,1" JETON
+
+' --- Référentiels -----------------------------------------------------------
+ACTIVITE <|-- SENTIER
+ACTIVITE <|-- SPOT
+
+JONCTION "2,n" -- A_RELIER
+A_RELIER -- "0,n" SENTIER
+POINT_EAU "1,n" -- A_JALONNER
+A_JALONNER -- "0,n" SENTIER
+PARCOURS "1,n" -- A_COMPOSER
+A_COMPOSER -- "0,n" SENTIER
+CRITERE "1,1" -- A_PROTEGER
+A_PROTEGER -- "0,n" SENTIER
+CRITERE "0,1" -- A_SURVEILLER
+A_SURVEILLER -- "0,n" ZONE
+ALIAS "1,1" -- A_DESIGNER
+A_DESIGNER -- "0,n" ACTIVITE
+ALIAS "(1,1)" -- A_ATTRIBUER
+A_ATTRIBUER -- "0,n" SOURCE
+
+' --- Administration ---------------------------------------------------------
+FORCAGE "1,1" -- A_FORCER
+A_FORCER -- "0,n" SENTIER
+FORCAGE "0,1" -- A_POSER
+A_POSER -- "0,n" COMPTE
+ALERTE "1,n" -- A_RATTACHER
+A_RATTACHER -- "0,n" ACTIVITE
+
+' --- Météo et données externes ----------------------------------------------
+DONNEE <|-- PREVISION
+DONNEE <|-- RELEVE
+DONNEE <|-- VIGILANCE
+DONNEE <|-- MARINE
+DONNEE <|-- ETAT
+
+SPOT "0,1" -- A_ARROSER
+A_ARROSER -- "0,n" ZONE
+DONNEE "1,1" -- A_FOURNIR
+A_FOURNIR -- "0,n" SOURCE
+PREVISION "1,1" -- A_PREVOIR
+A_PREVOIR -- "0,n" ZONE
+RELEVE "1,1" -- A_MESURER
+A_MESURER -- "0,n" ZONE
+VIGILANCE "1,1" -- A_EXPOSER
+A_EXPOSER -- "0,n" ZONE
+MARINE "1,1" -- A_DECRIRE
+A_DECRIRE -- "0,n" SPOT
+ETAT "1,1" -- A_SIGNALER
+A_SIGNALER -- "0,n" SENTIER
+
+' --- Paramétrage ------------------------------------------------------------
+MODIF "1,1" -- A_HISTORISER
+A_HISTORISER -- "0,n" PARAMETRE
+MODIF "0,1" -- A_EFFECTUER
+A_EFFECTUER -- "0,n" COMPTE
+
+note "ACTIVITE : spécialisation\nexclusive et totale (XT) :\nsentier OU spot de pêche (R-11)" as N_ACT
+N_ACT .. ACTIVITE
+
+note "DONNEE_DATEE : spécialisation\nexclusive et totale (XT)" as N_DON
+N_DON .. DONNEE
+
+@enduml
