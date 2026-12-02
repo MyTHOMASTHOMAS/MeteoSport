@@ -233,8 +233,8 @@ server/src/domain/
 
 - **Contexte construit par les services :** le module ne va rien chercher. `services/` lit l'heure (`Horloge`), les paramètres, les tables de règles, le cache météo, les forçages et le profil, puis passe un contexte complet (`calculation-context.types.ts`).
 - **Tables de règles hors du code :** les grilles (verdict, équipement, barème de pêche, comparateur, coefficients de temps et de quantités) sont des fichiers JSON versionnés hors de `src/` (`server/data/regles/`), validés au démarrage par `config/` (`ADR-008` point 8). Le domaine ne connaît que leur forme (`rule-table.types.ts`).
-- **Découpage par zone en TypeScript :** `zone-cutting.engine.ts` suit `ADR-007` point 12 (découpage précalculé au démarrage, en mémoire). `ADR-002` attribue ce même découpage à PostGIS : l'écart est ouvert (revue de cohérence, point A-02). Si PostGIS est retenu, ce fichier sera remplacé par une requête du dépôt référentiel, et le contexte d'entrée des moteurs reste identique.
-- **Créneau horaire :** `passage-weather.engine.ts` couvre le découpage par créneau de `SPEC-METEO-04` AC-5, qu'aucun ADR ne porte encore (revue de cohérence, point A-10).
+- **Découpage par zone en TypeScript :** `zone-cutting.engine.ts` suit `ADR-007` point 12 (découpage précalculé au démarrage, en mémoire). `ADR-002` confie lui aussi ce découpage à `domain/` (« Répartition nette `domain/` vs PostGIS ») : PostGIS, dans `libs/`, ne garde que la persistance 3D, les contrôles d'import et le rattachement des spots. Point A-02 de la revue de cohérence tranché.
+- **Créneau horaire :** `passage-weather.engine.ts` couvre le sous-découpage par créneau horaire de `SPEC-METEO-04` AC-5, aller et retour séparément, que portent `ADR-008` (moteurs de calcul) et `ADR-007` point 13. Point A-10 de la revue de cohérence tranché.
 - **Vigilance indisponible :** sans vigilance fraîche, le critère « vigilance » est non évaluable, donc le verdict est au mieux « défavorable » (`SPEC-CALC-06` cas limite 9 et AC-7 pour la valeur du verdict ; `SPEC-METEO-06` cas limite 5 pour le message). Une panne de l'API Météo-France empêche donc tout verdict favorable, y compris pendant la démonstration (revue de cohérence, point A-09).
 - **IA hors du domaine :** `explanation/` rédige et contrôle ; l'appel à l'IA locale et le délai d'attente relèvent de `services/` (`ADR-009` point 8).
 - **XML hors du domaine :** `gpx-document.engine.ts` produit un modèle d'objet ; l'écriture XML (`xmlbuilder2`) et la validation XSD (`xmllint-wasm`) relèvent de `libs/` (`ADR-010`).
@@ -262,7 +262,7 @@ server/src/domain/
 | :--- | :--- | :--- | :--- |
 | `SRV-DOM-001..004` | `SPEC-REF-01`, `SPEC-REF-04`, `SPEC-METEO-02` | `ADR-007` | `CASE-REF-01..05` |
 | `SRV-DOM-005..007` | `SPEC-CALC-06`, `SPEC-CALC-08`, `SPEC-REF-05` | `ADR-008` | `CASE-CALC-21..27`, `CASE-REF-25..30` |
-| `SRV-DOM-008..010` | `SPEC-METEO-02`, `SPEC-METEO-04` | `ADR-003`, `ADR-007` (écart `ADR-002`) | `CASE-METEO-07..10`, `CASE-METEO-33` |
+| `SRV-DOM-008..010` | `SPEC-METEO-02`, `SPEC-METEO-04` | `ADR-002`, `ADR-003`, `ADR-007`, `ADR-008` | `CASE-METEO-07..10`, `CASE-METEO-33` |
 | `SRV-DOM-011` | `SPEC-METEO-06`, `SPEC-REF-06`, `R-07` | `ADR-005` | `CASE-METEO-25..31`, `CASE-REF-31`, `CASE-REF-35` |
 | `SRV-DOM-012` | `SPEC-METEO-05`, `R-10` | `ADR-005` | `CASE-METEO-19..24` |
 | `SRV-DOM-013` | `SPEC-METEO-04`, `R-03` | `ADR-007` | `CASE-METEO-16..18`, `CASE-METEO-32`, `CASE-METEO-34` |

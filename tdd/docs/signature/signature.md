@@ -159,12 +159,12 @@ MeteoSport/
 | A-01 | `ADR-003` rend les paramètres modifiables par l'administrateur, contre `SPEC-ARCH-05` et `SPEC-ADMIN-01` | Fichiers marqués « conditionnel » : `SRV-CTL-012`, `WEB-HK-018`, `WEB-FT-035`, `WEB-PG-017`, partie écriture de `SRV-SVC-003`, parties paramètres de `WEB-API-008`, `SHD-SCH-013`, `SRV-TYP-007` et la route `/api/admin/parametres`. À retirer si l'option B est retenue ; l'option B supprime aussi la lecture en base (`SRV-LIB-017` en entier, `SRV-CLI-002`) au profit d'une lecture de fichier, `SRV-SVC-003` gardant le contrôle de complétude au démarrage. |
 | A-03 | Météo gratuite trop floue pour 40 zones | N'affecte pas l'inventaire ; fixe le nombre de zones de `weather-zones.config.ts` (`SRV-CFG-003`) et l'estimation d'appels de `SPEC-METEO-01`. |
 | A-04 | Table d'alias sans utilité réelle | Champ conservé dans les dépôts de référentiels (`SRV-LIB-011`, `SRV-LIB-012`) et le contrôle d'import (`SRV-DOM-017`) ; logique reportée selon la décision sur `SPEC-REF-06`. |
-| A-02 | Découpage par zone dans PostGIS (`ADR-002`) ou en TypeScript (`ADR-007`) | Signature alignée sur `ADR-007` (`SRV-DOM-010`). Si PostGIS est retenu, ce moteur devient une requête du dépôt référentiel. |
+| A-02 | Découpage par zone dans PostGIS ou en TypeScript | **Tranché** : `ADR-002` et `ADR-007` point 12 le placent tous deux dans `domain/`, en TypeScript, au démarrage. `SRV-DOM-010` est définitif ; PostGIS (`libs/`) garde la persistance, les contrôles d'import et le rattachement des spots. |
 | A-05 | Réglages techniques modifiables par le client | Traité : `env.config.ts` (technique) séparé de `parameter-catalog.config.ts` (métier). |
 | A-06 | Volume de travail avant le 09/12/2026 | 371 fichiers cibles ; l'option IA (`SRV-LIB-025`, partie IA de `SRV-SVC-026`) et l'écran de paramètres (A-01) sont les premiers candidats au report. |
 | A-08 | Aucune source choisie pour les tracés, les points d'eau, le contour de l'île et les fonds de carte | N'affecte pas l'inventaire, mais bloque les fichiers d'import, le contrôle fin de position (`SHD-CST-007` n'a qu'une emprise rectangulaire) et le fond de carte de `trail-map.tsx`. |
 | A-09 | Vigilance Météo-France en panne ⇒ aucun verdict favorable | Comportement voulu par `SPEC-CALC-06` cas limite 9 (verdict) et `SPEC-COMP-02` (comparateur) ; message d'indisponibilité : `SPEC-METEO-06`. À préparer pour la démonstration. |
-| A-10 | Découpage par créneau horaire porté par aucun ADR | Placé dans `SRV-DOM-013` ; emplacement à confirmer, car les coupures dépendent de l'allure calculée dans `calc/` (D2). Un ADR doit le consigner. |
+| A-10 | Découpage par créneau horaire sans ADR porteur | **Tranché** : `ADR-008` et `ADR-007` point 13 confient le sous-découpage par créneau au moteur de calcul. Placé dans `SRV-DOM-013` ; les coupures dépendant de l'allure calculée dans `calc/` (D2), l'emplacement exact (`meteo/` D1 ou `calc/` D2) reste à vérifier au codage. |
 | A-11 | Mot de passe refusé ⇒ `401` ⇒ purge | Règle posée (`signature-server-controllers.md` §1.1 et §4.1) : `401` seulement si la session est absente sur une route protégée ; connexion refusée ou blocage ⇒ `403`, mot de passe actuel refusé en session ⇒ `403`, entrée ou lien invalide ⇒ `400`, identifiant pris ⇒ `409`, toujours avec un message neutre. `ADR-004` est à compléter. |
 | A-07 | Références erronées et points non reportés dans les ADR | Sans effet sur l'inventaire ; corrections propres aux ADR. |
 | — | `ADR-011` et `ADR-012` nomment les dossiers `backend/`, `frontend/`, `e2e/` ; `SPEC-ARCH-01` les nomme `server/`, `web/`, `shared/` | Signatures alignées sur `SPEC-ARCH-01`. Les deux ADR sont à corriger (ou la spec) ; ils doivent aussi ajouter `shared/` à leurs projets (tsconfig, lint, tests). `e2e/` reste hors des trois workspaces. |
@@ -226,7 +226,7 @@ MeteoSport/
 
 Ce document propose l'architecture cible du monorepo MeteoSport : trois workspaces, un Double DAG sans cycle et **371 fichiers** identifiés de façon unique dans treize signatures de couche. Il ne vaut attestation de conformité qu'après :
 
-1. validation collégiale de l'équipe et décision sur les points bloquants A-01, A-02 et A-08 (§4.3) ;
+1. validation collégiale de l'équipe et décision sur les points bloquants A-01 et A-08 (§4.3 ; A-02 est tranché) ;
 2. exécution de la suite d'architecture sur le code réel (`CASE-ARCH-01` à `CASE-ARCH-37`), dont la réconciliation d'inventaire (`CASE-ARCH-32`) avec les tableaux des signatures de couche.
 
 *Document proposé pour le socle MeteoSport, en attente de validation collégiale.*
