@@ -272,7 +272,9 @@ jamais la quantité d'eau à emporter.
 | `auteur_id` | Auteur | `ID` | F | T | Clé étrangère `compte`, `ON DELETE SET NULL` | `ADR-002` |
 
 *Dérivé* : `en_vigueur` = `retire_le IS NULL AND (expire_le IS NULL OR
-expire_le > maintenant)`. Un forçage remplace l'état reçu ; les critères de
+expire_le > maintenant)`.
+Faute de source automatique, la saisie manuelle de l'état d'un sentier est un
+forçage comme les autres, et non un état reçu (`SPEC-ADMIN-02` AC-4). Un forçage remplace l'état reçu ; les critères de
 sécurité s'appliquent même sur un sentier forcé `ouvert`.
 
 #### `alerte` et `alerte_activite` — Alerte
@@ -380,7 +382,6 @@ Série horaire sur 3 jours par spot (`SPEC-METEO-01`, `SPEC-REF-06` AC-5, `SPEC-
 | `sentier_id` | Sentier | `ID` | O | R | | |
 | `source` | Source | `TEXTE(50)` | O | R | Unique `(sentier_id, source)` : on garde la plus récente | `SPEC-REF-06` |
 | `etat` | État reçu | `ÉNUM(etat_forcable)` | O | R | Entre sources, `fermé` l'emporte | `meteo.puml` |
-| `origine` | Origine | `ÉNUM(origine_etat)` | O | T | `saisie_manuelle` si pas de source | `SPEC-ADMIN-02` AC-4 |
 | `maj_le` | Date de l'information | `INSTANT` | O | R | Conservé même périmé | `SPEC-REF-06` cas 3 |
 
 #### `info_sans_correspondance` — Information reçue sans correspondance
@@ -472,7 +473,6 @@ pas stockées.
 | `cotation` | Cotation officielle des sentiers du référentiel importé | `REQ-032` |
 | `etat_forcable` | `ouvert`, `ferme` | `R-08` |
 | `etat_passage` | `ouvert`, `ferme`, `desactive_securite`, `inconnu` | `trail-recherche.puml` |
-| `origine_etat` | `source`, `saisie_manuelle` | `SPEC-ADMIN-02` |
 | `type_zone` | `commune`, `secteur_altitude`, `station` | `R-03`, `REQ-108` |
 | `type_donnee_meteo` | `pluie`, `vent`, `temperature`, `ensoleillement` | `meteo.puml` |
 | `niveau_vigilance` | Niveaux de la source officielle | `SPEC-METEO-06` |

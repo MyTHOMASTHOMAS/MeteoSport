@@ -115,24 +115,23 @@ les contraintes détaillées et les données calculées.
 | 102 | État sentier reçu | `sentier_id` | Sentier | ID | | O | |
 | 103 | État sentier reçu | `source` | Source | AN | 50 | O | |
 | 104 | État sentier reçu | `etat` | État reçu | E | | O | ouvert, fermé |
-| 105 | État sentier reçu | `origine` | Origine | E | | O | source, saisie manuelle |
-| 106 | État sentier reçu | `maj_le` | Date de l'information | DH | | O | Gardé même périmé |
-| 107 | Info sans correspondance | `alias` | Identifiant inconnu | AN | 100 | O | Pour l'équipe |
-| 108 | Info sans correspondance | `contenu` | Contenu reçu | J | | O | |
-| 109 | Info sans correspondance | `recue_le` | Reçue le | DH | | O | |
-| 110 | Compteur d'appels | `source` | Source | AN | 50 | O | |
-| 111 | Compteur d'appels | `jour` | Jour | D | | O | |
-| 112 | Compteur d'appels | `nombre` | Appels effectués | N | | O | Sous le quota |
-| 113 | Paramètre | `cle` | Clé | AN | 100 | O | Clé primaire |
-| 114 | Paramètre | `domaine` | Domaine | E | | O | CALC, GPX, METEO, TRAIL, AUTH |
-| 115 | Paramètre | `valeur` | Valeur | J | | O | Validée au démarrage |
-| 116 | Paramètre | `unite` | Unité | AN | 20 | F | |
-| 117 | Paramètre | `libelle` | Libellé | AN | 200 | O | |
-| 118 | Historique paramètre | `ancienne_valeur` | Ancienne valeur | J | | O | |
-| 119 | Historique paramètre | `nouvelle_valeur` | Nouvelle valeur | J | | O | |
-| 120 | Historique paramètre | `motif` | Motif | AN | 500 | O | |
-| 121 | Historique paramètre | `modifie_le` | Date | DH | | O | |
-| 122 | Historique paramètre | `auteur_id` | Auteur | ID | | F | → Compte |
+| 105 | État sentier reçu | `maj_le` | Date de l'information | DH | | O | Gardé même périmé |
+| 106 | Info sans correspondance | `alias` | Identifiant inconnu | AN | 100 | O | Pour l'équipe |
+| 107 | Info sans correspondance | `contenu` | Contenu reçu | J | | O | |
+| 108 | Info sans correspondance | `recue_le` | Reçue le | DH | | O | |
+| 109 | Compteur d'appels | `source` | Source | AN | 50 | O | |
+| 110 | Compteur d'appels | `jour` | Jour | D | | O | |
+| 111 | Compteur d'appels | `nombre` | Appels effectués | N | | O | Sous le quota |
+| 112 | Paramètre | `cle` | Clé | AN | 100 | O | Clé primaire |
+| 113 | Paramètre | `domaine` | Domaine | E | | O | CALC, GPX, METEO, TRAIL, AUTH |
+| 114 | Paramètre | `valeur` | Valeur | J | | O | Validée au démarrage |
+| 115 | Paramètre | `unite` | Unité | AN | 20 | F | |
+| 116 | Paramètre | `libelle` | Libellé | AN | 200 | O | |
+| 117 | Historique paramètre | `ancienne_valeur` | Ancienne valeur | J | | O | |
+| 118 | Historique paramètre | `nouvelle_valeur` | Nouvelle valeur | J | | O | |
+| 119 | Historique paramètre | `motif` | Motif | AN | 500 | O | |
+| 120 | Historique paramètre | `modifie_le` | Date | DH | | O | |
+| 121 | Historique paramètre | `auteur_id` | Auteur | ID | | F | → Compte |
 
 Les codes et longueurs sont proposés ; ils seront confirmés par la première
 migration (`ADR-002`).
