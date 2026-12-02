@@ -1,0 +1,349 @@
+@startuml mpd
+' ============================================================================
+' MeteoSport — Modèle physique de données (MPD)
+' SGBD    : PostgreSQL 17 + PostGIS 3.5
+' Sources : tdd/docs/mcd.md, tdd/docs/mpd.sql (référence), ADR-002
+' Version : v1 (02/12/2026) — à relire par l'équipe
+' Lecture : PK = clé primaire ; FK = clé étrangère ; UQ = unique ;
+'           « ? » = colonne facultative (NULL) ;
+'           trait plein = clé étrangère ; trait pointillé = référence
+'           SANS clé étrangère (zones météo, RG-12) ;
+'           pattes d'oie : ||  un seul, |o zéro ou un, }o zéro ou plusieurs.
+' ============================================================================
+
+title MeteoSport — Modèle physique de données (PostgreSQL / PostGIS)
+
+hide circle
+hide empty members
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #F8FBFF
+  BorderColor #3A6EA5
+  BackgroundColor<<technique>> #F2F2F2
+  BorderColor<<technique>> #888888
+  BackgroundColor<<reference>> #EEF7EE
+  BorderColor<<reference>> #4C8C4A
+}
+hide <<table>> stereotype
+
+' ---------------------------------------------------------------------------
+' Référence
+' ---------------------------------------------------------------------------
+package "Référence" {
+  class role <<reference>> {
+    {field} PK code_role : varchar(30)
+    {field} libelle_role : varchar(100)
+  }
+  class sport <<reference>> {
+    {field} PK code_sport : varchar(30)
+    {field} libelle_sport : varchar(100)
+  }
+  class source <<reference>> {
+    {field} PK code_source : varchar(50)
+    {field} producteur : varchar(200)
+    {field} donnees_fournies : text
+    {field} frequence_maj : varchar(100)
+    {field} quotas ? : text
+    {field} conditions_utilisation : text
+    {field} justification_fiabilite : text
+  }
+}
+
+' ---------------------------------------------------------------------------
+' Comptes et profil
+' ---------------------------------------------------------------------------
+package "Comptes et profil" {
+  class compte <<table>> {
+    {field} PK id : uuid
+    {field} UQ email : varchar(254)  «lower()»
+    {field} mot_de_passe_empreinte : varchar(255)
+    {field} attestation_15_ans : boolean
+    {field} inscrit_le : timestamptz
+    {field} cgu_version : varchar(20)
+    {field} cgu_acceptees_le : timestamptz
+    {field} echecs_connexion : integer
+    {field} bloque_jusqu_a ? : timestamptz
+  }
+  class compte_role <<table>> {
+    {field} PK,FK compte_id : uuid
+    {field} PK,FK code_role : varchar(30)
+  }
+  class classement_sport <<table>> {
+    {field} PK,FK compte_id : uuid
+    {field} PK,FK code_sport : varchar(30)
+    {field} UQ(compte_id) rang : smallint  {1,2}
+  }
+  class consentement <<table>> {
+    {field} PK id : uuid
+    {field} FK compte_id : uuid
+    {field} recueilli_le : timestamptz
+    {field} retire_le ? : timestamptz
+    --
+    {field} UQ compte_id WHERE retire_le IS NULL
+  }
+  class profil_forme <<table>> {
+    {field} PK,FK compte_id : uuid
+    {field} age ? : smallint
+    {field} poids ? : numeric(4,1)
+    {field} taille ? : smallint
+    {field} vma ? : numeric(3,1)
+    {field} modifie_le : timestamptz
+  }
+  class jeton_reinitialisation <<table>> {
+    {field} PK id : uuid
+    {field} FK compte_id : uuid
+    {field} UQ empreinte : char(64)
+    {field} expire_le : timestamptz
+    {field} utilise_le ? : timestamptz
+  }
+  class session <<technique>> {
+    {field} PK sid : varchar
+    {field} sess : json
+    {field} expire : timestamp(6)
+  }
+}
+
+' ---------------------------------------------------------------------------
+' Référentiels
+' ---------------------------------------------------------------------------
+package "Référentiels" {
+  class activite <<table>> {
+    {field} PK id : uuid
+    {field} type_activite : varchar(20)  {sentier, spot_peche}
+    {field} nom : varchar(200)
+    {field} maj_le : timestamptz
+    --
+    {field} UQ (id, type_activite)
+  }
+  class sentier <<table>> {
+    {field} PK,FK id : uuid
+    {field} FK type_activite : varchar(20) = 'sentier'
+    {field} cotation : varchar(50)
+    {field} trace : geometry(LineStringZ, 4326)  «GIST»
+    {field} longueur : numeric(9,1)
+    {field} denivele_positif : numeric(7,1)
+    {field} denivele_negatif : numeric(7,1)
+  }
+  class spot_peche <<table>> {
+    {field} PK,FK id : uuid
+    {field} FK type_activite : varchar(20) = 'spot_peche'
+    {field} position : geometry(PointZ, 4326)  «GIST»
+    {field} commune ? : varchar(100)
+    {field} secteur_pluie_zone_id ? : varchar(50)
+  }
+  class point_jonction <<table>> {
+    {field} PK id : uuid
+    {field} position : geometry(PointZ, 4326)  «GIST»
+  }
+  class jonction_sentier <<table>> {
+    {field} PK,FK jonction_id : uuid
+    {field} PK,FK sentier_id : uuid
+  }
+  class point_eau <<table>> {
+    {field} PK id : uuid
+    {field} position : geometry(PointZ, 4326)  «GIST»
+    {field} nom ? : varchar(200)
+    {field} source_maj_le ? : date
+  }
+  class point_eau_sentier <<table>> {
+    {field} PK,FK point_eau_id : uuid
+    {field} PK,FK sentier_id : uuid
+  }
+  class parcours_pilote <<table>> {
+    {field} PK id : uuid
+    {field} UQ nom : varchar(200)
+  }
+  class parcours_sentier <<table>> {
+    {field} PK,FK parcours_id : uuid
+    {field} PK ordre : smallint
+    {field} FK sentier_id : uuid
+  }
+  class critere_securite <<table>> {
+    {field} PK id : uuid
+    {field} FK sentier_id : uuid
+    {field} sensibilite : varchar(100)
+    {field} condition : jsonb
+    {field} zone_id ? : varchar(50)
+    {field} valide_recette : boolean
+  }
+  class alias_source <<table>> {
+    {field} PK,FK source : varchar(50)
+    {field} PK alias : varchar(100)
+    {field} FK activite_id : uuid
+  }
+}
+
+' ---------------------------------------------------------------------------
+' Administration
+' ---------------------------------------------------------------------------
+package "Administration" {
+  class forcage_etat <<table>> {
+    {field} PK id : uuid
+    {field} FK sentier_id : uuid
+    {field} etat_force : varchar(10)  {ouvert, ferme}
+    {field} pose_le : timestamptz
+    {field} expire_le ? : timestamptz
+    {field} retire_le ? : timestamptz
+    {field} motif : varchar(500)
+    {field} FK auteur_id ? : uuid  «SET NULL»
+  }
+  class alerte <<table>> {
+    {field} PK id : uuid
+    {field} debut : timestamptz
+    {field} expire_le ? : timestamptz
+    {field} retire_le ? : timestamptz
+    {field} contenu : text
+  }
+  class alerte_activite <<table>> {
+    {field} PK,FK alerte_id : uuid
+    {field} PK,FK activite_id : uuid
+  }
+}
+
+' ---------------------------------------------------------------------------
+' Météo et données externes
+' ---------------------------------------------------------------------------
+package "Météo et données externes" {
+  class zone_meteo <<table>> {
+    {field} PK zone_id : varchar(50)
+    {field} nom : varchar(200)
+    {field} type_zone : varchar(20)
+    {field} emprise : geometry(MultiPolygon, 4326)  «GIST»
+    {field} altitude_min ? : integer
+    {field} altitude_max ? : integer
+  }
+  class serie_meteo <<table>> {
+    {field} PK zone_id : varchar(50)
+    {field} PK creneau : timestamptz
+    {field} PK type_donnee : varchar(20)
+    {field} valeur : numeric(7,2)
+    {field} FK source : varchar(50)
+    {field} maj_le : timestamptz
+  }
+  class historique_pluie <<table>> {
+    {field} PK zone_id : varchar(50)
+    {field} PK creneau : timestamptz
+    {field} hauteur : numeric(6,2)
+    {field} FK source : varchar(50)
+    {field} maj_le : timestamptz
+  }
+  class vigilance <<table>> {
+    {field} PK id : uuid
+    {field} zone_id : varchar(50)
+    {field} niveau : varchar(30)
+    {field} debut : timestamptz
+    {field} fin ? : timestamptz
+    {field} FK source : varchar(50)
+    {field} maj_le : timestamptz
+  }
+  class donnees_marines <<table>> {
+    {field} PK,FK spot_id : uuid
+    {field} PK creneau : timestamptz
+    {field} houle ? : numeric(4,2)
+    {field} vent ? : numeric(5,1)
+    {field} hauteur_maree ? : numeric(4,2)
+    {field} FK source : varchar(50)
+    {field} maj_le : timestamptz
+  }
+  class etat_sentier_recu <<table>> {
+    {field} PK,FK sentier_id : uuid
+    {field} PK,FK source : varchar(50)
+    {field} etat : varchar(10)  {ouvert, ferme}
+    {field} maj_le : timestamptz
+  }
+  class info_sans_correspondance <<technique>> {
+    {field} PK id : uuid
+    {field} FK source : varchar(50)
+    {field} alias : varchar(100)
+    {field} contenu : jsonb
+    {field} recue_le : timestamptz
+  }
+  class compteur_appels <<technique>> {
+    {field} PK,FK source : varchar(50)
+    {field} PK jour : date
+    {field} nombre : integer
+  }
+}
+
+' ---------------------------------------------------------------------------
+' Paramétrage
+' ---------------------------------------------------------------------------
+package "Paramétrage" {
+  class parametre <<table>> {
+    {field} PK cle : varchar(100)
+    {field} domaine : varchar(10)
+    {field} valeur : jsonb
+    {field} unite ? : varchar(20)
+    {field} borne_min ? : numeric
+    {field} borne_max ? : numeric
+    {field} libelle : varchar(200)
+  }
+  class historique_parametre <<table>> {
+    {field} PK id : uuid
+    {field} FK cle : varchar(100)
+    {field} ancienne_valeur : jsonb
+    {field} nouvelle_valeur : jsonb
+    {field} motif : varchar(500)
+    {field} modifie_le : timestamptz
+    {field} FK auteur_id ? : uuid  «SET NULL»
+  }
+}
+
+' ---------------------------------------------------------------------------
+' Clés étrangères
+' ---------------------------------------------------------------------------
+compte ||--o{ compte_role
+role ||--o{ compte_role
+compte ||--o{ classement_sport
+sport ||--o{ classement_sport
+compte ||--o{ consentement
+compte ||--o| profil_forme
+compte ||--o{ jeton_reinitialisation
+
+activite ||--o| sentier
+activite ||--o| spot_peche
+point_jonction ||--o{ jonction_sentier
+sentier ||--o{ jonction_sentier
+point_eau ||--o{ point_eau_sentier
+sentier ||--o{ point_eau_sentier
+parcours_pilote ||--o{ parcours_sentier
+sentier ||--o{ parcours_sentier
+sentier ||--o{ critere_securite
+source ||--o{ alias_source
+activite ||--o{ alias_source
+
+sentier ||--o{ forcage_etat
+compte |o--o{ forcage_etat
+alerte ||--o{ alerte_activite
+activite ||--o{ alerte_activite
+
+source ||--o{ serie_meteo
+source ||--o{ historique_pluie
+source ||--o{ vigilance
+source ||--o{ donnees_marines
+spot_peche ||--o{ donnees_marines
+source ||--o{ etat_sentier_recu
+sentier ||--o{ etat_sentier_recu
+source ||--o{ info_sans_correspondance
+source ||--o{ compteur_appels
+
+parametre ||--o{ historique_parametre
+compte |o--o{ historique_parametre
+
+' ---------------------------------------------------------------------------
+' Références aux zones SANS clé étrangère (RG-12, ADR-002)
+' ---------------------------------------------------------------------------
+zone_meteo .. spot_peche
+zone_meteo .. critere_securite
+zone_meteo .. serie_meteo
+zone_meteo .. historique_pluie
+zone_meteo .. vigilance
+
+note "session : table de connect-pg-simple,\nsans clé étrangère vers compte (ADR-004)" as N_SES
+N_SES .. session
+
+@enduml
