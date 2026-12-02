@@ -1,18 +1,19 @@
 # Dictionnaire de données — MeteoSport
 
-**Version :** v1 (02/12/2026)
+**Version :** v1.1 (02/12/2026), alignée sur le MCD et le MPD
 **Statut :** proposé, à relire par l'équipe
 **Sources :** CDC v1.3 (`tdd/docs/cdc/cahier-des-charges-v1.md`), CR-001,
 specs `tdd/specs/*.md`, modèle du domaine `tdd/docs/uml/domain.puml` et
 `tdd/docs/uml/domain/*.puml`, `ADR-002` (persistance), `ADR-003` (paramétrage),
-`ADR-004` (sécurité), `ADR-005` (sources).
+`ADR-004` (sécurité), `ADR-005` (sources), [`mcd.md`](mcd.md),
+[`mpd.md`](mpd.md).
 
 > Ce document décrit chaque donnée de l'application : son nom, sa nature, son
 > format, son caractère obligatoire, ses contraintes et sa source. Il ne crée
 > aucune règle : chaque contrainte renvoie à une exigence, une règle, une spec
-> ou un ADR. Les **codes** (`snake_case`) sont des noms proposés pour le schéma
-> SQL d'`ADR-002` ; seuls `zone_id`, `creneau`, `type_donnee`, `auteur_id`,
-> `expire_le` et `retire_le` sont déjà fixés par `ADR-002`.
+> ou un ADR. Les **codes** (`snake_case`) sont ceux du schéma SQL du MPD
+> ([`mpd.sql`](mpd.sql)) ; `zone_id`, `creneau`, `type_donnee`, `auteur_id`,
+> `expire_le` et `retire_le` sont en outre fixés par `ADR-002`.
 
 ---
 
@@ -57,12 +58,16 @@ VMA en **km/h** ; poids en **kg** ; taille en **cm** ; âge en **ans**
 
 | Entité | Domaine | Persistée | Diagramme |
 |---|---|---|---|
+| Rôle | Comptes et profil | Oui (table de référence) | `comptes-profil.puml`, `mcd.md` |
+| Sport | Comptes et profil | Oui (table de référence) | `mcd.md` |
 | Compte | Comptes et profil | Oui | `comptes-profil.puml` |
+| Rôles d'un compte | Comptes et profil | Oui | `comptes-profil.puml` |
 | Consentement | Comptes et profil | Oui (avec historique) | `comptes-profil.puml` |
 | Profil de forme | Comptes et profil | Oui | `comptes-profil.puml` |
 | Classement des sports favoris | Comptes et profil | Oui | `comptes-profil.puml` |
 | Jeton de réinitialisation | Comptes (technique) | Oui | `ADR-004` |
 | Session | Comptes (technique) | Oui | `ADR-004` |
+| Activité (sur-type) | Référentiels | Oui | `mcd.md` |
 | Sentier | Référentiels | Oui | `referentiels-admin.puml` |
 | Spot de pêche | Référentiels | Oui | `referentiels-admin.puml` |
 | Point de jonction | Référentiels | Oui | `referentiels-admin.puml` |
@@ -73,7 +78,7 @@ VMA en **km/h** ; poids en **kg** ; taille en **cm** ; âge en **ans**
 | Forçage d'état | Administration | Oui | `referentiels-admin.puml` |
 | Alerte | Administration | Oui | `referentiels-admin.puml` |
 | Zone météo | Météo | Copie rechargée au démarrage | `meteo.puml` |
-| Source de données | Météo | Catalogue documentaire | `meteo.puml` |
+| Source de données | Météo | Oui (catalogue, table de référence) | `meteo.puml`, `mcd.md` |
 | Prévision horaire | Météo | Oui | `meteo.puml` |
 | Relevé de pluie (historique) | Météo | Oui | `meteo.puml` |
 | Vigilance officielle | Météo | Oui | `meteo.puml` |
@@ -92,6 +97,17 @@ VMA en **km/h** ; poids en **kg** ; taille en **cm** ; âge en **ans**
 
 ### 3.1 Comptes et profil
 
+#### `role` et `sport` — Tables de référence
+
+| Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
+|---|---|---|---|---|---|---|
+| `role.code_role` | Code du rôle | `TEXTE(30)` | O | P | Clé primaire ; valeurs `pratiquant`, `administrateur` | `REQ-106`, `mcd.md` |
+| `role.libelle_role` | Libellé du rôle | `TEXTE(100)` | O | P | | |
+| `sport.code_sport` | Code du sport | `TEXTE(30)` | O | P | Clé primaire ; valeurs `trail`, `peche` | `REQ-017`, `mcd.md` |
+| `sport.libelle_sport` | Libellé du sport | `TEXTE(100)` | O | P | | |
+
+Les valeurs sont insérées par la migration (`mpd.sql`).
+
 #### `compte` — Compte
 
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
@@ -99,8 +115,7 @@ VMA en **km/h** ; poids en **kg** ; taille en **cm** ; âge en **ans**
 | `id` | Identifiant interne | `ID` | O | T | Clé primaire | `ADR-002` |
 | `email` | Adresse électronique (identifiant de connexion) | `TEXTE(254)` | O | S | Unique (insensible à la casse) ; non modifiable | `SPEC-AUTH-01`, `comptes-profil.puml` |
 | `mot_de_passe_empreinte` | Empreinte du mot de passe | `TEXTE(255)` | O | C | Jamais conservé ni affiché en clair ; robustesse minimale 8 caractères | `REQ-114`, `ADR-004` |
-| `roles` | Rôles | `ÉNUM(role)[]` | O | S | Au moins un rôle ; un administrateur ne se supprime pas en libre-service | `REQ-106`, `SPEC-AUTH-10` |
-| `attestation_15_ans` | Attestation « 15 ans ou plus » | `BOOLÉEN` | O | S | Doit valoir `vrai` pour s'inscrire | `REQ-015` |
+| `attestation_15_ans` | Attestation « 15 ans ou plus » | `BOOLÉEN` | O | S | Doit valoir `vrai` pour s'inscrire (`CHECK`) | `REQ-015` |
 | `inscrit_le` | Date d'inscription | `INSTANT` | O | T | | `ADR-002`, `SPEC-AUTH-01` AC-6 |
 | `cgu_version` | Version des CGU acceptées | `TEXTE(20)` | O | S | Inscription impossible sans acceptation | `R-14`, `REQ-020` |
 | `cgu_acceptees_le` | Date d'acceptation des CGU | `INSTANT` | O | T | | `SPEC-AUTH-01` AC-6 |
@@ -108,9 +123,18 @@ VMA en **km/h** ; poids en **kg** ; taille en **cm** ; âge en **ans**
 | `bloque_jusqu_a` | Fin du blocage | `INSTANT` | F | C | Posé après 5 échecs, pour 15 min (valeurs provisoires) ; message neutre à chaque refus | `REQ-114`, `ADR-004` |
 
 **Suppression** : efface immédiatement et définitivement les données
-personnelles (consentement, profil, classement, jetons) par cascade ; les
+personnelles (rôles, consentement, profil, classement, jetons) par cascade ; les
 forçages et l'historique des paramètres dont il est l'auteur sont conservés
 avec `auteur_id = NULL` (« compte supprimé ») (`SPEC-AUTH-10`, `ADR-002`).
+
+#### `compte_role` — Rôles d'un compte
+
+| Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
+|---|---|---|---|---|---|---|
+| `compte_id` | Compte | `ID` | O | T | Clé étrangère `compte`, `ON DELETE CASCADE` | `ADR-002` |
+| `code_role` | Rôle | `TEXTE(30)` | O | S | Clé étrangère `role` ; au moins un rôle par compte ; un administrateur ne se supprime pas en libre-service | `REQ-106`, `SPEC-AUTH-10` |
+
+Clé primaire `(compte_id, code_role)`.
 
 #### `consentement` — Consentement aux données de forme
 
@@ -121,7 +145,7 @@ Une ligne par octroi ; l'historique des dates est conservé (`SPEC-AUTH-05` cas 
 | `id` | Identifiant | `ID` | O | T | Clé primaire | |
 | `compte_id` | Compte | `ID` | O | T | Clé étrangère `compte`, `ON DELETE CASCADE` | `ADR-002` |
 | `recueilli_le` | Date d'octroi | `INSTANT` | O | S | Recueilli dans le parcours de création, avant toute saisie de forme | `R-13`, `REQ-018` |
-| `retire_le` | Date de retrait | `INSTANT` | F | S | Au plus un consentement en cours par compte ; le retrait efface le profil de forme | `R-13`, `REQ-019` |
+| `retire_le` | Date de retrait | `INSTANT` | F | S | Au plus un consentement en cours par compte (index unique partiel `WHERE retire_le IS NULL`) ; le retrait efface le profil de forme | `R-13`, `REQ-019` |
 
 #### `profil_forme` — Profil de forme
 
@@ -140,13 +164,15 @@ message (`REQ-016`).
 
 Plages à valider à la recette ; elles sont des paramètres métier (§ 6).
 
-#### `classement_sports` — Classement des sports favoris
+#### `classement_sport` — Classement des sports favoris
 
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
 | `compte_id` | Compte | `ID` | O | T | Clé étrangère, `ON DELETE CASCADE` | |
-| `sport` | Sport | `ÉNUM(sport)` | O | S | Les deux sports figurent une fois chacun | `REQ-017` |
+| `code_sport` | Sport | `TEXTE(30)` | O | S | Clé étrangère `sport` ; les deux sports figurent une fois chacun | `REQ-017` |
 | `rang` | Rang de préférence | `ENTIER` | O | S | 1 ou 2 ; unique par compte | `REQ-017` |
+
+Clé primaire `(compte_id, code_sport)`.
 
 Sert uniquement à départager trail et pêche quand leurs scores sont
 équivalents (`R-12`).
@@ -175,18 +201,32 @@ sources externes. Un import met à jour l'élément existant, sans jamais le
 supprimer ni le recréer ; aucun retrait d'élément en V1 (`SPEC-REF-04`,
 `ADR-002`).
 
+#### `activite` — Activité (sur-type de Sentier et Spot de pêche)
+
+| Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
+|---|---|---|---|---|---|---|
+| `id` | Identifiant interne | `ID` | O | I | Clé primaire, partagée avec le sentier ou le spot | `SPEC-REF-01`, `SPEC-REF-02` |
+| `type_activite` | Type d'activité | `ÉNUM(type_activite)` | O | I | Unique `(id, type_activite)` : une activité est soit un sentier, soit un spot | `R-11`, `mcd.md` |
+| `nom` | Nom | `TEXTE(200)` | O | I | | `referentiels-admin.puml` |
+| `maj_le` | Dernier import | `INSTANT` | O | T | | |
+
+Les alertes et les alias désignent une activité par `activite_id`, avec une clé
+étrangère vers cette table. L'import crée l'activité et son sous-type dans la
+même transaction (`mpd.md` § 2.3).
+
 #### `sentier` — Sentier (spécialise Activité)
 
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
-| `id` | Identifiant interne | `ID` | O | I | Clé primaire | `SPEC-REF-01` |
-| `nom` | Nom | `TEXTE(200)` | O | I | | `referentiels-admin.puml` |
+| `id` | Identifiant interne | `ID` | O | I | Clé primaire ; clé étrangère `(id, type_activite)` vers `activite` | `SPEC-REF-01` |
+| `type_activite` | Type d'activité | `ÉNUM(type_activite)` | O | T | Toujours `sentier` | `mpd.md` |
 | `cotation` | Cotation officielle | `ÉNUM(cotation)` | O | I | Seule source de la difficulté ; le profil n'y influe pas | `R-20`, `REQ-032` |
 | `trace` | Tracé avec altitudes | `LIGNE Z` | O | I | Chaque point porte son altitude ; tracé incomplet refusé ; situé à La Réunion | `SPEC-REF-01` cas 5, `SPEC-REF-04` cas 2 |
 | `longueur` | Longueur (m) | `DÉCIMAL(9,1)` | O | C | Calculée en `EPSG:2975` | `ADR-002` |
 | `denivele_positif` | Dénivelé positif (m) | `DÉCIMAL(7,1)` | O | C | ≥ 0 | |
 | `denivele_negatif` | Dénivelé négatif (m) | `DÉCIMAL(7,1)` | O | C | ≥ 0 | |
-| `maj_le` | Dernier import | `INSTANT` | O | T | | |
+
+`nom` et `maj_le` sont portés par `activite`.
 
 *Dérivé* : `appartient_panel_pilote` — vrai si le sentier compose un parcours
 pilote (non stocké).
@@ -195,12 +235,13 @@ pilote (non stocké).
 
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
-| `id` | Identifiant interne | `ID` | O | I | Clé primaire | `SPEC-REF-02` |
-| `nom` | Nom | `TEXTE(200)` | O | I | | |
+| `id` | Identifiant interne | `ID` | O | I | Clé primaire ; clé étrangère `(id, type_activite)` vers `activite` | `SPEC-REF-02` |
+| `type_activite` | Type d'activité | `ÉNUM(type_activite)` | O | T | Toujours `spot_peche` | `mpd.md` |
 | `position` | Position précise | `POINT Z` | O | I | Située à La Réunion ; sert au rattachement à une zone pour les prévisions et vigilances | `REQ-032`, `SPEC-REF-06` |
 | `commune` | Commune | `TEXTE(100)` | F | I | | `referentiels-admin.puml` |
 | `secteur_pluie_zone_id` | Secteur de pluie | `TEXTE(50)` | F | I | Référence une zone **sans clé étrangère** ; contrôlée au démarrage | `R-10`, `ADR-002` |
-| `maj_le` | Dernier import | `INSTANT` | O | T | | |
+
+`nom` et `maj_le` sont portés par `activite`.
 
 *Dérivé* : zone de sa position (calculée par `ST_Covers`, premier `zone_id`
 par ordre lexicographique en cas de frontière) (`ADR-002`).
@@ -231,10 +272,10 @@ jamais la quantité d'eau à emporter.
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
 | `id` | Identifiant | `ID` | O | I | | |
-| `nom` | Nom | `TEXTE(200)` | O | I | Panel fermé : La Possession → Mafate, Roche Écrite, Piton des Neiges | `REQ-023` |
-| `parcours_sentier.parcours_id` | Parcours | `ID` | O | I | | |
-| `parcours_sentier.sentier_id` | Sentier | `ID` | O | I | | |
-| `parcours_sentier.ordre` | Ordre du sentier dans le parcours | `ENTIER` | O | I | Unique par parcours ; composition ordonnée | `ADR-002` |
+| `nom` | Nom | `TEXTE(200)` | O | I | Unique ; panel fermé : La Possession → Mafate, Roche Écrite, Piton des Neiges | `REQ-023` |
+| `parcours_sentier.parcours_id` | Parcours | `ID` | O | I | Clé étrangère `parcours_pilote` | |
+| `parcours_sentier.ordre` | Ordre du sentier dans le parcours | `ENTIER` | O | I | ≥ 1 ; clé primaire `(parcours_id, ordre)` : unique par parcours, composition ordonnée | `ADR-002` |
+| `parcours_sentier.sentier_id` | Sentier | `ID` | O | I | Clé étrangère `sentier` ; un sentier peut figurer deux fois dans un parcours | |
 
 #### `critere_securite` — Critère de sécurité
 
@@ -251,10 +292,9 @@ jamais la quantité d'eau à emporter.
 
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
-| `source` | Source | `TEXTE(50)` | O | I | | |
-| `alias` | Identifiant donné par la source | `TEXTE(100)` | O | I | Unique `(source, alias)` ; doublon refusé à l'import | `SPEC-REF-04` AC-9, cas 12 |
-| `type_element` | Type d'élément | `ÉNUM(type_activite)` | O | I | | |
-| `element_id` | Élément interne | `ID` | O | I | | |
+| `source` | Source | `TEXTE(50)` | O | I | Clé étrangère `source` | `mcd.md` (ATTRIBUER) |
+| `alias` | Identifiant donné par la source | `TEXTE(100)` | O | I | Clé primaire `(source, alias)` ; doublon refusé à l'import | `SPEC-REF-04` AC-9, cas 12 |
+| `activite_id` | Élément interne (sentier ou spot) | `ID` | O | I | Clé étrangère `activite` | `mcd.md` (DÉSIGNER) |
 
 ### 3.3 Administration
 
@@ -286,8 +326,8 @@ sécurité s'appliquent même sur un sentier forcé `ouvert`.
 | `expire_le` | Échéance | `INSTANT` | F | S | `NULL` = sans limite | `ADR-002` |
 | `retire_le` | Retirée le | `INSTANT` | F | S | | `ADR-002` |
 | `contenu` | Contenu | `TEXTE` | O | S | Forme non définie par le CDC (voir § 8) | `SPEC-ADMIN-03` |
-| `alerte_activite.type_activite` | Type d'activité | `ÉNUM(type_activite)` | O | S | Activités choisies une par une, jamais un secteur | `R-11` |
-| `alerte_activite.activite_id` | Activité | `ID` | O | S | Au moins une activité par alerte | `R-11` |
+| `alerte_activite.alerte_id` | Alerte | `ID` | O | S | Clé étrangère `alerte`, `ON DELETE CASCADE` | |
+| `alerte_activite.activite_id` | Activité (sentier ou spot) | `ID` | O | S | Clé étrangère `activite` ; activités choisies une par une, jamais un secteur ; au moins une activité par alerte | `R-11` |
 
 *Dérivé* : `en_cours`, même formule que le forçage, avec `debut ≤ maintenant`.
 Une alerte ne désactive pas un sentier. Réserve naturelle marine et risque
@@ -316,11 +356,21 @@ garde une copie rechargée à chaque démarrage (`ADR-002`, `ADR-003`).
 
 Point hors zone : météo indisponible, jamais celle d'une zone voisine.
 
-#### Source de données (catalogue)
+#### `source` — Source de données (catalogue)
 
-Documentée pour chaque source retenue (`REQ-113`, `ADR-005`) : producteur,
-données fournies, fréquence de mise à jour, quotas, conditions d'utilisation,
-justification de la fiabilité. Les quotas sont des paramètres techniques (§ 6).
+Une ligne par source retenue (`REQ-113`, `ADR-005`). Toutes les données reçues
+et tous les alias désignent leur source par une clé étrangère vers cette table
+(`mcd.md`, associations FOURNIR et ATTRIBUER).
+
+| Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
+|---|---|---|---|---|---|---|
+| `code_source` | Code de la source | `TEXTE(50)` | O | P | Clé primaire | `mcd.md` |
+| `producteur` | Producteur | `TEXTE(200)` | O | P | | `REQ-113` |
+| `donnees_fournies` | Données fournies | `TEXTE` | O | P | | `REQ-113` |
+| `frequence_maj` | Fréquence de mise à jour | `TEXTE(100)` | O | P | | `REQ-113` |
+| `quotas` | Quotas | `TEXTE` | F | P | Description ; les plafonds appliqués sont des paramètres techniques (§ 6) | `ADR-005` |
+| `conditions_utilisation` | Conditions d'utilisation | `TEXTE` | O | P | | `REQ-113` |
+| `justification_fiabilite` | Justification de la fiabilité | `TEXTE` | O | P | | `REQ-113` |
 
 #### `serie_meteo` — Prévision horaire
 
@@ -330,10 +380,10 @@ du jour même au surlendemain (`R-18`, `REQ-031`).
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
 | `zone_id` | Zone | `TEXTE(50)` | O | R | Sans clé étrangère | `ADR-002` |
-| `creneau` | Heure | `INSTANT` | O | R | Heure pleine | `ADR-002` |
-| `type_donnee` | Type de donnée | `ÉNUM(type_donnee_meteo)` | O | R | Unique `(zone_id, creneau, type_donnee)` ; une réception plus récente remplace | `SPEC-METEO-05` AC-5 |
+| `creneau` | Heure | `INSTANT` | O | R | Heure pleine (`CHECK`) | `ADR-002` |
+| `type_donnee` | Type de donnée | `ÉNUM(type_donnee_meteo)` | O | R | Clé primaire `(zone_id, creneau, type_donnee)` ; une réception plus récente remplace | `SPEC-METEO-05` AC-5 |
 | `valeur` | Valeur | `DÉCIMAL(7,2)` | O | R | Unité selon le type (§ 1.3) | |
-| `source` | Source | `TEXTE(50)` | O | R | | `REQ-113` |
+| `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` | `REQ-113` |
 | `maj_le` | Date de mise à jour | `INSTANT` | O | R | | `REQ-104` |
 
 #### `historique_pluie` — Relevé de pluie
@@ -345,18 +395,21 @@ purgé au-delà de la durée de conservation paramétrée (`R-10`,
 
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles |
 |---|---|---|---|---|---|
-| `zone_id` | Zone | `TEXTE(50)` | O | R | Unique `(zone_id, creneau)` |
-| `creneau` | Heure | `INSTANT` | O | R | |
+| `zone_id` | Zone | `TEXTE(50)` | O | R | Sans clé étrangère ; clé primaire `(zone_id, creneau)` |
+| `creneau` | Heure | `INSTANT` | O | R | Heure pleine |
 | `hauteur` | Hauteur de pluie (mm) | `DÉCIMAL(6,2)` | O | R | ≥ 0 |
+| `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` (FOURNIR, `mcd.md`) |
 | `maj_le` | Date de mise à jour | `INSTANT` | O | R | |
 
 #### `vigilance` — Vigilance officielle
 
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
-| `zone_id` | Zone ou commune | `TEXTE(50)` | O | R | | `SPEC-METEO-06` |
-| `niveau` | Niveau | `ÉNUM(niveau_vigilance)` | O | R | | `R-19` |
-| `debut` / `fin` | Période de validité | `INSTANT` | O / F | R | | |
+| `id` | Identifiant | `ID` | O | T | Clé primaire, faute de clé naturelle connue | `mpd.md` |
+| `zone_id` | Zone ou commune | `TEXTE(50)` | O | R | Sans clé étrangère | `SPEC-METEO-06` |
+| `niveau` | Niveau | `ÉNUM(niveau_vigilance)` | O | R | Liste ouverte, sans `CHECK` tant que `SPEC-METEO-06` est ouvert | `R-19` |
+| `debut` / `fin` | Période de validité | `INSTANT` | O / F | R | `fin > debut` | |
+| `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` | `mcd.md` (FOURNIR) |
 | `maj_le` | Date de mise à jour | `INSTANT` | O | R | | `REQ-104` |
 
 *Dérivé* : `majeure` (niveau orange ou rouge, à confirmer) ⇒ verdict trail
@@ -369,18 +422,19 @@ Série horaire sur 3 jours par spot (`SPEC-METEO-01`, `SPEC-REF-06` AC-5, `SPEC-
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles |
 |---|---|---|---|---|---|
 | `spot_id` | Spot | `ID` | O | R | Clé étrangère `spot_peche` |
-| `creneau` | Heure | `INSTANT` | O | R | Unique `(spot_id, creneau)` |
-| `houle` | Hauteur de houle (m) | `DÉCIMAL(4,2)` | F | R | Absente ⇒ critère écarté, jamais inventé |
-| `vent` | Vent (km/h) | `DÉCIMAL(5,1)` | F | R | |
+| `creneau` | Heure | `INSTANT` | O | R | Heure pleine ; clé primaire `(spot_id, creneau)` |
+| `houle` | Hauteur de houle (m) | `DÉCIMAL(4,2)` | F | R | ≥ 0 ; absente ⇒ critère écarté, jamais inventé |
+| `vent` | Vent (km/h) | `DÉCIMAL(5,1)` | F | R | ≥ 0 |
 | `hauteur_maree` | Hauteur de marée (m) | `DÉCIMAL(4,2)` | F | R | |
+| `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` (FOURNIR, `mcd.md`) |
 | `maj_le` | Date de mise à jour | `INSTANT` | O | R | `REQ-104` |
 
 #### `etat_sentier_recu` — Information d'état de sentier
 
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
-| `sentier_id` | Sentier | `ID` | O | R | | |
-| `source` | Source | `TEXTE(50)` | O | R | Unique `(sentier_id, source)` : on garde la plus récente | `SPEC-REF-06` |
+| `sentier_id` | Sentier | `ID` | O | R | Clé étrangère `sentier` | |
+| `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` ; clé primaire `(sentier_id, source)` : on garde la plus récente | `SPEC-REF-06` |
 | `etat` | État reçu | `ÉNUM(etat_forcable)` | O | R | Entre sources, `fermé` l'emporte | `meteo.puml` |
 | `maj_le` | Date de l'information | `INSTANT` | O | R | Conservé même périmé | `SPEC-REF-06` cas 3 |
 
@@ -389,7 +443,7 @@ Série horaire sur 3 jours par spot (`SPEC-METEO-01`, `SPEC-REF-06` AC-5, `SPEC-
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
 | `id` | Identifiant | `ID` | O | T | | |
-| `source` | Source | `TEXTE(50)` | O | R | | |
+| `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` | |
 | `alias` | Identifiant inconnu | `TEXTE(100)` | O | R | Consignée pour l'équipe, jamais affichée | `SPEC-REF-06` AC-2 |
 | `contenu` | Contenu reçu | `JSON` | O | R | | |
 | `recue_le` | Reçue le | `INSTANT` | O | T | | |
@@ -398,7 +452,7 @@ Série horaire sur 3 jours par spot (`SPEC-METEO-01`, `SPEC-REF-06` AC-5, `SPEC-
 
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
-| `source` | Source | `TEXTE(50)` | O | T | Unique `(source, jour)` | `ADR-005` |
+| `source` | Source | `TEXTE(50)` | O | T | Clé étrangère `source` ; clé primaire `(source, jour)` | `ADR-005` |
 | `jour` | Jour | `DATE` | O | T | | |
 | `nombre` | Appels effectués | `ENTIER` | O | T | Plafond × marge de sécurité ; résiste aux redémarrages | `SPEC-ARCH-05` AC-4 |
 
@@ -467,8 +521,8 @@ pas stockées.
 
 | Liste | Valeurs | Source |
 |---|---|---|
-| `role` | `pratiquant`, `administrateur` | `comptes-profil.puml` |
-| `sport` | `trail`, `peche` | `REQ-017` |
+| `role` | `pratiquant`, `administrateur` (table `role`) | `comptes-profil.puml` |
+| `sport` | `trail`, `peche` (table `sport`) | `REQ-017` |
 | `type_activite` | `sentier`, `spot_peche` | `R-11` |
 | `cotation` | Cotation officielle des sentiers du référentiel importé | `REQ-032` |
 | `etat_forcable` | `ouvert`, `ferme` | `R-08` |
@@ -522,12 +576,13 @@ d'environnement validées par `Zod` au démarrage (`ADR-003`).
    et `vigilance.zone_id` sont contrôlés par l'application au démarrage ; une
    zone retirée ne bloque pas le démarrage et la référence est signalée
    (`SPEC-METEO-02` AC-5, `ADR-002`).
-2. **Unicités** : `compte.email` ; `(source, alias)` ; `(zone_id, creneau,
-   type_donnee)` ; `(spot_id, creneau)` ; `(sentier_id, source)` ;
-   `(parcours_id, ordre)` ; `(compte_id, rang)` ; `(source, jour)`.
-3. **Cascade de suppression d'un compte** : consentements, profil, classement,
-   jetons ; sessions supprimées par requête ; `auteur_id` des forçages et de
-   l'historique des paramètres mis à `NULL` (`ADR-002`).
+2. **Unicités** : `lower(compte.email)` ; `(source, alias)` ; `(zone_id, creneau,
+   type_donnee)` ; `(zone_id, creneau)` des pluies ; `(spot_id, creneau)` ;
+   `(sentier_id, source)` ; `(parcours_id, ordre)` ; `(compte_id, rang)` ;
+   `(source, jour)` ; un consentement en cours par compte.
+3. **Cascade de suppression d'un compte** : rôles, consentements, profil,
+   classement, jetons ; sessions supprimées par requête ; `auteur_id` des
+   forçages et de l'historique des paramètres mis à `NULL` (`ADR-002`).
 4. **Activité d'un forçage ou d'une alerte** : `retire_le IS NULL AND
    (expire_le IS NULL OR expire_le > maintenant)`, `maintenant` venant de
    `Horloge.maintenant()` (`ADR-002`, `ADR-011`).
@@ -548,4 +603,4 @@ d'environnement validées par `Zod` au démarrage (`ADR-003`).
 | Seuil « vigilance majeure » | Niveaux à confirmer selon la source officielle | `SPEC-METEO-06` |
 | Valeurs provisoires des paramètres | À arrêter à la recette | `ADR-003`, CR-001/§6 |
 | `ADR-003` décrit l'option C (paramètres modifiables par l'administrateur) alors que l'équipe a choisi l'option B, sans écran de paramètres | `parametre` et `historique_parametre` suivent le texte d'`ADR-003` ; à revoir si l'ADR est mis à jour | `ADR-003`, `REQ-023` |
-| Codes et types SQL | Proposés ici, à confirmer par la première migration `node-pg-migrate` | `ADR-002` |
+| Codes et types SQL | Fixés par le MPD (`mpd.sql`), à confirmer par la première migration `node-pg-migrate` | `ADR-002`, `mpd.md` |
