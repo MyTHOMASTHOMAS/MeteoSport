@@ -124,11 +124,17 @@ function masquerEnregistrement(
   return Object.freeze(copie);
 }
 
-function masquerObjet(valeur: object, parcours: Parcours): unknown {
-  if (parcours.vus.has(valeur)) {
-    return "[Circulaire]";
-  }
-  parcours.vus.add(valeur);
+function masquerDate(valeur: Date): string {
+  return Number.isNaN(valeur.getTime())
+    ? "[Date invalide]"
+    : valeur.toISOString();
+}
+
+function isBinaire(valeur: object): boolean {
+  return ArrayBuffer.isView(valeur) || valeur instanceof ArrayBuffer;
+}
+
+function masquerInstance(valeur: object, parcours: Parcours): unknown {
   if (Array.isArray(valeur)) {
     return Object.freeze(
       valeur.map((element: unknown) =>
@@ -140,11 +146,9 @@ function masquerObjet(valeur: object, parcours: Parcours): unknown {
     return masquerErreur(valeur, parcours);
   }
   if (valeur instanceof Date) {
-    return Number.isNaN(valeur.getTime())
-      ? "[Date invalide]"
-      : valeur.toISOString();
+    return masquerDate(valeur);
   }
-  if (ArrayBuffer.isView(valeur) || valeur instanceof ArrayBuffer) {
+  if (isBinaire(valeur)) {
     return "[Binaire]";
   }
   if (valeur instanceof Map) {
@@ -161,6 +165,14 @@ function masquerObjet(valeur: object, parcours: Parcours): unknown {
     isEnregistrementSimple(valeur) ? valeur : { ...valeur },
     parcours,
   );
+}
+
+function masquerObjet(valeur: object, parcours: Parcours): unknown {
+  if (parcours.vus.has(valeur)) {
+    return "[Circulaire]";
+  }
+  parcours.vus.add(valeur);
+  return masquerInstance(valeur, parcours);
 }
 
 function masquerValeur(valeur: unknown, parcours: Parcours): unknown {
