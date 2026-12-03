@@ -44,6 +44,7 @@ const ID_P1 = "bbbbbbbb-0001-4000-8000-000000000001";
 const ID_P2 = "bbbbbbbb-0002-4000-8000-000000000002";
 const ID_JONCTION_A = "cccccccc-000a-4000-8000-00000000000a";
 const ID_JONCTION_B = "cccccccc-000b-4000-8000-00000000000b";
+const SOURCE_ETAT_SENTIER = "onf-sentiers";
 
 /** Positions WGS 84 à La Réunion (jeu minimal). */
 const POSITION_A = Object.freeze({ latitude: -20.9305, longitude: 55.3352 });
@@ -390,62 +391,115 @@ describe("CASE-ADMIN-04 — propagation transverse alertes et littoral", () => {
     identifiant: string,
     role: typeof ROLE_ADMINISTRATEUR | typeof ROLE_UTILISATEUR,
   ): Promise<void> {
+    if (role === ROLE_ADMINISTRATEUR) {
+      await accesBdd.query(
+        `INSERT INTO compte_role (compte_id, code_role)
+         SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+         ON CONFLICT DO NOTHING`,
+        [ROLE_ADMINISTRATEUR, identifiant],
+      );
+      return;
+    }
     await accesBdd.query(
-      `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
-      [role, identifiant],
+      `DELETE FROM compte_role
+        WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+          AND code_role = $2`,
+      [identifiant, ROLE_ADMINISTRATEUR],
+    );
+    await accesBdd.query(
+      `INSERT INTO compte_role (compte_id, code_role)
+       SELECT id, 'pratiquant' FROM compte WHERE lower(email) = lower($1)
+       ON CONFLICT DO NOTHING`,
+      [identifiant],
     );
   }
 
   /**
    * Jeu minimal CASE : S1 ouvert, S2, spots côtiers P1/P2 (REQ-032).
-   * Tables déduites d'`ADR-002` + `SRV-LIB-011` / `SRV-LIB-016`.
+   * Aligné sur `tdd/docs/mpd.sql`.
    */
   async function preparerReferentiel(): Promise<void> {
     await accesBdd.query(
-      `INSERT INTO jonctions (id, nom, latitude, longitude)
-       VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)`,
+      `INSERT INTO source (
+         code_source, producteur, donnees_fournies, frequence_maj,
+         quotas, conditions_utilisation, justification_fiabilite
+       )
+       VALUES ($1, 'ONF Réunion', 'État des sentiers', 'horaire', NULL, 'usage test', 'source officielle test')
+       ON CONFLICT (code_source) DO NOTHING`,
+      [SOURCE_ETAT_SENTIER],
+    );
+    await accesBdd.query(
+      `INSERT INTO point_jonction (id, position)
+       VALUES
+         ($1, ST_SetSRID(ST_MakePoint($2, $3, 500), 4326)),
+         ($4, ST_SetSRID(ST_MakePoint($5, $6, 700), 4326))`,
       [
         ID_JONCTION_A,
-        "A",
-        POSITION_A.latitude,
         POSITION_A.longitude,
+        POSITION_A.latitude,
         ID_JONCTION_B,
-        "B",
-        POSITION_B.latitude,
         POSITION_B.longitude,
+        POSITION_B.latitude,
       ],
     );
     await accesBdd.query(
-      `INSERT INTO sentiers (id, nom, jonction_depart_id, jonction_arrivee_id)
-       VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)`,
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES
+         ($1, 'sentier', 'S1', $5::timestamptz),
+         ($2, 'sentier', 'S2', $5::timestamptz),
+         ($3, 'spot_peche', 'P1', $5::timestamptz),
+         ($4, 'spot_peche', 'P2', $5::timestamptz)`,
+      [ID_S1, ID_S2, ID_P1, ID_P2, INSTANT_INITIAL_ISO],
+    );
+    await accesBdd.query(
+      `INSERT INTO sentier (
+         id, type_activite, cotation, trace,
+         longueur, denivele_positif, denivele_negatif
+       )
+       VALUES
+         (
+           $1, 'sentier', 'moyen',
+           ST_SetSRID(ST_MakeLine(ST_MakePoint($3, $4, 500), ST_MakePoint($5, $6, 700)), 4326),
+           750.0, 200.0, 0.0
+         ),
+         (
+           $2, 'sentier', 'moyen',
+           ST_SetSRID(ST_MakeLine(ST_MakePoint($5, $6, 700), ST_MakePoint($3, $4, 500)), 4326),
+           750.0, 0.0, 200.0
+         )`,
       [
         ID_S1,
-        "S1",
-        ID_JONCTION_A,
-        ID_JONCTION_B,
         ID_S2,
-        "S2",
-        ID_JONCTION_B,
-        ID_JONCTION_A,
+        POSITION_A.longitude,
+        POSITION_A.latitude,
+        POSITION_B.longitude,
+        POSITION_B.latitude,
       ],
     );
     await accesBdd.query(
-      `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
-       VALUES ($1, $2, $3)`,
-      [ID_S1, ETAT_SENTIER_OUVERT, INSTANT_INITIAL_ISO],
+      `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+       VALUES ($1, $3), ($2, $3), ($2, $4), ($1, $4)`,
+      [ID_JONCTION_A, ID_JONCTION_B, ID_S1, ID_S2],
     );
     await accesBdd.query(
-      `INSERT INTO spots (id, nom, latitude, longitude)
-       VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)`,
+      `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+       VALUES ($1, $2, $3, $4::timestamptz)`,
+      [ID_S1, SOURCE_ETAT_SENTIER, ETAT_SENTIER_OUVERT, INSTANT_INITIAL_ISO],
+    );
+    await accesBdd.query(
+      `INSERT INTO spot_peche (
+         id, type_activite, position, commune, secteur_pluie_zone_id
+       )
+       VALUES
+         ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 5), 4326), 'Saint-Paul', NULL),
+         ($4, 'spot_peche', ST_SetSRID(ST_MakePoint($5, $6, 5), 4326), 'Saint-Paul', NULL)`,
       [
         ID_P1,
-        "P1",
-        POSITION_P1.latitude,
         POSITION_P1.longitude,
+        POSITION_P1.latitude,
         ID_P2,
-        "P2",
-        POSITION_P2.latitude,
         POSITION_P2.longitude,
+        POSITION_P2.latitude,
       ],
     );
   }

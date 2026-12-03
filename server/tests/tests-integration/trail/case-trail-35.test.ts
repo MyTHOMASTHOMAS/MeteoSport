@@ -72,13 +72,36 @@ const SEUIL_PLUIE_MMH = 10;
 const DENIVELE_ACCEPTE = 500;
 const LONGUEUR_S2_M = 5_000;
 
-const ID_A = "A";
-const ID_B = "B";
-const ID_S2 = "S2";
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+const ID_A = uuidTest("trail35-j-a");
+const ID_B = uuidTest("trail35-j-b");
+const ID_S2 = uuidTest("trail35-sentier-s2");
 const ID_Z1 = "Z1";
-const ID_LPM = "la-possession-mafate";
+const ID_LPM = uuidTest("trail35-parcours-lpm");
 const NOM_LPM = "La Possession → Mafate";
-const ID_REGLE = "regle-radier-submersible-s2";
+const ID_REGLE = uuidTest("trail35-regle-radier-s2");
 const NOM_REGLE = "radier submersible";
 
 const LAT = -21.1;
@@ -342,27 +365,42 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude, altitude_m)
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test état sentiers', 'État des sentiers', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    ["src-etat-trail35"],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
      VALUES
-       ($1, 'La Possession', $2, $3, $4),
-       ($5, 'Mafate', $2, $6, $4)
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $3, $4), 4326))
      ON CONFLICT (id) DO NOTHING`,
-    [ID_A, LAT, LON_A, ALT_M, ID_B, LON_B],
+    [ID_A, LON_A, LAT, ALT_M, ID_B, LON_B],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', 'S2', $2::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_S2, H_ETAT],
   );
 
   // S2 : 5 km, plat, facile, panel — Données CASE.
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, longueur_m, denivele_positif_m, denivele_negatif_m,
-       cotation, panel_pilote, jonction_depart_id, jonction_arrivee_id, geometrie
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
      ) VALUES (
-       $1, $1, $2, 0, 0, 'facile', true, $3, $4, ST_GeomFromGeoJSON($5)
+       $1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($3), 4326), $2, 0, 0
      ) ON CONFLICT (id) DO NOTHING`,
     [
       ID_S2,
       LONGUEUR_S2_M,
-      ID_A,
-      ID_B,
       geoLine([
         { lon: LON_A, lat: LAT, alt: ALT_M },
         { lon: LON_B, lat: LAT, alt: ALT_M },
@@ -371,33 +409,44 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   );
 
   await accesBdd.query(
-    `INSERT INTO sentier_zones (sentier_id, zone_id)
-     VALUES ($1, $2)
-     ON CONFLICT DO NOTHING`,
-    [ID_S2, ID_Z1],
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_A, ID_B, ID_S2],
   );
 
   await accesBdd.query(
-    `INSERT INTO parcours_pilotes (id, nom) VALUES ($1, $2)
+    `INSERT INTO parcours_pilote (id, nom) VALUES ($1, $2)
      ON CONFLICT (id) DO NOTHING`,
     [ID_LPM, NOM_LPM],
   );
   await accesBdd.query(
-    `INSERT INTO parcours_pilotes_sentiers (parcours_id, sentier_id, ordre)
-     VALUES ($1, $2, 1)
-     ON CONFLICT DO NOTHING`,
+    `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
+     VALUES ($1, 1, $2)
+     ON CONFLICT (parcours_id, ordre) DO NOTHING`,
     [ID_LPM, ID_S2],
   );
 
   // Règle « radier submersible » validée — seuil > 10 mm/h (pas l'état calculé).
   await accesBdd.query(
-    `INSERT INTO criteres_securite_sentiers (
-       id, sentier_id, nom, donnee, operateur, seuil, unite, zone_id,
-       desactive_si_declenche, statut_validation, valide_a_la_recette
+    `INSERT INTO critere_securite (
+       id, sentier_id, sensibilite, condition, zone_id, valide_recette
      ) VALUES (
-       $1, $2, $3, 'pluieMmH', '>', $4, 'mm/h', $5, TRUE, 'valide', TRUE
+       $1, $2, 'pluie', $3::jsonb, $4, TRUE
      ) ON CONFLICT (id) DO NOTHING`,
-    [ID_REGLE, ID_S2, NOM_REGLE, SEUIL_PLUIE_MMH, ID_Z1],
+    [
+      ID_REGLE,
+      ID_S2,
+      JSON.stringify({
+        nom: NOM_REGLE,
+        donnee: "pluieMmH",
+        operateur: ">",
+        seuil: SEUIL_PLUIE_MMH,
+        unite: "mm/h",
+        desactiveSiDeclenche: true,
+      }),
+      ID_Z1,
+    ],
   );
 }
 
@@ -505,10 +554,14 @@ async function attribuerRole(
   identifiant: string,
   role: typeof ROLE_ADMINISTRATEUR | typeof ROLE_UTILISATEUR,
 ): Promise<void> {
-  await accesBdd.query(`UPDATE comptes SET role = $1 WHERE identifiant = $2`, [
-    role,
-    identifiant,
-  ]);
+  const codeRole =
+    role === ROLE_ADMINISTRATEUR ? ROLE_ADMINISTRATEUR : "pratiquant";
+  await accesBdd.query(
+    `INSERT INTO compte_role (compte_id, code_role)
+     SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+     ON CONFLICT DO NOTHING`,
+    [codeRole, identifiant],
+  );
 }
 
 async function lireIdCompte(
@@ -516,7 +569,7 @@ async function lireIdCompte(
   identifiant: string,
 ): Promise<string> {
   const resultat = await accesBdd.query(
-    `SELECT id FROM comptes WHERE identifiant = $1`,
+    `SELECT id FROM compte WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   expect(resultat.rows.length).toBe(1);
@@ -579,16 +632,15 @@ async function publierEtatEtPrevision(
     H_ETAT,
   );
 
-  await ctx.accesBdd.query(`DELETE FROM etats_sources_sentiers`);
+  await ctx.accesBdd.query(`DELETE FROM etat_sentier_recu`);
   await ctx.accesBdd.query(
-    `INSERT INTO etats_sources_sentiers
-       (sentier_id, etat, recue_le, mise_a_jour_le)
-     VALUES ($1, $2, $3::timestamptz, $3::timestamptz)
-     ON CONFLICT (sentier_id) DO UPDATE
+    `INSERT INTO etat_sentier_recu
+       (sentier_id, source, etat, maj_le)
+     VALUES ($1, $2, $3, $4::timestamptz)
+     ON CONFLICT (sentier_id, source) DO UPDATE
        SET etat = EXCLUDED.etat,
-           recue_le = EXCLUDED.recue_le,
-           mise_a_jour_le = EXCLUDED.mise_a_jour_le`,
-    [ID_S2, etatCode, H_ETAT],
+           maj_le = EXCLUDED.maj_le`,
+    [ID_S2, ctx.sourceEtat.id, etatCode, H_ETAT],
   );
 
   ctx.sourcePrevisions.repondreSecteur(
@@ -606,7 +658,7 @@ async function retirerForcageSiPresent(
   accesBdd: AccesBdd,
 ): Promise<void> {
   const actif = await accesBdd.query(
-    `SELECT id FROM forcages
+    `SELECT id FROM forcage_etat
       WHERE sentier_id = $1 AND retire_le IS NULL
       LIMIT 1`,
     [ID_S2],
@@ -639,14 +691,14 @@ async function appliquerForcageOuvert(
   expect(put.statut).toBeLessThan(400);
 
   const forcage = await ctx.accesBdd.query(
-    `SELECT auteur_id, cree_le, motif, expire_le, etat, sentier_id
-       FROM forcages
+    `SELECT auteur_id, pose_le AS cree_le, motif, expire_le, etat_force AS etat, sentier_id
+       FROM forcage_etat
       WHERE sentier_id = $1
         AND retire_le IS NULL
-        AND (expire_le IS NULL OR expire_le > NOW())
-      ORDER BY cree_le DESC
+        AND (expire_le IS NULL OR expire_le > $2::timestamptz)
+      ORDER BY pose_le DESC
       LIMIT 1`,
-    [ID_S2],
+    [ID_S2, ctx.horloge.maintenant().toISOString()],
   );
   expect(forcage.rows.length).toBe(1);
   expect(String(forcage.rows[0]!.etat)).toBe(ETAT_SENTIER_OUVERT);

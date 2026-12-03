@@ -172,9 +172,9 @@ async function lireIdentifiantEnBase(
   accesBdd: AccesBdd,
 ): Promise<string[]> {
   const resultat = await accesBdd.query(
-    `SELECT identifiant FROM comptes ORDER BY identifiant`,
+    `SELECT email FROM compte ORDER BY email`,
   );
-  return resultat.rows.map((ligne) => String(ligne.identifiant));
+  return resultat.rows.map((ligne) => String(ligne.email));
 }
 
 function destinataireMessage(message: MessageCourriel): string {
@@ -248,7 +248,7 @@ async function lireParametreNumerique(
 
   for (const cle of cles) {
     const resultat = await accesBdd.query(
-      `SELECT valeur FROM parametres WHERE cle = $1 OR code = $1 OR nom = $1 LIMIT 1`,
+      `SELECT valeur FROM parametre WHERE cle = $1 LIMIT 1`,
       [cle],
     );
     const valeur = resultat.rows[0]?.valeur;

@@ -11,7 +11,6 @@
  */
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { randomUUID } from "node:crypto";
 import {
   afterAll,
   afterEach,
@@ -547,7 +546,7 @@ async function lireIdCompte(
   identifiant: string,
 ): Promise<string> {
   const resultat = await accesBdd.query(
-    `SELECT id FROM comptes WHERE identifiant = $1 LIMIT 1`,
+    `SELECT id FROM compte WHERE lower(email) = lower($1) LIMIT 1`,
     [identifiant],
   );
   const id = resultat.rows[0]?.id;
@@ -561,19 +560,13 @@ async function compteExiste(
   accesBdd: AccesBdd,
   idOuIdentifiant: string,
 ): Promise<boolean> {
-  const parId = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes WHERE id::text = $1`,
+  const resultat = await accesBdd.query(
+    `SELECT COUNT(*)::int AS total
+     FROM compte
+     WHERE id::text = $1 OR lower(email) = lower($1)`,
     [idOuIdentifiant],
   );
-  const totalId = Number(parId.rows[0]?.total ?? 0);
-  if (totalId > 0) {
-    return true;
-  }
-  const parIdentifiant = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes WHERE identifiant = $1`,
-    [idOuIdentifiant],
-  );
-  return Number(parIdentifiant.rows[0]?.total ?? 0) > 0;
+  return Number(resultat.rows[0]?.total ?? 0) > 0;
 }
 
 async function lireEmpreinteCompte(
@@ -583,27 +576,24 @@ async function lireEmpreinteCompte(
   const resultat = await accesBdd.query(
     `SELECT
        c.id,
-       c.identifiant,
-       c.mot_de_passe_hache,
-       c.hash_mot_de_passe,
-       c.password_hash,
-       c.mot_de_passe,
-       c.attestation_age,
+       c.email,
+       c.mot_de_passe_empreinte,
        c.attestation_15_ans,
        c.inscrit_le,
-       c.date_inscription,
        c.cgu_acceptees_le,
-       c.date_acceptation_cgu,
        p.age,
        p.poids,
        p.taille,
        p.vma,
-       p.consentement_accorde,
-       p.consentement,
-       p.classement_sports
-     FROM comptes c
-     LEFT JOIN profils p ON p.compte_id = c.id
-     WHERE c.identifiant = $1
+       EXISTS (
+         SELECT 1
+         FROM consentement co
+         WHERE co.compte_id = c.id
+           AND co.retire_le IS NULL
+       ) AS consentement_en_cours
+     FROM compte c
+     LEFT JOIN profil_forme p ON p.compte_id = c.id
+     WHERE lower(c.email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -612,41 +602,34 @@ async function lireEmpreinteCompte(
     throw new Error(`empreinte impossible : compte absent (${identifiant})`);
   }
 
-  const hashCandidats = [
-    ligne.mot_de_passe_hache,
-    ligne.hash_mot_de_passe,
-    ligne.password_hash,
-    ligne.mot_de_passe,
-  ];
-  let hashMotDePasse = "";
-  for (const candidat of hashCandidats) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      hashMotDePasse = candidat;
-      break;
-    }
-  }
+  const classementRes = await accesBdd.query(
+    `SELECT code_sport
+     FROM classement_sport
+     WHERE compte_id = $1
+     ORDER BY rang ASC`,
+    [ligne.id],
+  );
+  const classement =
+    classementRes.rows.length > 0
+      ? normaliserClassement(classementRes.rows.map((r) => r.code_sport))
+      : undefined;
 
   return {
     id: String(ligne.id),
-    identifiant: String(ligne.identifiant),
-    hashMotDePasse,
-    attestationAge: normaliserBooleen(
-      ligne.attestation_age ?? ligne.attestation_15_ans,
-    ),
-    dateInscription: formaterDateJour(
-      ligne.inscrit_le ?? ligne.date_inscription,
-    ),
-    dateAcceptationCgu: formaterDateJour(
-      ligne.cgu_acceptees_le ?? ligne.date_acceptation_cgu,
-    ),
+    identifiant: String(ligne.email),
+    hashMotDePasse:
+      typeof ligne.mot_de_passe_empreinte === "string"
+        ? ligne.mot_de_passe_empreinte
+        : "",
+    attestationAge: normaliserBooleen(ligne.attestation_15_ans),
+    dateInscription: formaterDateJour(ligne.inscrit_le),
+    dateAcceptationCgu: formaterDateJour(ligne.cgu_acceptees_le),
     age: nombre(ligne.age),
     poids: nombre(ligne.poids),
     taille: nombre(ligne.taille),
     vma: nombre(ligne.vma),
-    consentement: normaliserBooleen(
-      ligne.consentement_accorde ?? ligne.consentement,
-    ),
-    classement: normaliserClassement(ligne.classement_sports),
+    consentement: normaliserBooleen(ligne.consentement_en_cours),
+    classement,
   };
 }
 

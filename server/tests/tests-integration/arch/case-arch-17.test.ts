@@ -445,7 +445,9 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
     expect(inscription.status).toBeLessThan(500);
 
     await accesBdd.query(
-      `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
+      `INSERT INTO compte_role (compte_id, code_role)
+       SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+       ON CONFLICT DO NOTHING`,
       [ROLE_ADMINISTRATEUR, COMPTE_ADMIN.identifiant],
     );
 

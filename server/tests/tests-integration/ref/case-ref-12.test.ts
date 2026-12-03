@@ -29,10 +29,33 @@ import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js"
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Sentiers et point d'eau partagé — Données CASE. */
-const ID_S1 = "S1";
-const ID_S2 = "S2";
-const ID_PE_JONCTION = "PE_JONCTION";
+const ID_S1 = uuidTest("S1");
+const ID_S2 = uuidTest("S2");
+const ID_PE_JONCTION = uuidTest("PE_JONCTION");
 const NOM_PE_JONCTION = "Fontaine du Col";
 const SENTIER_IDS_ATTENDUS = Object.freeze([ID_S1, ID_S2] as const);
 
@@ -41,18 +64,18 @@ const SENTIER_IDS_ATTENDUS = Object.freeze([ID_S1, ID_S2] as const);
  * absentes des Données CASE-REF-12 ; jonction commune S1/S2).
  */
 const POS_JONCTION = Object.freeze({ lat: -21.08, lon: 55.45 });
-const ID_J_COMMUNE = "ref12-jonction-commune";
-const ID_J_S1_DEP = "ref12-jonction-s1-dep";
-const ID_J_S2_ARR = "ref12-jonction-s2-arr";
+const ID_J_COMMUNE = uuidTest("ref12-jonction-commune");
+const ID_J_S1_DEP = uuidTest("ref12-jonction-s1-dep");
+const ID_J_S2_ARR = uuidTest("ref12-jonction-s2-arr");
 
 const GEO_S1 = Object.freeze([
   Object.freeze([55.44, -21.07, 900] as const),
   Object.freeze([POS_JONCTION.lon, POS_JONCTION.lat, 950] as const),
-]);
+] as const);
 const GEO_S2 = Object.freeze([
   Object.freeze([POS_JONCTION.lon, POS_JONCTION.lat, 950] as const),
   Object.freeze([55.46, -21.09, 980] as const),
-]);
+] as const);
 
 type AccesBdd = {
   query: (
@@ -106,7 +129,7 @@ async function compterLignesPointEau(
   pointEauId: string,
 ): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS n FROM points_eau WHERE id = $1`,
+    `SELECT COUNT(*)::int AS n FROM point_eau WHERE id = $1`,
     [pointEauId],
   );
   const n = resultat.rows[0]?.n;
@@ -116,54 +139,63 @@ async function compterLignesPointEau(
 async function chargerPointEauPartageJonction(
   accesBdd: AccesBdd,
 ): Promise<void> {
-  const [s1Dep, s1Arr] = GEO_S1;
+  const [s1Dep] = GEO_S1;
   const [, s2Arr] = GEO_S2;
 
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
      VALUES
-       ($1, 'S1 départ', $2, $3),
-       ($4, 'Jonction S1/S2', $5, $6),
-       ($7, 'S2 arrivée', $8, $9)`,
+       ($1, 'sentier', 'Sentier S1', $3::timestamptz),
+       ($2, 'sentier', 'Sentier S2', $3::timestamptz)`,
+    [ID_S1, ID_S2, INSTANT_FIXE],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     ) VALUES
+       ($1, 'sentier', 'T2', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 1500, 50, 0),
+       ($3, 'sentier', 'T2', ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), 1500, 30, 0)`,
+    [ID_S1, geoJsonLineStringZ(GEO_S1), ID_S2, geoJsonLineStringZ(GEO_S2)],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $7, 950), 4326)),
+       ($8, ST_SetSRID(ST_MakePoint($9, $10, $11), 4326))`,
     [
       ID_J_S1_DEP,
-      s1Dep[1],
       s1Dep[0],
+      s1Dep[1],
+      s1Dep[2],
       ID_J_COMMUNE,
-      POS_JONCTION.lat,
       POS_JONCTION.lon,
+      POS_JONCTION.lat,
       ID_J_S2_ARR,
-      s2Arr[1],
       s2Arr[0],
+      s2Arr[1],
+      s2Arr[2],
     ],
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, jonction_depart_id, jonction_arrivee_id, geometrie
-     ) VALUES
-       ($1, 'Sentier S1', $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326)),
-       ($5, 'Sentier S2', $3, $6, ST_SetSRID(ST_GeomFromGeoJSON($7), 4326))`,
-    [
-      ID_S1,
-      ID_J_S1_DEP,
-      ID_J_COMMUNE,
-      geoJsonLineStringZ(GEO_S1),
-      ID_S2,
-      ID_J_S2_ARR,
-      geoJsonLineStringZ(GEO_S2),
-    ],
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $4), ($2, $4), ($2, $5), ($3, $5)`,
+    [ID_J_S1_DEP, ID_J_COMMUNE, ID_J_S2_ARR, ID_S1, ID_S2],
   );
 
   // Un seul enregistrement PE_JONCTION (unicité PK) rattaché à S1 et S2.
   await accesBdd.query(
-    `INSERT INTO points_eau (id, nom, latitude, longitude)
-     VALUES ($1, $2, $3, $4)`,
-    [ID_PE_JONCTION, NOM_PE_JONCTION, POS_JONCTION.lat, POS_JONCTION.lon],
+    `INSERT INTO point_eau (id, position, nom, source_maj_le)
+     VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, 950), 4326), $4, NULL)`,
+    [ID_PE_JONCTION, POS_JONCTION.lon, POS_JONCTION.lat, NOM_PE_JONCTION],
   );
 
   await accesBdd.query(
-    `INSERT INTO points_eau_sentiers (point_eau_id, sentier_id)
+    `INSERT INTO point_eau_sentier (point_eau_id, sentier_id)
      VALUES ($1, $2), ($1, $3)`,
     [ID_PE_JONCTION, ID_S1, ID_S2],
   );
@@ -220,7 +252,7 @@ describe("CASE-REF-12 — point d'eau identifiant unique rattaché plusieurs sen
       expect(idsS2).toContain(sentierId);
     }
 
-    // Et — table `points_eau` : une seule ligne pour PE_JONCTION (unicité PK).
+    // Et — table `point_eau` : une seule ligne pour PE_JONCTION (unicité PK).
     const nbLignes = await compterLignesPointEau(accesBdd, ID_PE_JONCTION);
     expect(nbLignes).toBe(1);
   });

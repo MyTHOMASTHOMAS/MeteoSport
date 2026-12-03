@@ -175,49 +175,90 @@ async function putJson(
 
 async function insererSentierTemoin(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)`,
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $7, $8), 4326))`,
+    [ID_JONCTION_A, 55.3, -21.1, 500, ID_JONCTION_B, 55.4, -21.2, 600],
+  );
+  await accesBdd.query(
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', $2, $3::timestamptz)`,
+    [ID_SENTIER, NOM_SENTIER_TEMOIN, INSTANT_FIXE],
+  );
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id,
+       type_activite,
+       cotation,
+       trace,
+       longueur,
+       denivele_positif,
+       denivele_negatif
+     )
+     VALUES (
+       $1,
+       'sentier',
+       $2,
+       ST_SetSRID(ST_GeomFromGeoJSON($3), 4326),
+       $4,
+       $5,
+       $6
+     )`,
     [
-      ID_JONCTION_A,
-      "Jonction A 11",
-      -21.1,
-      55.3,
-      ID_JONCTION_B,
-      "Jonction B 11",
-      -21.2,
-      55.4,
+      ID_SENTIER,
+      "T2",
+      JSON.stringify({
+        type: "LineString",
+        coordinates: [
+          [55.3, -21.1, 500],
+          [55.4, -21.2, 600],
+        ],
+      }),
+      1500,
+      100,
+      0,
     ],
   );
   await accesBdd.query(
-    `INSERT INTO sentiers (id, nom, jonction_depart_id, jonction_arrivee_id)
-     VALUES ($1, $2, $3, $4)`,
-    [ID_SENTIER, NOM_SENTIER_TEMOIN, ID_JONCTION_A, ID_JONCTION_B],
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)`,
+    [ID_JONCTION_A, ID_JONCTION_B, ID_SENTIER],
   );
 }
 
 async function lireEmpreinteDonnees(accesBdd: AccesBdd): Promise<EmpreinteDonnees> {
   const profil = await accesBdd.query(
     `SELECT p.vma
-       FROM profils p
-       JOIN comptes c ON c.id = p.compte_id
-      WHERE c.identifiant = $1`,
+       FROM profil_forme p
+       JOIN compte c ON c.id = p.compte_id
+      WHERE lower(c.email) = lower($1)`,
     [IDENTIFIANT],
   );
   const sentier = await accesBdd.query(
-    `SELECT nom FROM sentiers WHERE id = $1`,
+    `SELECT a.nom
+       FROM sentier s
+       JOIN activite a ON a.id = s.id
+      WHERE s.id = $1`,
     [ID_SENTIER],
   );
   const comptes = await accesBdd.query(
-    `SELECT identifiant, role FROM comptes ORDER BY identifiant`,
+    `SELECT c.email, cr.code_role
+       FROM compte c
+       LEFT JOIN compte_role cr ON cr.compte_id = c.id
+      ORDER BY c.email, cr.code_role`,
   );
   const profils = await accesBdd.query(
-    `SELECT c.identifiant, p.age, p.poids, p.taille, p.vma
-       FROM profils p
-       JOIN comptes c ON c.id = p.compte_id
-      ORDER BY c.identifiant`,
+    `SELECT c.email, p.age, p.poids, p.taille, p.vma
+       FROM profil_forme p
+       JOIN compte c ON c.id = p.compte_id
+      ORDER BY c.email`,
   );
   const sentiers = await accesBdd.query(
-    `SELECT id, nom FROM sentiers ORDER BY id`,
+    `SELECT s.id, a.nom
+       FROM sentier s
+       JOIN activite a ON a.id = s.id
+      ORDER BY s.id`,
   );
 
   return {

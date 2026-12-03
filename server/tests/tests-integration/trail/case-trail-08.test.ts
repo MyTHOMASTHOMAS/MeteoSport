@@ -58,15 +58,39 @@ const MAJ_ISO = `${JOUR}T06:00:00.000${FUSEAU}`;
 const DEPART_08H = `${JOUR}T08:00:00.000${FUSEAU}`;
 const PASSAGE_S2_09H = `${JOUR}T09:00:00.000${FUSEAU}`;
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const ID_Z1 = "Z1";
 const ID_Z2 = "Z2";
-const ID_A = "A";
-const ID_B = "B";
-const ID_C = "C";
-const ID_S1 = "S1";
-const ID_S2 = "S2";
-const ID_S3 = "S3";
-const ID_REGLE = "regle-pluie-forte-s2";
+const ID_A = uuidTest("trail08-j-a");
+const ID_B = uuidTest("trail08-j-b");
+const ID_C = uuidTest("trail08-j-c");
+const ID_S1 = uuidTest("trail08-sentier-s1");
+const ID_S2 = uuidTest("trail08-sentier-s2");
+const ID_S3 = uuidTest("trail08-sentier-s3");
+const ID_PARCOURS_PILOTE = uuidTest("trail08-parcours-pilote");
+const ID_REGLE = uuidTest("trail08-regle-pluie-forte-s2");
 const NOM_REGLE = "pluie forte";
 
 const LAT = -21.1;
@@ -313,32 +337,52 @@ function geoLine(
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude, altitude_m)
-     VALUES ($1, $1, $2, $3, $4), ($5, $5, $2, $6, $4), ($7, $7, $2, $8, $4)
-     ON CONFLICT (id) DO NOTHING`,
-    [ID_A, LAT, LON_A, ALT_M, ID_B, LON_B, ID_C, LON_C],
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test état sentiers', 'État des sentiers', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    ["src-etat-trail08"],
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, longueur_m, denivele_positif_m, denivele_negatif_m,
-       cotation, panel_pilote, jonction_depart_id, jonction_arrivee_id, geometrie
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $3, $4), 4326)),
+       ($7, ST_SetSRID(ST_MakePoint($8, $3, $4), 4326))
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_A, LON_A, LAT, ALT_M, ID_B, LON_B, ID_C, LON_C],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES
+       ($1, 'sentier', 'S1', $4::timestamptz),
+       ($2, 'sentier', 'S2', $4::timestamptz),
+       ($3, 'sentier', 'S3', $4::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_S1, ID_S2, ID_S3, MAJ_ISO],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
      ) VALUES
-       ($1, $1, $2, 0, 0, 'facile', false, $3, $4, ST_GeomFromGeoJSON($5)),
-       ($6, $6, $2, 0, 0, 'facile', true, $4, $7, ST_GeomFromGeoJSON($8)),
-       ($9, $9, $10, 0, 0, 'facile', false, $3, $7, ST_GeomFromGeoJSON($11))
+       ($1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($3), 4326), $2, 0, 0),
+       ($4, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($5), 4326), $2, 0, 0),
+       ($6, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($8), 4326), $7, 0, 0)
      ON CONFLICT (id) DO NOTHING`,
     [
       ID_S1,
       LONGUEUR_S1_S2_M,
-      ID_A,
-      ID_B,
       geoLine([
         { lon: LON_A, lat: LAT, alt: ALT_M },
         { lon: LON_B, lat: LAT, alt: ALT_M },
       ]),
       ID_S2,
-      ID_C,
       geoLine([
         { lon: LON_B, lat: LAT, alt: ALT_M },
         { lon: LON_C, lat: LAT, alt: ALT_M },
@@ -353,23 +397,49 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     ],
   );
 
-  // Zones : Z1 pour S1 et S3 ; Z2 pour S2 — Données CASE
   await accesBdd.query(
-    `INSERT INTO sentier_zones (sentier_id, zone_id)
-     VALUES ($1, $2), ($3, $2), ($4, $5)
-     ON CONFLICT DO NOTHING`,
-    [ID_S1, ID_Z1, ID_S3, ID_Z1, ID_S2, ID_Z2],
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES
+       ($1, $4), ($2, $4),
+       ($2, $5), ($3, $5),
+       ($1, $6), ($3, $6)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_A, ID_B, ID_C, ID_S1, ID_S2, ID_S3],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO parcours_pilote (id, nom)
+     VALUES ($1, 'Parcours pilote TRAIL-08')
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_PARCOURS_PILOTE],
+  );
+  await accesBdd.query(
+    `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
+     VALUES ($1, 1, $2)
+     ON CONFLICT (parcours_id, ordre) DO NOTHING`,
+    [ID_PARCOURS_PILOTE, ID_S2],
   );
 
   // Règle « pluie forte » sur S2, validée — seuil > 10 mm/h (pas l'état calculé)
   await accesBdd.query(
-    `INSERT INTO criteres_securite_sentiers (
-       id, sentier_id, nom, donnee, operateur, seuil, unite, zone_id,
-       desactive_si_declenche, statut_validation, valide_a_la_recette
+    `INSERT INTO critere_securite (
+       id, sentier_id, sensibilite, condition, zone_id, valide_recette
      ) VALUES (
-       $1, $2, $3, 'pluieMmH', '>', $4, 'mm/h', $5, TRUE, 'valide', TRUE
+       $1, $2, 'pluie', $3::jsonb, $4, TRUE
      ) ON CONFLICT (id) DO NOTHING`,
-    [ID_REGLE, ID_S2, NOM_REGLE, SEUIL_PLUIE_MMH, ID_Z2],
+    [
+      ID_REGLE,
+      ID_S2,
+      JSON.stringify({
+        nom: NOM_REGLE,
+        donnee: "pluieMmH",
+        operateur: ">",
+        seuil: SEUIL_PLUIE_MMH,
+        unite: "mm/h",
+        desactiveSiDeclenche: true,
+      }),
+      ID_Z2,
+    ],
   );
 }
 
@@ -529,12 +599,13 @@ async function appliquerSituation(
   );
 
   // Miroir BDD éventuel de l'état reçu (source → cache)
-  await ctx.accesBdd.query(`DELETE FROM etats_sources_sentiers`);
+  await ctx.accesBdd.query(`DELETE FROM etat_sentier_recu`);
   await ctx.accesBdd.query(
-    `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le, mise_a_jour_le)
-     VALUES ($1, $2, $3, $3), ($4, $5, $3, $3), ($6, $2, $3, $3)`,
+    `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+     VALUES ($1, $2, $3, $4::timestamptz), ($5, $2, $6, $4::timestamptz), ($7, $2, $3, $4::timestamptz)`,
     [
       ID_S1,
+      ctx.sourceEtat.id,
       ETAT_SENTIER_OUVERT,
       RECEPTION_ISO,
       ID_S2,

@@ -53,11 +53,42 @@ const COMPTE_UTILISATEUR = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Sentiers / spots — Gherkin. */
-const ID_S1 = "S1";
-const ID_S2 = "S2";
-const ID_P1 = "P1";
-const ID_P2 = "P2";
+const ID_S1 = uuidTest("meteo08-sentier-s1");
+const ID_S2 = uuidTest("meteo08-sentier-s2");
+const ID_P1 = uuidTest("meteo08-spot-p1");
+const ID_P2 = uuidTest("meteo08-spot-p2");
+const NOM_S1 = "S1";
+const NOM_S2 = "S2";
+const NOM_P1 = "P1";
+const NOM_P2 = "P2";
+const ID_J_S1_A = uuidTest("meteo08-jonction-s1-a");
+const ID_J_S1_B = uuidTest("meteo08-jonction-s1-b");
+const ID_J_S2_A = uuidTest("meteo08-jonction-s2-a");
+const ID_J_S2_B = uuidTest("meteo08-jonction-s2-b");
 
 const ALT_S1_M = 1400;
 const ALT_S2_M = 1000;
@@ -398,36 +429,47 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
 }
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
+  await accesBdd.query(
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test prévisions', 'Prévisions horaires', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    [ID_SOURCE],
+  );
+
   // Sentiers S1 / S2 entièrement dans l'emprise sud — altitudes constantes.
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES ($1, $2, $3, $4), ($5, $6, $7, $8), ($9, $10, $11, $12), ($13, $14, $15, $16)
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint(55.42, $2, $3), 4326)),
+       ($4, ST_SetSRID(ST_MakePoint(55.58, $2, $3), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint(55.42, $2, $6), 4326)),
+       ($7, ST_SetSRID(ST_MakePoint(55.58, $2, $6), 4326))
      ON CONFLICT (id) DO NOTHING`,
-    [
-      "J-S1-A",
-      "J-S1-A",
-      LAT_SUD,
-      55.42,
-      "J-S1-B",
-      "J-S1-B",
-      LAT_SUD,
-      55.58,
-      "J-S2-A",
-      "J-S2-A",
-      LAT_SUD,
-      55.42,
-      "J-S2-B",
-      "J-S2-B",
-      LAT_SUD,
-      55.58,
-    ],
+    [ID_J_S1_A, LAT_SUD, ALT_S1_M, ID_J_S1_B, ID_J_S2_A, ALT_S2_M, ID_J_S2_B],
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (id, nom, geometrie)
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
      VALUES
-       ($1, $1, ST_GeomFromGeoJSON($2)),
-       ($3, $3, ST_GeomFromGeoJSON($4))
+       ($1, 'sentier', $2, $9::timestamptz),
+       ($3, 'sentier', $4, $9::timestamptz),
+       ($5, 'spot_peche', $6, $9::timestamptz),
+       ($7, 'spot_peche', $8, $9::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_S1, NOM_S1, ID_S2, NOM_S2, ID_P1, NOM_P1, ID_P2, NOM_P2, INSTANT_ISO],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES
+       ($1, 'sentier', 'T2', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 16000, 0, 0),
+       ($3, 'sentier', 'T2', ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), 16000, 0, 0)
      ON CONFLICT (id) DO NOTHING`,
     [
       ID_S1,
@@ -450,8 +492,17 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   );
 
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude)
-     VALUES ($1, $1, $2, $3), ($4, $4, $5, $6)
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $5), ($2, $5), ($3, $6), ($4, $6)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_J_S1_A, ID_J_S1_B, ID_J_S2_A, ID_J_S2_B, ID_S1, ID_S2],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES
+       ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($3, $2, 0), 4326), NULL, NULL),
+       ($4, 'spot_peche', ST_SetSRID(ST_MakePoint($6, $5, 0), 4326), NULL, NULL)
      ON CONFLICT (id) DO NOTHING`,
     [ID_P1, LAT_NORD, LON_P1, ID_P2, LAT_NORD, LON_P2],
   );
@@ -648,8 +699,8 @@ async function temperatureSentier(
   client: ClientTest,
   sentierId: string,
 ): Promise<number | null> {
-  const jonctionDepart = sentierId === ID_S1 ? "J-S1-A" : "J-S2-A";
-  const jonctionArrivee = sentierId === ID_S1 ? "J-S1-B" : "J-S2-B";
+  const jonctionDepart = sentierId === ID_S1 ? ID_J_S1_A : ID_J_S2_A;
+  const jonctionArrivee = sentierId === ID_S1 ? ID_J_S1_B : ID_J_S2_B;
   const { statut, corps } = await lireJson(client, "/api/trail/recherche", {
     method: "POST",
     headers: { "content-type": "application/json" },

@@ -127,7 +127,7 @@ async function postJson(
 
 async function compterComptes(accesBdd: AccesBdd): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes`,
+    `SELECT COUNT(*)::int AS total FROM compte`,
   );
   const total = resultat.rows[0]?.total;
   return typeof total === "number" ? total : Number(total);

@@ -54,20 +54,43 @@ const H_10 = `${J15}T10:00:00.000${FUSEAU}`;
 const H_ETAT = `${J15}T06:00:00.000${FUSEAU}`;
 const EXPIRE_EBOULEMENT = `${J16}T18:00:00.000${FUSEAU}`;
 
-const ID_S1 = "S1";
-const ID_S2 = "S2";
-const ID_S3 = "S3";
-const ID_S4 = "S4";
-const ID_P1 = "P1";
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
 
-const ID_A = "A";
-const ID_B = "B";
-const ID_C = "C";
-const ID_D = "D";
-const ID_E = "E";
-const ID_F = "F";
-const ID_G = "G";
-const ID_H = "H";
+const ID_S1 = uuidTest("trail49-sentier-s1");
+const ID_S2 = uuidTest("trail49-sentier-s2");
+const ID_S3 = uuidTest("trail49-sentier-s3");
+const ID_S4 = uuidTest("trail49-sentier-s4");
+const ID_P1 = uuidTest("trail49-spot-p1");
+
+const ID_A = uuidTest("trail49-j-a");
+const ID_B = uuidTest("trail49-j-b");
+const ID_C = uuidTest("trail49-j-c");
+const ID_D = uuidTest("trail49-j-d");
+const ID_E = uuidTest("trail49-j-e");
+const ID_F = uuidTest("trail49-j-f");
+const ID_G = uuidTest("trail49-j-g");
+const ID_H = uuidTest("trail49-j-h");
 
 const LAT = -21.1;
 const LON = Object.freeze({
@@ -173,17 +196,31 @@ function creerLecteur(): LecteurDonneesDemarrage {
 /** Quatre sentiers ouverts + un spot sans lien (Données CASE). */
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude, altitude_m)
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test état sentiers', 'État des sentiers', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    ["src-etat-trail49"],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
      VALUES
-       ($1,$1,$2,$3,$4),($5,$5,$2,$6,$4),
-       ($7,$7,$2,$8,$4),($9,$9,$2,$10,$4),
-       ($11,$11,$2,$12,$4),($13,$13,$2,$14,$4),
-       ($15,$15,$2,$16,$4),($17,$17,$2,$18,$4)
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $3, $4), 4326)),
+       ($7, ST_SetSRID(ST_MakePoint($8, $3, $4), 4326)),
+       ($9, ST_SetSRID(ST_MakePoint($10, $3, $4), 4326)),
+       ($11, ST_SetSRID(ST_MakePoint($12, $3, $4), 4326)),
+       ($13, ST_SetSRID(ST_MakePoint($14, $3, $4), 4326)),
+       ($15, ST_SetSRID(ST_MakePoint($16, $3, $4), 4326)),
+       ($17, ST_SetSRID(ST_MakePoint($18, $3, $4), 4326))
      ON CONFLICT (id) DO NOTHING`,
     [
       ID_A,
-      LAT,
       LON.A,
+      LAT,
       ALT_M,
       ID_B,
       LON.B,
@@ -205,6 +242,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   const segments = Object.freeze([
     Object.freeze({
       id: ID_S1,
+      nom: "S1",
       dep: ID_A,
       arr: ID_B,
       lon1: LON.A,
@@ -212,6 +250,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     }),
     Object.freeze({
       id: ID_S2,
+      nom: "S2",
       dep: ID_C,
       arr: ID_D,
       lon1: LON.C,
@@ -219,6 +258,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     }),
     Object.freeze({
       id: ID_S3,
+      nom: "S3",
       dep: ID_E,
       arr: ID_F,
       lon1: LON.E,
@@ -226,6 +266,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     }),
     Object.freeze({
       id: ID_S4,
+      nom: "S4",
       dep: ID_G,
       arr: ID_H,
       lon1: LON.G,
@@ -235,38 +276,57 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
 
   for (const s of segments) {
     await accesBdd.query(
-      `INSERT INTO sentiers (
-         id, nom, longueur_m, denivele_positif_m, denivele_negatif_m,
-         cotation, panel_pilote, jonction_depart_id, jonction_arrivee_id, geometrie
-       ) VALUES
-         ($1,$1,3000,0,0,'facile',false,$2,$3,ST_GeomFromGeoJSON($4))
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES ($1, 'sentier', $2, $3::timestamptz)
        ON CONFLICT (id) DO NOTHING`,
+      [s.id, s.nom, H_ETAT],
+    );
+    await accesBdd.query(
+      `INSERT INTO sentier (
+         id, type_activite, cotation, trace,
+         longueur, denivele_positif, denivele_negatif
+       ) VALUES (
+         $1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 3000, 0, 0
+       ) ON CONFLICT (id) DO NOTHING`,
       [
         s.id,
-        s.dep,
-        s.arr,
         geoLine([
           { lon: s.lon1, lat: LAT, alt: ALT_M },
           { lon: s.lon2, lat: LAT, alt: ALT_M },
         ]),
       ],
     );
+    await accesBdd.query(
+      `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+       VALUES ($1, $3), ($2, $3)
+       ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+      [s.dep, s.arr, s.id],
+    );
   }
 
   await accesBdd.query(
-    `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le, mise_a_jour_le)
-     VALUES ($1,$2,$3,$3),($4,$2,$3,$3),($5,$2,$3,$3),($6,$2,$3,$3)
-     ON CONFLICT (sentier_id) DO UPDATE
-       SET etat = EXCLUDED.etat, recue_le = EXCLUDED.recue_le,
-           mise_a_jour_le = EXCLUDED.mise_a_jour_le`,
+    `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+     VALUES
+       ($1, 'src-etat-trail49', $2, $3::timestamptz),
+       ($4, 'src-etat-trail49', $2, $3::timestamptz),
+       ($5, 'src-etat-trail49', $2, $3::timestamptz),
+       ($6, 'src-etat-trail49', $2, $3::timestamptz)
+     ON CONFLICT (sentier_id, source) DO UPDATE
+       SET etat = EXCLUDED.etat, maj_le = EXCLUDED.maj_le`,
     [ID_S1, ETAT_SENTIER_OUVERT, H_ETAT, ID_S2, ID_S3, ID_S4],
   );
 
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude)
-     VALUES ($1,$2,$3,$4)
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'spot_peche', $2, $3::timestamptz)
      ON CONFLICT (id) DO NOTHING`,
-    [ID_P1, "Spot-P1", LAT_SPOT, LON_SPOT],
+    [ID_P1, "Spot-P1", H_ETAT],
+  );
+  await accesBdd.query(
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 0), 4326), NULL, NULL)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_P1, LON_SPOT, LAT_SPOT],
   );
 }
 
@@ -318,10 +378,14 @@ async function creerEtConnecter(
       classementSports: ["trail", "peche"],
     }),
   });
-  await accesBdd.query(`UPDATE comptes SET role = $1 WHERE identifiant = $2`, [
-    role,
-    compte.identifiant,
-  ]);
+  const codeRole =
+    role === ROLE_ADMINISTRATEUR ? ROLE_ADMINISTRATEUR : "pratiquant";
+  await accesBdd.query(
+    `INSERT INTO compte_role (compte_id, code_role)
+     SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+     ON CONFLICT DO NOTHING`,
+    [codeRole, compte.identifiant],
+  );
   const c = await client.fetch("/api/auth/connexion", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -473,7 +537,7 @@ async function alertePresenteEnBase(
   alerteId: string,
 ): Promise<{ existe: boolean; retiree: boolean }> {
   const resultat = await accesBdd.query(
-    `SELECT id, retire_le FROM alertes WHERE id = $1`,
+    `SELECT id, retire_le FROM alerte WHERE id = $1`,
     [alerteId],
   );
   const row = resultat.rows[0];

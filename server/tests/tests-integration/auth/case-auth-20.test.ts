@@ -159,21 +159,16 @@ function extraireJetonReinitialisation(message: MessageCourriel): string {
 }
 
 /**
- * Lit la valeur enregistrée du mot de passe (SRV-LIB-009 / SRV-LIB-022).
- * Colonnes candidates alignées sur le dépôt des comptes.
+ * Lit l'empreinte enregistrée du mot de passe (compte.mot_de_passe_empreinte).
  */
 async function lireValeurMotDePasseEnregistree(
   accesBdd: AccesBdd,
   identifiant: string,
 ): Promise<string> {
   const resultat = await accesBdd.query(
-    `SELECT
-       mot_de_passe_hache,
-       hash_mot_de_passe,
-       password_hash,
-       mot_de_passe
-     FROM comptes
-     WHERE identifiant = $1
+    `SELECT mot_de_passe_empreinte
+     FROM compte
+     WHERE lower(email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -181,16 +176,9 @@ async function lireValeurMotDePasseEnregistree(
   if (!ligne) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  const candidats = [
-    ligne.mot_de_passe_hache,
-    ligne.hash_mot_de_passe,
-    ligne.password_hash,
-    ligne.mot_de_passe,
-  ];
-  for (const candidat of candidats) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      return candidat;
-    }
+  const empreinte = ligne.mot_de_passe_empreinte;
+  if (typeof empreinte === "string" && empreinte.length > 0) {
+    return empreinte;
   }
   throw new Error(`valeur de mot de passe absente pour ${identifiant}`);
 }

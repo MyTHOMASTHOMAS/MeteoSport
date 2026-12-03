@@ -59,8 +59,32 @@ const TEMPS = Object.freeze({
   "e-cote": 28,
 });
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 type SpotAttendu = {
   readonly id: string;
+  readonly nom: string;
   readonly longitude: number;
   readonly latitude: number;
   readonly secteurPluieId: string | null;
@@ -73,7 +97,8 @@ type SpotAttendu = {
 
 const SPOTS: readonly SpotAttendu[] = Object.freeze([
   Object.freeze({
-    id: "P1",
+    id: uuidTest("meteo38-spot-p1"),
+    nom: "P1",
     longitude: 55.45,
     latitude: -21.05,
     secteurPluieId: "b-est",
@@ -83,7 +108,8 @@ const SPOTS: readonly SpotAttendu[] = Object.freeze([
     absenceVigilanceConfirmee: true,
   }),
   Object.freeze({
-    id: "P2",
+    id: uuidTest("meteo38-spot-p2"),
+    nom: "P2",
     longitude: 55.5,
     latitude: -21.05,
     secteurPluieId: "c-bas",
@@ -93,7 +119,8 @@ const SPOTS: readonly SpotAttendu[] = Object.freeze([
     absenceVigilanceConfirmee: false,
   }),
   Object.freeze({
-    id: "P3",
+    id: uuidTest("meteo38-spot-p3"),
+    nom: "P3",
     longitude: 55.55,
     latitude: -21.05,
     secteurPluieId: "c-bas",
@@ -103,7 +130,8 @@ const SPOTS: readonly SpotAttendu[] = Object.freeze([
     absenceVigilanceConfirmee: false,
   }),
   Object.freeze({
-    id: "P4",
+    id: uuidTest("meteo38-spot-p4"),
+    nom: "P4",
     longitude: 55.6,
     latitude: -21.05,
     secteurPluieId: null,
@@ -113,7 +141,8 @@ const SPOTS: readonly SpotAttendu[] = Object.freeze([
     absenceVigilanceConfirmee: false,
   }),
   Object.freeze({
-    id: "P5",
+    id: uuidTest("meteo38-spot-p5"),
+    nom: "P5",
     longitude: 55.45,
     latitude: -20.95,
     secteurPluieId: null,
@@ -123,7 +152,8 @@ const SPOTS: readonly SpotAttendu[] = Object.freeze([
     absenceVigilanceConfirmee: true,
   }),
   Object.freeze({
-    id: "P6",
+    id: uuidTest("meteo38-spot-p6"),
+    nom: "P6",
     longitude: 55.601,
     latitude: -21.05,
     secteurPluieId: "b-est",
@@ -382,13 +412,18 @@ function creerSource(
 async function preparerSpots(accesBdd: AccesBdd): Promise<void> {
   for (const spot of SPOTS) {
     await accesBdd.query(
-      `INSERT INTO spots (id, nom, latitude, longitude, secteur_pluie_id)
-       VALUES ($1, $1, $2, $3, $4)
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES ($1, 'spot_peche', $2, $3::timestamptz)
+       ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+      [spot.id, spot.nom, MAJ_ISO],
+    );
+    await accesBdd.query(
+      `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+       VALUES ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 0), 4326), NULL, $4)
        ON CONFLICT (id) DO UPDATE SET
-         latitude = EXCLUDED.latitude,
-         longitude = EXCLUDED.longitude,
-         secteur_pluie_id = EXCLUDED.secteur_pluie_id`,
-      [spot.id, spot.latitude, spot.longitude, spot.secteurPluieId],
+         position = EXCLUDED.position,
+         secteur_pluie_zone_id = EXCLUDED.secteur_pluie_zone_id`,
+      [spot.id, spot.longitude, spot.latitude, spot.secteurPluieId],
     );
   }
 }

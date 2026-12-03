@@ -44,14 +44,39 @@ const JOUR = "2027-01-15";
 const AGE_MAX_H = 6;
 const PLAFOND_APPELS = 100;
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const ID_ZONE_A = "zone-a";
 const ID_ZONE_B = "zone-b";
 const NOM_ZONE_A = "Zone A";
 const NOM_ZONE_B = "Zone B";
-const ID_SPOT_A = "spot-a";
-const ID_SPOT_B = "spot-b";
-const ID_J_DEPART = "J-A";
-const ID_J_ARRIVEE = "J-B";
+const ID_SENTIER_AB = uuidTest("meteo27-sentier-ab");
+const NOM_SENTIER_AB = "S-AB";
+const ID_SPOT_A = uuidTest("meteo27-spot-a");
+const ID_SPOT_B = uuidTest("meteo27-spot-b");
+const ID_J_DEPART = uuidTest("meteo27-j-a");
+const ID_J_ARRIVEE = uuidTest("meteo27-j-b");
 const LAT = -21.1;
 const LON_A = 55.3;
 const LON_B = 55.4;
@@ -550,17 +575,35 @@ function lireRegistreDepuisService(
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES ($1, $1, $2, $3), ($4, $4, $5, $6)
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $3, $4), 4326))
      ON CONFLICT (id) DO NOTHING`,
-    [ID_J_DEPART, LAT, LON_A, ID_J_ARRIVEE, LAT, LON_B],
+    [ID_J_DEPART, LON_A, LAT, ALT_M, ID_J_ARRIVEE, LON_B],
   );
   await accesBdd.query(
-    `INSERT INTO sentiers (id, nom, geometrie)
-     VALUES ($1, $1, ST_GeomFromGeoJSON($2))
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES
+       ($1, 'sentier', $2, $7::timestamptz),
+       ($3, 'spot_peche', $4, $7::timestamptz),
+       ($5, 'spot_peche', $6, $7::timestamptz)
+     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+    [ID_SENTIER_AB, NOM_SENTIER_AB, ID_SPOT_A, "spot-a", ID_SPOT_B, "spot-b", MAJ_1],
+  );
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES (
+       $1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromGeoJSON($2), 4326),
+       2000, 50, 50
+     )
      ON CONFLICT (id) DO NOTHING`,
     [
-      "S-AB",
+      ID_SENTIER_AB,
       JSON.stringify({
         type: "LineString",
         coordinates: [
@@ -571,10 +614,18 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     ],
   );
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude)
-     VALUES ($1, $1, $2, $3), ($4, $4, $5, $6)
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_J_DEPART, ID_J_ARRIVEE, ID_SENTIER_AB],
+  );
+  await accesBdd.query(
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES
+       ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 0), 4326), NULL, NULL),
+       ($4, 'spot_peche', ST_SetSRID(ST_MakePoint($5, $3, 0), 4326), NULL, NULL)
      ON CONFLICT (id) DO NOTHING`,
-    [ID_SPOT_A, LAT, LON_A, ID_SPOT_B, LAT, LON_B],
+    [ID_SPOT_A, LON_A, LAT, ID_SPOT_B, LON_B],
   );
 }
 

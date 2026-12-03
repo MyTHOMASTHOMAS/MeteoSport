@@ -58,7 +58,7 @@ type AccesBdd = {
   query: (
     texte: string,
     valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
+  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }>;
 };
 
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -248,7 +248,7 @@ async function lireParametreNumerique(
 
   for (const cle of cles) {
     const resultat = await accesBdd.query(
-      `SELECT valeur FROM parametres WHERE cle = $1 OR code = $1 OR nom = $1 LIMIT 1`,
+      `SELECT valeur FROM parametre WHERE cle = $1 LIMIT 1`,
       [cle],
     );
     const nombre = extraireNombre(resultat.rows[0]?.valeur);
@@ -278,17 +278,29 @@ async function fixerParametreNumerique(
 
   for (const cle of cles) {
     const maj = await accesBdd.query(
-      `UPDATE parametres SET valeur = $2 WHERE cle = $1 OR code = $1 OR nom = $1`,
-      [cle, valeur],
+      `UPDATE parametre SET valeur = $2::jsonb WHERE cle = $1`,
+      [cle, JSON.stringify(valeur)],
     );
-    if ((maj as { rowCount?: number }).rowCount && (maj as { rowCount: number }).rowCount > 0) {
+    if (maj.rowCount && maj.rowCount > 0) {
       return;
     }
   }
 
+  const clePrincipale = cles[0];
+  if (!clePrincipale) {
+    throw new Error("liste de clés de paramètre vide");
+  }
+
   await accesBdd.query(
-    `INSERT INTO parametres (cle, valeur) VALUES ($1, $2)`,
-    [cles[0], valeur],
+    `INSERT INTO parametre (cle, domaine, valeur, libelle)
+     VALUES ($1, $2, $3::jsonb, $4)
+     ON CONFLICT (cle) DO UPDATE SET valeur = EXCLUDED.valeur`,
+    [
+      clePrincipale,
+      "AUTH",
+      JSON.stringify(valeur),
+      "Durée de validité du lien de réinitialisation",
+    ],
   );
 }
 

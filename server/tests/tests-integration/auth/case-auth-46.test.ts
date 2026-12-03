@@ -173,15 +173,9 @@ async function lireEtatEchecs(
   const resultat = await accesBdd.query(
     `SELECT
        echecs_connexion,
-       tentatives_echecs,
-       compteur_echecs,
-       failed_attempts,
-       bloque,
-       bloque_jusqu_a,
-       locked_until,
-       fin_blocage
-     FROM comptes
-     WHERE identifiant = $1
+       bloque_jusqu_a
+     FROM compte
+     WHERE lower(email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -191,39 +185,23 @@ async function lireEtatEchecs(
   }
 
   let echecs = 0;
-  for (const candidat of [
-    ligne.echecs_connexion,
-    ligne.tentatives_echecs,
-    ligne.compteur_echecs,
-    ligne.failed_attempts,
-  ]) {
-    if (typeof candidat === "number" && Number.isFinite(candidat)) {
-      echecs = candidat;
-      break;
-    }
-    if (typeof candidat === "string" && candidat.trim().length > 0) {
-      const parse = Number(candidat);
-      if (Number.isFinite(parse)) {
-        echecs = parse;
-        break;
-      }
+  const candidat = ligne.echecs_connexion;
+  if (typeof candidat === "number" && Number.isFinite(candidat)) {
+    echecs = candidat;
+  } else if (typeof candidat === "string" && candidat.trim().length > 0) {
+    const parse = Number(candidat);
+    if (Number.isFinite(parse)) {
+      echecs = parse;
     }
   }
 
-  const bloqueFlag =
-    ligne.bloque === true ||
-    ligne.bloque === "t" ||
-    ligne.bloque === "true" ||
-    ligne.bloque === 1 ||
-    ligne.bloque === "1";
-  const finBlocage =
-    ligne.bloque_jusqu_a ?? ligne.locked_until ?? ligne.fin_blocage;
+  const finBlocage = ligne.bloque_jusqu_a;
   const bloqueParDate =
     finBlocage !== null &&
     finBlocage !== undefined &&
     String(finBlocage).length > 0;
 
-  return { echecs, bloque: bloqueFlag || bloqueParDate };
+  return { echecs, bloque: bloqueParDate };
 }
 
 describe("CASE-AUTH-46 — anciens identifiants refusés après suppression", () => {

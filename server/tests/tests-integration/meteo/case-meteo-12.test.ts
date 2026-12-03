@@ -44,11 +44,36 @@ const RECEPTION_ISO = `${JOUR}T07:00:00.000${FUSEAU}`;
 const DEPART_ISO = `${JOUR}T09:00:00.000${FUSEAU}`;
 const AGE_MAX_HEURES = 6;
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const ID_SOURCE = "src-previsions-meteo12";
-const ID_SPOT = "Spot-temoin";
-const ID_SENTIER = "S-itineraire-Z1-Z2-Z1-Z3";
-const ID_J_DEPART = "J-A";
-const ID_J_ARRIVEE = "J-B";
+const ID_SPOT = uuidTest("meteo12-spot-temoin");
+const NOM_SPOT = "Spot témoin";
+const ID_SENTIER = uuidTest("meteo12-sentier-z1-z2-z1-z3");
+const NOM_SENTIER = "S-itineraire-Z1-Z2-Z1-Z3";
+const ID_J_DEPART = uuidTest("meteo12-jonction-a");
+const ID_J_ARRIVEE = uuidTest("meteo12-jonction-b");
 
 const LAT = -21.05;
 const ALT_M = 100;
@@ -340,6 +365,16 @@ function creerSourceSimulee(): SourceSimulee {
 }
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
+  await accesBdd.query(
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test prévisions', 'Prévisions horaires', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    [ID_SOURCE],
+  );
+
   // Tracé Z1 → Z2 → Z1 → Z3 (aller) ; jonctions aux extrémités.
   const lonZ1 = (ZONES.Z1.lonMin + ZONES.Z1.lonMax) / 2;
   const lonZ2 = (ZONES.Z2.lonMin + ZONES.Z2.lonMax) / 2;
@@ -347,15 +382,31 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   const lonZ4 = (ZONES.Z4.lonMin + ZONES.Z4.lonMax) / 2;
 
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES ($1, $1, $2, $3), ($4, $4, $5, $6)
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($3, $2, $6), 4326)),
+       ($4, ST_SetSRID(ST_MakePoint($5, $2, $6), 4326))
      ON CONFLICT (id) DO NOTHING`,
-    [ID_J_DEPART, LAT, lonZ1, ID_J_ARRIVEE, LAT, lonZ3],
+    [ID_J_DEPART, LAT, lonZ1, ID_J_ARRIVEE, lonZ3, ALT_M],
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (id, nom, geometrie)
-     VALUES ($1, $1, ST_GeomFromGeoJSON($2))
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES
+       ($1, 'sentier', $2, $5::timestamptz),
+       ($3, 'spot_peche', $4, $5::timestamptz)
+     ON CONFLICT (id) DO UPDATE SET
+       nom = EXCLUDED.nom,
+       maj_le = EXCLUDED.maj_le`,
+    [ID_SENTIER, NOM_SENTIER, ID_SPOT, NOM_SPOT, INSTANT_ISO],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES ($1, 'sentier', 'T2', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 15000, 0, 0)
      ON CONFLICT (id) DO NOTHING`,
     [
       ID_SENTIER,
@@ -372,14 +423,19 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   );
 
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude, secteur_pluie_id)
-     VALUES ($1, $2, $3, $4, NULL)
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_J_DEPART, ID_J_ARRIVEE, ID_SENTIER],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($3, $2, 0), 4326), NULL, NULL)
      ON CONFLICT (id) DO UPDATE SET
-       nom = EXCLUDED.nom,
-       latitude = EXCLUDED.latitude,
-       longitude = EXCLUDED.longitude,
-       secteur_pluie_id = NULL`,
-    [ID_SPOT, "Spot témoin", LAT, lonZ4],
+       position = EXCLUDED.position,
+       secteur_pluie_zone_id = NULL`,
+    [ID_SPOT, LAT, lonZ4],
   );
 }
 

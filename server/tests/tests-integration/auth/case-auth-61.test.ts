@@ -270,7 +270,7 @@ async function lireParametreNumerique(
 
   for (const cle of cles) {
     const resultat = await accesBdd.query(
-      `SELECT valeur FROM parametres WHERE cle = $1 OR code = $1 OR nom = $1 LIMIT 1`,
+      `SELECT valeur FROM parametre WHERE cle = $1 LIMIT 1`,
       [cle],
     );
     const nombre = extraireNombre(resultat.rows[0]?.valeur);
@@ -373,13 +373,10 @@ async function lireEmpreinteCompte(
   const resultat = await accesBdd.query(
     `SELECT
        id,
-       identifiant,
-       mot_de_passe_hache,
-       hash_mot_de_passe,
-       password_hash,
-       mot_de_passe
-     FROM comptes
-     WHERE identifiant = $1
+       email,
+       mot_de_passe_empreinte
+     FROM compte
+     WHERE lower(email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -387,21 +384,13 @@ async function lireEmpreinteCompte(
   if (!ligne) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  let hashMotDePasse = "";
-  for (const candidat of [
-    ligne.mot_de_passe_hache,
-    ligne.hash_mot_de_passe,
-    ligne.password_hash,
-    ligne.mot_de_passe,
-  ]) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      hashMotDePasse = candidat;
-      break;
-    }
-  }
+  const hashMotDePasse =
+    typeof ligne.mot_de_passe_empreinte === "string"
+      ? ligne.mot_de_passe_empreinte
+      : "";
   return gelerProfond({
     id: String(ligne.id),
-    identifiant: String(ligne.identifiant),
+    identifiant: String(ligne.email),
     hashMotDePasse,
   });
 }

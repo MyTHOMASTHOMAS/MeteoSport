@@ -244,7 +244,7 @@ async function lireParametreNumerique(
 
   for (const cle of cles) {
     const resultat = await accesBdd.query(
-      `SELECT valeur FROM parametres WHERE cle = $1 OR code = $1 OR nom = $1 LIMIT 1`,
+      `SELECT valeur FROM parametre WHERE cle = $1 LIMIT 1`,
       [cle],
     );
     const nombre = extraireNombre(resultat.rows[0]?.valeur);

@@ -51,13 +51,39 @@ const INSTANT_ISO = `${JOUR_15}T08:00:00.000${FUSEAU}`;
 const AGE_MAX_HEURES = 6;
 const DUREE_CUMUL_H = 48;
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const ID_ZONE = "Z1";
 const ID_SOURCE = "src-previsions-meteo22";
-const ID_SENTIER = "S-panel-z1";
-const ID_SPOT = "Spot-z1";
-const ID_J_DEPART = "J-A";
-const ID_J_ARRIVEE = "J-B";
-const ID_ALERTE = "alerte-meteo22";
+const ID_SENTIER = uuidTest("meteo22-sentier-panel-z1");
+const NOM_SENTIER = "S-panel-z1";
+const ID_SPOT = uuidTest("meteo22-spot-z1");
+const ID_J_DEPART = uuidTest("meteo22-j-a");
+const ID_J_ARRIVEE = uuidTest("meteo22-j-b");
+const ID_PARCOURS_PILOTE = uuidTest("meteo22-parcours-pilote");
+const ID_CRITERE = uuidTest("meteo22-critere-pluie");
+const ID_ALERTE = uuidTest("meteo22-alerte");
 
 /** Pluies reconnaissables — Gherkin / Données. */
 const PLUIE_A = 71.37;
@@ -238,22 +264,58 @@ function previsionsAffichees(): readonly Record<string, unknown>[] {
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO zones_meteo (id, nom) VALUES ($1, $2)
-     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test prévisions', 'Prévisions horaires', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    [ID_SOURCE],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+     VALUES (
+       $1, $2, 'commune',
+       ST_SetSRID(ST_GeomFromText('MULTIPOLYGON(((55.20 -21.20, 55.50 -21.20, 55.50 -21.00, 55.20 -21.00, 55.20 -21.20)))'), 4326),
+       NULL, NULL
+     )
+     ON CONFLICT (zone_id) DO UPDATE SET
+       nom = EXCLUDED.nom,
+       type_zone = EXCLUDED.type_zone,
+       emprise = EXCLUDED.emprise`,
     [ID_ZONE, ID_ZONE],
   );
 
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES ($1, $1, -21.1, 55.3), ($2, $2, -21.1, 55.4)
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint(55.3, -21.1, 100), 4326)),
+       ($2, ST_SetSRID(ST_MakePoint(55.4, -21.1, 100), 4326))
      ON CONFLICT (id) DO NOTHING`,
     [ID_J_DEPART, ID_J_ARRIVEE],
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (id, nom, geometrie, panel_pilote)
-     VALUES ($1, $1, ST_GeomFromGeoJSON($2), true)
-     ON CONFLICT (id) DO UPDATE SET panel_pilote = true`,
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES
+       ($1, 'sentier', $2, $5::timestamptz),
+       ($3, 'spot_peche', $4, $5::timestamptz)
+     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+    [ID_SENTIER, NOM_SENTIER, ID_SPOT, "Spot Z1", INSTANT_ISO],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES (
+       $1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromGeoJSON($2), 4326),
+       2000, 50, 50
+     )
+     ON CONFLICT (id) DO UPDATE SET trace = EXCLUDED.trace`,
     [
       ID_SENTIER,
       JSON.stringify({
@@ -266,35 +328,58 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     ],
   );
 
+  await accesBdd.query(
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_J_DEPART, ID_J_ARRIVEE, ID_SENTIER],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO parcours_pilote (id, nom)
+     VALUES ($1, 'Parcours pilote METEO-22')
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_PARCOURS_PILOTE],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
+     VALUES ($1, 1, $2)
+     ON CONFLICT (parcours_id, ordre) DO NOTHING`,
+    [ID_PARCOURS_PILOTE, ID_SENTIER],
+  );
+
   // Règle « pluies récentes » validée, seuil 50 mm / 48 h — Données.
   await accesBdd.query(
-    `INSERT INTO criteres_sentier (
-       sentier_id, identifiant, libelle, donnee, agregat, operateur, seuil,
-       periode_heures, zone_id, statut_validation
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-     ON CONFLICT (sentier_id, identifiant) DO UPDATE SET
-       seuil = EXCLUDED.seuil,
-       periode_heures = EXCLUDED.periode_heures,
-       statut_validation = EXCLUDED.statut_validation`,
+    `INSERT INTO critere_securite (
+       id, sentier_id, sensibilite, condition, zone_id, valide_recette
+     ) VALUES ($1, $2, $3, $4::jsonb, $5, TRUE)
+     ON CONFLICT (id) DO UPDATE SET
+       condition = EXCLUDED.condition,
+       zone_id = EXCLUDED.zone_id,
+       valide_recette = EXCLUDED.valide_recette`,
     [
+      ID_CRITERE,
       ID_SENTIER,
-      "pluies-recentes",
-      "pluies récentes",
       "pluie",
-      "cumul",
-      ">",
-      50,
-      DUREE_CUMUL_H,
+      JSON.stringify({
+        identifiant: "pluies-recentes",
+        libelle: "pluies récentes",
+        donnee: "pluie",
+        agregat: "cumul",
+        operateur: ">",
+        seuil: 50,
+        periodeHeures: DUREE_CUMUL_H,
+      }),
       ID_ZONE,
-      "validee",
     ],
   );
 
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude, secteur_pluie_id)
-     VALUES ($1, $2, -21.1, 55.35, $3)
-     ON CONFLICT (id) DO UPDATE SET secteur_pluie_id = EXCLUDED.secteur_pluie_id`,
-    [ID_SPOT, "Spot Z1", ID_ZONE],
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES ($1, 'spot_peche', ST_SetSRID(ST_MakePoint(55.35, -21.1, 0), 4326), NULL, $2)
+     ON CONFLICT (id) DO UPDATE SET secteur_pluie_zone_id = EXCLUDED.secteur_pluie_zone_id`,
+    [ID_SPOT, ID_ZONE],
   );
 }
 
@@ -316,12 +401,13 @@ async function preparerHistoriquePluies(accesBdd: AccesBdd): Promise<void> {
     const pluieMm = pluiesSpeciales.get(cle) ?? 0;
     const debutIso = creneauLocal(jour, heure);
     await accesBdd.query(
-      `INSERT INTO historique_pluies (zone_id, debut_heure, pluie_mm, date_mise_a_jour)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (zone_id, debut_heure) DO UPDATE SET
-         pluie_mm = EXCLUDED.pluie_mm,
-         date_mise_a_jour = EXCLUDED.date_mise_a_jour`,
-      [ID_ZONE, debutIso, pluieMm, debutIso],
+      `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+       VALUES ($1, $2::timestamptz, $3, $4, $5::timestamptz)
+       ON CONFLICT (zone_id, creneau) DO UPDATE SET
+         hauteur = EXCLUDED.hauteur,
+         source = EXCLUDED.source,
+         maj_le = EXCLUDED.maj_le`,
+      [ID_ZONE, debutIso, pluieMm, ID_SOURCE, debutIso],
     );
     heure += 1;
     if (heure >= 24) {
@@ -447,8 +533,8 @@ async function inscrireEtConnecter(
 
   if (options.admin && options.accesBdd) {
     await options.accesBdd.query(
-      `INSERT INTO comptes_roles (compte_id, role)
-       SELECT id, $2 FROM comptes WHERE identifiant = $1
+      `INSERT INTO compte_role (compte_id, code_role)
+       SELECT id, $2 FROM compte WHERE lower(email) = lower($1)
        ON CONFLICT DO NOTHING`,
       [compte.identifiant, ROLE_ADMINISTRATEUR],
     );

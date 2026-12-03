@@ -139,19 +139,6 @@ function formaterDateJour(valeur: unknown): string {
   return String(valeur);
 }
 
-function normaliserBooleen(valeur: unknown): boolean | undefined {
-  if (typeof valeur === "boolean") {
-    return valeur;
-  }
-  if (valeur === "t" || valeur === "true" || valeur === 1 || valeur === "1") {
-    return true;
-  }
-  if (valeur === "f" || valeur === "false" || valeur === 0 || valeur === "0") {
-    return false;
-  }
-  return undefined;
-}
-
 function consentementActif(valeur: unknown): boolean {
   return valeur === true || valeur === "true" || valeur === 1;
 }
@@ -172,57 +159,29 @@ async function lireEvenementsConsentement(
   identifiant: string,
 ): Promise<EvenementConsentement[]> {
   const resultat = await accesBdd.query(
-    `SELECT
-       type,
-       evenement,
-       nature,
-       consenti,
-       accorde,
-       valeur,
-       cree_le,
-       date_evenement,
-       enregistre_le
-     FROM consentements
-     WHERE compte_id = (SELECT id FROM comptes WHERE identifiant = $1)
-     ORDER BY cree_le ASC NULLS LAST, date_evenement ASC NULLS LAST`,
+    `SELECT recueilli_le, retire_le
+     FROM consentement
+     WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+     ORDER BY recueilli_le ASC`,
     [identifiant],
   );
 
-  return resultat.rows.map((ligne) => {
-    const typeBrut = String(
-      ligne.type ?? ligne.evenement ?? ligne.nature ?? "",
-    ).toLocaleLowerCase("fr-FR");
-    const consenti = normaliserBooleen(
-      ligne.consenti ?? ligne.accorde ?? ligne.valeur,
-    );
-
-    let type: EvenementConsentement["type"] = "inconnu";
-    if (
-      typeBrut.includes("retrait") ||
-      typeBrut.includes("revoque") ||
-      typeBrut === "retrait" ||
-      (consenti === false && !typeBrut.includes("refus"))
-    ) {
-      type = "retrait";
-    } else if (
-      typeBrut.includes("accord") ||
-      typeBrut.includes("octroi") ||
-      typeBrut === "accord" ||
-      consenti === true
-    ) {
-      type = "accord";
-    } else if (typeBrut.includes("refus")) {
-      // Refus à l'inscription : hors accords / retraits de l'historique attendu
-      type = "inconnu";
+  const evenements: EvenementConsentement[] = [];
+  for (const ligne of resultat.rows) {
+    if (ligne.recueilli_le !== null && ligne.recueilli_le !== undefined) {
+      evenements.push({
+        type: "accord",
+        dateJour: formaterDateJour(ligne.recueilli_le),
+      });
     }
-
-    const dateBrute =
-      ligne.cree_le ?? ligne.date_evenement ?? ligne.enregistre_le;
-    return {
-      type,
-      dateJour: formaterDateJour(dateBrute),
-    };
-  });
+    if (ligne.retire_le !== null && ligne.retire_le !== undefined) {
+      evenements.push({
+        type: "retrait",
+        dateJour: formaterDateJour(ligne.retire_le),
+      });
+    }
+  }
+  return evenements;
 }
 
 async function consentementEnCours(
@@ -230,15 +189,27 @@ async function consentementEnCours(
   client: ClientTest,
   identifiant: string,
 ): Promise<boolean> {
-  const evenements = await lireEvenementsConsentement(accesBdd, identifiant);
-  const dernierSignificatif = [...evenements]
-    .reverse()
-    .find((e) => e.type === "accord" || e.type === "retrait");
-  if (dernierSignificatif?.type === "retrait") {
-    return false;
-  }
-  if (dernierSignificatif?.type === "accord") {
+  const resultat = await accesBdd.query(
+    `SELECT
+       EXISTS (
+         SELECT 1
+         FROM consentement
+         WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+           AND retire_le IS NULL
+       ) AS actif,
+       EXISTS (
+         SELECT 1
+         FROM consentement
+         WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+       ) AS a_historique`,
+    [identifiant],
+  );
+  const ligne = resultat.rows[0];
+  if (ligne?.actif === true) {
     return true;
+  }
+  if (ligne?.a_historique === true) {
+    return false;
   }
 
   const api = await getJson(client, CHEMIN_CONSENTEMENT);
@@ -257,9 +228,9 @@ async function lireVmaEnBase(
 ): Promise<number | undefined> {
   const resultat = await accesBdd.query(
     `SELECT p.vma
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+     FROM profil_forme p
+     JOIN compte c ON c.id = p.compte_id
+     WHERE lower(c.email) = lower($1)`,
     [identifiant],
   );
   return nombre(resultat.rows[0]?.vma);

@@ -324,40 +324,88 @@ describe("CASE-ADMIN-03 — gestion alertes rattachements et durée", () => {
     identifiant: string,
     role: typeof ROLE_ADMINISTRATEUR | typeof ROLE_UTILISATEUR,
   ): Promise<void> {
+    if (role === ROLE_ADMINISTRATEUR) {
+      await accesBdd.query(
+        `INSERT INTO compte_role (compte_id, code_role)
+         SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+         ON CONFLICT DO NOTHING`,
+        [ROLE_ADMINISTRATEUR, identifiant],
+      );
+      return;
+    }
     await accesBdd.query(
-      `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
-      [role, identifiant],
+      `DELETE FROM compte_role
+        WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+          AND code_role = $2`,
+      [identifiant, ROLE_ADMINISTRATEUR],
+    );
+    await accesBdd.query(
+      `INSERT INTO compte_role (compte_id, code_role)
+       SELECT id, 'pratiquant' FROM compte WHERE lower(email) = lower($1)
+       ON CONFLICT DO NOTHING`,
+      [identifiant],
     );
   }
 
   /**
    * Jeu minimal CASE : sentier S1 + spot de pêche P1 (REQ-032).
-   * Tables déduites d'`ADR-002` + `SRV-LIB-011` / `SRV-LIB-016`.
+   * Aligné sur `tdd/docs/mpd.sql`.
    */
   async function preparerReferentielS1P1(): Promise<void> {
     await accesBdd.query(
-      `INSERT INTO jonctions (id, nom, latitude, longitude)
-       VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)`,
+      `INSERT INTO point_jonction (id, position)
+       VALUES
+         ($1, ST_SetSRID(ST_MakePoint($2, $3, 500), 4326)),
+         ($4, ST_SetSRID(ST_MakePoint($5, $6, 700), 4326))`,
       [
         ID_JONCTION_A,
-        "A",
-        POSITION_A.latitude,
         POSITION_A.longitude,
+        POSITION_A.latitude,
         ID_JONCTION_B,
-        "B",
-        POSITION_B.latitude,
         POSITION_B.longitude,
+        POSITION_B.latitude,
       ],
     );
     await accesBdd.query(
-      `INSERT INTO sentiers (id, nom, jonction_depart_id, jonction_arrivee_id)
-       VALUES ($1, $2, $3, $4)`,
-      [ID_S1, "S1", ID_JONCTION_A, ID_JONCTION_B],
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES
+         ($1, 'sentier', $2, $3::timestamptz),
+         ($4, 'spot_peche', $5, $3::timestamptz)`,
+      [ID_S1, "S1", INSTANT_INITIAL_ISO, ID_P1, "P1"],
     );
     await accesBdd.query(
-      `INSERT INTO spots (id, nom, latitude, longitude)
-       VALUES ($1, $2, $3, $4)`,
-      [ID_P1, "P1", POSITION_P1.latitude, POSITION_P1.longitude],
+      `INSERT INTO sentier (
+         id, type_activite, cotation, trace,
+         longueur, denivele_positif, denivele_negatif
+       )
+       VALUES (
+         $1, 'sentier', 'moyen',
+         ST_SetSRID(ST_MakeLine(ST_MakePoint($2, $3, 500), ST_MakePoint($4, $5, 700)), 4326),
+         750.0, 200.0, 0.0
+       )`,
+      [
+        ID_S1,
+        POSITION_A.longitude,
+        POSITION_A.latitude,
+        POSITION_B.longitude,
+        POSITION_B.latitude,
+      ],
+    );
+    await accesBdd.query(
+      `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+       VALUES ($1, $3), ($2, $3)`,
+      [ID_JONCTION_A, ID_JONCTION_B, ID_S1],
+    );
+    await accesBdd.query(
+      `INSERT INTO spot_peche (
+         id, type_activite, position, commune, secteur_pluie_zone_id
+       )
+       VALUES (
+         $1, 'spot_peche',
+         ST_SetSRID(ST_MakePoint($2, $3, 5), 4326),
+         'Saint-Paul', NULL
+       )`,
+      [ID_P1, POSITION_P1.longitude, POSITION_P1.latitude],
     );
   }
 
@@ -375,8 +423,8 @@ describe("CASE-ADMIN-03 — gestion alertes rattachements et durée", () => {
     alerteId: string,
   ): Promise<Record<string, unknown> | undefined> {
     const resultat = await accesBdd.query(
-      `SELECT id, expire_le, retire_le, cree_le
-         FROM alertes
+      `SELECT id, expire_le, retire_le, debut
+         FROM alerte
         WHERE id = $1`,
       [alerteId],
     );
@@ -388,7 +436,7 @@ describe("CASE-ADMIN-03 — gestion alertes rattachements et durée", () => {
   ): Promise<number> {
     const resultat = await accesBdd.query(
       `SELECT COUNT(*)::int AS n
-         FROM alertes
+         FROM alerte
         WHERE retire_le IS NULL
           AND (expire_le IS NULL OR expire_le > $1::timestamptz)`,
       [maintenantIso],
@@ -436,7 +484,7 @@ describe("CASE-ADMIN-03 — gestion alertes rattachements et durée", () => {
     expect(new Date(String(alerte1Base!.expire_le)).toISOString()).toBe(
       new Date(EXPIRE_10H00_ISO).toISOString(),
     );
-    expect(new Date(String(alerte1Base!.cree_le)).toISOString()).toBe(
+    expect(new Date(String(alerte1Base!.debut)).toISOString()).toBe(
       new Date(INSTANT_INITIAL_ISO).toISOString(),
     );
 

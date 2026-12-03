@@ -59,16 +59,40 @@ const EXPIRE_TRAVAUX = `2027-01-16T18:00:00.000${FUSEAU}`;
 const EXPIRE_EBOULEMENT = `${JOUR_VEILLE}T18:00:00.000${FUSEAU}`;
 const EXPIRE_CHUTE = EXPIRE_TRAVAUX;
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const ID_Z1 = "Z1";
 const ID_Z2 = "Z2";
-const ID_A = "A";
-const ID_B = "B";
-const ID_M = "M";
-const ID_N = "N";
-const ID_S1 = "S1";
-const ID_S2 = "S2";
-const ID_S3 = "S3";
-const ID_REGLE = "regle-pluies-recentes-s2";
+const ID_A = uuidTest("trail50-j-a");
+const ID_B = uuidTest("trail50-j-b");
+const ID_M = uuidTest("trail50-j-m");
+const ID_N = uuidTest("trail50-j-n");
+const ID_S1 = uuidTest("trail50-sentier-s1");
+const ID_S2 = uuidTest("trail50-sentier-s2");
+const ID_S3 = uuidTest("trail50-sentier-s3");
+const ID_PARCOURS_PILOTE = uuidTest("trail50-parcours-pilote");
+const ID_REGLE = uuidTest("trail50-regle-pluies-recentes-s2");
 const NOM_REGLE = "pluies récentes";
 
 const ALERTE_TRAVAUX = "travaux";
@@ -316,17 +340,28 @@ function geoLine(
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude, altitude_m)
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
      VALUES
-       ($1, $1, $2, $3, $4),
-       ($5, $5, $2, $6, $4),
-       ($7, $7, $2, $8, $4),
-       ($9, $9, $2, $10, $4)
+       ('open-meteo-forecast', 'Open-Meteo', 'Prévisions et pluies horaires', 'horaire', 'configurable', 'licence test', 'source simulée test'),
+       ('src-etat-trail50', 'Source test état sentiers', 'État des sentiers', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+  );
+
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $3, $4), 4326)),
+       ($7, ST_SetSRID(ST_MakePoint($8, $3, $4), 4326)),
+       ($9, ST_SetSRID(ST_MakePoint($10, $3, $4), 4326))
      ON CONFLICT (id) DO NOTHING`,
     [
       ID_A,
-      LAT,
       LON_A,
+      LAT,
       ALT_M,
       ID_M,
       LON_M,
@@ -338,20 +373,28 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, longueur_m, denivele_positif_m, denivele_negatif_m,
-       cotation, panel_pilote, jonction_depart_id, jonction_arrivee_id, geometrie
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES
+       ($1, 'sentier', 'S1', $4::timestamptz),
+       ($2, 'sentier', 'S2', $4::timestamptz),
+       ($3, 'sentier', 'S3', $4::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_S1, ID_S2, ID_S3, MAJ_ISO],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
      ) VALUES
-       ($1, $1, $2, $3, 0, 'facile', false, $4, $5, ST_GeomFromGeoJSON($6)),
-       ($7, $7, $8, $9, 0, 'facile', true, $4, $10, ST_GeomFromGeoJSON($11)),
-       ($12, $12, $13, $14, 0, 'facile', false, $10, $15, ST_GeomFromGeoJSON($16))
+       ($1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), $2, $3, 0),
+       ($5, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($8), 4326), $6, $7, 0),
+       ($9, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($12), 4326), $10, $11, 0)
      ON CONFLICT (id) DO NOTHING`,
     [
       ID_S1,
       LONGUEUR_S1_M,
       DENIVELE_S1,
-      ID_A,
-      ID_B,
       geoLine([
         { lon: LON_A, lat: LAT, alt: ALT_M },
         { lon: LON_B, lat: LAT, alt: ALT_M },
@@ -359,7 +402,6 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
       ID_S2,
       LONGUEUR_S2_M,
       DENIVELE_S2,
-      ID_M,
       geoLine([
         { lon: LON_A, lat: LAT, alt: ALT_M },
         { lon: LON_M, lat: LAT, alt: ALT_M },
@@ -367,7 +409,6 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
       ID_S3,
       LONGUEUR_S3_M,
       DENIVELE_S3,
-      ID_N,
       geoLine([
         { lon: LON_M, lat: LAT, alt: ALT_M },
         { lon: LON_N, lat: LAT, alt: ALT_M },
@@ -375,23 +416,50 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     ],
   );
 
-  // Z1 pour S1/S3 ; Z2 pour S2 (règle pluies) — Données
   await accesBdd.query(
-    `INSERT INTO sentier_zones (sentier_id, zone_id)
-     VALUES ($1, $2), ($3, $2), ($4, $5)
-     ON CONFLICT DO NOTHING`,
-    [ID_S1, ID_Z1, ID_S3, ID_Z1, ID_S2, ID_Z2],
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES
+       ($1, $5), ($3, $5),
+       ($1, $6), ($2, $6),
+       ($2, $7), ($4, $7)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_A, ID_M, ID_B, ID_N, ID_S1, ID_S2, ID_S3],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO parcours_pilote (id, nom)
+     VALUES ($1, 'Parcours pilote TRAIL-50')
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_PARCOURS_PILOTE],
+  );
+  await accesBdd.query(
+    `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
+     VALUES ($1, 1, $2)
+     ON CONFLICT (parcours_id, ordre) DO NOTHING`,
+    [ID_PARCOURS_PILOTE, ID_S2],
   );
 
   // Règle « pluies récentes » S2 : cumul 24 h > 50 mm, validée
   await accesBdd.query(
-    `INSERT INTO criteres_securite_sentiers (
-       id, sentier_id, nom, donnee, operateur, seuil, unite, zone_id,
-       periode_heures, desactive_si_declenche, statut_validation, valide_a_la_recette
+    `INSERT INTO critere_securite (
+       id, sentier_id, sensibilite, condition, zone_id, valide_recette
      ) VALUES (
-       $1, $2, $3, 'cumul24h', '>', $4, 'mm', $5, 24, TRUE, 'valide', TRUE
+       $1, $2, 'pluie', $3::jsonb, $4, TRUE
      ) ON CONFLICT (id) DO NOTHING`,
-    [ID_REGLE, ID_S2, NOM_REGLE, SEUIL_CUMUL_24H_MM, ID_Z2],
+    [
+      ID_REGLE,
+      ID_S2,
+      JSON.stringify({
+        nom: NOM_REGLE,
+        donnee: "cumul24h",
+        operateur: ">",
+        seuil: SEUIL_CUMUL_24H_MM,
+        unite: "mm",
+        periodeHeures: 24,
+        desactiveSiDeclenche: true,
+      }),
+      ID_Z2,
+    ],
   );
 }
 
@@ -529,27 +597,29 @@ async function insererPluies24h(
   accesBdd: AccesBdd,
   pluieMmH: number,
 ): Promise<void> {
-  await accesBdd.query(`DELETE FROM historique_pluies WHERE zone_id = $1`, [
+  await accesBdd.query(`DELETE FROM historique_pluie WHERE zone_id = $1`, [
     ID_Z2,
   ]);
   // 14/01 07h → 23h (17 h) + 15/01 00h → 06h (7 h) = 24 h
   for (let h = 7; h < 24; h += 1) {
     await accesBdd.query(
-      `INSERT INTO historique_pluies (zone_id, debut_heure, pluie_mm, date_mise_a_jour)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (zone_id, debut_heure) DO UPDATE SET
-         pluie_mm = EXCLUDED.pluie_mm,
-         date_mise_a_jour = EXCLUDED.date_mise_a_jour`,
+      `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+       VALUES ($1, $2::timestamptz, $3, 'open-meteo-forecast', $4::timestamptz)
+       ON CONFLICT (zone_id, creneau) DO UPDATE SET
+         hauteur = EXCLUDED.hauteur,
+         source = EXCLUDED.source,
+         maj_le = EXCLUDED.maj_le`,
       [ID_Z2, creneau(JOUR_VEILLE, h), pluieMmH, MAJ_ISO],
     );
   }
   for (let h = 0; h <= 6; h += 1) {
     await accesBdd.query(
-      `INSERT INTO historique_pluies (zone_id, debut_heure, pluie_mm, date_mise_a_jour)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (zone_id, debut_heure) DO UPDATE SET
-         pluie_mm = EXCLUDED.pluie_mm,
-         date_mise_a_jour = EXCLUDED.date_mise_a_jour`,
+      `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+       VALUES ($1, $2::timestamptz, $3, 'open-meteo-forecast', $4::timestamptz)
+       ON CONFLICT (zone_id, creneau) DO UPDATE SET
+         hauteur = EXCLUDED.hauteur,
+         source = EXCLUDED.source,
+         maj_le = EXCLUDED.maj_le`,
       [ID_Z2, creneau(JOUR, h), pluieMmH, MAJ_ISO],
     );
   }
@@ -561,8 +631,9 @@ async function creerAlertesAdmin(
 ): Promise<void> {
   const clientAdmin = await connecter(adresse, COMPTE_ADMIN);
   await accesBdd.query(
-    `UPDATE comptes SET roles = array_append(roles, $1)
-     WHERE identifiant = $2 OR email = $2`,
+    `INSERT INTO compte_role (compte_id, code_role)
+     SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+     ON CONFLICT DO NOTHING`,
     [ROLE_ADMINISTRATEUR, COMPTE_ADMIN.identifiant],
   );
 
@@ -615,11 +686,22 @@ async function appliquerSituation(
     RECEPTION_ISO,
   );
 
-  await ctx.accesBdd.query(`DELETE FROM etats_sources_sentiers`);
+  await ctx.accesBdd.query(`DELETE FROM etat_sentier_recu`);
   await ctx.accesBdd.query(
-    `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le, mise_a_jour_le)
-     VALUES ($1, $2, $3, $3), ($4, $5, $3, $3), ($6, $2, $3, $3)`,
-    [ID_S1, ETAT_SENTIER_OUVERT, RECEPTION_ISO, ID_S2, etatCode, ID_S3],
+    `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+     VALUES
+       ($1, $7, $2, $3::timestamptz),
+       ($4, $7, $5, $3::timestamptz),
+       ($6, $7, $2, $3::timestamptz)`,
+    [
+      ID_S1,
+      ETAT_SENTIER_OUVERT,
+      RECEPTION_ISO,
+      ID_S2,
+      etatCode,
+      ID_S3,
+      ctx.sourceEtat.id,
+    ],
   );
 
   await insererPluies24h(ctx.accesBdd, pluieMmH);

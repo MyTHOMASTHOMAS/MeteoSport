@@ -117,10 +117,10 @@ describe("CASE-ARCH-15 — normalisation et neutralité des erreurs HTTP", () =>
     accesBdd.query = async (texte, valeurs) => {
       if (forcerRejetAsync) {
         const erreur = new Error(
-          "SELECT * FROM comptes WHERE identifiant = $1 — /app/server/src/libs/db/pg-pool.lib.ts",
+          "SELECT * FROM compte WHERE email = $1 — /app/server/src/libs/db/pg-pool.lib.ts",
         );
         erreur.stack =
-          "Error: SELECT * FROM comptes WHERE identifiant = $1\n" +
+          "Error: SELECT * FROM compte WHERE email = $1\n" +
           "    at Object.query (/app/server/src/libs/db/pg-pool.lib.ts:42:11)\n" +
           "    at processTicksAndRejections (node:internal/process/task_queues:95:5)";
         throw erreur;
@@ -202,6 +202,33 @@ describe("CASE-ARCH-15 — normalisation et neutralité des erreurs HTTP", () =>
     });
   }
 
+  async function attribuerRole(
+    identifiant: string,
+    role: typeof ROLE_ADMINISTRATEUR | typeof ROLE_UTILISATEUR,
+  ): Promise<void> {
+    if (role === ROLE_ADMINISTRATEUR) {
+      await accesBdd.query(
+        `INSERT INTO compte_role (compte_id, code_role)
+         SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+         ON CONFLICT DO NOTHING`,
+        [ROLE_ADMINISTRATEUR, identifiant],
+      );
+      return;
+    }
+    await accesBdd.query(
+      `DELETE FROM compte_role
+        WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+          AND code_role = $2`,
+      [identifiant, ROLE_ADMINISTRATEUR],
+    );
+    await accesBdd.query(
+      `INSERT INTO compte_role (compte_id, code_role)
+       SELECT id, 'pratiquant' FROM compte WHERE lower(email) = lower($1)
+       ON CONFLICT DO NOTHING`,
+      [identifiant],
+    );
+  }
+
   it("test_CASE_ARCH_15_http_error_normalization_and_neutrality", async () => {
     const reponsesErreur: ReponseErreur[] = [];
 
@@ -230,10 +257,7 @@ describe("CASE-ARCH-15 — normalisation et neutralité des erreurs HTTP", () =>
     // --- 403 : utilisateur authentifié sans rôle admin (SRV-MDW-003) ---
     const client403 = creerClientTest(adresse);
     await inscrireCompte(client403);
-    await accesBdd.query(
-      `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
-      [ROLE_UTILISATEUR, COMPTE_ORDINAIRE.identifiant],
-    );
+    await attribuerRole(COMPTE_ORDINAIRE.identifiant, ROLE_UTILISATEUR);
     await connecterCompte(client403);
     const erreur403 = await lireReponseErreur(client403, "/api/admin/alertes", {
       method: "GET",
@@ -252,10 +276,7 @@ describe("CASE-ARCH-15 — normalisation et neutralité des erreurs HTTP", () =>
     // --- 500 : promesse rejetée / exception async (SRV-MDW-009, Express 5) ---
     // Compte déjà créé au scénario 403 ; on élève le rôle puis on force le rejet BDD.
     const client500 = creerClientTest(adresse);
-    await accesBdd.query(
-      `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
-      [ROLE_ADMINISTRATEUR, COMPTE_ORDINAIRE.identifiant],
-    );
+    await attribuerRole(COMPTE_ORDINAIRE.identifiant, ROLE_ADMINISTRATEUR);
     await connecterCompte(client500);
     forcerRejetAsync = true;
     const erreur500 = await lireReponseErreur(client500, "/api/admin/alertes", {

@@ -30,41 +30,64 @@ import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js"
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Sentiers — Données CASE. */
-const ID_S1 = "S1";
+const ID_S1 = uuidTest("S1");
 const NOM_S1 = "Roche Écrite";
-const ID_S2 = "S2";
+const ID_S2 = uuidTest("S2");
 const NOM_S2 = "Canalisation Orangers";
-const ID_S3 = "S3";
+const ID_S3 = uuidTest("S3");
 const NOM_S3 = "Sentier Hors Panel";
 
 /**
  * Parcours pilotes — Données CASE (`SPEC-REF-05`).
  * Appartenance dérivée de la composition (SPEC-REF-01 « Ce qui n'est pas défini »).
  */
-const ID_PARCOURS_ROCHE_ECRITE = "parcours-roche-ecrite";
-const ID_PARCOURS_POSSESSION_MAFATE = "parcours-possession-mafate";
+const ID_PARCOURS_ROCHE_ECRITE = uuidTest("parcours-roche-ecrite");
+const ID_PARCOURS_POSSESSION_MAFATE = uuidTest("parcours-possession-mafate");
 
-const ID_J_S1_DEP = "ref02-jonction-s1-dep";
-const ID_J_S1_ARR = "ref02-jonction-s1-arr";
-const ID_J_S2_DEP = "ref02-jonction-s2-dep";
-const ID_J_S2_ARR = "ref02-jonction-s2-arr";
-const ID_J_S3_DEP = "ref02-jonction-s3-dep";
-const ID_J_S3_ARR = "ref02-jonction-s3-arr";
+const ID_J_S1_DEP = uuidTest("ref02-jonction-s1-dep");
+const ID_J_S1_ARR = uuidTest("ref02-jonction-s1-arr");
+const ID_J_S2_DEP = uuidTest("ref02-jonction-s2-dep");
+const ID_J_S2_ARR = uuidTest("ref02-jonction-s2-arr");
+const ID_J_S3_DEP = uuidTest("ref02-jonction-s3-dep");
+const ID_J_S3_ARR = uuidTest("ref02-jonction-s3-arr");
 
 /** Positions WGS 84 minimales (La Réunion) pour géométries seed. */
 const GEO_S1 = Object.freeze([
   Object.freeze([55.44, -20.96, 1200] as const),
   Object.freeze([55.445, -20.968, 1620] as const),
-]);
+] as const);
 const GEO_S2 = Object.freeze([
   Object.freeze([55.27, -20.93, 200] as const),
   Object.freeze([55.29, -20.94, 350] as const),
-]);
+] as const);
 const GEO_S3 = Object.freeze([
   Object.freeze([55.5, -21.1, 100] as const),
   Object.freeze([55.51, -21.11, 120] as const),
-]);
+] as const);
 
 type AccesBdd = {
   query: (
@@ -96,39 +119,49 @@ async function insererJonctionEtSentier(
     readonly nom: string;
     readonly idJonctionDep: string;
     readonly idJonctionArr: string;
-    readonly geometrie: readonly (readonly [number, number, number])[];
+    readonly geometrie: readonly [
+      readonly [number, number, number],
+      readonly [number, number, number],
+    ];
   },
 ): Promise<void> {
   const [depart, arrivee] = params.geometrie;
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', $2, $3::timestamptz)`,
+    [params.id, params.nom, INSTANT_FIXE],
+  );
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     ) VALUES (
+       $1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromGeoJSON($2), 4326),
+       1500, 150, 0
+     )`,
+    [params.id, geoJsonLineStringZ(params.geometrie)],
+  );
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
      VALUES
-       ($1, $2, $3, $4),
-       ($5, $6, $7, $8)`,
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $7, $8), 4326))`,
     [
       params.idJonctionDep,
-      `Départ ${params.nom}`,
-      depart[1],
       depart[0],
+      depart[1],
+      depart[2],
       params.idJonctionArr,
-      `Arrivée ${params.nom}`,
-      arrivee[1],
       arrivee[0],
+      arrivee[1],
+      arrivee[2],
     ],
   );
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, jonction_depart_id, jonction_arrivee_id, geometrie
-     ) VALUES (
-       $1, $2, $3, $4, ST_SetSRID(ST_GeomFromGeoJSON($5), 4326)
-     )`,
-    [
-      params.id,
-      params.nom,
-      params.idJonctionDep,
-      params.idJonctionArr,
-      geoJsonLineStringZ(params.geometrie),
-    ],
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)`,
+    [params.idJonctionDep, params.idJonctionArr, params.id],
   );
 }
 
@@ -160,7 +193,7 @@ async function chargerReferentielPanel(accesBdd: AccesBdd): Promise<void> {
   });
 
   await accesBdd.query(
-    `INSERT INTO parcours_pilotes (id, nom)
+    `INSERT INTO parcours_pilote (id, nom)
      VALUES
        ($1, 'Roche Écrite'),
        ($2, 'La Possession -> Mafate')`,
@@ -168,10 +201,10 @@ async function chargerReferentielPanel(accesBdd: AccesBdd): Promise<void> {
   );
 
   await accesBdd.query(
-    `INSERT INTO parcours_pilotes_sentiers (parcours_id, sentier_id, ordre)
+    `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
      VALUES
-       ($1, $2, 1),
-       ($3, $4, 1)`,
+       ($1, 1, $2),
+       ($3, 1, $4)`,
     [ID_PARCOURS_ROCHE_ECRITE, ID_S1, ID_PARCOURS_POSSESSION_MAFATE, ID_S2],
   );
 }

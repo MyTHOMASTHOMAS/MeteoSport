@@ -85,7 +85,7 @@ type AccesBdd = {
   query: (
     texte: string,
     valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
+  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }>;
 };
 
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -188,28 +188,40 @@ async function fixerParametreNumerique(
   cles: readonly string[],
   valeur: number,
 ): Promise<void> {
+  const clePrincipale = cles[0];
+  if (!clePrincipale) {
+    throw new Error("liste de clés de paramètre vide");
+  }
+
   if (serviceParametres) {
     const ecrivain = serviceParametres.ecrire ?? serviceParametres.definir;
     if (ecrivain) {
-      await ecrivain.call(serviceParametres, cles[0], valeur);
+      await ecrivain.call(serviceParametres, clePrincipale, valeur);
       return;
     }
   }
 
   for (const cle of cles) {
     const maj = await accesBdd.query(
-      `UPDATE parametres SET valeur = $2 WHERE cle = $1 OR code = $1 OR nom = $1`,
-      [cle, valeur],
+      `UPDATE parametre SET valeur = $2::jsonb WHERE cle = $1`,
+      [cle, JSON.stringify(valeur)],
     );
     if (maj.rowCount && maj.rowCount > 0) {
       return;
     }
   }
 
-  await accesBdd.query(`INSERT INTO parametres (cle, valeur) VALUES ($1, $2)`, [
-    cles[0],
-    valeur,
-  ]);
+  await accesBdd.query(
+    `INSERT INTO parametre (cle, domaine, valeur, libelle)
+     VALUES ($1, $2, $3::jsonb, $4)
+     ON CONFLICT (cle) DO UPDATE SET valeur = EXCLUDED.valeur`,
+    [
+      clePrincipale,
+      "CALC",
+      JSON.stringify(valeur),
+      `Valeur par défaut (${clePrincipale})`,
+    ],
+  );
 }
 
 async function lireProfilEnBase(
@@ -218,9 +230,9 @@ async function lireProfilEnBase(
 ): Promise<ProfilStocke> {
   const resultat = await accesBdd.query(
     `SELECT p.age, p.poids, p.taille, p.vma
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+     FROM profil_forme p
+     JOIN compte c ON c.id = p.compte_id
+     WHERE lower(c.email) = lower($1)`,
     [identifiant],
   );
   const ligne = resultat.rows[0];

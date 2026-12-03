@@ -150,39 +150,9 @@ function normaliserBooleen(valeur: unknown): boolean | undefined {
   return undefined;
 }
 
-function normaliserClassement(valeur: unknown): string[] | undefined {
-  if (valeur === null || valeur === undefined) {
-    return undefined;
-  }
-  let brut: unknown = valeur;
-  if (typeof valeur === "string") {
-    try {
-      brut = JSON.parse(valeur) as unknown;
-    } catch {
-      return undefined;
-    }
-  }
-  if (!Array.isArray(brut)) {
-    return undefined;
-  }
-  return brut.map((element) => {
-    if (typeof element === "string") {
-      return element === "pêche" ? "peche" : element;
-    }
-    if (element !== null && typeof element === "object") {
-      const enregistre = element as Record<string, unknown>;
-      const code = enregistre.code ?? enregistre.sport ?? enregistre.id;
-      if (typeof code === "string") {
-        return code === "pêche" ? "peche" : code;
-      }
-    }
-    return String(element);
-  });
-}
-
 async function compterComptes(accesBdd: AccesBdd): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes`,
+    `SELECT COUNT(*)::int AS total FROM compte`,
   );
   const total = resultat.rows[0]?.total;
   return typeof total === "number" ? total : Number(total);
@@ -193,7 +163,7 @@ async function compteExiste(
   identifiant: string,
 ): Promise<boolean> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes WHERE identifiant = $1`,
+    `SELECT COUNT(*)::int AS total FROM compte WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   const total = resultat.rows[0]?.total;
@@ -205,15 +175,12 @@ async function lireAttestationAge(
   identifiant: string,
 ): Promise<boolean | undefined> {
   const resultat = await accesBdd.query(
-    `SELECT attestation_age, attestation_15_ans
-     FROM comptes
-     WHERE identifiant = $1`,
+    `SELECT attestation_15_ans
+     FROM compte
+     WHERE lower(email) = lower($1)`,
     [identifiant],
   );
-  const ligne = resultat.rows[0] ?? {};
-  return normaliserBooleen(
-    ligne.attestation_age ?? ligne.attestation_15_ans,
-  );
+  return normaliserBooleen(resultat.rows[0]?.attestation_15_ans);
 }
 
 async function lireClassementEnBase(
@@ -221,17 +188,23 @@ async function lireClassementEnBase(
   identifiant: string,
 ): Promise<string[] | undefined> {
   const resultat = await accesBdd.query(
-    `SELECT p.classement_sports AS classement
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+    `SELECT code_sport, rang
+     FROM classement_sport
+     WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+     ORDER BY rang ASC`,
     [identifiant],
   );
-  return normaliserClassement(resultat.rows[0]?.classement);
+  if (resultat.rows.length === 0) {
+    return undefined;
+  }
+  return resultat.rows.map((ligne) => {
+    const code = String(ligne.code_sport);
+    return code === "pêche" ? "peche" : code;
+  });
 }
 
 /**
- * Historique daté du consentement (SRV-LIB-010), sans écrire de date en base
+ * Historique daté du consentement (`consentement`), sans écrire de date en base
  * depuis le test.
  */
 async function lireEvenementsConsentement(
@@ -239,54 +212,29 @@ async function lireEvenementsConsentement(
   identifiant: string,
 ): Promise<EvenementConsentement[]> {
   const resultat = await accesBdd.query(
-    `SELECT
-       type,
-       evenement,
-       nature,
-       consenti,
-       accorde,
-       valeur,
-       cree_le,
-       date_evenement,
-       enregistre_le
-     FROM consentements
-     WHERE compte_id = (SELECT id FROM comptes WHERE identifiant = $1)
-     ORDER BY cree_le ASC NULLS LAST, date_evenement ASC NULLS LAST`,
+    `SELECT recueilli_le, retire_le
+     FROM consentement
+     WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+     ORDER BY recueilli_le ASC`,
     [identifiant],
   );
 
-  return resultat.rows.map((ligne) => {
-    const typeBrut = String(
-      ligne.type ?? ligne.evenement ?? ligne.nature ?? "",
-    ).toLocaleLowerCase("fr-FR");
-    const consenti = normaliserBooleen(
-      ligne.consenti ?? ligne.accorde ?? ligne.valeur,
-    );
-
-    let type: EvenementConsentement["type"] = "inconnu";
-    if (
-      typeBrut.includes("retrait") ||
-      typeBrut.includes("revoque") ||
-      typeBrut === "retrait" ||
-      consenti === false
-    ) {
-      type = "retrait";
-    } else if (
-      typeBrut.includes("accord") ||
-      typeBrut.includes("octroi") ||
-      typeBrut === "accord" ||
-      consenti === true
-    ) {
-      type = "accord";
+  const evenements: EvenementConsentement[] = [];
+  for (const ligne of resultat.rows) {
+    if (ligne.recueilli_le !== null && ligne.recueilli_le !== undefined) {
+      evenements.push({
+        type: "accord",
+        dateJour: formaterDateJour(ligne.recueilli_le),
+      });
     }
-
-    const dateBrute =
-      ligne.cree_le ?? ligne.date_evenement ?? ligne.enregistre_le;
-    return {
-      type,
-      dateJour: formaterDateJour(dateBrute),
-    };
-  });
+    if (ligne.retire_le !== null && ligne.retire_le !== undefined) {
+      evenements.push({
+        type: "retrait",
+        dateJour: formaterDateJour(ligne.retire_le),
+      });
+    }
+  }
+  return evenements;
 }
 
 function datesAccord(evenements: readonly EvenementConsentement[]): string[] {

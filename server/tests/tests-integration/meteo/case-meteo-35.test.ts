@@ -38,9 +38,33 @@ const ID_PREVISIONS = "Prévisions";
 const ID_MARINE = "Marine";
 const ID_AUTRE = "Autre";
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const ID_ZONE_A = "A";
 const ID_ZONE_B = "B";
-const ID_SPOT_S = "S";
+const ID_SPOT_S = uuidTest("meteo35-spot-s");
+const NOM_SPOT_S = "S";
 
 /** Plafonds — Données CASE (lus via config / paramètres de test, P-4). */
 const CLE_PLAFOND_COMMUN = "quotas.open-meteo.plafond_jour";
@@ -249,7 +273,7 @@ async function demarrerApplication(options: {
   } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
-  await preparerReferentiel(dependances.accesBdd);
+  await preparerReferentiel(dependances.accesBdd, options.horlogeIsoInitial);
 
   const plafondCommunLu = Number(
     dependances.parametresMetier?.[CLE_PLAFOND_COMMUN] ??
@@ -290,18 +314,42 @@ async function demarrerApplication(options: {
   };
 }
 
-async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
-  for (const id of [ID_ZONE_A, ID_ZONE_B]) {
+async function preparerReferentiel(
+  accesBdd: AccesBdd,
+  majLeIso: string,
+): Promise<void> {
+  const emprises: ReadonlyArray<readonly [string, string]> = [
+    [
+      ID_ZONE_A,
+      "MULTIPOLYGON(((55.20 -21.20, 55.35 -21.20, 55.35 -21.00, 55.20 -21.00, 55.20 -21.20)))",
+    ],
+    [
+      ID_ZONE_B,
+      "MULTIPOLYGON(((55.35 -21.20, 55.50 -21.20, 55.50 -21.00, 55.35 -21.00, 55.35 -21.20)))",
+    ],
+  ];
+  for (const [id, wkt] of emprises) {
     await accesBdd.query(
-      `INSERT INTO zones_meteo (id, nom) VALUES ($1, $2)
-       ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-      [id, id],
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, $2, 'commune', ST_SetSRID(ST_GeomFromText($3), 4326), NULL, NULL)
+       ON CONFLICT (zone_id) DO UPDATE SET
+         nom = EXCLUDED.nom,
+         type_zone = EXCLUDED.type_zone,
+         emprise = EXCLUDED.emprise`,
+      [id, id, wkt],
     );
   }
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, zone_id) VALUES ($1, $2, $3)
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'spot_peche', $2, $3::timestamptz)
      ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-    [ID_SPOT_S, ID_SPOT_S, ID_ZONE_A],
+    [ID_SPOT_S, NOM_SPOT_S, majLeIso],
+  );
+  await accesBdd.query(
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES ($1, 'spot_peche', ST_SetSRID(ST_MakePoint(55.28, -21.10, 0), 4326), NULL, $2)
+     ON CONFLICT (id) DO UPDATE SET secteur_pluie_zone_id = EXCLUDED.secteur_pluie_zone_id`,
+    [ID_SPOT_S, ID_ZONE_A],
   );
 }
 

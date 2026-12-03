@@ -6,7 +6,7 @@
  * Niveau intégration API (ADR-011) : `creerApplication` + `creerClientTest` ;
  * inscription via `POST /api/auth/inscription` (SRV-CTL-001 / SRV-SVC-005) ;
  * modification via `PUT /api/moi/classement` (SRV-CTL-002 / SRV-SVC-011) ;
- * lecture en base `profils.classement_sports` (SRV-LIB-010) et relecture
+ * lecture en base `classement_sport` (SRV-LIB-010) et relecture
  * `GET /api/moi/profil` uniquement (pas de repli export).
  * Hors portée : classement absent (08), même rang (38), autre appareil (13),
  * retrait consentement (30), comparateur (COMP-03), confirmation UI (72).
@@ -170,7 +170,7 @@ function normaliserClassement(valeur: unknown): string[] | undefined {
 
 async function compterComptes(accesBdd: AccesBdd): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes`,
+    `SELECT COUNT(*)::int AS total FROM compte`,
   );
   const total = resultat.rows[0]?.total;
   return typeof total === "number" ? total : Number(total);
@@ -184,13 +184,19 @@ async function lireClassementEnBase(
   identifiant: string,
 ): Promise<string[] | undefined> {
   const resultat = await accesBdd.query(
-    `SELECT p.classement_sports AS classement
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+    `SELECT cs.code_sport
+     FROM classement_sport cs
+     JOIN compte c ON c.id = cs.compte_id
+     WHERE lower(c.email) = lower($1)
+     ORDER BY cs.rang ASC`,
     [identifiant],
   );
-  return normaliserClassement(resultat.rows[0]?.classement);
+  if (resultat.rows.length === 0) {
+    return undefined;
+  }
+  return normaliserClassement(
+    resultat.rows.map((ligne) => ligne.code_sport),
+  );
 }
 
 /**

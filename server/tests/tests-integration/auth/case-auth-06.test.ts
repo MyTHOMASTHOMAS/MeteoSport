@@ -113,26 +113,25 @@ async function lirePreuvesEnBase(
 ): Promise<PreuvesCompte> {
   const resultat = await accesBdd.query(
     `SELECT
-       c.inscrit_le AS date_inscription,
-       c.date_inscription AS date_inscription_alt,
-       c.cgu_acceptees_le AS date_acceptation_cgu,
-       c.date_acceptation_cgu AS date_acceptation_cgu_alt,
-       c.attestation_age AS attestation_age,
-       c.attestation_15_ans AS attestation_age_alt,
-       p.consentement_accorde AS consentement,
-       p.consentement AS consentement_alt
-     FROM comptes c
-     LEFT JOIN profils p ON p.compte_id = c.id
-     WHERE c.identifiant = $1`,
+       c.inscrit_le,
+       c.cgu_acceptees_le,
+       c.attestation_15_ans,
+       EXISTS (
+         SELECT 1
+         FROM consentement cs
+         WHERE cs.compte_id = c.id
+           AND cs.retire_le IS NULL
+       ) AS consentement_actif
+     FROM compte c
+     WHERE lower(c.email) = lower($1)`,
     [identifiant],
   );
   const ligne = resultat.rows[0] ?? {};
   return {
-    dateInscription: ligne.date_inscription ?? ligne.date_inscription_alt,
-    dateAcceptationCgu:
-      ligne.date_acceptation_cgu ?? ligne.date_acceptation_cgu_alt,
-    attestationAge: ligne.attestation_age ?? ligne.attestation_age_alt,
-    consentement: ligne.consentement ?? ligne.consentement_alt,
+    dateInscription: ligne.inscrit_le,
+    dateAcceptationCgu: ligne.cgu_acceptees_le,
+    attestationAge: ligne.attestation_15_ans,
+    consentement: ligne.consentement_actif,
   };
 }
 

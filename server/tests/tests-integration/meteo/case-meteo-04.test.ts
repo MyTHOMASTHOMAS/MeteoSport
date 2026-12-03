@@ -42,11 +42,37 @@ const MAJ_ISO = "2027-01-15T07:00:00.000+04:00";
 /** Âge maximal de test — Données CASE. */
 const AGE_MAX_HEURES = 6;
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const ZONE_COTE_OUEST = "Côte Ouest";
 const ID_ZONE = "cote-ouest";
-const ID_SPOT = "spot-temoin";
+const ID_SPOT = uuidTest("meteo04-spot-temoin");
 const NOM_SPOT = "Spot témoin";
-const ID_S1 = "S1";
+const ID_S1 = uuidTest("meteo04-sentier-s1");
+const NOM_S1 = "S1";
+const ID_J_S1_DEP = uuidTest("meteo04-j-s1-dep");
+const ID_J_S1_ARR = uuidTest("meteo04-j-s1-arr");
 
 /** Créneau de pêche — Données CASE. */
 const CRENEAU_PECHE = Object.freeze({
@@ -342,21 +368,96 @@ async function demarrerApplication(
 }
 
 async function preparerReferentielMinimal(accesBdd: AccesBdd): Promise<void> {
+  const sources: ReadonlyArray<readonly [string, string, string]> = [
+    ["src-previsions", "Source test prévisions", "Prévisions horaires"],
+    ["src-houle", "Source test houle", "Houle"],
+    ["src-houle-payante", "Source test houle payante", "Houle"],
+    ["src-maree", "Source test marée", "Marée"],
+    ["src-maree-hors-ile", "Source test marée hors île", "Marée"],
+    ["src-etat-sentiers", "Source test état sentiers", "État des sentiers"],
+    ["src-vigilances", "Source test vigilances", "Vigilances"],
+  ];
+  for (const [code, producteur, donneesFournies] of sources) {
+    await accesBdd.query(
+      `INSERT INTO source (
+         code_source, producteur, donnees_fournies, frequence_maj,
+         quotas, conditions_utilisation, justification_fiabilite
+       )
+       VALUES ($1, $2, $3, 'horaire', 'configurable', 'licence test', 'source simulée test')
+       ON CONFLICT (code_source) DO NOTHING`,
+      [code, producteur, donneesFournies],
+    );
+  }
+
   // Zone, spot et sentier S1 sans règle de sécurité ni état (Données CASE).
   await accesBdd.query(
-    `INSERT INTO zones_meteo (id, nom) VALUES ($1, $2)
-     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+    `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+     VALUES (
+       $1, $2, 'commune',
+       ST_SetSRID(ST_GeomFromText('MULTIPOLYGON(((55.20 -21.20, 55.40 -21.20, 55.40 -21.00, 55.20 -21.00, 55.20 -21.20)))'), 4326),
+       NULL, NULL
+     )
+     ON CONFLICT (zone_id) DO UPDATE SET
+       nom = EXCLUDED.nom,
+       type_zone = EXCLUDED.type_zone,
+       emprise = EXCLUDED.emprise`,
     [ID_ZONE, ZONE_COTE_OUEST],
   );
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, zone_id) VALUES ($1, $2, $3)
-     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom, zone_id = EXCLUDED.zone_id`,
-    [ID_SPOT, NOM_SPOT, ID_ZONE],
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES
+       ($1, 'spot_peche', $2, $5::timestamptz),
+       ($3, 'sentier', $4, $5::timestamptz)
+     ON CONFLICT (id) DO UPDATE SET
+       nom = EXCLUDED.nom,
+       maj_le = EXCLUDED.maj_le`,
+    [ID_SPOT, NOM_SPOT, ID_S1, NOM_S1, INSTANT_ISO],
   );
   await accesBdd.query(
-    `INSERT INTO sentiers (id, nom) VALUES ($1, $2)
-     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-    [ID_S1, ID_S1],
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES ($1, 'spot_peche', ST_SetSRID(ST_MakePoint(55.30, -21.10, 0), 4326), NULL, $2)
+     ON CONFLICT (id) DO UPDATE SET
+       position = EXCLUDED.position,
+       secteur_pluie_zone_id = EXCLUDED.secteur_pluie_zone_id`,
+    [ID_SPOT, ID_ZONE],
+  );
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES (
+       $1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromGeoJSON($2), 4326),
+       2000, 50, 50
+     )
+     ON CONFLICT (id) DO UPDATE SET
+       cotation = EXCLUDED.cotation,
+       trace = EXCLUDED.trace`,
+    [
+      ID_S1,
+      JSON.stringify({
+        type: "LineString",
+        coordinates: [
+          [55.28, -21.1, 100],
+          [55.32, -21.1, 150],
+        ],
+      }),
+    ],
+  );
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint(55.28, -21.10, 100), 4326)),
+       ($2, ST_SetSRID(ST_MakePoint(55.32, -21.10, 150), 4326))
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_J_S1_DEP, ID_J_S1_ARR],
+  );
+  await accesBdd.query(
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_J_S1_DEP, ID_J_S1_ARR, ID_S1],
   );
 }
 
@@ -399,8 +500,10 @@ async function attribuerRoleAdmin(
   identifiant: string,
 ): Promise<void> {
   await accesBdd.query(
-    `UPDATE comptes SET role = 'administrateur' WHERE identifiant = $1`,
-    [identifiant],
+    `INSERT INTO compte_role (compte_id, code_role)
+     SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+     ON CONFLICT DO NOTHING`,
+    ["administrateur", identifiant],
   );
 }
 

@@ -40,6 +40,7 @@ import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js"
 
 /** Données CASE — dernière MAJ source (La Réunion). */
 const MAJ_SOURCE_POINTS_EAU_ISO = "2027-01-10T08:00:00.000+04:00";
+const MAJ_SOURCE_POINTS_EAU_DATE = "2027-01-10";
 
 /** Instant de validation / téléchargement « source à jour ». */
 const INSTANT_FRAIS_ISO = "2027-01-10T09:00:00.000+04:00";
@@ -56,48 +57,95 @@ const CLE_AGE_MAX_SOURCE_POINTS_EAU = "REF.age_max_source_points_eau_j";
 /** Données CASE — distance max de test (100 m) : valeur attendue du paramètre. */
 const DISTANCE_MAX_DONNEES_M = 100;
 
-const ID_S1 = "gpx11-sentier-s1";
-const ID_S2 = "gpx11-sentier-s2";
-const ID_S5 = "gpx11-sentier-s5";
-const ID_S8 = "gpx11-sentier-s8";
-const ID_J_POSSESSION = "gpx11-jonction-la-possession";
-const ID_J_J1 = "gpx11-jonction-j1";
-const ID_J_MAFATE = "gpx11-jonction-mafate";
-const ID_J_BRULE = "gpx11-jonction-le-brule";
-const ID_J_ROCHE = "gpx11-jonction-roche-ecrite";
-const ID_J_S8_A = "gpx11-jonction-s8-a";
-const ID_J_S8_B = "gpx11-jonction-s8-b";
+function uuidTest(cle: string): string {
+  const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
+  const hex = graines
+    .map((graine, idx) => {
+      let acc = graine;
+      for (let i = 0; i < cle.length; i += 1) {
+        acc ^= cle.charCodeAt(i) + idx * 131;
+        acc = Math.imul(acc, 0x01000193);
+      }
+      acc ^= acc >>> 16;
+      acc = Math.imul(acc, 0x85ebca6b);
+      acc ^= acc >>> 13;
+      return (acc >>> 0).toString(16).padStart(8, "0");
+    })
+    .join("");
+  const v = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${v}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
 
-const ID_E1 = "gpx11-eau-e1";
-const ID_E2 = "gpx11-eau-e2";
-const ID_E3 = "gpx11-eau-e3";
-const ID_E4 = "gpx11-eau-e4";
-const ID_E5 = "gpx11-eau-e5";
+const ID_S1 = uuidTest("gpx11-sentier-s1");
+const ID_S2 = uuidTest("gpx11-sentier-s2");
+const ID_S5 = uuidTest("gpx11-sentier-s5");
+const ID_S8 = uuidTest("gpx11-sentier-s8");
+const ID_J_J1 = uuidTest("gpx11-jonction-j1");
+
+const ID_E1 = uuidTest("gpx11-eau-e1");
+const ID_E2 = uuidTest("gpx11-eau-e2");
+const ID_E3 = uuidTest("gpx11-eau-e3");
+const ID_E4 = uuidTest("gpx11-eau-e4");
+const ID_E5 = uuidTest("gpx11-eau-e5");
+
+const ZONE_SECTEUR = "gpx11-zone-secteur";
+const SOURCE_ETATS_SENTIERS = "etats-sentiers";
+const SOURCE_METEO = "open-meteo-forecast";
+
+const CRENEAUX_HORAIRES = Object.freeze([
+  "2027-01-10T09:00:00.000+04:00",
+  "2027-01-10T10:00:00.000+04:00",
+  "2027-01-10T11:00:00.000+04:00",
+  "2027-01-10T12:00:00.000+04:00",
+]);
+
+const GEOJSON_EMPRISE_REUNION = JSON.stringify({
+  type: "MultiPolygon",
+  coordinates: [
+    [
+      [
+        [55.2, -21.4],
+        [55.85, -21.4],
+        [55.85, -20.85],
+        [55.2, -20.85],
+        [55.2, -21.4],
+      ],
+    ],
+  ],
+});
 
 /** Géométrie S1/S2 (WGS 84) — placement relatif Données CASE. */
-const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305 });
-const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355 });
-const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450 });
-const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495 });
+const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
+const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
+const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
+const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 
 /** E1 sur S1 ; E2 ≈ 40 m du tracé ; E3 ≈ 250 m ; E4 = J1. */
 const PT_E1 = PT_S1_MID;
 /** ~40 m au nord du tracé (≈ 0,00036°). */
-const PT_E2 = Object.freeze({ lon: 55.3427, lat: -20.9355 + 0.00036 });
+const PT_E2 = Object.freeze({
+  lon: 55.3427,
+  lat: -20.9355 + 0.00036,
+  alt: 150,
+});
 /** ~250 m au nord (≈ 0,00225°). */
-const PT_E3 = Object.freeze({ lon: 55.3427, lat: -20.9355 + 0.00225 });
+const PT_E3 = Object.freeze({
+  lon: 55.3427,
+  lat: -20.9355 + 0.00225,
+  alt: 150,
+});
 const PT_E4 = PT_J1;
 
-const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800 });
-const PT_S5_P2 = Object.freeze({ lon: 55.4300, lat: -20.9850 });
-const PT_S5_P3 = Object.freeze({ lon: 55.4350, lat: -20.9900 });
-const PT_ROCHE = Object.freeze({ lon: 55.4400, lat: -20.9950 });
+const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800, alt: 200 });
+const PT_S5_P2 = Object.freeze({ lon: 55.4300, lat: -20.9850, alt: 300 });
+const PT_S5_P3 = Object.freeze({ lon: 55.4350, lat: -20.9900, alt: 400 });
+const PT_ROCHE = Object.freeze({ lon: 55.4400, lat: -20.9950, alt: 500 });
 const PT_E5 = PT_S5_P2;
 
 /** S8 hors zone des points E1–E4. */
-const PT_S8_A = Object.freeze({ lon: 55.5000, lat: -21.0500 });
-const PT_S8_B = Object.freeze({ lon: 55.5100, lat: -21.0600 });
+const PT_S8_A = Object.freeze({ lon: 55.5000, lat: -21.0500, alt: 100 });
+const PT_S8_B = Object.freeze({ lon: 55.5100, lat: -21.0600, alt: 200 });
 
 const TOLERANCE_COORD = 1e-4;
 
@@ -120,6 +168,7 @@ type SourceSimulee = {
 };
 
 type PointWgs = { readonly lon: number; readonly lat: number };
+type PointWgsZ = PointWgs & { readonly alt: number };
 
 type WptGpx = {
   readonly lat: number;
@@ -163,10 +212,10 @@ function creerSourceSimulee(id: string): SourceSimulee {
   };
 }
 
-function geoJsonLineString(points: readonly PointWgs[]): string {
+function geoJsonLineStringZ(points: readonly PointWgsZ[]): string {
   return JSON.stringify({
     type: "LineString",
-    coordinates: points.map((p) => [p.lon, p.lat]),
+    coordinates: points.map((p) => [p.lon, p.lat, p.alt]),
   });
 }
 
@@ -262,7 +311,7 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
 
   async function lireParametreNumerique(cle: string): Promise<number> {
     const { rows } = await accesBdd.query(
-      `SELECT valeur FROM parametres WHERE cle = $1 OR code = $1 OR nom = $1 LIMIT 1`,
+      `SELECT valeur FROM parametre WHERE cle = $1 LIMIT 1`,
       [cle],
     );
     const brut = rows[0]?.valeur;
@@ -272,170 +321,216 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
   }
 
   async function assurerDistanceMax100m(): Promise<number> {
-    const maj = await accesBdd.query(
-      `UPDATE parametres SET valeur = $2
-        WHERE cle = $1 OR code = $1 OR nom = $1`,
-      [CLE_DISTANCE_MAX_POINT_EAU, String(DISTANCE_MAX_DONNEES_M)],
+    await accesBdd.query(
+      `INSERT INTO parametre (cle, domaine, valeur, unite, libelle)
+       VALUES ($1, 'CALC', $2::jsonb, 'm', 'Distance maximale point d''eau – tracé')
+       ON CONFLICT (cle) DO UPDATE SET valeur = EXCLUDED.valeur`,
+      [CLE_DISTANCE_MAX_POINT_EAU, JSON.stringify(DISTANCE_MAX_DONNEES_M)],
     );
-    if ((maj.rowCount ?? 0) === 0) {
-      await accesBdd.query(
-        `INSERT INTO parametres (cle, valeur) VALUES ($1, $2)`,
-        [CLE_DISTANCE_MAX_POINT_EAU, String(DISTANCE_MAX_DONNEES_M)],
-      );
-    }
     const lue = await lireParametreNumerique(CLE_DISTANCE_MAX_POINT_EAU);
     expect(lue).toBe(DISTANCE_MAX_DONNEES_M);
     return lue;
   }
 
-  async function preparerPossessionMafateAvecPointsEau(): Promise<void> {
+  async function assurerSourcesEtZone(): Promise<void> {
     await accesBdd.query(
-      `INSERT INTO jonctions (id, nom, latitude, longitude)
-       VALUES
-         ($1, 'La Possession', $2, $3),
-         ($4, 'J1', $5, $6),
-         ($7, 'Mafate', $8, $9)`,
-      [
-        ID_J_POSSESSION,
-        PT_POSSESSION.lat,
-        PT_POSSESSION.lon,
-        ID_J_J1,
-        PT_J1.lat,
-        PT_J1.lon,
-        ID_J_MAFATE,
-        PT_MAFATE.lat,
-        PT_MAFATE.lon,
-      ],
-    );
-    await accesBdd.query(
-      `INSERT INTO sentiers (
-         id, nom, jonction_depart_id, jonction_arrivee_id, geometrie
+      `INSERT INTO source (
+         code_source, producteur, donnees_fournies, frequence_maj,
+         quotas, conditions_utilisation, justification_fiabilite
        ) VALUES
-         ($1, 'S1', $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326)),
-         ($5, 'S2', $3, $6, ST_SetSRID(ST_GeomFromGeoJSON($7), 4326))`,
-      [
-        ID_S1,
-        ID_J_POSSESSION,
-        ID_J_J1,
-        geoJsonLineString([PT_POSSESSION, PT_S1_MID, PT_J1]),
-        ID_S2,
-        ID_J_MAFATE,
-        geoJsonLineString([PT_J1, PT_S2_M, PT_MAFATE]),
-      ],
-    );
-    await accesBdd.query(
-      `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
-       VALUES ($1, $2, $3), ($4, $2, $3)`,
-      [ID_S1, ETAT_SENTIER_OUVERT, INSTANT_FRAIS_ISO, ID_S2],
+         ($1, 'Source états sentiers test', 'État ouverture sentiers', 'horaire', NULL, 'Licence ouverte test', 'Source test'),
+         ($2, 'Open-Meteo', 'Prévisions horaires météo', 'horaire', '10000 appels/j', 'CC BY 4.0', 'Source test')
+       ON CONFLICT (code_source) DO NOTHING`,
+      [SOURCE_ETATS_SENTIERS, SOURCE_METEO],
     );
 
     await accesBdd.query(
-      `INSERT INTO points_eau (
-         id, nom, latitude, longitude, date_mise_a_jour_source
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, 'Secteur GPX 11', 'commune', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 0, 2000)
+       ON CONFLICT (zone_id) DO NOTHING`,
+      [ZONE_SECTEUR, GEOJSON_EMPRISE_REUNION],
+    );
+
+    for (const creneau of CRENEAUX_HORAIRES) {
+      await accesBdd.query(
+        `INSERT INTO serie_meteo (zone_id, creneau, type_donnee, valeur, source, maj_le)
+         VALUES
+           ($1, $2::timestamptz, 'pluie', 0, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'vent', 10, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'temperature', 22, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'ensoleillement', 60, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau, type_donnee) DO UPDATE
+           SET valeur = EXCLUDED.valeur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_FRAIS_ISO],
+      );
+    }
+  }
+
+  async function preparerPossessionMafateAvecPointsEau(): Promise<void> {
+    await assurerSourcesEtZone();
+
+    await accesBdd.query(
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES
+         ($1, 'sentier', 'S1', $3::timestamptz),
+         ($2, 'sentier', 'S2', $3::timestamptz)
+       ON CONFLICT (id) DO NOTHING`,
+      [ID_S1, ID_S2, INSTANT_FRAIS_ISO],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO sentier (
+         id, type_activite, cotation, trace, longueur, denivele_positif, denivele_negatif
        ) VALUES
-         ($1, 'E1', $2, $3, $4),
-         ($5, 'E2', $6, $7, $4),
-         ($8, 'E3', $9, $10, $4),
-         ($11, 'E4', $12, $13, $4)`,
+         ($1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 1900, 100, 0),
+         ($3, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), 1900, 100, 0)
+       ON CONFLICT (id) DO NOTHING`,
       [
-        ID_E1,
-        PT_E1.lat,
-        PT_E1.lon,
-        MAJ_SOURCE_POINTS_EAU_ISO,
-        ID_E2,
-        PT_E2.lat,
-        PT_E2.lon,
-        ID_E3,
-        PT_E3.lat,
-        PT_E3.lon,
-        ID_E4,
-        PT_E4.lat,
-        PT_E4.lon,
+        ID_S1,
+        geoJsonLineStringZ([PT_POSSESSION, PT_S1_MID, PT_J1]),
+        ID_S2,
+        geoJsonLineStringZ([PT_J1, PT_S2_M, PT_MAFATE]),
       ],
     );
+
     await accesBdd.query(
-      `INSERT INTO points_eau_sentiers (point_eau_id, sentier_id)
+      `INSERT INTO point_jonction (id, position)
+       VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326))
+       ON CONFLICT (id) DO NOTHING`,
+      [ID_J_J1, PT_J1.lon, PT_J1.lat, PT_J1.alt],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+       VALUES ($1, $2), ($1, $3)
+       ON CONFLICT DO NOTHING`,
+      [ID_J_J1, ID_S1, ID_S2],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+       VALUES
+         ($1, $3, $4, $5::timestamptz),
+         ($2, $3, $4, $5::timestamptz)
+       ON CONFLICT (sentier_id, source) DO UPDATE
+         SET etat = EXCLUDED.etat, maj_le = EXCLUDED.maj_le`,
+      [ID_S1, ID_S2, SOURCE_ETATS_SENTIERS, ETAT_SENTIER_OUVERT, INSTANT_FRAIS_ISO],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO point_eau (id, position, nom, source_maj_le)
+       VALUES
+         ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326), 'E1', $5::date),
+         ($6, ST_SetSRID(ST_MakePoint($7, $8, $9), 4326), 'E2', $5::date),
+         ($10, ST_SetSRID(ST_MakePoint($11, $12, $13), 4326), 'E3', $5::date),
+         ($14, ST_SetSRID(ST_MakePoint($15, $16, $17), 4326), 'E4', $5::date)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        ID_E1,
+        PT_E1.lon,
+        PT_E1.lat,
+        PT_E1.alt,
+        MAJ_SOURCE_POINTS_EAU_DATE,
+        ID_E2,
+        PT_E2.lon,
+        PT_E2.lat,
+        PT_E2.alt,
+        ID_E3,
+        PT_E3.lon,
+        PT_E3.lat,
+        PT_E3.alt,
+        ID_E4,
+        PT_E4.lon,
+        PT_E4.lat,
+        PT_E4.alt,
+      ],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO point_eau_sentier (point_eau_id, sentier_id)
        VALUES
          ($1, $2),
          ($3, $2),
          ($4, $2),
          ($5, $2),
-         ($5, $6)`,
+         ($5, $6)
+       ON CONFLICT DO NOTHING`,
       [ID_E1, ID_S1, ID_E2, ID_E3, ID_E4, ID_S2],
     );
   }
 
   async function preparerRocheEcriteAllerRetourAvecE5(): Promise<void> {
+    await assurerSourcesEtZone();
+
     await accesBdd.query(
-      `INSERT INTO jonctions (id, nom, latitude, longitude)
-       VALUES
-         ($1, 'Le Brûlé', $2, $3),
-         ($4, 'Roche Écrite', $5, $6)`,
-      [
-        ID_J_BRULE,
-        PT_BRULE.lat,
-        PT_BRULE.lon,
-        ID_J_ROCHE,
-        PT_ROCHE.lat,
-        PT_ROCHE.lon,
-      ],
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES ($1, 'sentier', 'S5', $2::timestamptz)
+       ON CONFLICT (id) DO NOTHING`,
+      [ID_S5, INSTANT_FRAIS_ISO],
     );
+
     await accesBdd.query(
-      `INSERT INTO sentiers (
-         id, nom, jonction_depart_id, jonction_arrivee_id, geometrie
-       ) VALUES
-         ($1, 'S5', $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326))`,
+      `INSERT INTO sentier (
+         id, type_activite, cotation, trace, longueur, denivele_positif, denivele_negatif
+       ) VALUES (
+         $1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 2400, 300, 0
+       ) ON CONFLICT (id) DO NOTHING`,
       [
         ID_S5,
-        ID_J_BRULE,
-        ID_J_ROCHE,
-        geoJsonLineString([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE]),
+        geoJsonLineStringZ([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE]),
       ],
     );
+
     await accesBdd.query(
-      `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
-       VALUES ($1, $2, $3)`,
-      [ID_S5, ETAT_SENTIER_OUVERT, INSTANT_FRAIS_ISO],
+      `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+       VALUES ($1, $2, $3, $4::timestamptz)
+       ON CONFLICT (sentier_id, source) DO UPDATE
+         SET etat = EXCLUDED.etat, maj_le = EXCLUDED.maj_le`,
+      [ID_S5, SOURCE_ETATS_SENTIERS, ETAT_SENTIER_OUVERT, INSTANT_FRAIS_ISO],
     );
+
     await accesBdd.query(
-      `INSERT INTO points_eau (
-         id, nom, latitude, longitude, date_mise_a_jour_source
-       ) VALUES ($1, 'E5', $2, $3, $4)`,
-      [ID_E5, PT_E5.lat, PT_E5.lon, MAJ_SOURCE_POINTS_EAU_ISO],
+      `INSERT INTO point_eau (id, position, nom, source_maj_le)
+       VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326), 'E5', $5::date)
+       ON CONFLICT (id) DO NOTHING`,
+      [ID_E5, PT_E5.lon, PT_E5.lat, PT_E5.alt, MAJ_SOURCE_POINTS_EAU_DATE],
     );
+
     await accesBdd.query(
-      `INSERT INTO points_eau_sentiers (point_eau_id, sentier_id)
-       VALUES ($1, $2)`,
+      `INSERT INTO point_eau_sentier (point_eau_id, sentier_id)
+       VALUES ($1, $2)
+       ON CONFLICT DO NOTHING`,
       [ID_E5, ID_S5],
     );
   }
 
   async function preparerS8SansPointEau(): Promise<void> {
+    await assurerSourcesEtZone();
+
     await accesBdd.query(
-      `INSERT INTO jonctions (id, nom, latitude, longitude)
-       VALUES
-         ($1, 'S8-A', $2, $3),
-         ($4, 'S8-B', $5, $6)`,
-      [
-        ID_J_S8_A,
-        PT_S8_A.lat,
-        PT_S8_A.lon,
-        ID_J_S8_B,
-        PT_S8_B.lat,
-        PT_S8_B.lon,
-      ],
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES ($1, 'sentier', 'S8', $2::timestamptz)
+       ON CONFLICT (id) DO NOTHING`,
+      [ID_S8, INSTANT_FRAIS_ISO],
     );
+
     await accesBdd.query(
-      `INSERT INTO sentiers (
-         id, nom, jonction_depart_id, jonction_arrivee_id, geometrie
-       ) VALUES
-         ($1, 'S8', $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326))`,
-      [ID_S8, ID_J_S8_A, ID_J_S8_B, geoJsonLineString([PT_S8_A, PT_S8_B])],
+      `INSERT INTO sentier (
+         id, type_activite, cotation, trace, longueur, denivele_positif, denivele_negatif
+       ) VALUES (
+         $1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 1500, 100, 0
+       ) ON CONFLICT (id) DO NOTHING`,
+      [ID_S8, geoJsonLineStringZ([PT_S8_A, PT_S8_B])],
     );
+
     await accesBdd.query(
-      `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
-       VALUES ($1, $2, $3)`,
-      [ID_S8, ETAT_SENTIER_OUVERT, INSTANT_FRAIS_ISO],
+      `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+       VALUES ($1, $2, $3, $4::timestamptz)
+       ON CONFLICT (sentier_id, source) DO UPDATE
+         SET etat = EXCLUDED.etat, maj_le = EXCLUDED.maj_le`,
+      [ID_S8, SOURCE_ETATS_SENTIERS, ETAT_SENTIER_OUVERT, INSTANT_FRAIS_ISO],
     );
   }
 

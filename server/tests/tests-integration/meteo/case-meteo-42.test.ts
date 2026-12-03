@@ -339,11 +339,35 @@ async function preparerZones(
   accesBdd: AccesBdd,
   ids: readonly string[],
 ): Promise<void> {
+  await accesBdd.query(
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test prévisions', 'Prévisions et pluies horaires', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    [ID_SOURCE],
+  );
+  const wktParZone: Record<string, string> = {
+    [ID_A1]:
+      "MULTIPOLYGON(((55.20 -21.20, 55.40 -21.20, 55.40 -21.00, 55.20 -21.00, 55.20 -21.20)))",
+    [ID_A2]:
+      "MULTIPOLYGON(((55.15 -21.25, 55.45 -21.25, 55.45 -20.95, 55.15 -20.95, 55.15 -21.25)))",
+    [ID_B]:
+      "MULTIPOLYGON(((55.40 -21.20, 55.60 -21.20, 55.60 -21.00, 55.40 -21.00, 55.40 -21.20)))",
+  };
   for (const id of ids) {
+    const wkt =
+      wktParZone[id] ??
+      "MULTIPOLYGON(((55.20 -21.20, 55.60 -21.20, 55.60 -21.00, 55.20 -21.00, 55.20 -21.20)))";
     await accesBdd.query(
-      `INSERT INTO zones_meteo (id, nom) VALUES ($1, $2)
-       ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-      [id, id === ID_A1 || id === ID_A2 ? NOM_A : id],
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, $2, 'commune', ST_SetSRID(ST_GeomFromText($3), 4326), NULL, NULL)
+       ON CONFLICT (zone_id) DO UPDATE SET
+         nom = EXCLUDED.nom,
+         type_zone = EXCLUDED.type_zone,
+         emprise = EXCLUDED.emprise`,
+      [id, id === ID_A1 || id === ID_A2 ? NOM_A : id, wkt],
     );
   }
 }
@@ -359,12 +383,13 @@ async function insererHistoriqueDepart(accesBdd: AccesBdd): Promise<void> {
     ] as const) {
       const debut = creneau(jour, heure);
       await accesBdd.query(
-        `INSERT INTO historique_pluies (zone_id, debut_heure, pluie_mm, date_mise_a_jour)
-         VALUES ($1, $2, $3, $2)
-         ON CONFLICT (zone_id, debut_heure) DO UPDATE SET
-           pluie_mm = EXCLUDED.pluie_mm,
-           date_mise_a_jour = EXCLUDED.date_mise_a_jour`,
-        [zoneId, debut, pluie],
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, $3, $4, $2::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE SET
+           hauteur = EXCLUDED.hauteur,
+           source = EXCLUDED.source,
+           maj_le = EXCLUDED.maj_le`,
+        [zoneId, debut, pluie, ID_SOURCE],
       );
     }
     heure += 1;
@@ -455,9 +480,9 @@ async function demarrerContexte(options: {
     zoneId: string,
   ): Promise<readonly Record<string, unknown>[]> => {
     const resultat = await dependances.accesBdd.query(
-      `SELECT zone_id, debut_heure, pluie_mm, date_mise_a_jour
-         FROM historique_pluies WHERE zone_id = $1
-         ORDER BY debut_heure ASC`,
+      `SELECT zone_id, creneau AS debut_heure, hauteur AS pluie_mm, maj_le AS date_mise_a_jour
+         FROM historique_pluie WHERE zone_id = $1
+         ORDER BY creneau ASC`,
       [zoneId],
     );
     return Object.freeze(

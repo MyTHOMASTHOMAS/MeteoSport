@@ -30,9 +30,32 @@ import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js"
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Spots en db-test — Données CASE. */
 const SP1 = Object.freeze({
-  id: "SP1",
+  id: uuidTest("SP1"),
   nom: "Boucan Nord",
   lat: -21.0281,
   lon: 55.2225,
@@ -41,7 +64,7 @@ const SP1 = Object.freeze({
 
 /** SP2 : très proche de SP1 (~165 m), commune absente (cas limites 1 et 5). */
 const SP2 = Object.freeze({
-  id: "SP2",
+  id: uuidTest("SP2"),
   nom: "Boucan Sud",
   lat: -21.0295,
   lon: 55.223,
@@ -50,7 +73,7 @@ const SP2 = Object.freeze({
 
 /** SP3 : intérieur des terres, toujours à La Réunion (cas limite 7). */
 const SP3 = Object.freeze({
-  id: "SP3",
+  id: uuidTest("SP3"),
   nom: "Bassin Boeuf",
   lat: -21.015,
   lon: 55.605,
@@ -95,26 +118,31 @@ function lireCommune(spot: SpotLu): string | null | undefined {
 
 async function chargerSpotsReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude, commune)
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
      VALUES
-       ($1, $2, $3, $4, $5),
-       ($6, $7, $8, $9, $10),
-       ($11, $12, $13, $14, $15)`,
+       ($1, 'spot_peche', $2, $7::timestamptz),
+       ($3, 'spot_peche', $4, $7::timestamptz),
+       ($5, 'spot_peche', $6, $7::timestamptz)`,
+    [SP1.id, SP1.nom, SP2.id, SP2.nom, SP3.id, SP3.nom, INSTANT_FIXE],
+  );
+  await accesBdd.query(
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES
+       ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 0), 4326), $4, NULL),
+       ($5, 'spot_peche', ST_SetSRID(ST_MakePoint($6, $7, 0), 4326), $8, NULL),
+       ($9, 'spot_peche', ST_SetSRID(ST_MakePoint($10, $11, 0), 4326), $12, NULL)`,
     [
       SP1.id,
-      SP1.nom,
-      SP1.lat,
       SP1.lon,
+      SP1.lat,
       SP1.commune,
       SP2.id,
-      SP2.nom,
-      SP2.lat,
       SP2.lon,
+      SP2.lat,
       SP2.commune,
       SP3.id,
-      SP3.nom,
-      SP3.lat,
       SP3.lon,
+      SP3.lat,
       SP3.commune,
     ],
   );

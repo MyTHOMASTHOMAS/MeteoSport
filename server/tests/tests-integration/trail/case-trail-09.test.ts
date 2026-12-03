@@ -52,22 +52,46 @@ const MAJ_ISO = `${JOUR}T06:00:00.000${FUSEAU}`;
 const DEPART_08H = `${JOUR}T08:00:00.000${FUSEAU}`;
 const EXPIRE_ALERTE = "2027-01-16T23:59:59.000+04:00";
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const ID_Z1 = "Z1";
 const ID_Z2 = "Z2";
-const ID_A = "A";
-const ID_B = "B";
-const ID_C = "C";
-const ID_S1 = "S1";
-const ID_S2 = "S2";
-const ID_S3 = "S3";
-const ID_RE = "S-RE";
-const ID_J_RE_A = "J-RE-A";
-const ID_J_RE_B = "J-RE-B";
-const ID_E2 = "E2";
-const ID_E3 = "E3";
-const ID_PARCOURS_RE = "roche-ecrite";
-const ID_PARCOURS_AUTRE = "autre-panel";
-const ID_S_AUTRE = "S-AUTRE";
+const ID_A = uuidTest("trail09-j-a");
+const ID_B = uuidTest("trail09-j-b");
+const ID_C = uuidTest("trail09-j-c");
+const ID_S1 = uuidTest("trail09-sentier-s1");
+const ID_S2 = uuidTest("trail09-sentier-s2");
+const ID_S3 = uuidTest("trail09-sentier-s3");
+const ID_RE = uuidTest("trail09-sentier-re");
+const ID_J_RE_A = uuidTest("trail09-j-re-a");
+const ID_J_RE_B = uuidTest("trail09-j-re-b");
+const ID_E2 = uuidTest("trail09-point-eau-e2");
+const ID_E3 = uuidTest("trail09-point-eau-e3");
+const ID_PARCOURS_RE = uuidTest("trail09-parcours-roche-ecrite");
+const ID_PARCOURS_AUTRE = uuidTest("trail09-parcours-autre");
+const ID_PARCOURS_S2 = uuidTest("trail09-parcours-s2");
+const ID_S_AUTRE = uuidTest("trail09-sentier-autre");
 
 const ALERTE_TRAVAUX = "travaux";
 const ALERTE_EBOULEMENT = "éboulement signalé";
@@ -270,15 +294,28 @@ function geoLine(
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude, altitude_m)
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test état sentiers', 'État des sentiers', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    ["src-etat-trail09"],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
      VALUES
-       ($1,$1,$2,$3,$4), ($5,$5,$2,$6,$4), ($7,$7,$2,$8,$4),
-       ($9,$9,$2,$10,$4), ($11,$11,$2,$12,$4)
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $3, $4), 4326)),
+       ($7, ST_SetSRID(ST_MakePoint($8, $3, $4), 4326)),
+       ($9, ST_SetSRID(ST_MakePoint($10, $3, $4), 4326)),
+       ($11, ST_SetSRID(ST_MakePoint($12, $3, $4), 4326))
      ON CONFLICT (id) DO NOTHING`,
     [
       ID_A,
-      LAT,
       LON_A,
+      LAT,
       ALT,
       ID_B,
       LON_B,
@@ -292,26 +329,35 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, longueur_m, denivele_positif_m, denivele_negatif_m,
-       cotation, panel_pilote, jonction_depart_id, jonction_arrivee_id, geometrie
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES
+       ($1, 'sentier', 'S1', $7::timestamptz),
+       ($2, 'sentier', 'S2', $7::timestamptz),
+       ($3, 'sentier', 'S3', $7::timestamptz),
+       ($4, 'sentier', $5, $7::timestamptz),
+       ($6, 'sentier', 'S-AUTRE', $7::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_S1, ID_S2, ID_S3, ID_RE, NOM_ROCHE_ECRITE, ID_S_AUTRE, MAJ_ISO],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
      ) VALUES
-       ($1,'S1',5000,0,0,'facile',false,$2,$3,ST_GeomFromGeoJSON($4)),
-       ($5,'S2',5000,0,0,'moyen',true,$3,$6,ST_GeomFromGeoJSON($7)),
-       ($8,'S3',10000,0,0,'difficile',false,$3,$6,ST_GeomFromGeoJSON($9)),
-       ($10,$11,5000,0,0,'facile',true,$12,$13,ST_GeomFromGeoJSON($14)),
-       ($15,'S-AUTRE',3000,0,0,'facile',true,$12,$13,ST_GeomFromGeoJSON($16))
+       ($1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 5000, 0, 0),
+       ($3, 'sentier', 'moyen', ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), 5000, 0, 0),
+       ($5, 'sentier', 'difficile', ST_SetSRID(ST_GeomFromGeoJSON($6), 4326), 10000, 0, 0),
+       ($7, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($8), 4326), 5000, 0, 0),
+       ($9, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($10), 4326), 3000, 0, 0)
      ON CONFLICT (id) DO NOTHING`,
     [
       ID_S1,
-      ID_A,
-      ID_B,
       geoLine([
         { lon: LON_A, lat: LAT, alt: ALT },
         { lon: LON_B, lat: LAT, alt: ALT },
       ]),
       ID_S2,
-      ID_C,
       geoLine([
         { lon: LON_B, lat: LAT, alt: ALT },
         { lon: LON_C, lat: LAT, alt: ALT },
@@ -322,9 +368,6 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
         { lon: LON_C, lat: LAT + 0.01, alt: ALT },
       ]),
       ID_RE,
-      NOM_ROCHE_ECRITE,
-      ID_J_RE_A,
-      ID_J_RE_B,
       geoLine([
         { lon: LON_A - 0.1, lat: LAT, alt: ALT },
         { lon: LON_A - 0.05, lat: LAT, alt: ALT },
@@ -338,50 +381,80 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   );
 
   await accesBdd.query(
-    `INSERT INTO sentier_zones (sentier_id, zone_id) VALUES
-       ($1,$2),($3,$2),($4,$5),($6,$2),($7,$2)
-     ON CONFLICT DO NOTHING`,
-    [ID_S1, ID_Z1, ID_S2, ID_Z1, ID_S3, ID_Z2, ID_RE, ID_S_AUTRE],
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES
+       ($1, $6), ($2, $6),
+       ($2, $7), ($3, $7),
+       ($2, $8), ($3, $8),
+       ($4, $9), ($5, $9),
+       ($4, $10), ($5, $10)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [
+      ID_A,
+      ID_B,
+      ID_C,
+      ID_J_RE_A,
+      ID_J_RE_B,
+      ID_S1,
+      ID_S2,
+      ID_S3,
+      ID_RE,
+      ID_S_AUTRE,
+    ],
   );
 
   // Parcours panel : Roche Écrite disponible ; autre parcours avec sentier fermé
   await accesBdd.query(
-    `INSERT INTO parcours_pilotes (id, nom) VALUES ($1,$2), ($3,'Autre panel')
+    `INSERT INTO parcours_pilote (id, nom)
+     VALUES ($1, $2), ($3, 'Autre panel'), ($4, 'Parcours S2')
      ON CONFLICT (id) DO NOTHING`,
-    [ID_PARCOURS_RE, NOM_ROCHE_ECRITE, ID_PARCOURS_AUTRE],
+    [ID_PARCOURS_RE, NOM_ROCHE_ECRITE, ID_PARCOURS_AUTRE, ID_PARCOURS_S2],
   );
   await accesBdd.query(
-    `INSERT INTO parcours_pilotes_sentiers (parcours_id, sentier_id, ordre) VALUES
-       ($1,$2,1), ($3,$4,1)
-     ON CONFLICT DO NOTHING`,
-    [ID_PARCOURS_RE, ID_RE, ID_PARCOURS_AUTRE, ID_S_AUTRE],
+    `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
+     VALUES ($1, 1, $2), ($3, 1, $4), ($5, 1, $6)
+     ON CONFLICT (parcours_id, ordre) DO NOTHING`,
+    [
+      ID_PARCOURS_RE,
+      ID_RE,
+      ID_PARCOURS_AUTRE,
+      ID_S_AUTRE,
+      ID_PARCOURS_S2,
+      ID_S2,
+    ],
   );
 
   // Points d'eau E2 sur S2, E3 sur S3
   await accesBdd.query(
-    `INSERT INTO points_eau (id, nom, latitude, longitude, altitude_m)
-     VALUES ($1,$1,$2,$3,$4), ($5,$5,$2,$6,$4)
+    `INSERT INTO point_eau (id, position, nom, source_maj_le)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($3, $2, $4), 4326), 'E2', $7::date),
+       ($5, ST_SetSRID(ST_MakePoint($6, $2, $4), 4326), 'E3', $7::date)
      ON CONFLICT (id) DO NOTHING`,
-    [ID_E2, LAT, (LON_B + LON_C) / 2, ALT, ID_E3, LON_C - 0.01],
+    [ID_E2, LAT, (LON_B + LON_C) / 2, ALT, ID_E3, LON_C - 0.01, JOUR],
   );
   await accesBdd.query(
-    `INSERT INTO points_eau_sentiers (point_eau_id, sentier_id) VALUES
-       ($1,$2), ($3,$4)
-     ON CONFLICT DO NOTHING`,
+    `INSERT INTO point_eau_sentier (point_eau_id, sentier_id)
+     VALUES ($1, $2), ($3, $4)
+     ON CONFLICT (point_eau_id, sentier_id) DO NOTHING`,
     [ID_E2, ID_S2, ID_E3, ID_S3],
   );
 
   // États reçus : S1/S3/RE ouverts ; S2 et S-AUTRE fermés
   await accesBdd.query(
-    `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le, mise_a_jour_le)
+    `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
      VALUES
-       ($1,$2,$3,$3),($4,$5,$3,$3),($6,$2,$3,$3),($7,$2,$3,$3),($8,$5,$3,$3)
-     ON CONFLICT DO NOTHING`,
+       ($1, 'src-etat-trail09', $2, $4::timestamptz),
+       ($3, 'src-etat-trail09', $5, $4::timestamptz),
+       ($6, 'src-etat-trail09', $2, $4::timestamptz),
+       ($7, 'src-etat-trail09', $2, $4::timestamptz),
+       ($8, 'src-etat-trail09', $5, $4::timestamptz)
+     ON CONFLICT (sentier_id, source) DO NOTHING`,
     [
       ID_S1,
       ETAT_SENTIER_OUVERT,
-      MAJ_ISO,
       ID_S2,
+      MAJ_ISO,
       ETAT_SENTIER_FERME,
       ID_S3,
       ID_RE,
@@ -791,8 +864,9 @@ describe("CASE-TRAIL-09 — résultats recalculés après ajustement", () => {
     await connecter(client, COMPTE_USER);
     await connecter(clientAdmin, COMPTE_ADMIN);
     await contexte.accesBdd.query(
-      `UPDATE comptes SET roles = array_append(roles, $1)
-       WHERE identifiant = $2 OR email = $2`,
+      `INSERT INTO compte_role (compte_id, code_role)
+       SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+       ON CONFLICT DO NOTHING`,
       [ROLE_ADMINISTRATEUR, COMPTE_ADMIN.identifiant],
     );
 

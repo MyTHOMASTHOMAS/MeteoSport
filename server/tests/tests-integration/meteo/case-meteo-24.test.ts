@@ -47,9 +47,33 @@ const JOUR_17 = "2027-01-17";
 const INSTANT_ETAPES = `${JOUR_15}T10:40:00.000${FUSEAU}`;
 const AGE_MAX_HEURES = 6;
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+const ID_SOURCE = "src-previsions";
 const ID_ZONE_1 = "Z1";
 const ID_ZONE_2 = "Z2";
-const ID_SENTIER = "S-critere-pluie";
+const ID_SENTIER = uuidTest("meteo24-sentier-critere-pluie");
 
 const COMPTE_ADMIN = Object.freeze({
   identifiant: "admin.meteo24@exemple.re",
@@ -158,11 +182,34 @@ function resoudreDepot(
 }
 
 async function preparerZones(accesBdd: AccesBdd): Promise<void> {
-  for (const id of [ID_ZONE_1, ID_ZONE_2]) {
+  await accesBdd.query(
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test prévisions', 'Prévisions et pluies horaires', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    [ID_SOURCE],
+  );
+  const emprises: ReadonlyArray<readonly [string, string]> = [
+    [
+      ID_ZONE_1,
+      "MULTIPOLYGON(((55.20 -21.20, 55.35 -21.20, 55.35 -21.00, 55.20 -21.00, 55.20 -21.20)))",
+    ],
+    [
+      ID_ZONE_2,
+      "MULTIPOLYGON(((55.35 -21.20, 55.50 -21.20, 55.50 -21.00, 55.35 -21.00, 55.35 -21.20)))",
+    ],
+  ];
+  for (const [id, wkt] of emprises) {
     await accesBdd.query(
-      `INSERT INTO zones_meteo (id, nom) VALUES ($1, $2)
-       ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-      [id, id],
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, $2, 'commune', ST_SetSRID(ST_GeomFromText($3), 4326), NULL, NULL)
+       ON CONFLICT (zone_id) DO UPDATE SET
+         nom = EXCLUDED.nom,
+         type_zone = EXCLUDED.type_zone,
+         emprise = EXCLUDED.emprise`,
+      [id, id, wkt],
     );
   }
 }
@@ -173,12 +220,13 @@ async function insererPluiesInitiales(accesBdd: AccesBdd): Promise<void> {
       const debutIso = creneau(h.jour, h.heure);
       const majIso = creneau(h.majJour, h.majHeure);
       await accesBdd.query(
-        `INSERT INTO historique_pluies (zone_id, debut_heure, pluie_mm, date_mise_a_jour)
-         VALUES ($1, $2, $3, $4)
-         ON CONFLICT (zone_id, debut_heure) DO UPDATE SET
-           pluie_mm = EXCLUDED.pluie_mm,
-           date_mise_a_jour = EXCLUDED.date_mise_a_jour`,
-        [zoneId, debutIso, pluiePour(zoneId, h.jour, h.heure), majIso],
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, $3, $4, $5::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE SET
+           hauteur = EXCLUDED.hauteur,
+           source = EXCLUDED.source,
+           maj_le = EXCLUDED.maj_le`,
+        [zoneId, debutIso, pluiePour(zoneId, h.jour, h.heure), ID_SOURCE, majIso],
       );
     }
   }
@@ -187,33 +235,43 @@ async function insererPluiesInitiales(accesBdd: AccesBdd): Promise<void> {
 /** Prévisions 15/01 10h → 17/01 23h — Données (62 / zone). */
 async function insererPrevisions(accesBdd: AccesBdd): Promise<void> {
   for (const zoneId of [ID_ZONE_1, ID_ZONE_2]) {
-    const heures: Record<string, unknown>[] = [];
+    const placeholders: string[] = [];
+    const valeurs: unknown[] = [];
+    let nbHeures = 0;
     for (const jour of [JOUR_15, JOUR_16, JOUR_17]) {
       const h0 = jour === JOUR_15 ? 10 : 0;
       for (let h = h0; h < 24; h += 1) {
-        heures.push(
-          gelerProfond({
-            debutIso: creneau(jour, h),
-            pluieMm: 1,
-            temperatureC: 22,
-          }),
-        );
+        nbHeures += 1;
+        const creneauIso = creneau(jour, h);
+        for (const [typeDonnee, valeur] of [
+          ["pluie", 1],
+          ["temperature", 22],
+        ] as const) {
+          const idx = valeurs.length;
+          placeholders.push(
+            `($${idx + 1}, $${idx + 2}::timestamptz, $${idx + 3}, $${idx + 4}, $${idx + 5}, $${idx + 6}::timestamptz)`,
+          );
+          valeurs.push(
+            zoneId,
+            creneauIso,
+            typeDonnee,
+            valeur,
+            ID_SOURCE,
+            INSTANT_ETAPES,
+          );
+        }
       }
     }
-    expect(heures.length).toBe(62);
+    expect(nbHeures).toBe(62);
     await accesBdd.query(
-      `INSERT INTO cache_meteo (zone_id, source_id, type_donnee, date_mise_a_jour, payload)
-       VALUES ($1, $2, $3, $4, $5::jsonb)
-       ON CONFLICT (zone_id, source_id, type_donnee) DO UPDATE SET
-         payload = EXCLUDED.payload,
-         date_mise_a_jour = EXCLUDED.date_mise_a_jour`,
-      [
-        zoneId,
-        "src-previsions",
-        "previsions",
-        INSTANT_ETAPES,
-        JSON.stringify({ previsionsHoraires: heures }),
-      ],
+      `INSERT INTO serie_meteo (
+         zone_id, creneau, type_donnee, valeur, source, maj_le
+       ) VALUES ${placeholders.join(", ")}
+       ON CONFLICT (zone_id, creneau, type_donnee) DO UPDATE SET
+         valeur = EXCLUDED.valeur,
+         source = EXCLUDED.source,
+         maj_le = EXCLUDED.maj_le`,
+      valeurs,
     );
   }
 }
@@ -321,9 +379,9 @@ async function demarrerContexte(options: {
 
   const lirePluies = async (zoneId: string): Promise<readonly PluieStockee[]> => {
     const resultat = await dependances.accesBdd.query(
-      `SELECT zone_id, debut_heure, pluie_mm, date_mise_a_jour
-         FROM historique_pluies WHERE zone_id = $1
-         ORDER BY debut_heure ASC`,
+      `SELECT zone_id, creneau AS debut_heure, hauteur AS pluie_mm, maj_le AS date_mise_a_jour
+         FROM historique_pluie WHERE zone_id = $1
+         ORDER BY creneau ASC`,
       [zoneId],
     );
     return Object.freeze(
@@ -342,19 +400,22 @@ async function demarrerContexte(options: {
     zoneId: string,
   ): Promise<readonly Record<string, unknown>[]> => {
     const resultat = await dependances.accesBdd.query(
-      `SELECT payload FROM cache_meteo
-        WHERE zone_id = $1 AND type_donnee = 'previsions' LIMIT 1`,
+      `SELECT
+         creneau,
+         MAX(CASE WHEN type_donnee = 'pluie' THEN valeur END) AS pluie_mm,
+         MAX(CASE WHEN type_donnee = 'temperature' THEN valeur END) AS temperature_c
+       FROM serie_meteo
+       WHERE zone_id = $1 AND type_donnee IN ('pluie', 'temperature')
+       GROUP BY creneau
+       ORDER BY creneau ASC`,
       [zoneId],
     );
-    const payload = resultat.rows[0]?.payload as
-      | { previsionsHoraires?: unknown[] }
-      | string
-      | undefined;
-    if (!payload) return Object.freeze([]);
-    const obj =
-      typeof payload === "string" ? (JSON.parse(payload) as { previsionsHoraires?: unknown[] }) : payload;
     return Object.freeze(
-      (obj.previsionsHoraires ?? []) as Record<string, unknown>[],
+      resultat.rows.map((r) => ({
+        debutIso: String(r.creneau),
+        pluieMm: Number(r.pluie_mm ?? 0),
+        temperatureC: Number(r.temperature_c ?? 0),
+      })),
     );
   };
 
@@ -433,12 +494,13 @@ async function insererHistoriqueCompletLimite(
   let heure = 9;
   while (!(jour === JOUR_15 && heure === 11)) {
     await accesBdd.query(
-      `INSERT INTO historique_pluies (zone_id, debut_heure, pluie_mm, date_mise_a_jour)
-       VALUES ($1, $2, $3, $2)
-       ON CONFLICT (zone_id, debut_heure) DO UPDATE SET
-         pluie_mm = EXCLUDED.pluie_mm,
-         date_mise_a_jour = EXCLUDED.date_mise_a_jour`,
-      [ID_ZONE_1, creneau(jour, heure), 0.5],
+      `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+       VALUES ($1, $2::timestamptz, $3, $4, $2::timestamptz)
+       ON CONFLICT (zone_id, creneau) DO UPDATE SET
+         hauteur = EXCLUDED.hauteur,
+         source = EXCLUDED.source,
+         maj_le = EXCLUDED.maj_le`,
+      [ID_ZONE_1, creneau(jour, heure), 0.5, ID_SOURCE],
     );
     heure += 1;
     if (heure >= 24) {

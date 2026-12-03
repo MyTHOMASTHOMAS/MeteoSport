@@ -50,12 +50,30 @@ const ZONE_RETIREE = "zone-cirque-sud";
 /** Zone restante dans le GeoJSON valide (découpage sans la zone retirée). */
 const ZONE_RESTANTE = "zone-cirque-nord";
 
+function uuidTest(cle: string): string {
+  const h = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35];
+  for (let i = 0; i < cle.length; i += 1) {
+    const code = cle.charCodeAt(i);
+    h[0] = Math.imul((h[0] ?? 0) ^ code, 0x01000193) >>> 0;
+    h[1] = Math.imul((h[1] ?? 0) ^ (code + i), 0x85ebca6b) >>> 0;
+    h[2] = Math.imul((h[2] ?? 0) ^ (code * 31 + i), 0xc2b2ae35) >>> 0;
+    h[3] = Math.imul((h[3] ?? 0) ^ (code * 131 + i + 7), 0x27d4eb2f) >>> 0;
+  }
+  const hex = h.map((n) => n.toString(16).padStart(8, "0")).join("");
+  const variante = ((Number.parseInt(hex.slice(16, 18), 16) & 0x3f) | 0x80)
+    .toString(16)
+    .padStart(2, "0");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variante}${hex.slice(18, 20)}-${hex.slice(20, 32)}`;
+}
+
 /**
  * Identifiants des 2 références orphelines (Données : 1 spot + 1 critère).
  * Insérés en base `db-test` avant démarrage ; doivent apparaître dans le journal.
  */
-const ID_SPOT_ORPHELIN = "spot-peche-cirque-sud-arch18";
-const ID_CRITERE_ORPHELIN = "critere-pilote-cirque-sud-arch18";
+const ID_SPOT_ORPHELIN = uuidTest("spot-peche-cirque-sud-arch18");
+const ID_SENTIER_PILOTE = uuidTest("sentier-pilote-cirque-sud-arch18");
+const ID_PARCOURS_PILOTE = uuidTest("parcours-pilote-cirque-sud-arch18");
+const ID_CRITERE_ORPHELIN = uuidTest("critere-pilote-cirque-sud-arch18");
 
 /** Résultat attendu calculé à la main (CASE-ARCH-18). */
 const RESULTAT_ATTENDU = Object.freeze({
@@ -313,17 +331,88 @@ function compterElementsOrphelinsSignales(
  */
 async function insererReferencesOrphelines(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, zone_id)
-     VALUES ($1, $2, $3)
-     ON CONFLICT (id) DO UPDATE SET zone_id = EXCLUDED.zone_id`,
-    [ID_SPOT_ORPHELIN, "Spot pêche Cirque Sud ARCH-18", ZONE_RETIREE],
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'spot_peche', $2, $3::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_SPOT_ORPHELIN, "Spot pêche Cirque Sud ARCH-18", INSTANT_FIXE],
   );
 
   await accesBdd.query(
-    `INSERT INTO criteres_securite_sentiers (id, zone_id, sentier_pilote)
-     VALUES ($1, $2, TRUE)
-     ON CONFLICT (id) DO UPDATE SET zone_id = EXCLUDED.zone_id`,
-    [ID_CRITERE_ORPHELIN, ZONE_RETIREE],
+    `INSERT INTO spot_peche (
+       id, type_activite, position, commune, secteur_pluie_zone_id
+     )
+     VALUES (
+       $1,
+       'spot_peche',
+       ST_SetSRID(ST_MakePoint($2, $3, $4), 4326),
+       $5,
+       $6
+     )
+     ON CONFLICT (id) DO UPDATE
+       SET secteur_pluie_zone_id = EXCLUDED.secteur_pluie_zone_id`,
+    [ID_SPOT_ORPHELIN, 55.45, -21.13, 5, "Cilaos", ZONE_RETIREE],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', $2, $3::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_SENTIER_PILOTE, "Sentier pilote Cirque Sud ARCH-18", INSTANT_FIXE],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES (
+       $1,
+       'sentier',
+       'moyen',
+       ST_SetSRID(
+         ST_MakeLine(
+           ST_MakePoint(55.45, -21.13, 1200),
+           ST_MakePoint(55.46, -21.14, 1300)
+         ),
+         4326
+       ),
+       1500.0,
+       100.0,
+       0.0
+     )
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_SENTIER_PILOTE],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO parcours_pilote (id, nom)
+     VALUES ($1, $2)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_PARCOURS_PILOTE, "Parcours pilote Cirque Sud ARCH-18"],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
+     VALUES ($1, 1, $2)
+     ON CONFLICT (parcours_id, ordre) DO NOTHING`,
+    [ID_PARCOURS_PILOTE, ID_SENTIER_PILOTE],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO critere_securite (
+       id, sentier_id, sensibilite, condition, zone_id, valide_recette
+     )
+     VALUES ($1, $2, $3, $4::jsonb, $5, TRUE)
+     ON CONFLICT (id) DO UPDATE
+       SET zone_id = EXCLUDED.zone_id,
+           valide_recette = EXCLUDED.valide_recette`,
+    [
+      ID_CRITERE_ORPHELIN,
+      ID_SENTIER_PILOTE,
+      "pluie",
+      JSON.stringify({ donnee: "pluie", operateur: ">", seuil: 50 }),
+      ZONE_RETIREE,
+    ],
   );
 }
 

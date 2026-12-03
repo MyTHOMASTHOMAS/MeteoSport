@@ -41,19 +41,42 @@ import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js"
  */
 const INSTANT_EVALUATION_ISO = "2026-06-15T08:00:00.000+04:00";
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Date d'import du sentier — Données CASE (ne doit pas devenir dateInfoEtat). */
 const DATE_IMPORT_ISO = "2026-06-15T07:00:00.000+04:00";
 
-const ID_S_NOUVEAU = "S_NOUVEAU";
+const ID_S_NOUVEAU = uuidTest("S_NOUVEAU");
 const NOM_S_NOUVEAU = "Sentier Nouveau Sans Etat";
 
-const ID_J_DEP = "ref05-jonction-s-nouveau-dep";
-const ID_J_ARR = "ref05-jonction-s-nouveau-arr";
+const ID_J_DEP = uuidTest("ref05-jonction-s-nouveau-dep");
+const ID_J_ARR = uuidTest("ref05-jonction-s-nouveau-arr");
 
 const GEO_S_NOUVEAU = Object.freeze([
   Object.freeze([55.4, -21.05, 800] as const),
   Object.freeze([55.41, -21.06, 900] as const),
-]);
+] as const);
 
 /**
  * Libellé exact — Résultat attendu / SPEC-REF-01 / R-07.
@@ -85,31 +108,43 @@ function geoJsonLineStringZ(
 async function chargerSentierNouveauSansEtat(accesBdd: AccesBdd): Promise<void> {
   const [depart, arrivee] = GEO_S_NOUVEAU;
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES
-       ($1, 'Départ S_NOUVEAU', $2, $3),
-       ($4, 'Arrivée S_NOUVEAU', $5, $6)`,
-    [ID_J_DEP, depart[1], depart[0], ID_J_ARR, arrivee[1], arrivee[0]],
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', $2, $3::timestamptz)`,
+    [ID_S_NOUVEAU, NOM_S_NOUVEAU, DATE_IMPORT_ISO],
   );
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, jonction_depart_id, jonction_arrivee_id,
-       geometrie, importe_le
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
      ) VALUES (
-       $1, $2, $3, $4,
-       ST_SetSRID(ST_GeomFromGeoJSON($5), 4326),
-       $6::timestamptz
+       $1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromGeoJSON($2), 4326),
+       1500, 100, 0
      )`,
+    [ID_S_NOUVEAU, geoJsonLineStringZ(GEO_S_NOUVEAU)],
+  );
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $7, $8), 4326))`,
     [
-      ID_S_NOUVEAU,
-      NOM_S_NOUVEAU,
       ID_J_DEP,
+      depart[0],
+      depart[1],
+      depart[2],
       ID_J_ARR,
-      geoJsonLineStringZ(GEO_S_NOUVEAU),
-      DATE_IMPORT_ISO,
+      arrivee[0],
+      arrivee[1],
+      arrivee[2],
     ],
   );
-  // Explicitement : aucune ligne etats_sources_sentiers, aucun forçage.
+  await accesBdd.query(
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)`,
+    [ID_J_DEP, ID_J_ARR, ID_S_NOUVEAU],
+  );
+  // Explicitement : aucune ligne etat_sentier_recu, aucun forcage_etat.
 }
 
 function lireLibelleEtat(resultat: ResultatEtatSentier): string {

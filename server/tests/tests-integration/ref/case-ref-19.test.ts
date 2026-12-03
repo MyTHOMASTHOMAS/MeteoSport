@@ -45,15 +45,38 @@ const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
  */
 const DISTANCE_MAX_POINT_EAU_METRES = 500;
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Sentier préexistant — Données / Gherkin. */
-const ID_S1 = "S1";
-const ID_S_INEXISTANT = "S_INEXISTANT";
+const ID_S1 = uuidTest("S1");
+const ID_S_INEXISTANT = uuidTest("S_INEXISTANT");
 
 /** Points d'eau — Données CASE. */
-const ID_PE_PROCHE = "PE_PROCHE";
-const ID_PE_SANS_SENTIER = "PE_SANS_SENTIER";
-const ID_PE_SENTIER_ABSENT = "PE_SENTIER_ABSENT";
-const ID_PE_TROP_LOIN = "PE_TROP_LOIN";
+const ID_PE_PROCHE = uuidTest("PE_PROCHE");
+const ID_PE_SANS_SENTIER = uuidTest("PE_SANS_SENTIER");
+const ID_PE_SENTIER_ABSENT = uuidTest("PE_SENTIER_ABSENT");
+const ID_PE_TROP_LOIN = uuidTest("PE_TROP_LOIN");
 
 /** Motifs attendus — Données CASE. */
 const MOTIF_SENTIER_MANQUANT = "sentier manquant";
@@ -65,8 +88,8 @@ const MOTIF_DISTANCE_DEPASSEE = "distance maximale dépassée";
 const AJOUTES_POINTS_EAU = 1;
 const REFUSES_POINTS_EAU = 3;
 
-const ID_J_DEP = "ref19-j-s1-dep";
-const ID_J_ARR = "ref19-j-s1-arr";
+const ID_J_DEP = uuidTest("ref19-j-s1-dep");
+const ID_J_ARR = uuidTest("ref19-j-s1-arr");
 
 /**
  * Tracé S1 est-ouest à lat ≈ -21.05 (fixture technique).
@@ -76,7 +99,7 @@ const ID_J_ARR = "ref19-j-s1-arr";
 const TRACE_S1 = Object.freeze([
   Object.freeze([55.43, -21.05, 800] as const),
   Object.freeze([55.44, -21.05, 820] as const),
-]);
+] as const);
 
 /** ≈ 180 m au nord du tracé (111 320 m/° lat). */
 const POS_PE_PROCHE = Object.freeze({
@@ -147,22 +170,35 @@ async function chargerSentierS1(accesBdd: AccesBdd): Promise<void> {
   const [dep, arr] = TRACE_S1;
 
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES
-       ($1, 'Départ S1', $2, $3),
-       ($4, 'Arrivée S1', $5, $6)`,
-    [ID_J_DEP, dep[1], dep[0], ID_J_ARR, arr[1], arr[0]],
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', 'Sentier S1', $2::timestamptz)`,
+    [ID_S1, INSTANT_FIXE],
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, cotation_officielle,
-       jonction_depart_id, jonction_arrivee_id, geometrie
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
      ) VALUES (
-       $1, 'Sentier S1', 'T2', $2, $3,
-       ST_SetSRID(ST_GeomFromGeoJSON($4), 4326)
+       $1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromGeoJSON($2), 4326),
+       1100, 20, 0
      )`,
-    [ID_S1, ID_J_DEP, ID_J_ARR, geoJsonLineStringZ(TRACE_S1)],
+    [ID_S1, geoJsonLineStringZ(TRACE_S1)],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $7, $8), 4326))`,
+    [ID_J_DEP, dep[0], dep[1], dep[2], ID_J_ARR, arr[0], arr[1], arr[2]],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)`,
+    [ID_J_DEP, ID_J_ARR, ID_S1],
   );
 }
 

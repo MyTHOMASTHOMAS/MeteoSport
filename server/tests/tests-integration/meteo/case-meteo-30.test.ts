@@ -55,20 +55,43 @@ const NOM_ZONE_MAFATE = "Cirque de Mafate";
 const NOM_ZONE_OUEST = "Côte Ouest";
 const NOM_ZONE_PLAINE = "Plaine des Cafres";
 
-const ID_S_BORD = "s-bord";
-const ID_S_HAUT = "s-haut";
-const ID_S_CRETES = "s-cretes";
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+const ID_S_BORD = uuidTest("meteo30-s-bord");
+const ID_S_HAUT = uuidTest("meteo30-s-haut");
+const ID_S_CRETES = uuidTest("meteo30-s-cretes");
 const NOM_S_BORD = "Sentier du Bord";
 const NOM_S_HAUT = "Sentier Haut";
 const NOM_S_CRETES = "Sentier des Crêtes";
 
-const ID_SPOT_TEMOIN = "sp-temoin";
-const ID_SPOT_ISOLE = "sp-isole";
+const ID_SPOT_TEMOIN = uuidTest("meteo30-spot-temoin");
+const ID_SPOT_ISOLE = uuidTest("meteo30-spot-isole");
 const NOM_SPOT_TEMOIN = "Spot Témoin";
 const NOM_SPOT_ISOLE = "Spot Isolé";
 
-const ID_J_DEPART = "j-depart";
-const ID_J_ARRIVEE = "j-arrivee";
+const ID_J_DEPART = uuidTest("meteo30-j-depart");
+const ID_J_ARRIVEE = uuidTest("meteo30-j-arrivee");
 
 const PORTION_SANS_ZONE = "portion du km 2 au km 2,5";
 const MENTION_HORS_ZONES = "hors des zones météo couvertes";
@@ -493,22 +516,54 @@ function appliquerIndisponibilite(
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   // Jonctions : départ (Ouest) → arrivée (Mafate)
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES ($1, $1, $2, $3), ($4, $4, $5, $6)
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $3, $4), 4326))
      ON CONFLICT (id) DO NOTHING`,
-    [ID_J_DEPART, LAT, LON_OUEST, ID_J_ARRIVEE, LAT, LON_MAFATE],
+    [ID_J_DEPART, LON_OUEST, LAT, ALT_M, ID_J_ARRIVEE, LON_MAFATE],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES
+       ($1, 'sentier', $2, $11::timestamptz),
+       ($3, 'sentier', $4, $11::timestamptz),
+       ($5, 'sentier', $6, $11::timestamptz),
+       ($7, 'spot_peche', $8, $11::timestamptz),
+       ($9, 'spot_peche', $10, $11::timestamptz)
+     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+    [
+      ID_S_BORD,
+      NOM_S_BORD,
+      ID_S_HAUT,
+      NOM_S_HAUT,
+      ID_S_CRETES,
+      NOM_S_CRETES,
+      ID_SPOT_TEMOIN,
+      NOM_SPOT_TEMOIN,
+      ID_SPOT_ISOLE,
+      NOM_SPOT_ISOLE,
+      INSTANT,
+    ],
   );
 
   // Sentier du Bord : traverse un trou sans zone (km 2–2,5)
   const lonTrouDebut = LON_OUEST + 0.025;
   const lonTrouFin = LON_OUEST + 0.035;
   await accesBdd.query(
-    `INSERT INTO sentiers (id, nom, geometrie)
-     VALUES ($1, $2, ST_GeomFromGeoJSON($3))
-     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES (
+       $1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromGeoJSON($2), 4326),
+       3000, 100, 100
+     )
+     ON CONFLICT (id) DO UPDATE SET trace = EXCLUDED.trace`,
     [
       ID_S_BORD,
-      NOM_S_BORD,
       JSON.stringify({
         type: "LineString",
         coordinates: [
@@ -522,12 +577,16 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (id, nom, geometrie)
-     VALUES ($1, $2, ST_GeomFromGeoJSON($3)), ($4, $5, ST_GeomFromGeoJSON($6))
-     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES
+       ($1, 'sentier', 'T2', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 2000, 50, 50),
+       ($3, 'sentier', 'T2', ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), 2000, 50, 50)
+     ON CONFLICT (id) DO UPDATE SET trace = EXCLUDED.trace`,
     [
       ID_S_HAUT,
-      NOM_S_HAUT,
       JSON.stringify({
         type: "LineString",
         coordinates: [
@@ -536,7 +595,6 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
         ],
       }),
       ID_S_CRETES,
-      NOM_S_CRETES,
       JSON.stringify({
         type: "LineString",
         coordinates: [
@@ -547,29 +605,26 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     ],
   );
 
-  // Métadonnée portion sans zone (n° 5) — stockée pour le message
   await accesBdd.query(
-    `INSERT INTO portions_hors_zone (sentier_id, libelle, km_debut, km_fin)
-     VALUES ($1, $2, 2.0, 2.5)
-     ON CONFLICT DO NOTHING`,
-  ).catch(async () => {
-    // Table optionnelle : le découpage GeoJSON suffit pour le trou
-    void accesBdd;
-  });
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $4), ($2, $5)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_J_DEPART, ID_J_ARRIVEE, ID_S_BORD, ID_S_HAUT, ID_S_CRETES],
+  );
 
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude)
-     VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)
-     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES
+       ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 0), 4326), NULL, NULL),
+       ($4, 'spot_peche', ST_SetSRID(ST_MakePoint($5, $6, 0), 4326), NULL, NULL)
+     ON CONFLICT (id) DO UPDATE SET position = EXCLUDED.position`,
     [
       ID_SPOT_TEMOIN,
-      NOM_SPOT_TEMOIN,
-      LAT,
       LON_OUEST,
+      LAT,
       ID_SPOT_ISOLE,
-      NOM_SPOT_ISOLE,
-      LAT + 0.2,
-      LON_PLAINE + 0.15, // hors de toutes les zones
+      LON_PLAINE + 0.15,
+      LAT + 0.2, // hors de toutes les zones
     ],
   );
 }

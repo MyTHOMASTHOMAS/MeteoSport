@@ -53,20 +53,6 @@ function valeurAbsenteOuNulle(valeur: unknown): boolean {
   return valeur === null || valeur === undefined;
 }
 
-function lireConsentementDepuisEnregistrement(
-  profilBase: Record<string, unknown> | undefined,
-  consentementBase: unknown,
-): unknown {
-  if (profilBase !== undefined) {
-    const depuisProfil =
-      profilBase.consentement_accorde ?? profilBase.consentement;
-    if (depuisProfil !== undefined) {
-      return depuisProfil;
-    }
-  }
-  return consentementBase;
-}
-
 async function getJson(
   client: ClientTest,
   chemin: string,
@@ -108,7 +94,7 @@ async function postJson(
 
 async function compterComptes(accesBdd: AccesBdd): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes`,
+    `SELECT COUNT(*)::int AS total FROM compte`,
   );
   const total = resultat.rows[0]?.total;
   return typeof total === "number" ? total : Number(total);
@@ -119,12 +105,10 @@ async function lireProfilEnBase(
   identifiant: string,
 ): Promise<Record<string, unknown> | undefined> {
   const resultat = await accesBdd.query(
-    `SELECT p.age, p.poids, p.taille, p.vma,
-            p.consentement_accorde AS consentement_accorde,
-            p.consentement AS consentement
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+    `SELECT p.age, p.poids, p.taille, p.vma
+     FROM profil_forme p
+     JOIN compte c ON c.id = p.compte_id
+     WHERE lower(c.email) = lower($1)`,
     [identifiant],
   );
   return resultat.rows[0];
@@ -133,20 +117,17 @@ async function lireProfilEnBase(
 async function lireConsentementEnBase(
   accesBdd: AccesBdd,
   identifiant: string,
-): Promise<unknown> {
+): Promise<boolean> {
   const resultat = await accesBdd.query(
-    `SELECT consenti, accorde, valeur
-     FROM consentements
-     WHERE compte_id = (SELECT id FROM comptes WHERE identifiant = $1)
-     ORDER BY cree_le DESC NULLS LAST
-     LIMIT 1`,
+    `SELECT EXISTS (
+       SELECT 1
+       FROM consentement
+       WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+         AND retire_le IS NULL
+     ) AS actif`,
     [identifiant],
   );
-  if (resultat.rows.length === 0) {
-    return undefined;
-  }
-  const ligne = resultat.rows[0];
-  return ligne.consenti ?? ligne.accorde ?? ligne.valeur;
+  return resultat.rows[0]?.actif === true;
 }
 
 describe("CASE-AUTH-05 — consentement refusé, compte sans donnée de forme", () => {
@@ -206,13 +187,9 @@ describe("CASE-AUTH-05 — consentement refusé, compte sans donnée de forme", 
 
     // Et — consentement non accordé (données enregistrées)
     const profilBase = await lireProfilEnBase(accesBdd, IDENTIFIANT);
-    const consentementBase = await lireConsentementEnBase(
+    const consentementEnregistre = await lireConsentementEnBase(
       accesBdd,
       IDENTIFIANT,
-    );
-    const consentementEnregistre = lireConsentementDepuisEnregistrement(
-      profilBase,
-      consentementBase,
     );
     expect(consentementEnregistre).not.toBe(true);
     expect(

@@ -306,37 +306,37 @@ async function demarrerApplication(options: {
 
   const lireDateGardee = async (zoneId: string): Promise<string | null> => {
     const resultat = await dependances.accesBdd.query(
-      `SELECT date_mise_a_jour FROM cache_meteo
-        WHERE zone_id = $1 AND source_id = $2
-        ORDER BY date_mise_a_jour DESC NULLS LAST LIMIT 1`,
+      `SELECT maj_le FROM serie_meteo
+        WHERE zone_id = $1 AND source = $2
+        ORDER BY maj_le DESC LIMIT 1`,
       [zoneId, ID_SOURCE],
     );
-    const brute = resultat.rows[0]?.date_mise_a_jour;
+    const brute = resultat.rows[0]?.maj_le;
     if (brute === null || brute === undefined) {
       return null;
     }
-    const m = String(brute).match(/T(\d{2}:\d{2})/);
-    if (m?.[1]) {
-      return m[1];
+    const d = brute instanceof Date ? brute : new Date(String(brute));
+    if (!Number.isNaN(d.getTime())) {
+      const hh = d.toLocaleString("en-GB", {
+        timeZone: "Indian/Reunion",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      });
+      return hh.length >= 5 ? hh.slice(0, 5) : null;
     }
-    const d = new Date(String(brute));
-    const hh = d.toLocaleString("en-GB", {
-      timeZone: "Indian/Reunion",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-    return hh.length >= 5 ? hh.slice(0, 5) : null;
+    const m = String(brute).match(/T(\d{2}:\d{2})/);
+    return m?.[1] ?? null;
   };
 
   const lireCompteurAppels = async (): Promise<number> => {
     const resultat = await dependances.accesBdd.query(
-      `SELECT appels FROM compteurs_quota_sources
-        WHERE source_id = $1 ORDER BY jour DESC LIMIT 1`,
+      `SELECT nombre FROM compteur_appels
+        WHERE source = $1 ORDER BY jour DESC LIMIT 1`,
       [ID_SOURCE],
     );
-    if (resultat.rows[0]?.appels !== undefined) {
-      return Number(resultat.rows[0].appels);
+    if (resultat.rows[0]?.nombre !== undefined) {
+      return Number(resultat.rows[0].nombre);
     }
     return source.appels;
   };
@@ -358,11 +358,34 @@ async function demarrerApplication(options: {
 }
 
 async function preparerZones(accesBdd: AccesBdd): Promise<void> {
-  for (const id of [ID_ZONE_A, ID_ZONE_B]) {
+  await accesBdd.query(
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test prévisions 3h', 'Prévisions horaires', '3h', '100/jour', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    [ID_SOURCE],
+  );
+  const emprises: ReadonlyArray<readonly [string, string]> = [
+    [
+      ID_ZONE_A,
+      "MULTIPOLYGON(((55.20 -21.20, 55.35 -21.20, 55.35 -21.00, 55.20 -21.00, 55.20 -21.20)))",
+    ],
+    [
+      ID_ZONE_B,
+      "MULTIPOLYGON(((55.35 -21.20, 55.50 -21.20, 55.50 -21.00, 55.35 -21.00, 55.35 -21.20)))",
+    ],
+  ];
+  for (const [id, wkt] of emprises) {
     await accesBdd.query(
-      `INSERT INTO zones_meteo (id, nom) VALUES ($1, $2)
-       ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-      [id, id],
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, $2, 'commune', ST_SetSRID(ST_GeomFromText($3), 4326), NULL, NULL)
+       ON CONFLICT (zone_id) DO UPDATE SET
+         nom = EXCLUDED.nom,
+         type_zone = EXCLUDED.type_zone,
+         emprise = EXCLUDED.emprise`,
+      [id, id, wkt],
     );
   }
 }

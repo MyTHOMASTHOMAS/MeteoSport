@@ -38,13 +38,37 @@ const CHEMIN_FICHIER_IMPORT =
 
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
 
-/** Identifiants / alias — Données CASE. */
-const ID_S_A = "S_A";
-const ID_S_B = "S_B";
-const ID_S_C = "S_C";
-const ID_S_D = "S_D";
-const ID_S_E = "S_E";
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
 
+/** Identifiants / alias — Données CASE. */
+const ID_S_A = uuidTest("S_A");
+const ID_S_B = uuidTest("S_B");
+const ID_S_C = uuidTest("S_C");
+const ID_S_D = uuidTest("S_D");
+const ID_S_E = uuidTest("S_E");
+
+const CODE_SOURCE_ALIAS = "src-onf";
 const ALIAS_EXT_100 = "EXT-100";
 const ALIAS_EXT_200 = "EXT-200";
 const ALIAS_EXT_AMBIGU = "EXT-AMBIGU";
@@ -58,16 +82,16 @@ const MOTIF_ALIAS_DEJA_UTILISE =
 const REFUS_ALIAS_AMBIGUS = 2;
 const REFUS_ALIAS_INTER_IMPORT = 1;
 
-const ID_J_A_DEP = "ref22-j-a-dep";
-const ID_J_A_ARR = "ref22-j-a-arr";
-const ID_J_B_DEP = "ref22-j-b-dep";
-const ID_J_B_ARR = "ref22-j-b-arr";
-const ID_J_C_DEP = "ref22-j-c-dep";
-const ID_J_C_ARR = "ref22-j-c-arr";
-const ID_J_D_DEP = "ref22-j-d-dep";
-const ID_J_D_ARR = "ref22-j-d-arr";
-const ID_J_E_DEP = "ref22-j-e-dep";
-const ID_J_E_ARR = "ref22-j-e-arr";
+const ID_J_A_DEP = uuidTest("ref22-j-a-dep");
+const ID_J_A_ARR = uuidTest("ref22-j-a-arr");
+const ID_J_B_DEP = uuidTest("ref22-j-b-dep");
+const ID_J_B_ARR = uuidTest("ref22-j-b-arr");
+const ID_J_C_DEP = uuidTest("ref22-j-c-dep");
+const ID_J_C_ARR = uuidTest("ref22-j-c-arr");
+const ID_J_D_DEP = uuidTest("ref22-j-d-dep");
+const ID_J_D_ARR = uuidTest("ref22-j-d-arr");
+const ID_J_E_DEP = uuidTest("ref22-j-e-dep");
+const ID_J_E_ARR = uuidTest("ref22-j-e-arr");
 
 type AccesBdd = {
   query: (
@@ -98,7 +122,7 @@ type ServiceImportReferentiels = {
 
 type AliasLu = {
   readonly alias: string;
-  readonly element_id: string;
+  readonly activite_id: string;
 };
 
 function geoJsonLineStringZ(
@@ -168,33 +192,53 @@ function motifContient(motif: string, fragments: readonly string[]): boolean {
 
 async function chargerSentierSA(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     ) VALUES (
+       $1, 'ONF Réunion', 'État et identifiants des sentiers', 'Quotidienne',
+       NULL, 'Licence ouverte', 'Source officielle'
+     )
+     ON CONFLICT (code_source) DO NOTHING`,
+    [CODE_SOURCE_ALIAS],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', 'Sentier S_A', $2::timestamptz)`,
+    [ID_S_A, INSTANT_FIXE],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     ) VALUES (
+       $1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromGeoJSON($2), 4326),
+       1500, 20, 0
+     )`,
+    [ID_S_A, geoJsonLineStringZ(55.43, -21.05, 55.44, -21.06)],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
      VALUES
-       ($1, 'S_A départ', -21.05, 55.43),
-       ($2, 'S_A arrivée', -21.06, 55.44)`,
+       ($1, ST_SetSRID(ST_MakePoint(55.43, -21.05, 800), 4326)),
+       ($2, ST_SetSRID(ST_MakePoint(55.44, -21.06, 820), 4326))`,
     [ID_J_A_DEP, ID_J_A_ARR],
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, cotation_officielle,
-       jonction_depart_id, jonction_arrivee_id, geometrie
-     ) VALUES (
-       $1, 'Sentier S_A', 'T2', $2, $3,
-       ST_SetSRID(ST_GeomFromGeoJSON($4), 4326)
-     )`,
-    [
-      ID_S_A,
-      ID_J_A_DEP,
-      ID_J_A_ARR,
-      geoJsonLineStringZ(55.43, -21.05, 55.44, -21.06),
-    ],
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)`,
+    [ID_J_A_DEP, ID_J_A_ARR, ID_S_A],
   );
 
   await accesBdd.query(
-    `INSERT INTO alias_sources (alias, element_id)
-     VALUES ($1, $2)`,
-    [ALIAS_EXT_100, ID_S_A],
+    `INSERT INTO alias_source (source, alias, activite_id)
+     VALUES ($1, $2, $3)`,
+    [CODE_SOURCE_ALIAS, ALIAS_EXT_100, ID_S_A],
   );
 }
 
@@ -318,15 +362,15 @@ async function listerAliasSources(
   accesBdd: AccesBdd,
 ): Promise<readonly AliasLu[]> {
   const resultat = await accesBdd.query(
-    `SELECT alias, element_id
-       FROM alias_sources
-      ORDER BY alias, element_id`,
+    `SELECT alias, activite_id
+       FROM alias_source
+      ORDER BY alias, activite_id`,
   );
   return Object.freeze(
     resultat.rows.map((r) =>
       Object.freeze({
         alias: String(r.alias),
-        element_id: String(r.element_id),
+        activite_id: String(r.activite_id),
       }),
     ),
   );
@@ -385,7 +429,7 @@ describe("CASE-REF-22 — table alias refus non bloquant conflits fichier et bas
     // Étant donné — S_A porte déjà EXT-100 en db-test (Données CASE).
     const aliasAvant = await listerAliasSources(accesBdd);
     expect(aliasAvant).toEqual([
-      Object.freeze({ alias: ALIAS_EXT_100, element_id: ID_S_A }),
+      Object.freeze({ alias: ALIAS_EXT_100, activite_id: ID_S_A }),
     ]);
 
     fichiersParChemin.set(CHEMIN_FICHIER_IMPORT, FICHIER_IMPORT);
@@ -402,13 +446,13 @@ describe("CASE-REF-22 — table alias refus non bloquant conflits fichier et bas
     // Et — table alias : uniquement EXT-100→S_A et EXT-200→S_C.
     const aliasApres = await listerAliasSources(accesBdd);
     expect(aliasApres).toEqual([
-      Object.freeze({ alias: ALIAS_EXT_100, element_id: ID_S_A }),
-      Object.freeze({ alias: ALIAS_EXT_200, element_id: ID_S_C }),
+      Object.freeze({ alias: ALIAS_EXT_100, activite_id: ID_S_A }),
+      Object.freeze({ alias: ALIAS_EXT_200, activite_id: ID_S_C }),
     ]);
     expect(aliasApres.some((a) => a.alias === ALIAS_EXT_AMBIGU)).toBe(false);
     expect(
       aliasApres.some(
-        (a) => a.alias === ALIAS_EXT_100 && a.element_id === ID_S_B,
+        (a) => a.alias === ALIAS_EXT_100 && a.activite_id === ID_S_B,
       ),
     ).toBe(false);
 

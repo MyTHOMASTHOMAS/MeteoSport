@@ -61,9 +61,33 @@ const H_20_1100 = `${J20}T11:00:00.000${FUSEAU}`;
 const EXPIRE_TRAVAUX = `${J15}T18:00:00.000${FUSEAU}`;
 const EXPIRE_EBOULEMENT = `${J17}T18:00:00.000${FUSEAU}`;
 
-const ID_S4 = "S4";
-const ID_A = "A";
-const ID_B = "B";
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+const ID_S4 = uuidTest("trail47-sentier-s4");
+const ID_A = uuidTest("trail47-j-a");
+const ID_B = uuidTest("trail47-j-b");
+const ID_PARCOURS_PILOTE = uuidTest("trail47-parcours-pilote");
 const LAT = -21.1;
 const LON_A = 55.3;
 const LON_B = 55.35;
@@ -197,28 +221,55 @@ function creerLecteur(): LecteurDonneesDemarrage {
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude, altitude_m)
-     VALUES ($1,$1,$2,$3,$4),($5,$5,$2,$6,$4)
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $3, $4), 4326))
      ON CONFLICT (id) DO NOTHING`,
-    [ID_A, LAT, LON_A, ALT_M, ID_B, LON_B],
+    [ID_A, LON_A, LAT, ALT_M, ID_B, LON_B],
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, longueur_m, denivele_positif_m, denivele_negatif_m,
-       cotation, panel_pilote, jonction_depart_id, jonction_arrivee_id, geometrie
-     ) VALUES
-       ($1,$1,5000,0,0,'facile',true,$2,$3,ST_GeomFromGeoJSON($4))
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', 'S4', $2::timestamptz)
      ON CONFLICT (id) DO NOTHING`,
+    [ID_S4, H_08],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     ) VALUES (
+       $1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 5000, 0, 0
+     ) ON CONFLICT (id) DO NOTHING`,
     [
       ID_S4,
-      ID_A,
-      ID_B,
       geoLine([
         { lon: LON_A, lat: LAT, alt: ALT_M },
         { lon: LON_B, lat: LAT, alt: ALT_M },
       ]),
     ],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_A, ID_B, ID_S4],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO parcours_pilote (id, nom)
+     VALUES ($1, 'Parcours pilote TRAIL-47')
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_PARCOURS_PILOTE],
+  );
+  await accesBdd.query(
+    `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
+     VALUES ($1, 1, $2)
+     ON CONFLICT (parcours_id, ordre) DO NOTHING`,
+    [ID_PARCOURS_PILOTE, ID_S4],
   );
 }
 
@@ -270,10 +321,14 @@ async function creerEtConnecter(
       classementSports: ["trail", "peche"],
     }),
   });
-  await accesBdd.query(`UPDATE comptes SET role = $1 WHERE identifiant = $2`, [
-    role,
-    compte.identifiant,
-  ]);
+  const codeRole =
+    role === ROLE_ADMINISTRATEUR ? ROLE_ADMINISTRATEUR : "pratiquant";
+  await accesBdd.query(
+    `INSERT INTO compte_role (compte_id, code_role)
+     SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+     ON CONFLICT DO NOTHING`,
+    [codeRole, compte.identifiant],
+  );
   const c = await client.fetch("/api/auth/connexion", {
     method: "POST",
     headers: { "content-type": "application/json" },

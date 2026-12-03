@@ -329,7 +329,7 @@ async function lireIdCompte(
   identifiant: string,
 ): Promise<string> {
   const resultat = await accesBdd.query(
-    `SELECT id FROM comptes WHERE identifiant = $1 LIMIT 1`,
+    `SELECT id FROM compte WHERE lower(email) = lower($1) LIMIT 1`,
     [identifiant],
   );
   const id = resultat.rows[0]?.id;
@@ -344,13 +344,9 @@ async function lireHacheCompte(
   identifiant: string,
 ): Promise<string> {
   const resultat = await accesBdd.query(
-    `SELECT
-       mot_de_passe_hache,
-       hash_mot_de_passe,
-       password_hash,
-       mot_de_passe
-     FROM comptes
-     WHERE identifiant = $1
+    `SELECT mot_de_passe_empreinte
+     FROM compte
+     WHERE lower(email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -358,15 +354,11 @@ async function lireHacheCompte(
   if (!ligne) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  for (const candidat of [
-    ligne.mot_de_passe_hache,
-    ligne.hash_mot_de_passe,
-    ligne.password_hash,
-    ligne.mot_de_passe,
-  ]) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      return candidat;
-    }
+  if (
+    typeof ligne.mot_de_passe_empreinte === "string" &&
+    ligne.mot_de_passe_empreinte.length > 0
+  ) {
+    return ligne.mot_de_passe_empreinte;
   }
   throw new Error(`haché absent pour ${identifiant}`);
 }
@@ -380,79 +372,31 @@ async function lireEmpreinteJeton(
   identifiant: string,
 ): Promise<{ empreinte: string; utilise: boolean }> {
   const resultat = await accesBdd.query(
-    `SELECT
-       j.empreinte,
-       j.jeton_hache,
-       j.token_hash,
-       j.hash,
-       j.empreinte_jeton,
-       j.utilise,
-       j.used,
-       j.utilise_le,
-       j.used_at,
-       j.consomme,
-       j.consomme_le
-     FROM jetons_reinitialisation j
-     JOIN comptes c ON c.id = j.compte_id
-     WHERE c.identifiant = $1
-     ORDER BY j.cree_le DESC NULLS LAST, j.created_at DESC NULLS LAST
+    `SELECT j.empreinte
+     FROM jeton_reinitialisation j
+     JOIN compte c ON c.id = j.compte_id
+     WHERE lower(c.email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
 
-  let ligne = resultat.rows[0];
-  if (!ligne) {
-    const repli = await accesBdd.query(
-      `SELECT
-         jeton_reinitialisation_empreinte AS empreinte,
-         jeton_reinitialisation_hash AS jeton_hache,
-         reset_token_hash AS token_hash,
-         jeton_utilise AS utilise,
-         jeton_utilise_le AS utilise_le
-       FROM comptes
-       WHERE identifiant = $1
-       LIMIT 1`,
-      [identifiant],
-    );
-    ligne = repli.rows[0];
-  }
+  const ligne = resultat.rows[0];
   if (!ligne) {
     throw new Error(`jeton / empreinte introuvable pour ${identifiant}`);
   }
 
-  let empreinte = "";
-  for (const candidat of [
-    ligne.empreinte,
-    ligne.jeton_hache,
-    ligne.token_hash,
-    ligne.hash,
-    ligne.empreinte_jeton,
-  ]) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      empreinte = candidat;
-      break;
-    }
-  }
+  const empreinte =
+    typeof ligne.empreinte === "string" ? ligne.empreinte : "";
   if (empreinte.length === 0) {
     throw new Error(`empreinte vide pour ${identifiant}`);
   }
 
-  const utilise =
-    ligne.utilise === true ||
-    ligne.used === true ||
-    ligne.consomme === true ||
-    ligne.utilise === "t" ||
-    ligne.utilise === "true" ||
-    (ligne.utilise_le !== null && ligne.utilise_le !== undefined) ||
-    (ligne.used_at !== null && ligne.used_at !== undefined) ||
-    (ligne.consomme_le !== null && ligne.consomme_le !== undefined);
-
-  return { empreinte, utilise };
+  return { empreinte, utilise: false };
 }
 
 async function compterComptes(accesBdd: AccesBdd): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes`,
+    `SELECT COUNT(*)::int AS total FROM compte`,
   );
   return Number(resultat.rows[0]?.total ?? 0);
 }
@@ -465,39 +409,21 @@ async function compterEvenementsConsentement(
   accesBdd: AccesBdd,
   idOuIdentifiant: string,
 ): Promise<number> {
-  const tentatives = [
-    `SELECT COUNT(*)::int AS total
-     FROM historique_consentement h
-     JOIN comptes c ON c.id = h.compte_id
-     WHERE c.identifiant = $1 OR CAST(c.id AS text) = $1`,
-    `SELECT COUNT(*)::int AS total
-     FROM consentement_evenements h
-     JOIN comptes c ON c.id = h.compte_id
-     WHERE c.identifiant = $1 OR CAST(c.id AS text) = $1`,
-    `SELECT COUNT(*)::int AS total
-     FROM evenements_consentement h
-     JOIN comptes c ON c.id = h.compte_id
-     WHERE c.identifiant = $1 OR CAST(c.id AS text) = $1`,
-    `SELECT COUNT(*)::int AS total
-     FROM historique_consentement
-     WHERE CAST(compte_id AS text) = $1`,
-    `SELECT COUNT(*)::int AS total
-     FROM consentement_evenements
-     WHERE CAST(compte_id AS text) = $1`,
-    `SELECT COUNT(*)::int AS total
-     FROM evenements_consentement
-     WHERE CAST(compte_id AS text) = $1`,
-  ];
-
-  for (const sql of tentatives) {
-    try {
-      const resultat = await accesBdd.query(sql, [idOuIdentifiant]);
-      return Number(resultat.rows[0]?.total ?? 0);
-    } catch {
-      // table candidate absente : essayer la suivante
-    }
-  }
-  return 0;
+  const resultat = await accesBdd.query(
+    `SELECT COALESCE(
+       SUM(
+         (CASE WHEN h.recueilli_le IS NOT NULL THEN 1 ELSE 0 END) +
+         (CASE WHEN h.retire_le IS NOT NULL THEN 1 ELSE 0 END)
+       ),
+       0
+     )::int AS total
+     FROM consentement h
+     LEFT JOIN compte c ON c.id = h.compte_id
+     WHERE lower(c.email) = lower($1)
+        OR CAST(h.compte_id AS text) = $1`,
+    [idOuIdentifiant],
+  );
+  return Number(resultat.rows[0]?.total ?? 0);
 }
 
 /**
@@ -508,67 +434,44 @@ async function compterSessionsCompte(
   accesBdd: AccesBdd,
   idCompte: string,
 ): Promise<number> {
-  const tablesSessions = ["session", "sessions"];
-  let total = 0;
-
-  for (const table of tablesSessions) {
-    try {
-      const resultat = await accesBdd.query(
-        `SELECT COUNT(*)::int AS total
-         FROM "${table}"
-         WHERE CAST(sess AS text) LIKE $1
-            OR CAST(sess AS text) LIKE $2
-            OR CAST(sess AS text) LIKE $3
-            OR CAST(sid AS text) LIKE $1`,
-        [
-          `%${idCompte}%`,
-          `%"compteId":"${idCompte}"%`,
-          `%"compte_id":"${idCompte}"%`,
-        ],
-      );
-      total += Number(resultat.rows[0]?.total ?? 0);
-    } catch {
-      // table absente
-    }
-  }
-  return total;
+  const resultat = await accesBdd.query(
+    `SELECT COUNT(*)::int AS total
+     FROM "session"
+     WHERE CAST(sess AS text) LIKE $1
+        OR CAST(sess AS text) LIKE $2
+        OR CAST(sess AS text) LIKE $3
+        OR CAST(sid AS text) LIKE $1`,
+    [
+      `%${idCompte}%`,
+      `%"compteId":"${idCompte}"%`,
+      `%"compte_id":"${idCompte}"%`,
+    ],
+  );
+  return Number(resultat.rows[0]?.total ?? 0);
 }
 
 async function compterRolesCompte(
   accesBdd: AccesBdd,
   idCompte: string,
 ): Promise<number> {
-  const tentatives = [
-    `SELECT COUNT(*)::int AS total FROM comptes_roles WHERE CAST(compte_id AS text) = $1`,
-    `SELECT COUNT(*)::int AS total FROM compte_roles WHERE CAST(compte_id AS text) = $1`,
-    `SELECT COUNT(*)::int AS total FROM roles_comptes WHERE CAST(compte_id AS text) = $1`,
-  ];
-  for (const sql of tentatives) {
-    try {
-      const resultat = await accesBdd.query(sql, [idCompte]);
-      return Number(resultat.rows[0]?.total ?? 0);
-    } catch {
-      // table candidate absente
-    }
-  }
-  return 0;
+  const resultat = await accesBdd.query(
+    `SELECT COUNT(*)::int AS total FROM compte_role WHERE CAST(compte_id AS text) = $1`,
+    [idCompte],
+  );
+  return Number(resultat.rows[0]?.total ?? 0);
 }
 
 async function compterJetonsCompte(
   accesBdd: AccesBdd,
   idCompte: string,
 ): Promise<number> {
-  try {
-    const resultat = await accesBdd.query(
-      `SELECT COUNT(*)::int AS total
-       FROM jetons_reinitialisation
-       WHERE CAST(compte_id AS text) = $1`,
-      [idCompte],
-    );
-    return Number(resultat.rows[0]?.total ?? 0);
-  } catch {
-    return 0;
-  }
+  const resultat = await accesBdd.query(
+    `SELECT COUNT(*)::int AS total
+     FROM jeton_reinitialisation
+     WHERE CAST(compte_id AS text) = $1`,
+    [idCompte],
+  );
+  return Number(resultat.rows[0]?.total ?? 0);
 }
 
 async function compteExiste(
@@ -576,7 +479,7 @@ async function compteExiste(
   identifiant: string,
 ): Promise<boolean> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes WHERE identifiant = $1`,
+    `SELECT COUNT(*)::int AS total FROM compte WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   return Number(resultat.rows[0]?.total ?? 0) > 0;
@@ -586,72 +489,38 @@ async function profilExiste(
   accesBdd: AccesBdd,
   idCompte: string,
 ): Promise<boolean> {
-  const tentatives = [
-    `SELECT COUNT(*)::int AS total FROM profils WHERE CAST(compte_id AS text) = $1`,
-    `SELECT COUNT(*)::int AS total FROM profil WHERE CAST(compte_id AS text) = $1`,
-  ];
-  for (const sql of tentatives) {
-    try {
-      const resultat = await accesBdd.query(sql, [idCompte]);
-      return Number(resultat.rows[0]?.total ?? 0) > 0;
-    } catch {
-      // table candidate absente
-    }
-  }
-  return false;
+  const resultat = await accesBdd.query(
+    `SELECT COUNT(*)::int AS total FROM profil_forme WHERE CAST(compte_id AS text) = $1`,
+    [idCompte],
+  );
+  return Number(resultat.rows[0]?.total ?? 0) > 0;
 }
 
 async function attestationPresente(
   accesBdd: AccesBdd,
   identifiant: string,
 ): Promise<boolean> {
-  try {
-    const resultat = await accesBdd.query(
-      `SELECT attestation_age, attestation_15_ans
-       FROM comptes WHERE identifiant = $1 LIMIT 1`,
-      [identifiant],
-    );
-    const ligne = resultat.rows[0];
-    if (!ligne) {
-      return false;
-    }
-    return (
-      normaliserBooleen(ligne.attestation_age ?? ligne.attestation_15_ans) ===
-      true
-    );
-  } catch {
+  const resultat = await accesBdd.query(
+    `SELECT attestation_15_ans
+     FROM compte WHERE lower(email) = lower($1) LIMIT 1`,
+    [identifiant],
+  );
+  const ligne = resultat.rows[0];
+  if (!ligne) {
     return false;
   }
+  return normaliserBooleen(ligne.attestation_15_ans) === true;
 }
 
 async function classementPresent(
   accesBdd: AccesBdd,
   idCompte: string,
 ): Promise<boolean> {
-  const tentatives = [
-    `SELECT classement_sports FROM profils WHERE CAST(compte_id AS text) = $1 LIMIT 1`,
-    `SELECT classement FROM classements_sports WHERE CAST(compte_id AS text) = $1 LIMIT 1`,
-    `SELECT COUNT(*)::int AS total FROM classements_sports WHERE CAST(compte_id AS text) = $1`,
-  ];
-  for (const sql of tentatives) {
-    try {
-      const resultat = await accesBdd.query(sql, [idCompte]);
-      const ligne = resultat.rows[0];
-      if (!ligne) {
-        continue;
-      }
-      if (ligne.total !== undefined) {
-        return Number(ligne.total) > 0;
-      }
-      const classement = normaliserClassement(
-        ligne.classement_sports ?? ligne.classement,
-      );
-      return Array.isArray(classement) && classement.length > 0;
-    } catch {
-      // table candidate absente
-    }
-  }
-  return false;
+  const resultat = await accesBdd.query(
+    `SELECT COUNT(*)::int AS total FROM classement_sport WHERE CAST(compte_id AS text) = $1`,
+    [idCompte],
+  );
+  return Number(resultat.rows[0]?.total ?? 0) > 0;
 }
 
 async function lireSnapshotSarah(
@@ -661,21 +530,24 @@ async function lireSnapshotSarah(
   const resultat = await accesBdd.query(
     `SELECT
        c.id,
-       c.identifiant,
-       c.mot_de_passe_hache,
-       c.hash_mot_de_passe,
-       c.password_hash,
-       c.mot_de_passe,
-       c.attestation_age,
+       c.email,
+       c.mot_de_passe_empreinte,
        c.attestation_15_ans,
        p.age,
        p.poids,
        p.taille,
        p.vma,
-       p.classement_sports
-     FROM comptes c
-     LEFT JOIN profils p ON p.compte_id = c.id
-     WHERE c.identifiant = $1
+       COALESCE(
+         (
+           SELECT json_agg(cs.code_sport ORDER BY cs.rang ASC)
+           FROM classement_sport cs
+           WHERE cs.compte_id = c.id
+         ),
+         '[]'::json
+       ) AS classement_sports
+     FROM compte c
+     LEFT JOIN profil_forme p ON p.compte_id = c.id
+     WHERE lower(c.email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -684,27 +556,17 @@ async function lireSnapshotSarah(
     throw new Error(`snapshot Sarah impossible : compte absent`);
   }
 
-  let hashMotDePasse = "";
-  for (const candidat of [
-    ligne.mot_de_passe_hache,
-    ligne.hash_mot_de_passe,
-    ligne.password_hash,
-    ligne.mot_de_passe,
-  ]) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      hashMotDePasse = candidat;
-      break;
-    }
-  }
+  const hashMotDePasse =
+    typeof ligne.mot_de_passe_empreinte === "string"
+      ? ligne.mot_de_passe_empreinte
+      : "";
 
   const id = String(ligne.id);
   return gelerProfond({
     id,
-    identifiant: String(ligne.identifiant),
+    identifiant: String(ligne.email),
     hashMotDePasse,
-    attestationAge: normaliserBooleen(
-      ligne.attestation_age ?? ligne.attestation_15_ans,
-    ),
+    attestationAge: normaliserBooleen(ligne.attestation_15_ans),
     age: nombre(ligne.age),
     poids: nombre(ligne.poids),
     taille: nombre(ligne.taille),

@@ -572,13 +572,9 @@ async function lireHacheCompte(
   identifiant: string,
 ): Promise<string> {
   const resultat = await accesBdd.query(
-    `SELECT
-       mot_de_passe_hache,
-       hash_mot_de_passe,
-       password_hash,
-       mot_de_passe
-     FROM comptes
-     WHERE identifiant = $1
+    `SELECT mot_de_passe_empreinte
+     FROM compte
+     WHERE lower(email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -586,15 +582,11 @@ async function lireHacheCompte(
   if (!ligne) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  for (const candidat of [
-    ligne.mot_de_passe_hache,
-    ligne.hash_mot_de_passe,
-    ligne.password_hash,
-    ligne.mot_de_passe,
-  ]) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      return candidat;
-    }
+  if (
+    typeof ligne.mot_de_passe_empreinte === "string" &&
+    ligne.mot_de_passe_empreinte.length > 0
+  ) {
+    return ligne.mot_de_passe_empreinte;
   }
   throw new Error(`haché absent pour ${identifiant}`);
 }
@@ -608,75 +600,26 @@ async function lireEmpreinteJeton(
   identifiant: string,
 ): Promise<{ empreinte: string; utilise: boolean }> {
   const resultat = await accesBdd.query(
-    `SELECT
-       j.empreinte,
-       j.jeton_hache,
-       j.token_hash,
-       j.hash,
-       j.empreinte_jeton,
-       j.utilise,
-       j.used,
-       j.utilise_le,
-       j.used_at,
-       j.consomme,
-       j.consomme_le
-     FROM jetons_reinitialisation j
-     JOIN comptes c ON c.id = j.compte_id
-     WHERE c.identifiant = $1
-     ORDER BY j.cree_le DESC NULLS LAST, j.created_at DESC NULLS LAST
+    `SELECT j.empreinte
+     FROM jeton_reinitialisation j
+     JOIN compte c ON c.id = j.compte_id
+     WHERE lower(c.email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
 
-  let ligne = resultat.rows[0];
-  if (!ligne) {
-    const repli = await accesBdd.query(
-      `SELECT
-         jeton_reinitialisation_empreinte AS empreinte,
-         jeton_reinitialisation_hash AS jeton_hache,
-         reset_token_hash AS token_hash,
-         jeton_utilise AS utilise,
-         jeton_utilise_le AS utilise_le
-       FROM comptes
-       WHERE identifiant = $1
-       LIMIT 1`,
-      [identifiant],
-    );
-    ligne = repli.rows[0];
-  }
-
+  const ligne = resultat.rows[0];
   if (!ligne) {
     throw new Error(`jeton / empreinte introuvable pour ${identifiant}`);
   }
 
-  let empreinte = "";
-  for (const candidat of [
-    ligne.empreinte,
-    ligne.jeton_hache,
-    ligne.token_hash,
-    ligne.hash,
-    ligne.empreinte_jeton,
-  ]) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      empreinte = candidat;
-      break;
-    }
-  }
+  const empreinte =
+    typeof ligne.empreinte === "string" ? ligne.empreinte : "";
   if (empreinte.length === 0) {
     throw new Error(`empreinte vide pour ${identifiant}`);
   }
 
-  const utilise =
-    ligne.utilise === true ||
-    ligne.used === true ||
-    ligne.consomme === true ||
-    ligne.utilise === "t" ||
-    ligne.utilise === "true" ||
-    (ligne.utilise_le !== null && ligne.utilise_le !== undefined) ||
-    (ligne.used_at !== null && ligne.used_at !== undefined) ||
-    (ligne.consomme_le !== null && ligne.consomme_le !== undefined);
-
-  return { empreinte, utilise };
+  return { empreinte, utilise: false };
 }
 
 async function assurerSession(

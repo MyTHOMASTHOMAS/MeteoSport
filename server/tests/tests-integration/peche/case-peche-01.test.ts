@@ -67,10 +67,26 @@ function decalerEst(
   });
 }
 
-const ID_SP1 = "peche01-spot-sp1-boucan";
-const ID_SP2 = "peche01-spot-sp2-saint-leu";
-const ID_SP3 = "peche01-spot-sp3-manapany";
-const ID_SP_HORS = "peche01-spot-sp-hors-maurice";
+function uuidTest(cle: string): string {
+  const h = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35];
+  for (let i = 0; i < cle.length; i += 1) {
+    const code = cle.charCodeAt(i);
+    h[0] = Math.imul((h[0] ?? 0) ^ code, 0x01000193) >>> 0;
+    h[1] = Math.imul((h[1] ?? 0) ^ (code + i), 0x85ebca6b) >>> 0;
+    h[2] = Math.imul((h[2] ?? 0) ^ (code * 31 + i), 0xc2b2ae35) >>> 0;
+    h[3] = Math.imul((h[3] ?? 0) ^ (code * 131 + i + 7), 0x27d4eb2f) >>> 0;
+  }
+  const hex = h.map((n) => n.toString(16).padStart(8, "0")).join("");
+  const variante = ((Number.parseInt(hex.slice(16, 18), 16) & 0x3f) | 0x80)
+    .toString(16)
+    .padStart(2, "0");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variante}${hex.slice(18, 20)}-${hex.slice(20, 32)}`;
+}
+
+const ID_SP1 = uuidTest("peche01-spot-sp1-boucan");
+const ID_SP2 = uuidTest("peche01-spot-sp2-saint-leu");
+const ID_SP3 = uuidTest("peche01-spot-sp3-manapany");
+const ID_SP_HORS = uuidTest("peche01-spot-sp-hors-maurice");
 
 /** Distances approximatives Données CASE (~6 / ~22 / ~65 km). */
 const DIST_SP1_KM = 6;
@@ -638,69 +654,147 @@ function configurerSourcesDegradees(): void {
 }
 
 async function preparerReferentielComplet(): Promise<void> {
+  const sources: ReadonlyArray<readonly [string, string, string]> = [
+    ["open-meteo-forecast", "Open-Meteo", "Prévisions horaires"],
+    ["open-meteo-marine", "Open-Meteo", "Données marines"],
+    ["meteo-france-vigilance", "Météo-France", "Vigilances officielles"],
+    ["openMeteoForecast", "Open-Meteo", "Prévisions horaires"],
+    ["openMeteoMarine", "Open-Meteo", "Données marines"],
+    ["meteoFranceVigilance", "Météo-France", "Vigilances officielles"],
+  ];
+  for (const [code, producteur, donneesFournies] of sources) {
+    await accesBdd.query(
+      `INSERT INTO source (
+         code_source, producteur, donnees_fournies, frequence_maj,
+         quotas, conditions_utilisation, justification_fiabilite
+       )
+       VALUES ($1, $2, $3, 'horaire', 'configurable', 'licence ouverte', 'source officielle test')
+       ON CONFLICT (code_source) DO NOTHING`,
+      [code, producteur, donneesFournies],
+    );
+  }
+
   await accesBdd.query(
-    `INSERT INTO zones_meteo (id, nom)
-     VALUES ($1, $1)
-     ON CONFLICT (id) DO NOTHING`,
+    `INSERT INTO zone_meteo (
+       zone_id, nom, type_zone, emprise, altitude_min, altitude_max
+     ) VALUES (
+       $1, $1, 'commune',
+       ST_SetSRID(ST_GeomFromText('MULTIPOLYGON(((55.15 -21.45, 56.00 -21.45, 56.00 -20.80, 55.15 -20.80, 55.15 -21.45)))'), 4326),
+       NULL, NULL
+     )
+     ON CONFLICT (zone_id) DO NOTHING`,
     [ZONE_OUEST_COTIER],
   );
 
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude, zone_id)
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
      VALUES
-       ($1, $2, $3, $4, $5),
-       ($6, $7, $8, $9, $5),
-       ($10, $11, $12, $13, $5),
-       ($14, $15, $16, $17, NULL)`,
+       ($1, 'spot_peche', $2, $9::timestamptz),
+       ($3, 'spot_peche', $4, $9::timestamptz),
+       ($5, 'spot_peche', $6, $9::timestamptz),
+       ($7, 'spot_peche', $8, $9::timestamptz)`,
     [
       ID_SP1,
       NOM_SP1,
-      POS_SP1.latitude,
-      POS_SP1.longitude,
-      ZONE_OUEST_COTIER,
       ID_SP2,
       NOM_SP2,
-      POS_SP2.latitude,
-      POS_SP2.longitude,
       ID_SP3,
       NOM_SP3,
-      POS_SP3.latitude,
-      POS_SP3.longitude,
       ID_SP_HORS,
       NOM_SP_HORS,
-      POS_SP_HORS.latitude,
-      POS_SP_HORS.longitude,
+      INSTANT_FIXE_ISO,
     ],
   );
 
   await accesBdd.query(
-    `INSERT INTO cache_meteo_zones (
-       zone_id, type_donnee, payload, date_producteur, recue_le
-     ) VALUES ($1, 'previsions', $2::jsonb, $3, $3)
-     ON CONFLICT DO NOTHING`,
-    [
-      ZONE_OUEST_COTIER,
-      JSON.stringify({ ventKmh: 15, pluieMm: 0 }),
-      MAJ_METEO_ISO,
-    ],
-  );
-
-  await accesBdd.query(
-    `INSERT INTO cache_donnees_marines (
-       spot_id, payload, date_producteur, recue_le
+    `INSERT INTO spot_peche (
+       id, type_activite, position, commune, secteur_pluie_zone_id
      ) VALUES
-       ($1, $2::jsonb, $3, $3),
-       ($4, $5::jsonb, $3, $3),
-       ($6, $7::jsonb, $3, $3)`,
+       ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 5), 4326), 'Saint-Paul', $13),
+       ($4, 'spot_peche', ST_SetSRID(ST_MakePoint($5, $6, 5), 4326), 'Saint-Leu', $13),
+       ($7, 'spot_peche', ST_SetSRID(ST_MakePoint($8, $9, 5), 4326), 'Petite-Île', $13),
+       ($10, 'spot_peche', ST_SetSRID(ST_MakePoint($11, $12, 5), 4326), NULL, NULL)`,
     [
       ID_SP1,
-      JSON.stringify({ houleM: 0.8, maree: "montante" }),
-      MAJ_MARINES_ISO,
+      POS_SP1.longitude,
+      POS_SP1.latitude,
       ID_SP2,
-      JSON.stringify({ houleM: 1.0, maree: "descendante" }),
+      POS_SP2.longitude,
+      POS_SP2.latitude,
       ID_SP3,
-      JSON.stringify({ houleM: 0.6, maree: "etale" }),
+      POS_SP3.longitude,
+      POS_SP3.latitude,
+      ID_SP_HORS,
+      POS_SP_HORS.longitude,
+      POS_SP_HORS.latitude,
+      ZONE_OUEST_COTIER,
     ],
+  );
+
+  const placeholdersSerie: string[] = [];
+  const valeursSerie: unknown[] = [];
+  for (let h = 0; h < 24; h += 1) {
+    const creneauIso = `${DATE_JOUR_MEME}T${String(h).padStart(2, "0")}:00:00.000+04:00`;
+    const entrees: ReadonlyArray<readonly [string, number]> = [
+      ["vent", 15],
+      ["pluie", 0],
+      ["temperature", 25],
+      ["ensoleillement", 700],
+    ];
+    for (const [typeDonnee, valeur] of entrees) {
+      const idx = valeursSerie.length;
+      placeholdersSerie.push(
+        `($${idx + 1}, $${idx + 2}::timestamptz, $${idx + 3}, $${idx + 4}, $${idx + 5}, $${idx + 6}::timestamptz)`,
+      );
+      valeursSerie.push(
+        ZONE_OUEST_COTIER,
+        creneauIso,
+        typeDonnee,
+        valeur,
+        "open-meteo-forecast",
+        MAJ_METEO_ISO,
+      );
+    }
+  }
+  await accesBdd.query(
+    `INSERT INTO serie_meteo (
+       zone_id, creneau, type_donnee, valeur, source, maj_le
+     ) VALUES ${placeholdersSerie.join(", ")}
+     ON CONFLICT (zone_id, creneau, type_donnee) DO NOTHING`,
+    valeursSerie,
+  );
+
+  const placeholdersMarines: string[] = [];
+  const valeursMarines: unknown[] = [];
+  for (let h = 0; h < 24; h += 1) {
+    const creneauIso = `${DATE_JOUR_MEME}T${String(h).padStart(2, "0")}:00:00.000+04:00`;
+    const spotsMarines: ReadonlyArray<readonly [string, number, number, number]> = [
+      [ID_SP1, 0.8, 15, 0.6],
+      [ID_SP2, 1.0, 15, 0.4],
+      [ID_SP3, 0.6, 15, 0.5],
+    ];
+    for (const [spotId, houle, vent, hauteurMaree] of spotsMarines) {
+      const idx = valeursMarines.length;
+      placeholdersMarines.push(
+        `($${idx + 1}, $${idx + 2}::timestamptz, $${idx + 3}, $${idx + 4}, $${idx + 5}, $${idx + 6}, $${idx + 7}::timestamptz)`,
+      );
+      valeursMarines.push(
+        spotId,
+        creneauIso,
+        houle,
+        vent,
+        hauteurMaree,
+        "open-meteo-marine",
+        MAJ_MARINES_ISO,
+      );
+    }
+  }
+  await accesBdd.query(
+    `INSERT INTO donnees_marines (
+       spot_id, creneau, houle, vent, hauteur_maree, source, maj_le
+     ) VALUES ${placeholdersMarines.join(", ")}
+     ON CONFLICT (spot_id, creneau) DO NOTHING`,
+    valeursMarines,
   );
 }
 
@@ -723,10 +817,26 @@ async function creerAlerteLittoralSp1(clientAdmin: ClientTest): Promise<string> 
 }
 
 async function viderSpotsLaReunion(): Promise<void> {
-  await accesBdd.query(`DELETE FROM cache_donnees_marines`);
+  const ids = [ID_SP1, ID_SP2, ID_SP3, ID_SP_HORS];
   await accesBdd.query(
-    `DELETE FROM spots WHERE id = ANY($1::text[])`,
-    [[ID_SP1, ID_SP2, ID_SP3, ID_SP_HORS]],
+    `DELETE FROM donnees_marines WHERE spot_id = ANY($1::uuid[])`,
+    [ids],
+  );
+  await accesBdd.query(
+    `DELETE FROM alerte_activite WHERE activite_id = ANY($1::uuid[])`,
+    [ids],
+  );
+  await accesBdd.query(
+    `DELETE FROM alias_source WHERE activite_id = ANY($1::uuid[])`,
+    [ids],
+  );
+  await accesBdd.query(
+    `DELETE FROM spot_peche WHERE id = ANY($1::uuid[])`,
+    [ids],
+  );
+  await accesBdd.query(
+    `DELETE FROM activite WHERE id = ANY($1::uuid[])`,
+    [ids],
   );
 }
 
@@ -834,8 +944,10 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
 
   async function attribuerRoleAdmin(identifiant: string): Promise<void> {
     await accesBdd.query(
-      `UPDATE comptes SET role = 'administrateur' WHERE identifiant = $1`,
-      [identifiant],
+      `INSERT INTO compte_role (compte_id, code_role)
+       SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+       ON CONFLICT DO NOTHING`,
+      ["administrateur", identifiant],
     );
   }
 
@@ -1004,12 +1116,12 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
 
     // ========== AC-5 dégradé (cas limite 6) ==========
     configurerSourcesDegradees();
-    await accesBdd.query(`DELETE FROM cache_donnees_marines WHERE spot_id = $1`, [
+    await accesBdd.query(`DELETE FROM donnees_marines WHERE spot_id = $1`, [
       ID_SP3,
     ]);
     await accesBdd.query(
-      `UPDATE cache_meteo_zones
-       SET date_producteur = $1, recue_le = $1
+      `UPDATE serie_meteo
+       SET maj_le = $1::timestamptz
        WHERE zone_id = $2`,
       [MAJ_METEO_PERIMEE_ISO, ZONE_OUEST_COTIER],
     );

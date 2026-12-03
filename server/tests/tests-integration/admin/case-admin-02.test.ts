@@ -49,6 +49,7 @@ const ID_S2 = "aaaaaaaa-0002-4000-8000-000000000002";
 const ID_JONCTION_A = "cccccccc-000a-4000-8000-00000000000a";
 const ID_JONCTION_B = "cccccccc-000b-4000-8000-00000000000b";
 const ID_SENTIER_ABSENT = "bbbbbbbb-9999-4000-8000-999999999999";
+const SOURCE_ETAT_SENTIER = "onf-sentiers";
 
 /** Positions WGS 84 à La Réunion (jeu minimal reliant A —S1→ B). */
 const POSITION_A = Object.freeze({ latitude: -20.9305, longitude: 55.3352 });
@@ -285,15 +286,32 @@ describe("CASE-ADMIN-02 — forçage état sentier durée et confidentialité", 
     identifiant: string,
     role: typeof ROLE_ADMINISTRATEUR | typeof ROLE_UTILISATEUR,
   ): Promise<void> {
+    if (role === ROLE_ADMINISTRATEUR) {
+      await accesBdd.query(
+        `INSERT INTO compte_role (compte_id, code_role)
+         SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+         ON CONFLICT DO NOTHING`,
+        [ROLE_ADMINISTRATEUR, identifiant],
+      );
+      return;
+    }
     await accesBdd.query(
-      `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
-      [role, identifiant],
+      `DELETE FROM compte_role
+        WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+          AND code_role = $2`,
+      [identifiant, ROLE_ADMINISTRATEUR],
+    );
+    await accesBdd.query(
+      `INSERT INTO compte_role (compte_id, code_role)
+       SELECT id, 'pratiquant' FROM compte WHERE lower(email) = lower($1)
+       ON CONFLICT DO NOTHING`,
+      [identifiant],
     );
   }
 
   async function lireIdCompte(identifiant: string): Promise<string> {
     const resultat = await accesBdd.query(
-      `SELECT id FROM comptes WHERE identifiant = $1`,
+      `SELECT id FROM compte WHERE lower(email) = lower($1)`,
       [identifiant],
     );
     expect(resultat.rows.length).toBe(1);
@@ -302,41 +320,73 @@ describe("CASE-ADMIN-02 — forçage état sentier durée et confidentialité", 
 
   /**
    * Jeu minimal CASE : jonctions A/B, S1 (A→B, source « ouvert »), S2 sans source.
-   * Tables / colonnes déduites d'`ADR-002` + `SRV-LIB-011` / `SRV-LIB-015`.
+   * Aligné sur `tdd/docs/mpd.sql`.
    */
   async function preparerSentiersReferentiel(): Promise<void> {
     await accesBdd.query(
-      `INSERT INTO jonctions (id, nom, latitude, longitude)
-       VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)`,
+      `INSERT INTO source (
+         code_source, producteur, donnees_fournies, frequence_maj,
+         quotas, conditions_utilisation, justification_fiabilite
+       )
+       VALUES ($1, 'ONF Réunion', 'État des sentiers', 'horaire', NULL, 'usage test', 'source officielle test')
+       ON CONFLICT (code_source) DO NOTHING`,
+      [SOURCE_ETAT_SENTIER],
+    );
+    await accesBdd.query(
+      `INSERT INTO point_jonction (id, position)
+       VALUES
+         ($1, ST_SetSRID(ST_MakePoint($2, $3, 500), 4326)),
+         ($4, ST_SetSRID(ST_MakePoint($5, $6, 700), 4326))`,
       [
         ID_JONCTION_A,
-        "A",
-        POSITION_A.latitude,
         POSITION_A.longitude,
+        POSITION_A.latitude,
         ID_JONCTION_B,
-        "B",
-        POSITION_B.latitude,
         POSITION_B.longitude,
+        POSITION_B.latitude,
       ],
     );
     await accesBdd.query(
-      `INSERT INTO sentiers (id, nom, jonction_depart_id, jonction_arrivee_id)
-       VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)`,
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES
+         ($1, 'sentier', $2, $3::timestamptz),
+         ($4, 'sentier', $5, $3::timestamptz)`,
+      [ID_S1, "S1", INSTANT_INITIAL_ISO, ID_S2, "S2"],
+    );
+    await accesBdd.query(
+      `INSERT INTO sentier (
+         id, type_activite, cotation, trace,
+         longueur, denivele_positif, denivele_negatif
+       )
+       VALUES
+         (
+           $1, 'sentier', 'moyen',
+           ST_SetSRID(ST_MakeLine(ST_MakePoint($3, $4, 500), ST_MakePoint($5, $6, 700)), 4326),
+           750.0, 200.0, 0.0
+         ),
+         (
+           $2, 'sentier', 'moyen',
+           ST_SetSRID(ST_MakeLine(ST_MakePoint($5, $6, 700), ST_MakePoint($3, $4, 500)), 4326),
+           750.0, 0.0, 200.0
+         )`,
       [
         ID_S1,
-        "S1",
-        ID_JONCTION_A,
-        ID_JONCTION_B,
         ID_S2,
-        "S2",
-        ID_JONCTION_B,
-        ID_JONCTION_A,
+        POSITION_A.longitude,
+        POSITION_A.latitude,
+        POSITION_B.longitude,
+        POSITION_B.latitude,
       ],
     );
     await accesBdd.query(
-      `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
-       VALUES ($1, $2, $3)`,
-      [ID_S1, ETAT_SENTIER_OUVERT, INSTANT_INITIAL_ISO],
+      `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+       VALUES ($1, $3), ($2, $3), ($2, $4), ($1, $4)`,
+      [ID_JONCTION_A, ID_JONCTION_B, ID_S1, ID_S2],
+    );
+    await accesBdd.query(
+      `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+       VALUES ($1, $2, $3, $4::timestamptz)`,
+      [ID_S1, SOURCE_ETAT_SENTIER, ETAT_SENTIER_OUVERT, INSTANT_INITIAL_ISO],
     );
   }
 
@@ -345,11 +395,16 @@ describe("CASE-ADMIN-02 — forçage état sentier durée et confidentialité", 
     etat: string,
   ): Promise<void> {
     await accesBdd.query(
-      `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (sentier_id) DO UPDATE
-         SET etat = EXCLUDED.etat, recue_le = EXCLUDED.recue_le`,
-      [sentierId, etat, horloge.maintenant().toISOString()],
+      `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+       VALUES ($1, $2, $3, $4::timestamptz)
+       ON CONFLICT (sentier_id, source) DO UPDATE
+         SET etat = EXCLUDED.etat, maj_le = EXCLUDED.maj_le`,
+      [
+        sentierId,
+        SOURCE_ETAT_SENTIER,
+        etat,
+        horloge.maintenant().toISOString(),
+      ],
     );
   }
 
@@ -357,11 +412,11 @@ describe("CASE-ADMIN-02 — forçage état sentier durée et confidentialité", 
     sentierId: string,
   ): Promise<Record<string, unknown> | undefined> {
     const resultat = await accesBdd.query(
-      `SELECT auteur_id, cree_le, motif, expire_le, retire_le, etat, sentier_id
-         FROM forcages
+      `SELECT auteur_id, pose_le, motif, expire_le, retire_le, etat_force, sentier_id
+         FROM forcage_etat
         WHERE sentier_id = $1
           AND retire_le IS NULL
-        ORDER BY cree_le DESC
+        ORDER BY pose_le DESC
         LIMIT 1`,
       [sentierId],
     );
@@ -430,11 +485,11 @@ describe("CASE-ADMIN-02 — forçage état sentier durée et confidentialité", 
 
     const forcageS1 = await lireForcageActif(ID_S1);
     expect(forcageS1).toBeDefined();
-    expect(String(forcageS1!.etat)).toBe(ETAT_SENTIER_FERME);
+    expect(String(forcageS1!.etat_force)).toBe(ETAT_SENTIER_FERME);
     expect(String(forcageS1!.auteur_id)).toBe(idAdmin);
     expect(String(forcageS1!.motif)).toBe(MOTIF_S1);
     expect(forcageS1!.retire_le).toBeNull();
-    expect(new Date(String(forcageS1!.cree_le)).toISOString()).toBe(
+    expect(new Date(String(forcageS1!.pose_le)).toISOString()).toBe(
       new Date(INSTANT_INITIAL_ISO).toISOString(),
     );
     expect(new Date(String(forcageS1!.expire_le)).toISOString()).toBe(
@@ -501,11 +556,11 @@ describe("CASE-ADMIN-02 — forçage état sentier durée et confidentialité", 
 
     const forcageS2 = await lireForcageActif(ID_S2);
     expect(forcageS2).toBeDefined();
-    expect(String(forcageS2!.etat)).toBe(ETAT_SENTIER_OUVERT);
+    expect(String(forcageS2!.etat_force)).toBe(ETAT_SENTIER_OUVERT);
     expect(forcageS2!.expire_le).toBeNull();
     expect(forcageS2!.retire_le).toBeNull();
     expect(String(forcageS2!.auteur_id)).toBe(idAdmin);
-    expect(new Date(String(forcageS2!.cree_le)).toISOString()).toBe(
+    expect(new Date(String(forcageS2!.pose_le)).toISOString()).toBe(
       new Date(INSTANT_INITIAL_ISO).toISOString(),
     );
 
@@ -541,10 +596,10 @@ describe("CASE-ADMIN-02 — forçage état sentier durée et confidentialité", 
     expect(reponseRetraitS2.status).toBeLessThan(400);
 
     const forcageS2ApresRetrait = await accesBdd.query(
-      `SELECT retire_le, expire_le, etat
-         FROM forcages
+      `SELECT retire_le, expire_le, etat_force
+         FROM forcage_etat
         WHERE sentier_id = $1
-        ORDER BY cree_le DESC
+        ORDER BY pose_le DESC
         LIMIT 1`,
       [ID_S2],
     );

@@ -245,7 +245,7 @@ async function lireParametreNumerique(
   }
   for (const cle of cles) {
     const resultat = await accesBdd.query(
-      `SELECT valeur FROM parametres WHERE cle = $1 OR code = $1 OR nom = $1 LIMIT 1`,
+      `SELECT valeur FROM parametre WHERE cle = $1 LIMIT 1`,
       [cle],
     );
     const n = extraireNombre(resultat.rows[0]?.valeur);
@@ -362,7 +362,7 @@ async function compterComptesIdentifiant(
   identifiant: string,
 ): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes WHERE identifiant = $1`,
+    `SELECT COUNT(*)::int AS total FROM compte WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   return Number(resultat.rows[0]?.total ?? 0);
@@ -384,19 +384,22 @@ async function lireNouveauCompteEnBase(
   const resultat = await accesBdd.query(
     `SELECT
        c.inscrit_le,
-       c.date_inscription,
        c.cgu_acceptees_le,
-       c.date_acceptation_cgu,
        p.age,
        p.poids,
        p.taille,
        p.vma,
-       p.classement_sports,
-       p.consentement_accorde,
-       p.consentement
-     FROM comptes c
-     LEFT JOIN profils p ON p.compte_id = c.id
-     WHERE c.identifiant = $1
+       COALESCE(
+         (
+           SELECT json_agg(cs.code_sport ORDER BY cs.rang ASC)
+           FROM classement_sport cs
+           WHERE cs.compte_id = c.id
+         ),
+         '[]'::json
+       ) AS classement_sports
+     FROM compte c
+     LEFT JOIN profil_forme p ON p.compte_id = c.id
+     WHERE lower(c.email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -405,38 +408,24 @@ async function lireNouveauCompteEnBase(
     throw new Error(`nouveau compte introuvable : ${identifiant}`);
   }
 
-  let datesConsentement = 0;
-  const tentatives = [
-    `SELECT COUNT(*)::int AS total
-     FROM historique_consentement h
-     JOIN comptes c ON c.id = h.compte_id
-     WHERE c.identifiant = $1`,
-    `SELECT COUNT(*)::int AS total
-     FROM consentement_evenements h
-     JOIN comptes c ON c.id = h.compte_id
-     WHERE c.identifiant = $1`,
-    `SELECT COUNT(*)::int AS total
-     FROM evenements_consentement h
-     JOIN comptes c ON c.id = h.compte_id
-     WHERE c.identifiant = $1`,
-  ];
-  for (const sql of tentatives) {
-    try {
-      const hist = await accesBdd.query(sql, [identifiant]);
-      datesConsentement = Number(hist.rows[0]?.total ?? 0);
-      break;
-    } catch {
-      // table candidate absente
-    }
-  }
+  const hist = await accesBdd.query(
+    `SELECT COALESCE(
+       SUM(
+         (CASE WHEN h.recueilli_le IS NOT NULL THEN 1 ELSE 0 END) +
+         (CASE WHEN h.retire_le IS NOT NULL THEN 1 ELSE 0 END)
+       ),
+       0
+     )::int AS total
+     FROM consentement h
+     JOIN compte c ON c.id = h.compte_id
+     WHERE lower(c.email) = lower($1)`,
+    [identifiant],
+  );
+  const datesConsentement = Number(hist.rows[0]?.total ?? 0);
 
   return {
-    dateInscription: formaterDateJour(
-      ligne.inscrit_le ?? ligne.date_inscription,
-    ),
-    dateAcceptationCgu: formaterDateJour(
-      ligne.cgu_acceptees_le ?? ligne.date_acceptation_cgu,
-    ),
+    dateInscription: formaterDateJour(ligne.inscrit_le),
+    dateAcceptationCgu: formaterDateJour(ligne.cgu_acceptees_le),
     age: nombre(ligne.age),
     poids: nombre(ligne.poids),
     taille: nombre(ligne.taille),

@@ -27,14 +27,37 @@ import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js"
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Spots présents en db-test — Données CASE. */
-const ID_SP1 = "SP1";
+const ID_SP1 = uuidTest("SP1");
 const NOM_SP1 = "Boucan";
-const ID_SP2 = "SP2";
+const ID_SP2 = uuidTest("SP2");
 const NOM_SP2 = "Saint-Leu";
 
 /** Identifiant interrogé absent — Données / Résultat attendu CASE. */
-const ID_ABSENT = "spot-cap-lahoussaye";
+const ID_ABSENT = uuidTest("spot-cap-lahoussaye");
 
 /**
  * Coordonnées minimales La Réunion (fixtures techniques pour INSERT,
@@ -78,20 +101,18 @@ async function listSpots(depot: DepotReferentiel): Promise<SpotLu[]> {
 
 async function chargerSpotsReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude)
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
      VALUES
-       ($1, $2, $3, $4),
-       ($5, $6, $7, $8)`,
-    [
-      ID_SP1,
-      NOM_SP1,
-      POS_SP1.lat,
-      POS_SP1.lon,
-      ID_SP2,
-      NOM_SP2,
-      POS_SP2.lat,
-      POS_SP2.lon,
-    ],
+       ($1, 'spot_peche', $2, $5::timestamptz),
+       ($3, 'spot_peche', $4, $5::timestamptz)`,
+    [ID_SP1, NOM_SP1, ID_SP2, NOM_SP2, INSTANT_FIXE],
+  );
+  await accesBdd.query(
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES
+       ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 0), 4326), NULL, NULL),
+       ($4, 'spot_peche', ST_SetSRID(ST_MakePoint($5, $6, 0), 4326), NULL, NULL)`,
+    [ID_SP1, POS_SP1.lon, POS_SP1.lat, ID_SP2, POS_SP2.lon, POS_SP2.lat],
   );
   // Aucun INSERT pour ID_ABSENT — lieu connu localement mais hors référentiel.
 }

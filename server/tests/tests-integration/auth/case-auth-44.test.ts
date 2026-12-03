@@ -511,9 +511,9 @@ async function lireVmaEnBase(
 ): Promise<number | null> {
   const resultat = await accesBdd.query(
     `SELECT p.vma
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+     FROM profil_forme p
+     JOIN compte c ON c.id = p.compte_id
+     WHERE lower(c.email) = lower($1)`,
     [identifiant],
   );
   const v = nombre(resultat.rows[0]?.vma);
@@ -526,9 +526,9 @@ async function lirePoidsEnBase(
 ): Promise<number | null> {
   const resultat = await accesBdd.query(
     `SELECT p.poids
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+     FROM profil_forme p
+     JOIN compte c ON c.id = p.compte_id
+     WHERE lower(c.email) = lower($1)`,
     [identifiant],
   );
   const v = nombre(resultat.rows[0]?.poids);

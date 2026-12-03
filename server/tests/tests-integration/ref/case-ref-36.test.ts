@@ -55,20 +55,46 @@ const DATE_FORCAGE = "2026-06-15T08:00:00.000+04:00";
 const EXPIRE_FORCAGE = "2026-06-15T18:00:00.000+04:00";
 const AGE_MAX_HEURES = 24;
 
-const ID_S1 = "S1";
-const ID_AUTEUR = "admin-ref36";
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+const ID_S1 = uuidTest("S1");
+const ID_AUTEUR = uuidTest("admin-ref36");
+const EMAIL_AUTEUR = "admin.ref36@exemple.re";
+const ID_FORCAGE = uuidTest("ref36-forcage-s1");
+const CODE_SOURCE_ETAT = "src-onf";
 const MOTIF_FORCAGE = "Fermeture manuelle secteur Sud";
 
 const LIBELLE_ABSENCE =
   "aucune information d'état — disponible par défaut";
 const LIBELLE_INCONNU = "inconnu — source indisponible";
 
-const ID_J_DEP = "ref36-jonction-s1-dep";
-const ID_J_ARR = "ref36-jonction-s1-arr";
+const ID_J_DEP = uuidTest("ref36-jonction-s1-dep");
+const ID_J_ARR = uuidTest("ref36-jonction-s1-arr");
 const GEO_S1 = Object.freeze([
   Object.freeze([55.43, -21.05, 800] as const),
   Object.freeze([55.44, -21.06, 820] as const),
-]);
+] as const);
 
 type AccesBdd = {
   query: (
@@ -159,52 +185,107 @@ function estMarqueForcage(resultat: ResultatEtatEtendu): boolean {
 async function chargerS1AvecSourceOuverte(accesBdd: AccesBdd): Promise<void> {
   const [depart, arrivee] = GEO_S1;
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES
-       ($1, 'Départ S1', $2, $3),
-       ($4, 'Arrivée S1', $5, $6)`,
-    [ID_J_DEP, depart[1], depart[0], ID_J_ARR, arrivee[1], arrivee[0]],
-  );
-  await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, jonction_depart_id, jonction_arrivee_id, geometrie
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
      ) VALUES (
-       $1, 'Sentier S1', $2, $3,
-       ST_SetSRID(ST_GeomFromGeoJSON($4), 4326)
-     )`,
-    [ID_S1, ID_J_DEP, ID_J_ARR, geoJsonLineStringZ(GEO_S1)],
+       $1, 'ONF Réunion', 'État des sentiers', 'Quotidienne',
+       NULL, 'Licence ouverte', 'Source officielle'
+     )
+     ON CONFLICT (code_source) DO NOTHING`,
+    [CODE_SOURCE_ETAT],
   );
   await accesBdd.query(
-    `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
-     VALUES ($1, $2, $3::timestamptz)`,
-    [ID_S1, ETAT_SENTIER_OUVERT, DATE_SOURCE_OUVERT],
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', 'Sentier S1', $2::timestamptz)`,
+    [ID_S1, DATE_SOURCE_OUVERT],
+  );
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     ) VALUES (
+       $1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromGeoJSON($2), 4326),
+       1500, 20, 0
+     )`,
+    [ID_S1, geoJsonLineStringZ(GEO_S1)],
+  );
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $7, $8), 4326))`,
+    [
+      ID_J_DEP,
+      depart[0],
+      depart[1],
+      depart[2],
+      ID_J_ARR,
+      arrivee[0],
+      arrivee[1],
+      arrivee[2],
+    ],
+  );
+  await accesBdd.query(
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)`,
+    [ID_J_DEP, ID_J_ARR, ID_S1],
+  );
+  await accesBdd.query(
+    `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+     VALUES ($1, $2, $3, $4::timestamptz)`,
+    [ID_S1, CODE_SOURCE_ETAT, ETAT_SENTIER_OUVERT, DATE_SOURCE_OUVERT],
   );
 }
 
 async function poserForcageFerme(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO forcages (
-       sentier_id, etat, auteur_id, motif, cree_le, expire_le, retire_le
-     ) VALUES ($1, $2, $3, $4, $5::timestamptz, $6::timestamptz, NULL)`,
+    `INSERT INTO role (code_role, libelle_role)
+     VALUES ('administrateur', 'Administrateur')
+     ON CONFLICT (code_role) DO NOTHING`,
+  );
+  await accesBdd.query(
+    `INSERT INTO compte (
+       id, email, mot_de_passe_empreinte, attestation_15_ans,
+       inscrit_le, cgu_version, cgu_acceptees_le, echecs_connexion, bloque_jusqu_a
+     ) VALUES (
+       $1, $2, 'hash-factice-admin-ref36', TRUE,
+       $3::timestamptz, 'v1', $3::timestamptz, 0, NULL
+     )
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_AUTEUR, EMAIL_AUTEUR, DATE_FORCAGE],
+  );
+  await accesBdd.query(
+    `INSERT INTO compte_role (compte_id, code_role)
+     SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+     ON CONFLICT DO NOTHING`,
+    ["administrateur", EMAIL_AUTEUR],
+  );
+  await accesBdd.query(
+    `INSERT INTO forcage_etat (
+       id, sentier_id, etat_force, pose_le, expire_le, retire_le, motif, auteur_id
+     ) VALUES ($1, $2, $3, $4::timestamptz, $5::timestamptz, NULL, $6, $7)`,
     [
+      ID_FORCAGE,
       ID_S1,
       ETAT_SENTIER_FERME,
-      ID_AUTEUR,
-      MOTIF_FORCAGE,
       DATE_FORCAGE,
       EXPIRE_FORCAGE,
+      MOTIF_FORCAGE,
+      ID_AUTEUR,
     ],
   );
 }
 
 async function lireEtatSourceEnBase(
   accesBdd: AccesBdd,
-): Promise<{ etat: string; recue_le: string | Date } | null> {
+): Promise<{ etat: string; maj_le: string | Date } | null> {
   const resultat = await accesBdd.query(
-    `SELECT etat, recue_le
-       FROM etats_sources_sentiers
+    `SELECT etat, maj_le
+       FROM etat_sentier_recu
       WHERE sentier_id = $1
-      ORDER BY recue_le DESC
+      ORDER BY maj_le DESC
       LIMIT 1`,
     [ID_S1],
   );
@@ -214,7 +295,7 @@ async function lireEtatSourceEnBase(
   }
   return {
     etat: String(ligne.etat),
-    recue_le: ligne.recue_le as string | Date,
+    maj_le: ligne.maj_le as string | Date,
   };
 }
 
@@ -327,7 +408,7 @@ describe("CASE-REF-36 — priorité forçage R-08 et retour à l'échéance", ()
     const sourceEnBase = await lireEtatSourceEnBase(accesBdd);
     expect(sourceEnBase).not.toBeNull();
     expect(sourceEnBase!.etat).toBe(ETAT_SENTIER_OUVERT);
-    expect(normaliserIso(sourceEnBase!.recue_le)).toBe(
+    expect(normaliserIso(sourceEnBase!.maj_le)).toBe(
       normaliserIso(DATE_SOURCE_OUVERT),
     );
 
@@ -362,7 +443,7 @@ describe("CASE-REF-36 — priorité forçage R-08 et retour à l'échéance", ()
       );
     } else {
       await accesBdd.query(
-        `UPDATE forcages
+        `UPDATE forcage_etat
             SET retire_le = $2::timestamptz
           WHERE sentier_id = $1
             AND retire_le IS NULL`,
@@ -370,7 +451,7 @@ describe("CASE-REF-36 — priorité forçage R-08 et retour à l'échéance", ()
       );
     }
     await accesBdd.query(
-      `DELETE FROM etats_sources_sentiers WHERE sentier_id = $1`,
+      `DELETE FROM etat_sentier_recu WHERE sentier_id = $1`,
       [ID_S1],
     );
 

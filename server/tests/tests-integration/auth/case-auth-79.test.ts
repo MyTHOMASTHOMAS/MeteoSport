@@ -21,10 +21,7 @@ import {
   vi,
 } from "vitest";
 
-import {
-  ROLE_ADMINISTRATEUR,
-  ROLE_UTILISATEUR,
-} from "@meteosport/shared/constants/role.constants.js";
+import { ROLE_ADMINISTRATEUR } from "@meteosport/shared/constants/role.constants.js";
 import { ETAT_SENTIER_FERME } from "@meteosport/shared/constants/trail.constants.js";
 
 import { creerApplication } from "../../../src/app.js";
@@ -274,7 +271,7 @@ async function lireIdCompte(
   identifiant: string,
 ): Promise<string | null> {
   const resultat = await accesBdd.query(
-    `SELECT id FROM comptes WHERE identifiant = $1 LIMIT 1`,
+    `SELECT id FROM compte WHERE lower(email) = lower($1) LIMIT 1`,
     [identifiant],
   );
   const id = resultat.rows[0]?.id;
@@ -286,7 +283,7 @@ async function lireIdCompte(
 
 async function compterComptes(accesBdd: AccesBdd): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes`,
+    `SELECT COUNT(*)::int AS total FROM compte`,
   );
   return nombre(resultat.rows[0]?.total) ?? 0;
 }
@@ -296,24 +293,15 @@ async function lireRolesCompte(
   compteId: string,
 ): Promise<string[]> {
   const roles = new Set<string>();
-
-  for (const requete of [
-    `SELECT role FROM comptes_roles WHERE CAST(compte_id AS text) = $1`,
-    `SELECT role FROM roles_comptes WHERE CAST(compte_id AS text) = $1`,
-    `SELECT role FROM comptes WHERE CAST(id AS text) = $1`,
-  ]) {
-    try {
-      const resultat = await accesBdd.query(requete, [compteId]);
-      for (const ligne of resultat.rows) {
-        if (typeof ligne.role === "string" && ligne.role.length > 0) {
-          roles.add(ligne.role);
-        }
-      }
-    } catch {
-      // schéma alternatif
+  const resultat = await accesBdd.query(
+    `SELECT code_role FROM compte_role WHERE CAST(compte_id AS text) = $1`,
+    [compteId],
+  );
+  for (const ligne of resultat.rows) {
+    if (typeof ligne.code_role === "string" && ligne.code_role.length > 0) {
+      roles.add(ligne.code_role);
     }
   }
-
   return [...roles].sort();
 }
 
@@ -324,17 +312,15 @@ async function lireEmpreinteCompte(
   const resultat = await accesBdd.query(
     `SELECT
        c.id,
-       c.identifiant,
-       c.mot_de_passe_hache,
-       c.hash_mot_de_passe,
-       c.password_hash,
+       c.email,
+       c.mot_de_passe_empreinte,
        p.age,
        p.poids,
        p.taille,
        p.vma
-     FROM comptes c
-     LEFT JOIN profils p ON CAST(p.compte_id AS text) = CAST(c.id AS text)
-     WHERE c.identifiant = $1
+     FROM compte c
+     LEFT JOIN profil_forme p ON CAST(p.compte_id AS text) = CAST(c.id AS text)
+     WHERE lower(c.email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -343,24 +329,17 @@ async function lireEmpreinteCompte(
     throw new Error(`compte introuvable : ${identifiant}`);
   }
 
-  let hash = "";
-  for (const candidat of [
-    ligne.mot_de_passe_hache,
-    ligne.hash_mot_de_passe,
-    ligne.password_hash,
-  ]) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      hash = candidat;
-      break;
-    }
-  }
+  const hash =
+    typeof ligne.mot_de_passe_empreinte === "string"
+      ? ligne.mot_de_passe_empreinte
+      : "";
 
   const id = String(ligne.id);
   const roles = await lireRolesCompte(accesBdd, id);
 
   return gelerProfond({
     id,
-    identifiant: String(ligne.identifiant),
+    identifiant: String(ligne.email),
     hashMotDePasse: hash,
     age: nombre(ligne.age),
     poids: nombre(ligne.poids),
@@ -376,10 +355,10 @@ async function lireForcageActif(
 ): Promise<EmpreinteForcage | undefined> {
   const resultat = await accesBdd.query(
     `SELECT id, sentier_id, auteur_id, motif, retire_le
-     FROM forcages
+     FROM forcage_etat
      WHERE CAST(sentier_id AS text) = $1
        AND retire_le IS NULL
-     ORDER BY cree_le DESC NULLS LAST
+     ORDER BY pose_le DESC NULLS LAST
      LIMIT 1`,
     [sentierId],
   );
@@ -404,7 +383,7 @@ async function compterForcagesActifs(
 ): Promise<number> {
   const resultat = await accesBdd.query(
     `SELECT COUNT(*)::int AS total
-     FROM forcages
+     FROM forcage_etat
      WHERE CAST(sentier_id AS text) = $1
        AND retire_le IS NULL`,
     [sentierId],
@@ -414,23 +393,43 @@ async function compterForcagesActifs(
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)`,
-    [
-      ID_JONCTION_A,
-      "Jonction A AUTH-79",
-      -20.9305,
-      55.3352,
-      ID_JONCTION_B,
-      "Jonction B AUTH-79",
-      -20.9355,
-      55.3402,
-    ],
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, 0), 4326)),
+       ($4, ST_SetSRID(ST_MakePoint($5, $6, 0), 4326))`,
+    [ID_JONCTION_A, 55.3352, -20.9305, ID_JONCTION_B, 55.3402, -20.9355],
   );
   await accesBdd.query(
-    `INSERT INTO sentiers (id, nom, jonction_depart_id, jonction_arrivee_id)
-     VALUES ($1, $2, $3, $4)`,
-    [ID_SENTIER, "Sentier Nadia AUTH-79", ID_JONCTION_A, ID_JONCTION_B],
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', $2, $3::timestamptz)`,
+    [ID_SENTIER, "Sentier Nadia AUTH-79", INSTANT_DEPART_ISO],
+  );
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES (
+       $1,
+       'sentier',
+       'facile',
+       ST_SetSRID(
+         ST_MakeLine(
+           ST_MakePoint($2, $3, 0),
+           ST_MakePoint($4, $5, 0)
+         ),
+         4326
+       ),
+       1000,
+       0,
+       0
+     )`,
+    [ID_SENTIER, 55.3352, -20.9305, 55.3402, -20.9355],
+  );
+  await accesBdd.query(
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $2), ($3, $2)`,
+    [ID_JONCTION_A, ID_SENTIER, ID_JONCTION_B],
   );
 }
 
@@ -559,7 +558,7 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
       NADIA.identifiant,
     );
     expect(empreinteAvant.roles).toEqual(
-      [ROLE_ADMINISTRATEUR, ROLE_UTILISATEUR].sort(),
+      [ROLE_ADMINISTRATEUR, "pratiquant"].sort(),
     );
     expect(empreinteAvant.age).toBe(NADIA.age);
     expect(empreinteAvant.poids).toBe(NADIA.poids);
@@ -612,7 +611,7 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
     await retirerRoleAdministrateur(NADIA.identifiant, dependances);
 
     const rolesApresCommande = await lireRolesCompte(accesBdd, idNadia!);
-    expect(rolesApresCommande).toEqual([ROLE_UTILISATEUR]);
+    expect(rolesApresCommande).toEqual(["pratiquant"]);
     expect(rolesApresCommande).toHaveLength(
       RESULTAT_ATTENDU.rolesApresCommande,
     );

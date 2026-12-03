@@ -519,7 +519,7 @@ async function lireIdCompte(
   identifiant: string,
 ): Promise<string> {
   const resultat = await accesBdd.query(
-    `SELECT id FROM comptes WHERE identifiant = $1 LIMIT 1`,
+    `SELECT id FROM compte WHERE lower(email) = lower($1) LIMIT 1`,
     [identifiant],
   );
   const id = resultat.rows[0]?.id;
@@ -534,7 +534,7 @@ async function compteExiste(
   identifiant: string,
 ): Promise<boolean> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes WHERE identifiant = $1`,
+    `SELECT COUNT(*)::int AS total FROM compte WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   return Number(resultat.rows[0]?.total ?? 0) > 0;
@@ -547,27 +547,31 @@ async function lireEmpreinteCompte(
   const resultat = await accesBdd.query(
     `SELECT
        c.id,
-       c.identifiant,
-       c.mot_de_passe_hache,
-       c.hash_mot_de_passe,
-       c.password_hash,
-       c.mot_de_passe,
-       c.attestation_age,
+       c.email,
+       c.mot_de_passe_empreinte,
        c.attestation_15_ans,
        c.inscrit_le,
-       c.date_inscription,
        c.cgu_acceptees_le,
-       c.date_acceptation_cgu,
        p.age,
        p.poids,
        p.taille,
        p.vma,
-       p.consentement_accorde,
-       p.consentement,
-       p.classement_sports
-     FROM comptes c
-     LEFT JOIN profils p ON p.compte_id = c.id
-     WHERE c.identifiant = $1
+       EXISTS (
+         SELECT 1
+         FROM consentement cs
+         WHERE cs.compte_id = c.id AND cs.retire_le IS NULL
+       ) AS consentement_actif,
+       COALESCE(
+         (
+           SELECT json_agg(cs_sport.code_sport ORDER BY cs_sport.rang ASC)
+           FROM classement_sport cs_sport
+           WHERE cs_sport.compte_id = c.id
+         ),
+         '[]'::json
+       ) AS classement_sports
+     FROM compte c
+     LEFT JOIN profil_forme p ON p.compte_id = c.id
+     WHERE lower(c.email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -576,40 +580,23 @@ async function lireEmpreinteCompte(
     throw new Error(`empreinte impossible : compte absent (${identifiant})`);
   }
 
-  const hashCandidats = [
-    ligne.mot_de_passe_hache,
-    ligne.hash_mot_de_passe,
-    ligne.password_hash,
-    ligne.mot_de_passe,
-  ];
-  let hashMotDePasse = "";
-  for (const candidat of hashCandidats) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      hashMotDePasse = candidat;
-      break;
-    }
-  }
+  const hashMotDePasse =
+    typeof ligne.mot_de_passe_empreinte === "string"
+      ? ligne.mot_de_passe_empreinte
+      : "";
 
   return {
     id: String(ligne.id),
-    identifiant: String(ligne.identifiant),
+    identifiant: String(ligne.email),
     hashMotDePasse,
-    attestationAge: normaliserBooleen(
-      ligne.attestation_age ?? ligne.attestation_15_ans,
-    ),
-    dateInscription: formaterDateJour(
-      ligne.inscrit_le ?? ligne.date_inscription,
-    ),
-    dateAcceptationCgu: formaterDateJour(
-      ligne.cgu_acceptees_le ?? ligne.date_acceptation_cgu,
-    ),
+    attestationAge: normaliserBooleen(ligne.attestation_15_ans),
+    dateInscription: formaterDateJour(ligne.inscrit_le),
+    dateAcceptationCgu: formaterDateJour(ligne.cgu_acceptees_le),
     age: nombre(ligne.age),
     poids: nombre(ligne.poids),
     taille: nombre(ligne.taille),
     vma: nombre(ligne.vma),
-    consentement: normaliserBooleen(
-      ligne.consentement_accorde ?? ligne.consentement,
-    ),
+    consentement: normaliserBooleen(ligne.consentement_actif),
     classement: normaliserClassement(ligne.classement_sports),
   };
 }
@@ -625,37 +612,17 @@ async function attribuerRoles(
 ): Promise<void> {
   const id = await lireIdCompte(accesBdd, identifiant);
 
-  // Table de jonction éventuelle (rôles multiples, ADR-004)
+  // Table de jonction des rôles (ADR-004, MPD : pratiquant | administrateur)
   for (const role of roles) {
-    try {
-      await accesBdd.query(
-        `INSERT INTO comptes_roles (compte_id, role)
-         VALUES ($1, $2)
-         ON CONFLICT DO NOTHING`,
-        [id, role],
-      );
-    } catch {
-      try {
-        await accesBdd.query(
-          `INSERT INTO roles_comptes (compte_id, role)
-           VALUES ($1, $2)
-           ON CONFLICT DO NOTHING`,
-          [id, role],
-        );
-      } catch {
-        // colonnes alternatives ci-dessous
-      }
-    }
+    const codeRole =
+      role === ROLE_ADMINISTRATEUR ? ROLE_ADMINISTRATEUR : "pratiquant";
+    await accesBdd.query(
+      `INSERT INTO compte_role (compte_id, code_role)
+       VALUES ($1, $2)
+       ON CONFLICT DO NOTHING`,
+      [id, codeRole],
+    );
   }
-
-  // Colonne unique : rôle le plus élevé demandé (administrateur si présent)
-  const rolePrincipal = roles.includes(ROLE_ADMINISTRATEUR)
-    ? ROLE_ADMINISTRATEUR
-    : ROLE_UTILISATEUR;
-  await accesBdd.query(`UPDATE comptes SET role = $1 WHERE identifiant = $2`, [
-    rolePrincipal,
-    identifiant,
-  ]);
 }
 
 async function remplirProfil(
@@ -696,37 +663,76 @@ async function assurerSession(
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)`,
-    [
-      ID_JONCTION_A,
-      "Jonction A AUTH-40",
-      -20.9305,
-      55.3352,
-      ID_JONCTION_B,
-      "Jonction B AUTH-40",
-      -20.9355,
-      55.3402,
-    ],
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, 0), 4326)),
+       ($4, ST_SetSRID(ST_MakePoint($5, $6, 0), 4326))`,
+    [ID_JONCTION_A, 55.3352, -20.9305, ID_JONCTION_B, 55.3402, -20.9355],
   );
   await accesBdd.query(
-    `INSERT INTO sentiers (id, nom, jonction_depart_id, jonction_arrivee_id)
-     VALUES ($1, $2, $3, $4), ($5, $6, $7, $8)`,
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES
+       ($1, 'sentier', $2, $7::timestamptz),
+       ($3, 'sentier', $4, $7::timestamptz),
+       ($5, 'spot_peche', $6, $7::timestamptz)`,
     [
       ID_SENTIER_NADIA,
       "Sentier Nadia AUTH-40",
-      ID_JONCTION_A,
-      ID_JONCTION_B,
       ID_SENTIER_PAUL,
       "Sentier Paul AUTH-40",
-      ID_JONCTION_B,
-      ID_JONCTION_A,
+      ID_SPOT,
+      "Spot AUTH-40",
+      INSTANT_NADIA_ISO,
     ],
   );
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude)
-     VALUES ($1, $2, $3, $4)`,
-    [ID_SPOT, "Spot AUTH-40", -20.932, 55.338],
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES
+       (
+         $1,
+         'sentier',
+         'facile',
+         ST_SetSRID(
+           ST_MakeLine(ST_MakePoint($2, $3, 0), ST_MakePoint($4, $5, 0)),
+           4326
+         ),
+         1000,
+         0,
+         0
+       ),
+       (
+         $6,
+         'sentier',
+         'facile',
+         ST_SetSRID(
+           ST_MakeLine(ST_MakePoint($4, $5, 0), ST_MakePoint($2, $3, 0)),
+           4326
+         ),
+         1000,
+         0,
+         0
+       )`,
+    [
+      ID_SENTIER_NADIA,
+      55.3352,
+      -20.9305,
+      55.3402,
+      -20.9355,
+      ID_SENTIER_PAUL,
+    ],
+  );
+  await accesBdd.query(
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $2), ($3, $2), ($3, $4), ($1, $4)`,
+    [ID_JONCTION_A, ID_SENTIER_NADIA, ID_JONCTION_B, ID_SENTIER_PAUL],
+  );
+  await accesBdd.query(
+    `INSERT INTO spot_peche (id, type_activite, position)
+     VALUES ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 0), 4326))`,
+    [ID_SPOT, 55.338, -20.932],
   );
 }
 
@@ -735,11 +741,11 @@ async function lireForcageActif(
   sentierId: string,
 ): Promise<Record<string, unknown> | undefined> {
   const resultat = await accesBdd.query(
-    `SELECT auteur_id, cree_le, motif, expire_le, retire_le, etat, sentier_id
-     FROM forcages
+    `SELECT auteur_id, pose_le, motif, expire_le, retire_le, etat_force, sentier_id
+     FROM forcage_etat
      WHERE sentier_id = $1
        AND retire_le IS NULL
-     ORDER BY cree_le DESC
+     ORDER BY pose_le DESC
      LIMIT 1`,
     [sentierId],
   );
@@ -748,9 +754,9 @@ async function lireForcageActif(
 
 async function lireIdAlerteActive(accesBdd: AccesBdd): Promise<string> {
   const resultat = await accesBdd.query(
-    `SELECT id FROM alertes
+    `SELECT id FROM alerte
      WHERE retire_le IS NULL
-     ORDER BY cree_le DESC NULLS LAST
+     ORDER BY debut DESC NULLS LAST
      LIMIT 1`,
   );
   const id = resultat.rows[0]?.id;

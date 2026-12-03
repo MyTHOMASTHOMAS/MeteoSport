@@ -146,7 +146,7 @@ async function compterComptesIdentifiant(
   identifiant: string,
 ): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes WHERE identifiant = $1`,
+    `SELECT COUNT(*)::int AS total FROM compte WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   const total = resultat.rows[0]?.total;
@@ -156,15 +156,15 @@ async function compterComptesIdentifiant(
 async function lireClassementEnBase(
   accesBdd: AccesBdd,
   identifiant: string,
-): Promise<unknown> {
+): Promise<string[]> {
   const resultat = await accesBdd.query(
-    `SELECT p.classement_sports AS classement
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+    `SELECT code_sport, rang
+     FROM classement_sport
+     WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+     ORDER BY rang ASC`,
     [identifiant],
   );
-  return resultat.rows[0]?.classement;
+  return resultat.rows.map((ligne) => String(ligne.code_sport));
 }
 
 describe("CASE-AUTH-04 — identifiant déjà utilisé, inscription refusée", () => {

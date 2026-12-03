@@ -310,13 +310,9 @@ async function lireHacheCompte(
   identifiant: string,
 ): Promise<string> {
   const resultat = await accesBdd.query(
-    `SELECT
-       mot_de_passe_hache,
-       hash_mot_de_passe,
-       password_hash,
-       mot_de_passe
-     FROM comptes
-     WHERE identifiant = $1
+    `SELECT mot_de_passe_empreinte
+     FROM compte
+     WHERE lower(email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -324,15 +320,9 @@ async function lireHacheCompte(
   if (!ligne) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  for (const candidat of [
-    ligne.mot_de_passe_hache,
-    ligne.hash_mot_de_passe,
-    ligne.password_hash,
-    ligne.mot_de_passe,
-  ]) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      return candidat;
-    }
+  const empreinte = ligne.mot_de_passe_empreinte;
+  if (typeof empreinte === "string" && empreinte.length > 0) {
+    return empreinte;
   }
   throw new Error(`haché absent pour ${identifiant}`);
 }

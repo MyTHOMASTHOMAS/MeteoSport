@@ -248,7 +248,7 @@ async function lireDureeInactiviteMs(
   for (const cle of cles) {
     try {
       const resultat = await accesBdd.query(
-        `SELECT valeur FROM parametres WHERE cle = $1 OR code = $1 OR nom = $1 LIMIT 1`,
+        `SELECT valeur FROM parametre WHERE cle = $1 LIMIT 1`,
         [cle],
       );
       candidats.push(resultat.rows[0]?.valeur);

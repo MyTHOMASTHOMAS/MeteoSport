@@ -175,9 +175,26 @@ describe("CASE-ADMIN-01 — accès espace et périmètre administrateur", () => 
     identifiant: string,
     role: typeof ROLE_ADMINISTRATEUR | typeof ROLE_UTILISATEUR,
   ): Promise<void> {
+    if (role === ROLE_ADMINISTRATEUR) {
+      await accesBdd.query(
+        `INSERT INTO compte_role (compte_id, code_role)
+         SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+         ON CONFLICT DO NOTHING`,
+        [ROLE_ADMINISTRATEUR, identifiant],
+      );
+      return;
+    }
     await accesBdd.query(
-      `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
-      [role, identifiant],
+      `DELETE FROM compte_role
+        WHERE compte_id = (SELECT id FROM compte WHERE lower(email) = lower($1))
+          AND code_role = $2`,
+      [identifiant, ROLE_ADMINISTRATEUR],
+    );
+    await accesBdd.query(
+      `INSERT INTO compte_role (compte_id, code_role)
+       SELECT id, 'pratiquant' FROM compte WHERE lower(email) = lower($1)
+       ON CONFLICT DO NOTHING`,
+      [identifiant],
     );
   }
 
@@ -257,10 +274,7 @@ describe("CASE-ADMIN-01 — accès espace et périmètre administrateur", () => 
     );
     assertAccesAdministrateur(reponseAvantRetrait.status);
 
-    await accesBdd.query(
-      `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
-      [ROLE_UTILISATEUR, COMPTE_ADMIN.identifiant],
-    );
+    await attribuerRole(COMPTE_ADMIN.identifiant, ROLE_UTILISATEUR);
 
     const reponseApresRetrait = await clientAdmin.fetch(
       cheminTemoin,

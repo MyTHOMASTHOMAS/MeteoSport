@@ -255,9 +255,9 @@ async function lireProfilEnBase(
 ): Promise<ProfilStocke> {
   const resultat = await accesBdd.query(
     `SELECT p.age, p.poids, p.taille, p.vma
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+     FROM profil_forme p
+     JOIN compte c ON c.id = p.compte_id
+     WHERE lower(c.email) = lower($1)`,
     [identifiant],
   );
   const ligne = resultat.rows[0];
@@ -274,15 +274,13 @@ async function lireAttestationAge(
   identifiant: string,
 ): Promise<boolean | undefined> {
   const resultat = await accesBdd.query(
-    `SELECT attestation_age, attestation_15_ans
-     FROM comptes
-     WHERE identifiant = $1`,
+    `SELECT attestation_15_ans
+     FROM compte
+     WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   const ligne = resultat.rows[0] ?? {};
-  return normaliserBooleen(
-    ligne.attestation_age ?? ligne.attestation_15_ans,
-  );
+  return normaliserBooleen(ligne.attestation_15_ans);
 }
 
 async function compteExiste(
@@ -290,7 +288,7 @@ async function compteExiste(
   identifiant: string,
 ): Promise<boolean> {
   const resultat = await accesBdd.query(
-    `SELECT id FROM comptes WHERE identifiant = $1`,
+    `SELECT id FROM compte WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   return resultat.rows.length === 1;

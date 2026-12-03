@@ -217,6 +217,32 @@ async function solliciterCollecte(
 }
 
 /**
+ * Pré-insère les sources externes attendues dans `source` (FK de `compteur_appels`).
+ */
+async function preparerSourcesReferentiel(accesBdd: AccesBdd): Promise<void> {
+  const sources: ReadonlyArray<readonly [string, string, string]> = [
+    [SOURCE_OBSERVEE, "Open-Meteo", "Prévisions horaires"],
+    ["openMeteoMarine", "Open-Meteo", "Données marines"],
+    ["meteoFranceVigilance", "Météo-France", "Vigilances officielles"],
+    ["open-meteo-forecast", "Open-Meteo", "Prévisions horaires"],
+    ["open-meteo-marine", "Open-Meteo", "Données marines"],
+    ["meteo-france-vigilance", "Météo-France", "Vigilances officielles"],
+  ];
+
+  for (const [code, producteur, donneesFournies] of sources) {
+    await accesBdd.query(
+      `INSERT INTO source (
+         code_source, producteur, donnees_fournies, frequence_maj,
+         quotas, conditions_utilisation, justification_fiabilite
+       )
+       VALUES ($1, $2, $3, 'horaire', 'configurable', 'licence ouverte', 'source officielle test')
+       ON CONFLICT (code_source) DO NOTHING`,
+      [code, producteur, donneesFournies],
+    );
+  }
+}
+
+/**
  * Lecture du compteur quotidien persisté (SRV-LIB-014 / SRV-TYP-006)
  * sur db-test — ne fabrique pas la valeur métier.
  */
@@ -226,50 +252,27 @@ async function lireCompteurQuotaQuotidien(
   jourIso: string,
 ): Promise<number> {
   const jour = jourIso.slice(0, 10);
-
-  const tentatives: ReadonlyArray<{
-    sql: string;
-    valeurs: readonly unknown[];
-  }> = [
-    {
-      sql: `SELECT compteur AS c FROM source_quotas
-            WHERE source = $1 AND jour = $2::date`,
-      valeurs: [source, jour],
-    },
-    {
-      sql: `SELECT appels AS c FROM quotas_sources_quotidien
-            WHERE source_id = $1 AND date_jour = $2::date`,
-      valeurs: [source, jour],
-    },
-    {
-      sql: `SELECT compteur AS c FROM weather_source_quotas
-            WHERE source = $1 AND day = $2::date`,
-      valeurs: [source, jour],
-    },
-  ];
-
-  for (const tentative of tentatives) {
-    try {
-      const brut = await accesBdd.query(tentative.sql, tentative.valeurs);
-      const lignes = Array.isArray(brut)
-        ? brut
-        : estEnregistrement(brut) && Array.isArray(brut.rows)
-          ? brut.rows
-          : [];
-      const premiere = lignes[0];
-      if (estEnregistrement(premiere) && typeof premiere.c === "number") {
-        return premiere.c;
-      }
-      if (
-        estEnregistrement(premiere) &&
-        typeof premiere.c === "string" &&
-        premiere.c.trim() !== ""
-      ) {
-        return Number(premiere.c);
-      }
-    } catch {
-      // Schéma alternatif — essayer la suivante
-    }
+  const brut = await accesBdd.query(
+    `SELECT nombre AS c
+       FROM compteur_appels
+      WHERE source = $1 AND jour = $2::date`,
+    [source, jour],
+  );
+  const lignes = Array.isArray(brut)
+    ? brut
+    : estEnregistrement(brut) && Array.isArray(brut.rows)
+      ? brut.rows
+      : [];
+  const premiere = lignes[0];
+  if (estEnregistrement(premiere) && typeof premiere.c === "number") {
+    return premiere.c;
+  }
+  if (
+    estEnregistrement(premiere) &&
+    typeof premiere.c === "string" &&
+    premiere.c.trim() !== ""
+  ) {
+    return Number(premiere.c);
   }
 
   throw new Error(
@@ -370,6 +373,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
     }
     // Une seule réinit en début de scénario — pas entre les redémarrages.
     await reinitialiserBaseTest(accesBdd);
+    await preparerSourcesReferentiel(accesBdd);
   });
 
   afterEach(() => {

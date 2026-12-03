@@ -42,11 +42,34 @@ const CHEMIN_FICHIER_VIDE =
 
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** État initial db-test — Données CASE. */
-const ID_S1 = "S1";
-const ID_S2 = "S2";
-const ID_SP1 = "SP1";
-const ID_PE1 = "PE1";
+const ID_S1 = uuidTest("S1");
+const ID_S2 = uuidTest("S2");
+const ID_SP1 = uuidTest("SP1");
+const ID_PE1 = uuidTest("PE1");
 
 /**
  * Fichier syntaxiquement corrompu / illisible — Données CASE :
@@ -57,19 +80,19 @@ const CONTENU_ILLISIBLE = '{ "sentiers": [ { invalide ';
 /** Fichier complètement vide — Données CASE. */
 const CONTENU_VIDE = "";
 
-const ID_J_S1_DEP = "ref18-j-s1-dep";
-const ID_J_S1_ARR = "ref18-j-s1-arr";
-const ID_J_S2_DEP = "ref18-j-s2-dep";
-const ID_J_S2_ARR = "ref18-j-s2-arr";
+const ID_J_S1_DEP = uuidTest("ref18-j-s1-dep");
+const ID_J_S1_ARR = uuidTest("ref18-j-s1-arr");
+const ID_J_S2_DEP = uuidTest("ref18-j-s2-dep");
+const ID_J_S2_ARR = uuidTest("ref18-j-s2-arr");
 
 const GEO_S1 = Object.freeze([
   Object.freeze([55.43, -21.05, 800] as const),
   Object.freeze([55.44, -21.06, 820] as const),
-]);
+] as const);
 const GEO_S2 = Object.freeze([
   Object.freeze([55.45, -21.07, 700] as const),
   Object.freeze([55.46, -21.08, 720] as const),
-]);
+] as const);
 
 type AccesBdd = {
   query: (
@@ -100,11 +123,11 @@ type ServiceImportReferentiels = {
 
 /** Instantané des tables référentielles — invariance exacte. */
 type InstantaneReferentiel = {
-  readonly sentiers: readonly string;
-  readonly spots: readonly string;
-  readonly pointsEau: readonly string;
-  readonly criteres: readonly string;
-  readonly alias: readonly string;
+  readonly sentiers: string;
+  readonly spots: string;
+  readonly pointsEau: string;
+  readonly criteres: string;
+  readonly alias: string;
 };
 
 function geoJsonLineStringZ(
@@ -121,61 +144,71 @@ async function chargerEtatInitial(accesBdd: AccesBdd): Promise<void> {
   const [s2Dep, s2Arr] = GEO_S2;
 
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
      VALUES
-       ($1, 'S1 départ', $2, $3),
-       ($4, 'S1 arrivée', $5, $6),
-       ($7, 'S2 départ', $8, $9),
-       ($10, 'S2 arrivée', $11, $12)`,
-    [
-      ID_J_S1_DEP,
-      s1Dep[1],
-      s1Dep[0],
-      ID_J_S1_ARR,
-      s1Arr[1],
-      s1Arr[0],
-      ID_J_S2_DEP,
-      s2Dep[1],
-      s2Dep[0],
-      ID_J_S2_ARR,
-      s2Arr[1],
-      s2Arr[0],
-    ],
+       ($1, 'sentier', 'Sentier S1', $4::timestamptz),
+       ($2, 'sentier', 'Sentier S2', $4::timestamptz),
+       ($3, 'spot_peche', 'Spot SP1', $4::timestamptz)`,
+    [ID_S1, ID_S2, ID_SP1, INSTANT_FIXE],
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, cotation_officielle,
-       jonction_depart_id, jonction_arrivee_id, geometrie
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
      ) VALUES
-       ($1, 'Sentier S1', 'T2', $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326)),
-       ($5, 'Sentier S2', 'T2', $6, $7, ST_SetSRID(ST_GeomFromGeoJSON($8), 4326))`,
+       ($1, 'sentier', 'T2', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 1500, 20, 0),
+       ($3, 'sentier', 'T2', ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), 1500, 20, 0)`,
+    [ID_S1, geoJsonLineStringZ(GEO_S1), ID_S2, geoJsonLineStringZ(GEO_S2)],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $7, $8), 4326)),
+       ($9, ST_SetSRID(ST_MakePoint($10, $11, $12), 4326)),
+       ($13, ST_SetSRID(ST_MakePoint($14, $15, $16), 4326))`,
     [
-      ID_S1,
       ID_J_S1_DEP,
+      s1Dep[0],
+      s1Dep[1],
+      s1Dep[2],
       ID_J_S1_ARR,
-      geoJsonLineStringZ(GEO_S1),
-      ID_S2,
+      s1Arr[0],
+      s1Arr[1],
+      s1Arr[2],
       ID_J_S2_DEP,
+      s2Dep[0],
+      s2Dep[1],
+      s2Dep[2],
       ID_J_S2_ARR,
-      geoJsonLineStringZ(GEO_S2),
+      s2Arr[0],
+      s2Arr[1],
+      s2Arr[2],
     ],
   );
 
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude, commune)
-     VALUES ($1, 'Spot SP1', $2, $3, NULL)`,
-    [ID_SP1, -21.0281, 55.2225],
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $5), ($2, $5), ($3, $6), ($4, $6)`,
+    [ID_J_S1_DEP, ID_J_S1_ARR, ID_J_S2_DEP, ID_J_S2_ARR, ID_S1, ID_S2],
   );
 
   await accesBdd.query(
-    `INSERT INTO points_eau (id, nom, latitude, longitude)
-     VALUES ($1, 'PE1', $2, $3)`,
-    [ID_PE1, -21.05, 55.43],
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 0), 4326), NULL, NULL)`,
+    [ID_SP1, 55.2225, -21.0281],
   );
 
   await accesBdd.query(
-    `INSERT INTO points_eau_sentiers (point_eau_id, sentier_id)
+    `INSERT INTO point_eau (id, position, nom, source_maj_le)
+     VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, 800), 4326), 'PE1', NULL)`,
+    [ID_PE1, 55.43, -21.05],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO point_eau_sentier (point_eau_id, sentier_id)
      VALUES ($1, $2)`,
     [ID_PE1, ID_S1],
   );
@@ -185,30 +218,37 @@ async function capturerInstantane(
   accesBdd: AccesBdd,
 ): Promise<InstantaneReferentiel> {
   const sentiers = await accesBdd.query(
-    `SELECT id, nom, cotation_officielle
-       FROM sentiers
-      ORDER BY id`,
+    `SELECT a.id, a.nom, a.maj_le, s.cotation,
+            ST_AsGeoJSON(s.trace) AS trace,
+            s.longueur, s.denivele_positif, s.denivele_negatif
+       FROM activite a
+       JOIN sentier s ON s.id = a.id
+      ORDER BY a.id`,
   );
   const spots = await accesBdd.query(
-    `SELECT id, nom, latitude, longitude, commune
-       FROM spots
-      ORDER BY id`,
+    `SELECT a.id, a.nom, a.maj_le,
+            ST_AsGeoJSON(sp.position) AS position,
+            sp.commune, sp.secteur_pluie_zone_id
+       FROM activite a
+       JOIN spot_peche sp ON sp.id = a.id
+      ORDER BY a.id`,
   );
   const pointsEau = await accesBdd.query(
-    `SELECT pe.id, pe.nom, pe.latitude, pe.longitude, pes.sentier_id
-       FROM points_eau pe
-       LEFT JOIN points_eau_sentiers pes ON pes.point_eau_id = pe.id
+    `SELECT pe.id, pe.nom, ST_AsGeoJSON(pe.position) AS position,
+            pe.source_maj_le, pes.sentier_id
+       FROM point_eau pe
+       LEFT JOIN point_eau_sentier pes ON pes.point_eau_id = pe.id
       ORDER BY pe.id, pes.sentier_id`,
   );
   const criteres = await accesBdd.query(
-    `SELECT *
-       FROM criteres_securite
-      ORDER BY 1`,
+    `SELECT id, sentier_id, sensibilite, condition, zone_id, valide_recette
+       FROM critere_securite
+      ORDER BY id`,
   );
   const alias = await accesBdd.query(
-    `SELECT *
-       FROM alias_sources
-      ORDER BY 1`,
+    `SELECT source, alias, activite_id
+       FROM alias_source
+      ORDER BY source, alias`,
   );
 
   return Object.freeze({

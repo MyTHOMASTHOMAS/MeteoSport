@@ -260,7 +260,7 @@ async function assurerSession(
 
 async function compterComptes(accesBdd: AccesBdd): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes`,
+    `SELECT COUNT(*)::int AS total FROM compte`,
   );
   return Number(resultat.rows[0]?.total ?? 0);
 }
@@ -270,13 +270,9 @@ async function lireEchecs(
   identifiant: string,
 ): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT
-       echecs_connexion,
-       tentatives_echecs,
-       compteur_echecs,
-       failed_attempts
-     FROM comptes
-     WHERE identifiant = $1
+    `SELECT echecs_connexion
+     FROM compte
+     WHERE lower(email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -284,20 +280,14 @@ async function lireEchecs(
   if (!ligne) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  for (const candidat of [
-    ligne.echecs_connexion,
-    ligne.tentatives_echecs,
-    ligne.compteur_echecs,
-    ligne.failed_attempts,
-  ]) {
-    if (typeof candidat === "number" && Number.isFinite(candidat)) {
-      return candidat;
-    }
-    if (typeof candidat === "string" && candidat.trim().length > 0) {
-      const parse = Number(candidat);
-      if (Number.isFinite(parse)) {
-        return parse;
-      }
+  const candidat = ligne.echecs_connexion;
+  if (typeof candidat === "number" && Number.isFinite(candidat)) {
+    return candidat;
+  }
+  if (typeof candidat === "string" && candidat.trim().length > 0) {
+    const parse = Number(candidat);
+    if (Number.isFinite(parse)) {
+      return parse;
     }
   }
   return 0;
@@ -308,13 +298,9 @@ async function compteBloque(
   identifiant: string,
 ): Promise<boolean> {
   const resultat = await accesBdd.query(
-    `SELECT
-       bloque,
-       bloque_jusqu_a,
-       locked_until,
-       fin_blocage
-     FROM comptes
-     WHERE identifiant = $1
+    `SELECT bloque_jusqu_a
+     FROM compte
+     WHERE lower(email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -322,15 +308,8 @@ async function compteBloque(
   if (!ligne) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  const flag =
-    ligne.bloque === true ||
-    ligne.bloque === "t" ||
-    ligne.bloque === "true" ||
-    ligne.bloque === 1 ||
-    ligne.bloque === "1";
-  const fin = ligne.bloque_jusqu_a ?? ligne.locked_until ?? ligne.fin_blocage;
-  const parDate = fin !== null && fin !== undefined && String(fin).length > 0;
-  return flag || parDate;
+  const fin = ligne.bloque_jusqu_a;
+  return fin !== null && fin !== undefined && String(fin).length > 0;
 }
 
 /**
@@ -342,16 +321,10 @@ async function remettreCompteurEchecsAZero(
   identifiant: string,
 ): Promise<void> {
   await accesBdd.query(
-    `UPDATE comptes SET
+    `UPDATE compte SET
        echecs_connexion = 0,
-       tentatives_echecs = 0,
-       compteur_echecs = 0,
-       failed_attempts = 0,
-       bloque = false,
-       bloque_jusqu_a = NULL,
-       locked_until = NULL,
-       fin_blocage = NULL
-     WHERE identifiant = $1`,
+       bloque_jusqu_a = NULL
+     WHERE lower(email) = lower($1)`,
     [identifiant],
   );
 }
@@ -363,23 +336,29 @@ async function lireEmpreinteCompte(
   const resultat = await accesBdd.query(
     `SELECT
        c.id,
-       c.identifiant,
-       c.mot_de_passe_hache,
-       c.hash_mot_de_passe,
-       c.password_hash,
-       c.mot_de_passe,
-       c.attestation_age,
+       c.email,
+       c.mot_de_passe_empreinte,
        c.attestation_15_ans,
        p.age,
        p.poids,
        p.taille,
        p.vma,
-       p.consentement_accorde,
-       p.consentement,
-       p.classement_sports
-     FROM comptes c
-     LEFT JOIN profils p ON p.compte_id = c.id
-     WHERE c.identifiant = $1
+       EXISTS (
+         SELECT 1
+         FROM consentement cs
+         WHERE cs.compte_id = c.id AND cs.retire_le IS NULL
+       ) AS consentement_actif,
+       COALESCE(
+         (
+           SELECT json_agg(cs_sport.code_sport ORDER BY cs_sport.rang ASC)
+           FROM classement_sport cs_sport
+           WHERE cs_sport.compte_id = c.id
+         ),
+         '[]'::json
+       ) AS classement_sports
+     FROM compte c
+     LEFT JOIN profil_forme p ON p.compte_id = c.id
+     WHERE lower(c.email) = lower($1)
      LIMIT 1`,
     [identifiant],
   );
@@ -388,33 +367,21 @@ async function lireEmpreinteCompte(
     throw new Error(`empreinte impossible : compte absent (${identifiant})`);
   }
 
-  let hashMotDePasse = "";
-  for (const candidat of [
-    ligne.mot_de_passe_hache,
-    ligne.hash_mot_de_passe,
-    ligne.password_hash,
-    ligne.mot_de_passe,
-  ]) {
-    if (typeof candidat === "string" && candidat.length > 0) {
-      hashMotDePasse = candidat;
-      break;
-    }
-  }
+  const hashMotDePasse =
+    typeof ligne.mot_de_passe_empreinte === "string"
+      ? ligne.mot_de_passe_empreinte
+      : "";
 
   return gelerProfond({
     id: String(ligne.id),
-    identifiant: String(ligne.identifiant),
+    identifiant: String(ligne.email),
     hashMotDePasse,
-    attestationAge: normaliserBooleen(
-      ligne.attestation_age ?? ligne.attestation_15_ans,
-    ),
+    attestationAge: normaliserBooleen(ligne.attestation_15_ans),
     age: nombre(ligne.age),
     poids: nombre(ligne.poids),
     taille: nombre(ligne.taille),
     vma: nombre(ligne.vma),
-    consentement: normaliserBooleen(
-      ligne.consentement_accorde ?? ligne.consentement,
-    ),
+    consentement: normaliserBooleen(ligne.consentement_actif),
     classement: normaliserClassement(ligne.classement_sports),
   });
 }

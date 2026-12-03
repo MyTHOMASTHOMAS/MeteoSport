@@ -122,7 +122,7 @@ async function postJson(
 
 async function compterComptes(accesBdd: AccesBdd): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes`,
+    `SELECT COUNT(*)::int AS total FROM compte`,
   );
   const total = resultat.rows[0]?.total;
   return typeof total === "number" ? total : Number(total);
@@ -132,9 +132,9 @@ async function lireIdentifiantsComptes(
   accesBdd: AccesBdd,
 ): Promise<string[]> {
   const resultat = await accesBdd.query(
-    `SELECT identifiant FROM comptes ORDER BY identifiant`,
+    `SELECT email FROM compte ORDER BY email`,
   );
-  return resultat.rows.map((ligne) => String(ligne.identifiant));
+  return resultat.rows.map((ligne) => String(ligne.email));
 }
 
 describe("CASE-AUTH-01 — inscription complète compte créé et connecté", () => {

@@ -175,7 +175,7 @@ describe("CASE-AUTH-03 — attestation d'âge absente, inscription refusée", ()
     "test_CASE_AUTH_03_attestation_age_absente_inscription_refusee_$libelle",
     async ({ corps }) => {
       // Étant donné — aucun compte ; seule l'attestation n'est pas valide
-      expect(await compterLignes(accesBdd, "comptes")).toBe(0);
+      expect(await compterLignes(accesBdd, "compte")).toBe(0);
       expect(Object.hasOwn(corps, "acceptationCgu")).toBe(true);
       expect((corps as { acceptationCgu: boolean }).acceptationCgu).toBe(true);
       expect((corps as { consentement: boolean }).consentement).toBe(true);
@@ -213,9 +213,10 @@ describe("CASE-AUTH-03 — attestation d'âge absente, inscription refusée", ()
       expect(message.includes("consentement")).toBe(false);
 
       // Et — aucun compte, ni consentement, ni classement conservés
-      expect(await compterLignes(accesBdd, "comptes")).toBe(0);
-      expect(await compterLignes(accesBdd, "profils")).toBe(0);
-      expect(await compterLignes(accesBdd, "consentements")).toBe(0);
+      expect(await compterLignes(accesBdd, "compte")).toBe(0);
+      expect(await compterLignes(accesBdd, "profil_forme")).toBe(0);
+      expect(await compterLignes(accesBdd, "consentement")).toBe(0);
+      expect(await compterLignes(accesBdd, "classement_sport")).toBe(0);
 
       // Et — visiteur non connecté
       const session = await getJson(client, CHEMIN_SESSION);

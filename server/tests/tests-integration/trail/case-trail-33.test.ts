@@ -49,16 +49,39 @@ const HEURE_08H = `${JOUR}T08:00:00.000${FUSEAU}`;
 const HEURE_0730 = `${JOUR}T07:30:00.000${FUSEAU}`;
 const HEURE_0729 = `${JOUR}T07:29:00.000${FUSEAU}`;
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const ID_ZONE = "Z-SUGG";
-const ID_A = "A";
-const ID_B = "B";
-const ID_C = "C";
-const ID_D = "D";
-const ID_E = "E";
-const ID_S1 = "S1";
-const ID_S2 = "S2";
-const ID_S3 = "S3";
-const ID_S4 = "S4";
+const ID_A = uuidTest("trail33-j-a");
+const ID_B = uuidTest("trail33-j-b");
+const ID_C = uuidTest("trail33-j-c");
+const ID_D = uuidTest("trail33-j-d");
+const ID_E = uuidTest("trail33-j-e");
+const ID_S1 = uuidTest("trail33-sentier-s1");
+const ID_S2 = uuidTest("trail33-sentier-s2");
+const ID_S3 = uuidTest("trail33-sentier-s3");
+const ID_S4 = uuidTest("trail33-sentier-s4");
 
 /** Point A — La Réunion ; branches vers B/C/D/E. */
 const LAT_A = -20.93;
@@ -197,13 +220,13 @@ function lineString(
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude, altitude_m)
+    `INSERT INTO point_jonction (id, position)
      VALUES
-       ($1, $1, $2, $3, $4),
-       ($5, $5, $6, $7, $4),
-       ($8, $8, $9, $10, $4),
-       ($11, $11, $12, $13, $4),
-       ($14, $14, $15, $16, $4)
+       ($1, ST_SetSRID(ST_MakePoint($3, $2, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($7, $6, $4), 4326)),
+       ($8, ST_SetSRID(ST_MakePoint($10, $9, $4), 4326)),
+       ($11, ST_SetSRID(ST_MakePoint($13, $12, $4), 4326)),
+       ($14, ST_SetSRID(ST_MakePoint($16, $15, $4), 4326))
      ON CONFLICT (id) DO NOTHING`,
     [
       ID_A,
@@ -225,45 +248,50 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     ],
   );
 
+  await accesBdd.query(
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES
+       ($1, 'sentier', 'S1', $5::timestamptz),
+       ($2, 'sentier', 'S2', $5::timestamptz),
+       ($3, 'sentier', 'S3', $5::timestamptz),
+       ($4, 'sentier', 'S4', $5::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_S1, ID_S2, ID_S3, ID_S4, HORLOGE_ISO],
+  );
+
   /** S1..S4 depuis A (Données). */
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, longueur_m, denivele_positif_m, denivele_negatif_m,
-       cotation, panel_pilote, jonction_depart_id, jonction_arrivee_id, geometrie
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
      ) VALUES
-       ($1, $1, 5000, 400, 0, 'difficile', false, $5, $6,
-        ST_GeomFromGeoJSON($9)),
-       ($2, $2, 5500, 200, 0, 'moyen', false, $5, $7,
-        ST_GeomFromGeoJSON($10)),
-       ($3, $3, 6000, 300, 0, 'facile', false, $5, $8,
-        ST_GeomFromGeoJSON($11)),
-       ($4, $4, 2500, 100, 0, 'facile', false, $5, $12,
-        ST_GeomFromGeoJSON($13))
+       ($1, 'sentier', 'difficile', ST_SetSRID(ST_GeomFromGeoJSON($5), 4326), 5000, 400, 0),
+       ($2, 'sentier', 'moyen', ST_SetSRID(ST_GeomFromGeoJSON($6), 4326), 5500, 200, 0),
+       ($3, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($7), 4326), 6000, 300, 0),
+       ($4, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($8), 4326), 2500, 100, 0)
      ON CONFLICT (id) DO NOTHING`,
     [
       ID_S1,
       ID_S2,
       ID_S3,
       ID_S4,
-      ID_A,
-      ID_B,
-      ID_C,
-      ID_D,
       lineString(LON_A, LAT_A, LON_B, LAT_B, 400),
       lineString(LON_A, LAT_A, LON_C, LAT_C, 200),
       lineString(LON_A, LAT_A, LON_D, LAT_D, 300),
-      ID_E,
       lineString(LON_A, LAT_A, LON_E, LAT_E, 100),
     ],
   );
 
-  for (const sid of [ID_S1, ID_S2, ID_S3, ID_S4]) {
-    await accesBdd.query(
-      `INSERT INTO sentier_zones (sentier_id, zone_id)
-       VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-      [sid, ID_ZONE],
-    );
-  }
+  await accesBdd.query(
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES
+       ($1, $6), ($2, $6),
+       ($1, $7), ($3, $7),
+       ($1, $8), ($4, $8),
+       ($1, $9), ($5, $9)
+     ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+    [ID_A, ID_B, ID_C, ID_D, ID_E, ID_S1, ID_S2, ID_S3, ID_S4],
+  );
 }
 
 async function demarrerContexte(): Promise<Contexte> {

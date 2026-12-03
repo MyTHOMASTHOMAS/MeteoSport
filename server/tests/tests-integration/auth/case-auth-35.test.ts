@@ -208,7 +208,7 @@ async function lireParametreNumerique(
 
   for (const cle of cles) {
     const resultat = await accesBdd.query(
-      `SELECT valeur FROM parametres WHERE cle = $1 OR code = $1 OR nom = $1 LIMIT 1`,
+      `SELECT valeur FROM parametre WHERE cle = $1 LIMIT 1`,
       [cle],
     );
     const lu = extraireNombre(resultat.rows[0]?.valeur);
@@ -236,18 +236,20 @@ async function fixerParametreNumerique(
 
   for (const cle of cles) {
     const maj = await accesBdd.query(
-      `UPDATE parametres SET valeur = $2 WHERE cle = $1 OR code = $1 OR nom = $1`,
-      [cle, valeur],
+      `UPDATE parametre SET valeur = $2::jsonb WHERE cle = $1`,
+      [cle, JSON.stringify(valeur)],
     );
     if (maj.rowCount && maj.rowCount > 0) {
       return;
     }
   }
 
-  await accesBdd.query(`INSERT INTO parametres (cle, valeur) VALUES ($1, $2)`, [
-    cles[0],
-    valeur,
-  ]);
+  await accesBdd.query(
+    `INSERT INTO parametre (cle, domaine, valeur, libelle)
+     VALUES ($1, 'CALC', $2::jsonb, $3)
+     ON CONFLICT (cle) DO UPDATE SET valeur = EXCLUDED.valeur`,
+    [cles[0], JSON.stringify(valeur), `Paramètre par défaut ${cles[0]}`],
+  );
 }
 
 type ParametresDefautProfil = {
@@ -292,9 +294,9 @@ async function lireProfilEnBase(
 ): Promise<ProfilStocke> {
   const resultat = await accesBdd.query(
     `SELECT p.age, p.poids, p.taille, p.vma
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+     FROM profil_forme p
+     JOIN compte c ON c.id = p.compte_id
+     WHERE lower(c.email) = lower($1)`,
     [identifiant],
   );
   const ligne = resultat.rows[0];

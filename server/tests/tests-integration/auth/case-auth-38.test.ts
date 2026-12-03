@@ -6,7 +6,7 @@
  * Niveau intégration API (ADR-011) : `creerApplication` + `creerClientTest` ;
  * inscription `POST /api/auth/inscription` (SRV-CTL-001 / SRV-SVC-005) ;
  * profil `PUT /api/moi/classement` (SRV-CTL-002 / SRV-SVC-011) ;
- * lecture `profils.classement_sports` (SRV-LIB-010).
+ * lecture `classement_sport` (SRV-LIB-010).
  * Format d'envoi : liste ordonnée (convention des autres CASE AUTH) —
  * « 1. trail, 1. pêche » → `["trail","trail"]` ; « 2. trail, 2. pêche » →
  * `["peche","peche"]` (Données CASE). Formulation exacte hors périmètre.
@@ -173,7 +173,7 @@ async function compteExiste(
   identifiant: string,
 ): Promise<boolean> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes WHERE identifiant = $1`,
+    `SELECT COUNT(*)::int AS total FROM compte WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   const total = resultat.rows[0]?.total;
@@ -185,13 +185,19 @@ async function lireClassementEnBase(
   identifiant: string,
 ): Promise<string[] | undefined> {
   const resultat = await accesBdd.query(
-    `SELECT p.classement_sports AS classement
-     FROM profils p
-     JOIN comptes c ON c.id = p.compte_id
-     WHERE c.identifiant = $1`,
+    `SELECT cs.code_sport
+     FROM classement_sport cs
+     JOIN compte c ON c.id = cs.compte_id
+     WHERE lower(c.email) = lower($1)
+     ORDER BY cs.rang ASC`,
     [identifiant],
   );
-  return normaliserClassement(resultat.rows[0]?.classement);
+  if (resultat.rows.length === 0) {
+    return undefined;
+  }
+  return normaliserClassement(
+    resultat.rows.map((ligne) => ligne.code_sport),
+  );
 }
 
 describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {

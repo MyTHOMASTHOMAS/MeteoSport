@@ -307,8 +307,25 @@ type ContexteServices = {
 
 async function preparerZone(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO zones_meteo (id, nom) VALUES ($1, $2)
-     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test prévisions', 'Prévisions horaires', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    [ID_SOURCE],
+  );
+  await accesBdd.query(
+    `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+     VALUES (
+       $1, $2, 'commune',
+       ST_SetSRID(ST_GeomFromText('MULTIPOLYGON(((55.20 -21.20, 55.40 -21.20, 55.40 -21.00, 55.20 -21.00, 55.20 -21.20)))'), 4326),
+       NULL, NULL
+     )
+     ON CONFLICT (zone_id) DO UPDATE SET
+       nom = EXCLUDED.nom,
+       type_zone = EXCLUDED.type_zone,
+       emprise = EXCLUDED.emprise`,
     [ID_ZONE, ID_ZONE],
   );
 }

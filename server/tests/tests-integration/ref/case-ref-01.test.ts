@@ -37,8 +37,31 @@ const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
  */
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Sentier « Roche Écrite » — Données CASE. */
-const ID_SENTIER = "roche-ecrite";
+const ID_SENTIER = uuidTest("roche-ecrite");
 const NOM_SENTIER = "Roche Écrite";
 const COTATION_OFFICIELLE = "T3";
 
@@ -50,15 +73,15 @@ const SOMMETS_TRACE_3D = Object.freeze([
   Object.freeze([55.44, -20.96, 1200] as const),
   Object.freeze([55.445, -20.968, 1620] as const),
   Object.freeze([55.448, -20.972, 1540] as const),
-]);
+] as const);
 
 /** Longueur et dénivelés — Données / Résultat attendu CASE. */
 const LONGUEUR_METRES = 3500;
 const DENIVELE_POSITIF_M = 420;
 const DENIVELE_NEGATIF_M = 80;
 
-const ID_JONCTION_DEPART = "ref01-jonction-depart-roche-ecrite";
-const ID_JONCTION_ARRIVEE = "ref01-jonction-arrivee-roche-ecrite";
+const ID_JONCTION_DEPART = uuidTest("ref01-jonction-depart-roche-ecrite");
+const ID_JONCTION_ARRIVEE = uuidTest("ref01-jonction-arrivee-roche-ecrite");
 
 type AccesBdd = {
   query: (
@@ -142,41 +165,51 @@ function altitudeDuSommet(sommet: readonly number[] | Record<string, unknown>): 
 async function chargerSentierRocheEcrite(accesBdd: AccesBdd): Promise<void> {
   const [depart, , arrivee] = SOMMETS_TRACE_3D;
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES
-       ($1, 'Départ Roche Écrite', $2, $3),
-       ($4, 'Arrivée Roche Écrite', $5, $6)`,
-    [
-      ID_JONCTION_DEPART,
-      depart[1],
-      depart[0],
-      ID_JONCTION_ARRIVEE,
-      arrivee[1],
-      arrivee[0],
-    ],
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', $2, $3::timestamptz)`,
+    [ID_SENTIER, NOM_SENTIER, INSTANT_FIXE],
   );
 
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, cotation_officielle,
-       jonction_depart_id, jonction_arrivee_id,
-       geometrie, longueur_m, denivele_positif_m, denivele_negatif_m
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
      ) VALUES (
-       $1, $2, $3, $4, $5,
-       ST_SetSRID(ST_GeomFromGeoJSON($6), 4326),
-       $7, $8, $9
+       $1, 'sentier', $2,
+       ST_SetSRID(ST_GeomFromGeoJSON($3), 4326),
+       $4, $5, $6
      )`,
     [
       ID_SENTIER,
-      NOM_SENTIER,
       COTATION_OFFICIELLE,
-      ID_JONCTION_DEPART,
-      ID_JONCTION_ARRIVEE,
       geoJsonLineStringZ(SOMMETS_TRACE_3D),
       LONGUEUR_METRES,
       DENIVELE_POSITIF_M,
       DENIVELE_NEGATIF_M,
     ],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $7, $8), 4326))`,
+    [
+      ID_JONCTION_DEPART,
+      depart[0],
+      depart[1],
+      depart[2],
+      ID_JONCTION_ARRIVEE,
+      arrivee[0],
+      arrivee[1],
+      arrivee[2],
+    ],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)`,
+    [ID_JONCTION_DEPART, ID_JONCTION_ARRIVEE, ID_SENTIER],
   );
 }
 

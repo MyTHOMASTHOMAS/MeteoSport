@@ -317,11 +317,34 @@ type ContexteServices = {
 };
 
 async function preparerZones(accesBdd: AccesBdd): Promise<void> {
-  for (const id of [ID_ZONE_A, ID_ZONE_B]) {
+  await accesBdd.query(
+    `INSERT INTO source (
+       code_source, producteur, donnees_fournies, frequence_maj,
+       quotas, conditions_utilisation, justification_fiabilite
+     )
+     VALUES ($1, 'Source test prévisions', 'Prévisions horaires', 'horaire', 'configurable', 'licence test', 'source simulée test')
+     ON CONFLICT (code_source) DO NOTHING`,
+    [ID_SOURCE],
+  );
+  const emprises: ReadonlyArray<readonly [string, string]> = [
+    [
+      ID_ZONE_A,
+      "MULTIPOLYGON(((55.20 -21.20, 55.35 -21.20, 55.35 -21.00, 55.20 -21.00, 55.20 -21.20)))",
+    ],
+    [
+      ID_ZONE_B,
+      "MULTIPOLYGON(((55.35 -21.20, 55.50 -21.20, 55.50 -21.00, 55.35 -21.00, 55.35 -21.20)))",
+    ],
+  ];
+  for (const [id, wkt] of emprises) {
     await accesBdd.query(
-      `INSERT INTO zones_meteo (id, nom) VALUES ($1, $2)
-       ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-      [id, id],
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, $2, 'commune', ST_SetSRID(ST_GeomFromText($3), 4326), NULL, NULL)
+       ON CONFLICT (zone_id) DO UPDATE SET
+         nom = EXCLUDED.nom,
+         type_zone = EXCLUDED.type_zone,
+         emprise = EXCLUDED.emprise`,
+      [id, id, wkt],
     );
   }
 }

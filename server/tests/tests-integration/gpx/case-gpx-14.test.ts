@@ -62,23 +62,75 @@ const COMPTE_ADMIN = Object.freeze({
   motDePasse: "Mafate-2025",
 });
 
-const ID_S1 = "gpx14-sentier-s1";
-const ID_S2 = "gpx14-sentier-s2";
-const ID_S3 = "gpx14-sentier-s3";
-const ID_S3_PRIME = "gpx14-sentier-s3-prime";
-const ID_S6 = "gpx14-sentier-s6";
-const ID_J_A = "gpx14-jonction-a";
-const ID_J_B = "gpx14-jonction-b";
-const ID_J_C = "gpx14-jonction-c";
-const ID_J_D = "gpx14-jonction-d";
-const ID_CRITERE_S2 = "gpx14-critere-s2";
-const ID_CRITERE_S3 = "gpx14-critere-s3";
-const ZONE_SECTEUR = "gpx14-zone-secteur";
+function uuidTest(cle: string): string {
+  const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
+  const hex = graines
+    .map((graine, idx) => {
+      let acc = graine;
+      for (let i = 0; i < cle.length; i += 1) {
+        acc ^= cle.charCodeAt(i) + idx * 131;
+        acc = Math.imul(acc, 0x01000193);
+      }
+      acc ^= acc >>> 16;
+      acc = Math.imul(acc, 0x85ebca6b);
+      acc ^= acc >>> 13;
+      return (acc >>> 0).toString(16).padStart(8, "0");
+    })
+    .join("");
+  const v = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${v}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
 
-const PT_A = Object.freeze({ lon: 55.3352, lat: -20.9305 });
-const PT_B = Object.freeze({ lon: 55.3502, lat: -20.9405 });
-const PT_C = Object.freeze({ lon: 55.3658, lat: -20.9495 });
-const PT_D = Object.freeze({ lon: 55.3700, lat: -20.9520 });
+const ID_S1 = uuidTest("gpx14-sentier-s1");
+const ID_S2 = uuidTest("gpx14-sentier-s2");
+const ID_S3 = uuidTest("gpx14-sentier-s3");
+const ID_S3_PRIME = uuidTest("gpx14-sentier-s3-prime");
+const ID_S6 = uuidTest("gpx14-sentier-s6");
+const ID_J_A = uuidTest("gpx14-jonction-a");
+const ID_J_B = uuidTest("gpx14-jonction-b");
+const ID_J_C = uuidTest("gpx14-jonction-c");
+const ID_J_D = uuidTest("gpx14-jonction-d");
+const ID_PARCOURS_S1_S2 = uuidTest("gpx14-pilote-s1-s2");
+const ID_PARCOURS_S1_S3 = uuidTest("gpx14-pilote-s1-s3");
+const ID_PARCOURS_S6_S3P = uuidTest("gpx14-pilote-s6-s3p");
+const ID_CRITERE_S2 = uuidTest("gpx14-critere-s2");
+const ID_CRITERE_S3 = uuidTest("gpx14-critere-s3");
+const ID_VIGILANCE_ORANGE = uuidTest("gpx14-vigilance-orange");
+const ZONE_SECTEUR = "gpx14-zone-secteur";
+const ZONE_CRITERE_S2 = "gpx14-zone-critere-s2";
+const ZONE_CRITERE_S3 = "gpx14-zone-critere-s3";
+
+const SOURCE_ETATS_SENTIERS = "etats-sentiers";
+const SOURCE_METEO = "open-meteo-forecast";
+const SOURCE_VIGILANCES = "meteo-france-vigilance";
+
+const CRENEAUX_HORAIRES = Object.freeze([
+  "2027-01-15T06:00:00.000+04:00",
+  "2027-01-15T07:00:00.000+04:00",
+  "2027-01-15T08:00:00.000+04:00",
+  "2027-01-15T09:00:00.000+04:00",
+]);
+
+const GEOJSON_EMPRISE_REUNION = JSON.stringify({
+  type: "MultiPolygon",
+  coordinates: [
+    [
+      [
+        [55.2, -21.4],
+        [55.85, -21.4],
+        [55.85, -20.85],
+        [55.2, -20.85],
+        [55.2, -21.4],
+      ],
+    ],
+  ],
+});
+
+const PT_A = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
+const PT_B = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
+const PT_C = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
+const PT_D = Object.freeze({ lon: 55.3700, lat: -20.9520, alt: 250 });
+const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550, alt: 250 });
 
 type AccesBdd = {
   query: (
@@ -214,12 +266,12 @@ function creerSourceSimulee(id: string): SourceSimulee {
   };
 }
 
-function geoJsonLineString(
-  points: readonly { lon: number; lat: number }[],
+function geoJsonLineStringZ(
+  points: readonly { readonly lon: number; readonly lat: number; readonly alt: number }[],
 ): string {
   return JSON.stringify({
     type: "LineString",
-    coordinates: points.map((p) => [p.lon, p.lat]),
+    coordinates: points.map((p) => [p.lon, p.lat, p.alt]),
   });
 }
 
@@ -392,94 +444,224 @@ describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", 
     );
   });
 
+  async function insererSerieMeteoZone(
+    zoneId: string,
+    pluieMm: number,
+    ventKmh: number,
+    majLeIso: string,
+  ): Promise<void> {
+    for (const creneau of CRENEAUX_HORAIRES) {
+      await accesBdd.query(
+        `INSERT INTO serie_meteo (zone_id, creneau, type_donnee, valeur, source, maj_le)
+         VALUES
+           ($1, $2::timestamptz, 'pluie', $3, $5, $6::timestamptz),
+           ($1, $2::timestamptz, 'vent', $4, $5, $6::timestamptz),
+           ($1, $2::timestamptz, 'temperature', 22, $5, $6::timestamptz),
+           ($1, $2::timestamptz, 'ensoleillement', 60, $5, $6::timestamptz)
+         ON CONFLICT (zone_id, creneau, type_donnee) DO UPDATE
+           SET valeur = EXCLUDED.valeur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [zoneId, creneau, pluieMm, ventKmh, SOURCE_METEO, majLeIso],
+      );
+    }
+  }
+
   async function preparerReferentiel(): Promise<void> {
     await accesBdd.query(
-      `INSERT INTO zones_meteo (id, nom) VALUES ($1, $1)
-       ON CONFLICT (id) DO NOTHING`,
-      [ZONE_SECTEUR],
-    );
-    await accesBdd.query(
-      `INSERT INTO jonctions (id, nom, latitude, longitude)
-       VALUES
-         ($1, 'A', $2, $3),
-         ($4, 'B', $5, $6),
-         ($7, 'C', $8, $9),
-         ($10, 'D', $11, $12)`,
-      [
-        ID_J_A,
-        PT_A.lat,
-        PT_A.lon,
-        ID_J_B,
-        PT_B.lat,
-        PT_B.lon,
-        ID_J_C,
-        PT_C.lat,
-        PT_C.lon,
-        ID_J_D,
-        PT_D.lat,
-        PT_D.lon,
-      ],
-    );
-    await accesBdd.query(
-      `INSERT INTO sentiers (
-         id, nom, jonction_depart_id, jonction_arrivee_id, geometrie, zone_id
+      `INSERT INTO source (
+         code_source, producteur, donnees_fournies, frequence_maj,
+         quotas, conditions_utilisation, justification_fiabilite
        ) VALUES
-         ($1, 'S1', $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), $13),
-         ($5, 'S2', $3, $6, ST_SetSRID(ST_GeomFromGeoJSON($7), 4326), $13),
-         ($8, 'S3', $3, $6, ST_SetSRID(ST_GeomFromGeoJSON($9), 4326), $13),
-         ($10, 'S6', $2, $11, ST_SetSRID(ST_GeomFromGeoJSON($12), 4326), $13),
-         ($14, 'S3-prime', $11, $6, ST_SetSRID(ST_GeomFromGeoJSON($15), 4326), $13)`,
+         ($1, 'Source états sentiers test', 'État ouverture sentiers', 'horaire', NULL, 'Licence ouverte test', 'Source test'),
+         ($2, 'Open-Meteo', 'Prévisions horaires météo', 'horaire', '10000 appels/j', 'CC BY 4.0', 'Source test'),
+         ($3, 'Météo-France', 'Vigilances officielles', '15min', NULL, 'Licence ouverte', 'Source test')
+       ON CONFLICT (code_source) DO NOTHING`,
+      [SOURCE_ETATS_SENTIERS, SOURCE_METEO, SOURCE_VIGILANCES],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, 'Secteur GPX 14', 'commune', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 0, 2000)
+       ON CONFLICT (zone_id) DO NOTHING`,
+      [ZONE_SECTEUR, GEOJSON_EMPRISE_REUNION],
+    );
+    await insererSerieMeteoZone(ZONE_SECTEUR, 0, 10, INSTANT_VALIDATION_ISO);
+
+    await accesBdd.query(
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES
+         ($1, 'sentier', 'S1', $6::timestamptz),
+         ($2, 'sentier', 'S2', $6::timestamptz),
+         ($3, 'sentier', 'S3', $6::timestamptz),
+         ($4, 'sentier', 'S6', $6::timestamptz),
+         ($5, 'sentier', 'S3-prime', $6::timestamptz)
+       ON CONFLICT (id) DO NOTHING`,
+      [ID_S1, ID_S2, ID_S3, ID_S6, ID_S3_PRIME, INSTANT_VALIDATION_ISO],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO sentier (
+         id, type_activite, cotation, trace, longueur, denivele_positif, denivele_negatif
+       ) VALUES
+         ($1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 1900, 100, 0),
+         ($3, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), 1900, 100, 0),
+         ($5, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($6), 4326), 2600, 100, 0),
+         ($7, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($8), 4326), 3500, 100, 0),
+         ($9, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($10), 4326), 3500, 100, 0)
+       ON CONFLICT (id) DO NOTHING`,
       [
         ID_S1,
-        ID_J_A,
-        ID_J_B,
-        geoJsonLineString([PT_A, PT_B]),
+        geoJsonLineStringZ([PT_A, PT_B]),
         ID_S2,
-        ID_J_C,
-        geoJsonLineString([PT_B, PT_C]),
+        geoJsonLineStringZ([PT_B, PT_C]),
         ID_S3,
-        geoJsonLineString([
-          PT_B,
-          { lon: 55.3520, lat: -20.9550 },
-          PT_C,
-        ]),
+        geoJsonLineStringZ([PT_B, PT_S3_M, PT_C]),
         ID_S6,
-        ID_J_D,
-        geoJsonLineString([PT_A, PT_D]),
-        ZONE_SECTEUR,
+        geoJsonLineStringZ([PT_A, PT_D]),
         ID_S3_PRIME,
-        geoJsonLineString([PT_D, PT_C]),
+        geoJsonLineStringZ([PT_D, PT_C]),
       ],
     );
+
     await accesBdd.query(
-      `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
-       VALUES ($1, $2, $3), ($4, $2, $3), ($5, $2, $3), ($6, $2, $3), ($7, $2, $3)`,
+      `INSERT INTO point_jonction (id, position)
+       VALUES
+         ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+         ($5, ST_SetSRID(ST_MakePoint($6, $7, $8), 4326)),
+         ($9, ST_SetSRID(ST_MakePoint($10, $11, $12), 4326)),
+         ($13, ST_SetSRID(ST_MakePoint($14, $15, $16), 4326))
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        ID_J_A,
+        PT_A.lon,
+        PT_A.lat,
+        PT_A.alt,
+        ID_J_B,
+        PT_B.lon,
+        PT_B.lat,
+        PT_B.alt,
+        ID_J_C,
+        PT_C.lon,
+        PT_C.lat,
+        PT_C.alt,
+        ID_J_D,
+        PT_D.lon,
+        PT_D.lat,
+        PT_D.alt,
+      ],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+       VALUES
+         ($1, $5),
+         ($1, $8),
+         ($2, $5),
+         ($2, $6),
+         ($2, $7),
+         ($3, $6),
+         ($3, $7),
+         ($3, $9),
+         ($4, $8),
+         ($4, $9)
+       ON CONFLICT DO NOTHING`,
+      [ID_J_A, ID_J_B, ID_J_C, ID_J_D, ID_S1, ID_S2, ID_S3, ID_S6, ID_S3_PRIME],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO parcours_pilote (id, nom)
+       VALUES
+         ($1, 'La Possession → Mafate'),
+         ($2, 'Roche Écrite'),
+         ($3, 'Piton des Neiges')
+       ON CONFLICT (id) DO NOTHING`,
+      [ID_PARCOURS_S1_S2, ID_PARCOURS_S1_S3, ID_PARCOURS_S6_S3P],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
+       VALUES
+         ($1, 1, $4),
+         ($1, 2, $5),
+         ($2, 1, $4),
+         ($2, 2, $6),
+         ($3, 1, $7),
+         ($3, 2, $8)
+       ON CONFLICT DO NOTHING`,
+      [
+        ID_PARCOURS_S1_S2,
+        ID_PARCOURS_S1_S3,
+        ID_PARCOURS_S6_S3P,
+        ID_S1,
+        ID_S2,
+        ID_S3,
+        ID_S6,
+        ID_S3_PRIME,
+      ],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+       VALUES
+         ($1, $6, $7, $8::timestamptz),
+         ($2, $6, $7, $8::timestamptz),
+         ($3, $6, $7, $8::timestamptz),
+         ($4, $6, $7, $8::timestamptz),
+         ($5, $6, $7, $8::timestamptz)
+       ON CONFLICT (sentier_id, source) DO UPDATE
+         SET etat = EXCLUDED.etat, maj_le = EXCLUDED.maj_le`,
       [
         ID_S1,
+        ID_S2,
+        ID_S3,
+        ID_S6,
+        ID_S3_PRIME,
+        SOURCE_ETATS_SENTIERS,
         ETAT_SENTIER_OUVERT,
         INSTANT_VALIDATION_ISO,
-        ID_S2,
-        ID_S3,
-        ID_S6,
-        ID_S3_PRIME,
       ],
     );
   }
 
   async function desactiverS2PourConseille(): Promise<void> {
     await accesBdd.query(
-      `INSERT INTO criteres_securite_sentiers (
-         id, sentier_id, nom, desactive_si_declenche, statut_validation
-       ) VALUES ($1, $2, $3, TRUE, 'valide')
-       ON CONFLICT DO NOTHING`,
-      [ID_CRITERE_S2, ID_S2, "radier submersible"],
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, 'Secteur radier S2', 'secteur_altitude', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 2000, 3000)
+       ON CONFLICT (zone_id) DO NOTHING`,
+      [ZONE_CRITERE_S2, GEOJSON_EMPRISE_REUNION],
     );
+    await insererSerieMeteoZone(ZONE_CRITERE_S2, 50, 10, INSTANT_VALIDATION_ISO);
+
     await accesBdd.query(
-      `INSERT INTO evaluations_criteres_sentiers (
-         sentier_id, critere_id, issue, evalue_le
-       ) VALUES ($1, $2, 'declenchee', $3)
-       ON CONFLICT DO NOTHING`,
-      [ID_S2, ID_CRITERE_S2, INSTANT_VALIDATION_ISO],
+      `INSERT INTO critere_securite (
+         id, sentier_id, sensibilite, condition, zone_id, valide_recette
+       ) VALUES ($1, $2, $3, $4::jsonb, $5, TRUE)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        ID_CRITERE_S2,
+        ID_S2,
+        "radier submersible",
+        JSON.stringify({
+          donnee: "pluie",
+          agregation: "valeur_a_heure_passage",
+          operateur: ">",
+          seuil: 10,
+          unite: "mm",
+          resultat: "desactive",
+        }),
+        ZONE_CRITERE_S2,
+      ],
+    );
+
+    sourceMeteo.repondre(
+      Object.freeze({
+        zones: Object.freeze({
+          [ZONE_SECTEUR]: Object.freeze({ pluieMm: 0, ventKmh: 10 }),
+          [ZONE_CRITERE_S2]: Object.freeze({ pluieMm: 50, ventKmh: 10 }),
+        }),
+      }),
+      INSTANT_VALIDATION_ISO,
     );
   }
 
@@ -521,9 +703,13 @@ describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", 
     identifiant: string,
     role: typeof ROLE_ADMINISTRATEUR | typeof ROLE_UTILISATEUR,
   ): Promise<void> {
+    const codeRole =
+      role === ROLE_ADMINISTRATEUR ? ROLE_ADMINISTRATEUR : "pratiquant";
     await accesBdd.query(
-      `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
-      [role, identifiant],
+      `INSERT INTO compte_role (compte_id, code_role)
+       SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+       ON CONFLICT DO NOTHING`,
+      [codeRole, identifiant],
     );
   }
 
@@ -597,36 +783,62 @@ describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", 
         break;
       case "s3_desactive_regle": {
         await accesBdd.query(
-          `INSERT INTO criteres_securite_sentiers (
-             id, sentier_id, nom, desactive_si_declenche, statut_validation
-           ) VALUES ($1, $2, $3, TRUE, 'valide')
-           ON CONFLICT DO NOTHING`,
-          [ID_CRITERE_S3, ID_S3, "regle de securite"],
+          `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+           VALUES ($1, 'Secteur critère S3', 'secteur_altitude', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 3000, 4000)
+           ON CONFLICT (zone_id) DO NOTHING`,
+          [ZONE_CRITERE_S3, GEOJSON_EMPRISE_REUNION],
         );
+        await insererSerieMeteoZone(ZONE_CRITERE_S3, 50, 10, INSTANT_CHANGEMENT_ISO);
+
         await accesBdd.query(
-          `INSERT INTO evaluations_criteres_sentiers (
-             sentier_id, critere_id, issue, evalue_le
-           ) VALUES ($1, $2, 'declenchee', $3)
-           ON CONFLICT DO NOTHING`,
-          [ID_S3, ID_CRITERE_S3, INSTANT_CHANGEMENT_ISO],
+          `INSERT INTO critere_securite (
+             id, sentier_id, sensibilite, condition, zone_id, valide_recette
+           ) VALUES ($1, $2, $3, $4::jsonb, $5, TRUE)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            ID_CRITERE_S3,
+            ID_S3,
+            "regle de securite",
+            JSON.stringify({
+              donnee: "pluie",
+              agregation: "valeur_a_heure_passage",
+              operateur: ">",
+              seuil: 10,
+              unite: "mm",
+              resultat: "desactive",
+            }),
+            ZONE_CRITERE_S3,
+          ],
+        );
+
+        sourceMeteo.repondre(
+          Object.freeze({
+            zones: Object.freeze({
+              [ZONE_SECTEUR]: Object.freeze({ pluieMm: 0, ventKmh: 10 }),
+              [ZONE_CRITERE_S2]: Object.freeze({ pluieMm: 50, ventKmh: 10 }),
+              [ZONE_CRITERE_S3]: Object.freeze({ pluieMm: 50, ventKmh: 10 }),
+            }),
+          }),
+          INSTANT_CHANGEMENT_ISO,
         );
         break;
       }
       case "s3_source_panne":
         sourceEtatsSentiers.etreEnPanne(INSTANT_VALIDATION_ISO);
         await accesBdd.query(
-          `DELETE FROM etats_sources_sentiers WHERE sentier_id = $1`,
+          `DELETE FROM etat_sentier_recu WHERE sentier_id = $1`,
           [ID_S3],
         );
         break;
       case "s1_source_panne":
         sourceEtatsSentiers.etreEnPanne(INSTANT_VALIDATION_ISO);
         await accesBdd.query(
-          `DELETE FROM etats_sources_sentiers WHERE sentier_id = $1`,
+          `DELETE FROM etat_sentier_recu WHERE sentier_id = $1`,
           [ID_S1],
         );
         break;
       case "verdict_a_risque":
+        await insererSerieMeteoZone(ZONE_SECTEUR, 45, 20, INSTANT_CHANGEMENT_ISO);
         sourceMeteo.repondre(
           Object.freeze({
             zones: Object.freeze({
@@ -637,6 +849,17 @@ describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", 
         );
         break;
       case "vigilance_majeure":
+        await accesBdd.query(
+          `INSERT INTO vigilance (id, zone_id, niveau, debut, fin, source, maj_le)
+           VALUES ($1, $2, 'orange', $3::timestamptz, NULL, $4, $3::timestamptz)
+           ON CONFLICT (id) DO NOTHING`,
+          [
+            ID_VIGILANCE_ORANGE,
+            ZONE_SECTEUR,
+            INSTANT_CHANGEMENT_ISO,
+            SOURCE_VIGILANCES,
+          ],
+        );
         sourceVigilances.repondre(
           Object.freeze({
             vigilances: Object.freeze([

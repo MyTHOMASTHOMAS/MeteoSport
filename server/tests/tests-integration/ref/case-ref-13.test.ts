@@ -49,16 +49,39 @@ const DATE_MISE_A_JOUR_SOURCE = "2026-06-01T08:00:00.000+04:00";
 const INSTANT_T1 = "2026-06-15T10:00:00.000+04:00";
 const INSTANT_T2 = "2026-07-05T10:00:00.000+04:00";
 
-const ID_SOURCE_POINTS_EAU = "points-eau";
-const ID_S1 = "S1";
-const ID_PE1 = "PE1";
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
 
-const ID_J_DEP = "ref13-jonction-s1-dep";
-const ID_J_ARR = "ref13-jonction-s1-arr";
+const ID_SOURCE_POINTS_EAU = "points-eau";
+const ID_S1 = uuidTest("S1");
+const ID_PE1 = uuidTest("PE1");
+
+const ID_J_DEP = uuidTest("ref13-jonction-s1-dep");
+const ID_J_ARR = uuidTest("ref13-jonction-s1-arr");
 const GEO_S1 = Object.freeze([
   Object.freeze([55.43, -21.05, 800] as const),
   Object.freeze([55.44, -21.06, 820] as const),
-]);
+] as const);
 
 type AccesBdd = {
   query: (
@@ -88,6 +111,8 @@ type PointEauLu = {
   readonly id: string;
   readonly dateMiseAJourSource?: string | null;
   readonly date_mise_a_jour_source?: string | null;
+  readonly sourceMajLe?: string | null;
+  readonly source_maj_le?: string | null;
   readonly etatFraicheur?: string;
   readonly statutFraicheur?: string;
   readonly statut?: string;
@@ -151,6 +176,12 @@ function lireDateSource(point: PointEauLu): string | null | undefined {
   if ("date_mise_a_jour_source" in point) {
     return point.date_mise_a_jour_source ?? null;
   }
+  if ("sourceMajLe" in point) {
+    return point.sourceMajLe ?? null;
+  }
+  if ("source_maj_le" in point) {
+    return point.source_maj_le ?? null;
+  }
   return undefined;
 }
 
@@ -205,10 +236,10 @@ function aSignalement(
 
 async function fixerAgeMaxPointsEau(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO parametres (cle, valeur)
-     VALUES ($1, $2)
+    `INSERT INTO parametre (cle, domaine, valeur, unite, borne_min, borne_max, libelle)
+     VALUES ($1, 'METEO', $2::jsonb, 'jours', 1, 365, 'Âge maximal source points d''eau')
      ON CONFLICT (cle) DO UPDATE SET valeur = EXCLUDED.valeur`,
-    [CLE_AGE_MAX_SOURCE_POINTS_EAU, String(AGE_MAX_JOURS)],
+    [CLE_AGE_MAX_SOURCE_POINTS_EAU, JSON.stringify(AGE_MAX_JOURS)],
   );
 }
 
@@ -217,27 +248,40 @@ async function chargerPointsEauAvecDateSource(
 ): Promise<void> {
   const [dep, arr] = GEO_S1;
   await accesBdd.query(
-    `INSERT INTO jonctions (id, nom, latitude, longitude)
-     VALUES
-       ($1, 'S1 départ', $2, $3),
-       ($4, 'S1 arrivée', $5, $6)`,
-    [ID_J_DEP, dep[1], dep[0], ID_J_ARR, arr[1], arr[0]],
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', 'Sentier S1', $2::timestamptz)`,
+    [ID_S1, INSTANT_T1],
   );
   await accesBdd.query(
-    `INSERT INTO sentiers (
-       id, nom, jonction_depart_id, jonction_arrivee_id, geometrie
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
      ) VALUES (
-       $1, 'Sentier S1', $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326)
+       $1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromGeoJSON($2), 4326),
+       1500, 20, 0
      )`,
-    [ID_S1, ID_J_DEP, ID_J_ARR, geoJsonLineStringZ(GEO_S1)],
+    [ID_S1, geoJsonLineStringZ(GEO_S1)],
   );
   await accesBdd.query(
-    `INSERT INTO points_eau (id, nom, latitude, longitude, date_mise_a_jour_source)
-     VALUES ($1, 'Source test', $2, $3, $4)`,
-    [ID_PE1, GEO_S1[0][1], GEO_S1[0][0], DATE_MISE_A_JOUR_SOURCE],
+    `INSERT INTO point_jonction (id, position)
+     VALUES
+       ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+       ($5, ST_SetSRID(ST_MakePoint($6, $7, $8), 4326))`,
+    [ID_J_DEP, dep[0], dep[1], dep[2], ID_J_ARR, arr[0], arr[1], arr[2]],
   );
   await accesBdd.query(
-    `INSERT INTO points_eau_sentiers (point_eau_id, sentier_id)
+    `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+     VALUES ($1, $3), ($2, $3)`,
+    [ID_J_DEP, ID_J_ARR, ID_S1],
+  );
+  await accesBdd.query(
+    `INSERT INTO point_eau (id, position, nom, source_maj_le)
+     VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326), 'Source test', $5::date)`,
+    [ID_PE1, dep[0], dep[1], dep[2], DATE_MISE_A_JOUR_SOURCE],
+  );
+  await accesBdd.query(
+    `INSERT INTO point_eau_sentier (point_eau_id, sentier_id)
      VALUES ($1, $2)`,
     [ID_PE1, ID_S1],
   );
@@ -361,7 +405,7 @@ describe("CASE-REF-13 — source externe points d'eau date et péremption", () =
     // ——— Source coupée sans historique → « indisponible », date null ———
     await reinitialiserBaseTest(accesBdd);
     await fixerAgeMaxPointsEau(accesBdd);
-    // Aucun INSERT de points_eau / date — zéro historique.
+    // Aucun INSERT de point_eau / date — zéro historique.
     sourcePointsEau.etreEnPanne(null);
     horloge.fixer(INSTANT_T1);
 

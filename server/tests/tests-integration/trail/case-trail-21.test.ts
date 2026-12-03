@@ -79,6 +79,39 @@ const ZONE_MAFATE = "Cirque de Mafate";
 const ID_ZONE_MAFATE = "Z_MAFATE";
 const ID_ZONE_AUTRE = "Z_AUTRE";
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+function uuidSentier(code: string): string {
+  return uuidTest(`trail21-sentier-${code}`);
+}
+
+function uuidJonction(code: string): string {
+  return uuidTest(`trail21-jonction-${code}`);
+}
+
+const ID_PARCOURS_PILOTE = uuidTest("trail21-parcours-pilote");
+
 const IDS_SENTIERS = Object.freeze([
   "S1",
   "S2",
@@ -487,63 +520,115 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
 }
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
+  for (const [code, desc] of [
+    ["src-prev-trail21", "Prévisions"],
+    ...SENTIERS_AVEC_SOURCE.map((sid) => [`src-etat-${sid}`, `État ${sid}`]),
+  ] as const) {
+    await accesBdd.query(
+      `INSERT INTO source (
+         code_source, producteur, donnees_fournies, frequence_maj,
+         quotas, conditions_utilisation, justification_fiabilite
+       )
+       VALUES ($1, 'Source test TRAIL-21', $2, 'horaire', 'configurable', 'licence test', 'source simulée test')
+       ON CONFLICT (code_source) DO NOTHING`,
+      [code, desc],
+    );
+  }
+
   // Jonctions J0..J16
   for (let i = 0; i <= 16; i += 1) {
     await accesBdd.query(
-      `INSERT INTO jonctions (id, nom, latitude, longitude, altitude_m)
-       VALUES ($1, $1, $2, $3, $4)
+      `INSERT INTO point_jonction (id, position)
+       VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326))
        ON CONFLICT (id) DO NOTHING`,
-      [`J${i}`, LAT, LON0 + i * 0.01, ALT_M],
+      [uuidJonction(`J${i}`), LON0 + i * 0.01, LAT, ALT_M],
     );
   }
 
   for (let i = 0; i < 16; i += 1) {
-    const sid = IDS_SENTIERS[i]!;
-    const panel = (PANEL as readonly string[]).includes(sid);
+    const code = IDS_SENTIERS[i]!;
+    const sid = uuidSentier(code);
     const lonA = LON0 + i * 0.01;
     const lonB = LON0 + (i + 1) * 0.01;
     await accesBdd.query(
-      `INSERT INTO sentiers (
-         id, nom, longueur_m, denivele_positif_m, denivele_negatif_m,
-         cotation, panel_pilote, jonction_depart_id, jonction_arrivee_id, geometrie
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES ($1, 'sentier', $2, $3::timestamptz)
+       ON CONFLICT (id) DO NOTHING`,
+      [sid, code, H_ETAT_13],
+    );
+    await accesBdd.query(
+      `INSERT INTO sentier (
+         id, type_activite, cotation, trace,
+         longueur, denivele_positif, denivele_negatif
        ) VALUES (
-         $1, $1, $2, 0, 0, 'facile', $3, $4, $5, ST_GeomFromGeoJSON($6)
+         $1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($3), 4326), $2, 0, 0
        ) ON CONFLICT (id) DO NOTHING`,
       [
         sid,
         LONGUEUR_M,
-        panel,
-        `J${i}`,
-        `J${i + 1}`,
         geoLine([
           { lon: lonA, lat: LAT, alt: ALT_M },
           { lon: lonB, lat: LAT, alt: ALT_M },
         ]),
       ],
     );
+    await accesBdd.query(
+      `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+       VALUES ($1, $3), ($2, $3)
+       ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
+      [uuidJonction(`J${i}`), uuidJonction(`J${i + 1}`), sid],
+    );
   }
 
-  // Zones : S6/S7 → Mafate ; S5 → autre (cumul).
   await accesBdd.query(
-    `INSERT INTO sentier_zones (sentier_id, zone_id)
-     VALUES ('S5', $1), ('S6', $2), ('S7', $2)
-     ON CONFLICT DO NOTHING`,
-    [ID_ZONE_AUTRE, ID_ZONE_MAFATE],
+    `INSERT INTO parcours_pilote (id, nom)
+     VALUES ($1, 'Parcours pilote TRAIL-21')
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_PARCOURS_PILOTE],
   );
+  for (let i = 0; i < PANEL.length; i += 1) {
+    await accesBdd.query(
+      `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (parcours_id, ordre) DO NOTHING`,
+      [ID_PARCOURS_PILOTE, i + 1, uuidSentier(PANEL[i]!)],
+    );
+  }
 
   await accesBdd.query(
-    `INSERT INTO criteres_securite_sentiers (
-       id, sentier_id, nom, donnee, operateur, seuil, unite, zone_id,
-       desactive_si_declenche, statut_validation, valide_a_la_recette
+    `INSERT INTO critere_securite (
+       id, sentier_id, sensibilite, condition, zone_id, valide_recette
      ) VALUES
-       ('regle-pluies-s5', 'S5', 'pluies récentes', 'cumul24h', '>', 50, 'mm', $1,
-        TRUE, 'valide', TRUE),
-       ('regle-pluie-s6', 'S6', 'pluie forte', 'pluieMmH', '>', 10, 'mm/h', $2,
-        TRUE, 'valide', TRUE),
-       ('regle-pluie-s7', 'S7', 'pluie forte', 'pluieMmH', '>', 10, 'mm/h', $2,
-        TRUE, 'valide', TRUE)
+       ($1, $2, 'pluie', $3::jsonb, $4, TRUE),
+       ($5, $6, 'pluie', $7::jsonb, $8, TRUE),
+       ($9, $10, 'pluie', $7::jsonb, $8, TRUE)
      ON CONFLICT (id) DO NOTHING`,
-    [ID_ZONE_AUTRE, ID_ZONE_MAFATE],
+    [
+      uuidTest("trail21-regle-pluies-s5"),
+      uuidSentier("S5"),
+      JSON.stringify({
+        nom: "pluies récentes",
+        donnee: "cumul24h",
+        operateur: ">",
+        seuil: 50,
+        unite: "mm",
+        desactiveSiDeclenche: true,
+      }),
+      ID_ZONE_AUTRE,
+      uuidTest("trail21-regle-pluie-s6"),
+      uuidSentier("S6"),
+      JSON.stringify({
+        nom: "pluie forte",
+        donnee: "pluieMmH",
+        operateur: ">",
+        seuil: 10,
+        unite: "mm/h",
+        desactiveSiDeclenche: true,
+      }),
+      ID_ZONE_MAFATE,
+      uuidTest("trail21-regle-pluie-s7"),
+      uuidSentier("S7"),
+    ],
   );
 }
 
@@ -611,16 +696,6 @@ async function demarrerContexte(): Promise<Contexte> {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  // Rattachement source ↔ sentier (sauf S3, S9).
-  for (const sid of SENTIERS_AVEC_SOURCE) {
-    await dependances.accesBdd.query(
-      `INSERT INTO sentier_sources_etat (sentier_id, source_id)
-       VALUES ($1, $2)
-       ON CONFLICT DO NOTHING`,
-      [sid, `src-etat-${sid}`],
-    );
-  }
-
   const application = creerApplication(dependances);
   const serveur = createServer(application);
   await new Promise<void>((r) => {
@@ -669,10 +744,14 @@ async function creerEtConnecter(
       classementSports: ["trail", "peche"],
     }),
   });
-  await accesBdd.query(`UPDATE comptes SET role = $1 WHERE identifiant = $2`, [
-    role,
-    compte.identifiant,
-  ]);
+  const codeRole =
+    role === ROLE_ADMINISTRATEUR ? ROLE_ADMINISTRATEUR : "pratiquant";
+  await accesBdd.query(
+    `INSERT INTO compte_role (compte_id, code_role)
+     SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+     ON CONFLICT DO NOTHING`,
+    [codeRole, compte.identifiant],
+  );
   const c = await client.fetch("/api/auth/connexion", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -710,23 +789,22 @@ async function publierEtat(
   dateIso: string,
 ): Promise<void> {
   const source = ctx.sourcesEtat.get(sentierId);
+  const sidUuid = uuidSentier(sentierId);
   expect(source, `source ${sentierId}`).toBeDefined();
   source!.repondreSecteur(
-    sentierId,
-    gelerProfond({ sentierId, etat }),
+    sidUuid,
+    gelerProfond({ sentierId: sidUuid, etat }),
     dateIso,
     dateIso,
   );
   await ctx.accesBdd.query(
-    `INSERT INTO etats_sources_sentiers
-       (sentier_id, etat, recue_le, mise_a_jour_le, source_id)
-     VALUES ($1, $2, $3::timestamptz, $3::timestamptz, $4)
-     ON CONFLICT (sentier_id) DO UPDATE
+    `INSERT INTO etat_sentier_recu
+       (sentier_id, source, etat, maj_le)
+     VALUES ($1, $2, $3, $4::timestamptz)
+     ON CONFLICT (sentier_id, source) DO UPDATE
        SET etat = EXCLUDED.etat,
-           recue_le = EXCLUDED.recue_le,
-           mise_a_jour_le = EXCLUDED.mise_a_jour_le,
-           source_id = EXCLUDED.source_id`,
-    [sentierId, etat, dateIso, source!.id],
+           maj_le = EXCLUDED.maj_le`,
+    [sidUuid, source!.id, etat, dateIso],
   );
 }
 
@@ -744,6 +822,7 @@ function infoSentier(
   sentierId: string,
   corps: unknown,
 ): Record<string, unknown> | null {
+  const sidUuid = uuidSentier(sentierId);
   const listes = [
     trajet.passages,
     trajet.troncons,
@@ -757,7 +836,8 @@ function infoSentier(
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
       const id = String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
-      if (id === sentierId) return o;
+      const nom = String(o.nom ?? "");
+      if (id === sentierId || id === sidUuid || nom === sentierId) return o;
     }
   }
   // Fallback : messages globaux indexés par sentier
@@ -765,7 +845,9 @@ function infoSentier(
   for (const cle of ["etatsSentiers", "etats", "messagesParSentier"]) {
     const v = root[cle];
     if (v != null && typeof v === "object" && !Array.isArray(v)) {
-      const item = (v as Record<string, unknown>)[sentierId];
+      const item =
+        (v as Record<string, unknown>)[sidUuid] ??
+        (v as Record<string, unknown>)[sentierId];
       if (item != null && typeof item === "object") {
         return item as Record<string, unknown>;
       }
@@ -965,7 +1047,7 @@ describe("CASE-TRAIL-21 — information manquante signalée", () => {
     horloge.fixer(H_FORCAGE_S4);
     const putS4 = await lireJson(
       clientAdmin,
-      `/api/admin/sentiers/S4/forcage`,
+      `/api/admin/sentiers/${uuidSentier("S4")}/forcage`,
       {
         method: "PUT",
         headers: { "content-type": "application/json" },
@@ -982,7 +1064,7 @@ describe("CASE-TRAIL-21 — information manquante signalée", () => {
 
     const putS8 = await lireJson(
       clientAdmin,
-      `/api/admin/sentiers/S8/forcage`,
+      `/api/admin/sentiers/${uuidSentier("S8")}/forcage`,
       {
         method: "PUT",
         headers: { "content-type": "application/json" },
@@ -999,7 +1081,7 @@ describe("CASE-TRAIL-21 — information manquante signalée", () => {
 
     const putS9 = await lireJson(
       clientAdmin,
-      `/api/admin/sentiers/S9/forcage`,
+      `/api/admin/sentiers/${uuidSentier("S9")}/forcage`,
       {
         method: "PUT",
         headers: { "content-type": "application/json" },
@@ -1026,11 +1108,11 @@ describe("CASE-TRAIL-21 — information manquante signalée", () => {
     horloge.fixer(H_CUMUL_S5);
     // Cumul 72 mm pour S5 — Données CASE (pas de prévision inventée pour Mafate).
     await accesBdd.query(
-      `INSERT INTO cumuls_pluie (zone_id, cumul_mm, mis_a_jour_le, complet)
-       VALUES ($1, 72, $2::timestamptz, TRUE)
-       ON CONFLICT (zone_id) DO UPDATE
-         SET cumul_mm = 72, mis_a_jour_le = EXCLUDED.mis_a_jour_le, complet = TRUE`,
-      [ID_ZONE_AUTRE, H_CUMUL_S5],
+      `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+       VALUES ($1, $2::timestamptz, 72, 'src-prev-trail21', $3::timestamptz)
+       ON CONFLICT (zone_id, creneau) DO UPDATE
+         SET hauteur = 72, source = EXCLUDED.source, maj_le = EXCLUDED.maj_le`,
+      [ID_ZONE_AUTRE, `${JOUR}T06:00:00.000${FUSEAU}`, H_CUMUL_S5],
     );
     // Prévisions : zone autre OK ; Mafate absente (pas de 0).
     sourcePrevisions.repondreSecteur(
@@ -1049,7 +1131,7 @@ describe("CASE-TRAIL-21 — information manquante signalée", () => {
     horloge.fixer(H_RETRAIT_S9);
     const delS9 = await lireJson(
       clientAdmin,
-      `/api/admin/sentiers/S9/forcage`,
+      `/api/admin/sentiers/${uuidSentier("S9")}/forcage`,
       { method: "DELETE" },
     );
     expect(delS9.statut).toBeLessThan(400);
@@ -1089,8 +1171,8 @@ describe("CASE-TRAIL-21 — information manquante signalée", () => {
           gelerProfond({
             depart: "J0",
             arrivee: "J16",
-            departId: "J0",
-            arriveeId: "J16",
+            departId: uuidJonction("J0"),
+            arriveeId: uuidJonction("J16"),
             heureDepart: H_DEPART,
             heureModifiee: true,
             typeSortie: TYPE_SORTIE_ALLER_SIMPLE,

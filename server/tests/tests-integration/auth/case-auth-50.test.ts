@@ -101,7 +101,7 @@ async function putJson(
 
 async function compterComptes(accesBdd: AccesBdd): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes`,
+    `SELECT COUNT(*)::int AS total FROM compte`,
   );
   const total = resultat.rows[0]?.total;
   return typeof total === "number" ? total : Number(total);
@@ -112,11 +112,11 @@ async function lireIdentifiantEnBase(
   identifiantRecherche: string,
 ): Promise<string | null> {
   const resultat = await accesBdd.query(
-    `SELECT identifiant FROM comptes WHERE identifiant = $1`,
+    `SELECT email FROM compte WHERE lower(email) = lower($1)`,
     [identifiantRecherche],
   );
   const ligne = resultat.rows[0];
-  return ligne === undefined ? null : String(ligne.identifiant);
+  return ligne === undefined ? null : String(ligne.email);
 }
 
 async function compterParIdentifiant(
@@ -124,7 +124,7 @@ async function compterParIdentifiant(
   identifiant: string,
 ): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes WHERE identifiant = $1`,
+    `SELECT COUNT(*)::int AS total FROM compte WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   const total = resultat.rows[0]?.total;

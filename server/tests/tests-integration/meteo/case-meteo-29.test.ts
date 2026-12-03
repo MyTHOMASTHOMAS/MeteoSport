@@ -52,9 +52,32 @@ const CLE_AGE_MARINES = "age_max.marines";
 const CHEMIN_ADMIN_PARAMETRES = "/api/admin/parametres";
 const MOTIF = "ajustement âge maximal CASE-METEO-29";
 
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
+    16,
+  );
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 const ID_ZONE = "cirque-de-mafate";
 const NOM_ZONE = "Cirque de Mafate";
-const ID_SPOT = "spot-temoin";
+const ID_SPOT = uuidTest("meteo29-spot-temoin");
 const NOM_SPOT = "Spot témoin";
 const LAT = -21.07;
 const LON = 55.42;
@@ -293,10 +316,16 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   await accesBdd.query(
-    `INSERT INTO spots (id, nom, latitude, longitude)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'spot_peche', $2, $3::timestamptz)
      ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-    [ID_SPOT, NOM_SPOT, LAT, LON],
+    [ID_SPOT, NOM_SPOT, INSTANT],
+  );
+  await accesBdd.query(
+    `INSERT INTO spot_peche (id, type_activite, position, commune, secteur_pluie_zone_id)
+     VALUES ($1, 'spot_peche', ST_SetSRID(ST_MakePoint($2, $3, 0), 4326), NULL, NULL)
+     ON CONFLICT (id) DO UPDATE SET position = EXCLUDED.position`,
+    [ID_SPOT, LON, LAT],
   );
 }
 
@@ -418,7 +447,9 @@ async function attribuerAdmin(
   identifiant: string,
 ): Promise<void> {
   await accesBdd.query(
-    `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
+    `INSERT INTO compte_role (compte_id, code_role)
+     SELECT id, $1 FROM compte WHERE lower(email) = lower($2)
+     ON CONFLICT DO NOTHING`,
     [ROLE_ADMINISTRATEUR, identifiant],
   );
 }

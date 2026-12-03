@@ -201,7 +201,7 @@ async function compterComptes(
   identifiant: string,
 ): Promise<number> {
   const resultat = await accesBdd.query(
-    `SELECT COUNT(*)::int AS total FROM comptes WHERE identifiant = $1`,
+    `SELECT COUNT(*)::int AS total FROM compte WHERE lower(email) = lower($1)`,
     [identifiant],
   );
   const total = resultat.rows[0]?.total;
