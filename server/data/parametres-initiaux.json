@@ -1,0 +1,252 @@
+{
+  "version": "2026-12-03-provisoire",
+  "statut": "provisoire",
+  "referencePublique": "ADR-003 point 2 : valeurs provisoires à arrêter à la recette client (CR-001/§6)",
+  "dateValidationClient": null,
+  "parametres": [
+    {
+      "cle": "TRAIL.paliers_vma",
+      "domaine": "TRAIL",
+      "valeur": [
+        {
+          "identifiant": "debutant",
+          "libelle": "Débutant",
+          "min": 0,
+          "max": 11,
+          "allure": "randonnee",
+          "dureeCibleMinH": 1,
+          "dureeCibleMaxH": 3
+        },
+        {
+          "identifiant": "intermediaire",
+          "libelle": "Intermédiaire",
+          "min": 11,
+          "max": 14,
+          "allure": "randonnee",
+          "dureeCibleMinH": 3,
+          "dureeCibleMaxH": 5
+        },
+        {
+          "identifiant": "confirme",
+          "libelle": "Confirmé",
+          "min": 14,
+          "max": 25,
+          "allure": "trail",
+          "dureeCibleMinH": 5,
+          "dureeCibleMaxH": 8
+        }
+      ],
+      "unite": "km/h",
+      "borneMin": null,
+      "borneMax": null,
+      "libelle": "Paliers de VMA (borne basse incluse, borne haute exclue), allure et plage de durée cible associées"
+    },
+    {
+      "cle": "CALC.vma_defaut_kmh",
+      "domaine": "CALC",
+      "valeur": 10,
+      "unite": "km/h",
+      "borneMin": 6,
+      "borneMax": 25,
+      "libelle": "VMA par défaut (profil sans VMA), dans le premier palier"
+    },
+    {
+      "cle": "CALC.age_defaut_ans",
+      "domaine": "CALC",
+      "valeur": 30,
+      "unite": "ans",
+      "borneMin": 15,
+      "borneMax": 100,
+      "libelle": "Âge par défaut du profil"
+    },
+    {
+      "cle": "CALC.poids_defaut_kg",
+      "domaine": "CALC",
+      "valeur": 70,
+      "unite": "kg",
+      "borneMin": 30,
+      "borneMax": 250,
+      "libelle": "Poids par défaut du profil"
+    },
+    {
+      "cle": "CALC.taille_defaut_cm",
+      "domaine": "CALC",
+      "valeur": 170,
+      "unite": "cm",
+      "borneMin": 120,
+      "borneMax": 230,
+      "libelle": "Taille par défaut du profil"
+    },
+    {
+      "cle": "CALC.pourcentage_vma_allure_randonnee",
+      "domaine": "CALC",
+      "valeur": 40,
+      "unite": "%",
+      "borneMin": 10,
+      "borneMax": 100,
+      "libelle": "Allure de randonnée en pourcentage de la VMA (kilomètre-effort)"
+    },
+    {
+      "cle": "CALC.pourcentage_vma_allure_trail",
+      "domaine": "CALC",
+      "valeur": 55,
+      "unite": "%",
+      "borneMin": 10,
+      "borneMax": 100,
+      "libelle": "Allure de trail en pourcentage de la VMA (kilomètre-effort)"
+    },
+    {
+      "cle": "CALC.fenetre_pluies_recentes_h",
+      "domaine": "CALC",
+      "valeur": 48,
+      "unite": "h",
+      "borneMin": 1,
+      "borneMax": 720,
+      "libelle": "Fenêtre des pluies récentes (verdict, clarté de l'eau)"
+    },
+    {
+      "cle": "CALC.distance_max_point_eau_m",
+      "domaine": "CALC",
+      "valeur": 200,
+      "unite": "m",
+      "borneMin": 1,
+      "borneMax": 5000,
+      "libelle": "Distance maximale entre un point d'eau et le tracé"
+    },
+    {
+      "cle": "COMP.seuil_equivalence_r12",
+      "domaine": "CALC",
+      "valeur": 10,
+      "unite": "points",
+      "borneMin": 0.1,
+      "borneMax": 100,
+      "libelle": "Seuil d'équivalence des scores trail et pêche (R-12)"
+    },
+    {
+      "cle": "COMP.rayon_proches_km",
+      "domaine": "CALC",
+      "valeur": 20,
+      "unite": "km",
+      "borneMin": 1,
+      "borneMax": 100,
+      "libelle": "Rayon des sentiers et spots proches du point de départ (comparateur)"
+    },
+    {
+      "cle": "METEO.age_max_previsions_h",
+      "domaine": "METEO",
+      "valeur": 6,
+      "unite": "h",
+      "borneMin": 1,
+      "borneMax": 72,
+      "libelle": "Âge maximal des prévisions météo"
+    },
+    {
+      "cle": "METEO.age_max_marines_h",
+      "domaine": "METEO",
+      "valeur": 6,
+      "unite": "h",
+      "borneMin": 1,
+      "borneMax": 72,
+      "libelle": "Âge maximal des données marines"
+    },
+    {
+      "cle": "METEO.age_max_vigilances_min",
+      "domaine": "METEO",
+      "valeur": 60,
+      "unite": "min",
+      "borneMin": 15,
+      "borneMax": 1440,
+      "libelle": "Âge maximal des vigilances officielles"
+    },
+    {
+      "cle": "METEO.age_max_etat_sentiers_h",
+      "domaine": "METEO",
+      "valeur": 24,
+      "unite": "h",
+      "borneMin": 1,
+      "borneMax": 720,
+      "libelle": "Âge maximal de l'état des sentiers reçu d'une source"
+    },
+    {
+      "cle": "REF.age_max_source_points_eau_j",
+      "domaine": "METEO",
+      "valeur": 180,
+      "unite": "jours",
+      "borneMin": 1,
+      "borneMax": 365,
+      "libelle": "Âge maximal de la source des points d'eau"
+    },
+    {
+      "cle": "METEO.duree_conservation_pluies_j",
+      "domaine": "METEO",
+      "valeur": 7,
+      "unite": "jours",
+      "borneMin": 1,
+      "borneMax": 365,
+      "libelle": "Durée de conservation de l'historique interne des pluies"
+    },
+    {
+      "cle": "GPX.plafond_points",
+      "domaine": "GPX",
+      "valeur": 2000,
+      "unite": "points",
+      "borneMin": 100,
+      "borneMax": 50000,
+      "libelle": "Nombre maximal de points d'une trace GPX"
+    },
+    {
+      "cle": "GPX.tolerance_ecart_m",
+      "domaine": "GPX",
+      "valeur": 10,
+      "unite": "m",
+      "borneMin": 0.1,
+      "borneMax": 100,
+      "libelle": "Tolérance d'écart de la simplification GPX"
+    },
+    {
+      "cle": "GPX.tolerance_distance_pct",
+      "domaine": "GPX",
+      "valeur": 2,
+      "unite": "%",
+      "borneMin": 0.1,
+      "borneMax": 20,
+      "libelle": "Tolérance de distance de la simplification GPX"
+    },
+    {
+      "cle": "AUTH.seuil_echecs_connexion",
+      "domaine": "AUTH",
+      "valeur": 5,
+      "unite": "échecs",
+      "borneMin": 1,
+      "borneMax": 100,
+      "libelle": "Nombre d'échecs de connexion consécutifs avant blocage"
+    },
+    {
+      "cle": "AUTH.duree_blocage_min",
+      "domaine": "AUTH",
+      "valeur": 15,
+      "unite": "min",
+      "borneMin": 1,
+      "borneMax": 1440,
+      "libelle": "Durée du blocage de connexion"
+    },
+    {
+      "cle": "AUTH.duree_lien_reinitialisation_min",
+      "domaine": "AUTH",
+      "valeur": 30,
+      "unite": "min",
+      "borneMin": 5,
+      "borneMax": 1440,
+      "libelle": "Durée de validité du lien de réinitialisation du mot de passe"
+    },
+    {
+      "cle": "AUTH.duree_inactivite_session_j",
+      "domaine": "AUTH",
+      "valeur": 7,
+      "unite": "jours",
+      "borneMin": 1,
+      "borneMax": 90,
+      "libelle": "Durée d'inactivité avant expiration d'une session"
+    }
+  ]
+}
