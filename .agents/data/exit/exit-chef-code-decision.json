@@ -1,0 +1,6 @@
+{
+  "id": "exit-chef-code-decision",
+  "name": "Ordre de sortie décision Chef Génération Code",
+  "content": "Termine impérativement ta réponse par une ligne contenant uniquement l'une des 2 décisions exactes :\n- 'DECISION: CONTINUER' (s'il reste des tâches EN_COURS, A_VERIFIER, A_ARBITRER ou A_FAIRE dans planification.md)\n- 'DECISION: TOUT_TERMINE' (uniquement si TACHE_ACTIVE: AUCUN et qu'il ne reste plus aucune tâche EN_COURS, A_VERIFIER, A_ARBITRER ni A_FAIRE)"
+}
+

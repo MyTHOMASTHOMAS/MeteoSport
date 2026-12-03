@@ -1,0 +1,7 @@
+{
+  "id": "agent-verif-code-p2",
+  "name": "Agent Vérificateur Code P2",
+  "profilId": "profil-verif-code-p2",
+  "cliId": "claude-cli",
+  "model": "haiku"
+}

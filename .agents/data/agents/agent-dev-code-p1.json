@@ -1,0 +1,7 @@
+{
+  "id": "agent-dev-code-p1",
+  "name": "Agent Dev Code P1",
+  "profilId": "profil-dev-code-p1",
+  "cliId": "claude-cli",
+  "model": "opus"
+}

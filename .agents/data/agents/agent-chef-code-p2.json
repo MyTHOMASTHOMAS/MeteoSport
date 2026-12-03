@@ -1,0 +1,7 @@
+{
+  "id": "agent-chef-code-p2",
+  "name": "Agent Chef Code P2",
+  "profilId": "profil-chef-code-p2",
+  "cliId": "claude-cli",
+  "model": "sonnet"
+}

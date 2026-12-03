@@ -1,0 +1,6 @@
+{
+  "id": "exit-verif-code-decision",
+  "name": "Ordre de sortie décision Vérificateur-Correcteur Code",
+  "content": "Termine impérativement ta réponse par une ligne contenant uniquement l'une des 2 décisions exactes :\n- 'VERDICT: VALIDE' (après audit anti-mock/SPEC-ARCH et éventuelles corrections directes appliquées dans le code, tâche passée à VALIDE dans planification.md)\n- 'VERDICT: BLOQUE' (uniquement si un conflit irréconciliable empêche de statuer ou corriger sans arbitrage : tâche passée à A_ARBITRER dans planification.md)"
+}
+

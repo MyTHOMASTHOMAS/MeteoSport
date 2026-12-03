@@ -1,0 +1,265 @@
+{
+  "id": "generation-code-partie-2",
+  "name": "Génération Code Partie 2 (Domaines Finaux, Frontend PWA & Infra Docker)",
+  "description": "Workflow User 2 : génère TRAIL/PECHE/COMP/GPX, le câblage serveur N5-N6, web/src/ complet et Docker/Nginx avec mémoire par SPEC pour Dev & Vérificateur, respect strict de architecture.md et correction directe par le Vérificateur.",
+  "nodes": [
+    {
+      "id": "n-start",
+      "type": "start",
+      "position": {
+        "x": 40,
+        "y": 300
+      }
+    },
+    {
+      "id": "n-chef-plan",
+      "type": "run",
+      "agentId": "agent-chef-code-p2",
+      "promptId": "prompt-chef-code-p2-planification",
+      "position": {
+        "x": 253.97133426415894,
+        "y": -10.701804503952644
+      }
+    },
+    {
+      "id": "n-if-end",
+      "type": "if",
+      "ifScriptId": "if-code-p2-termine",
+      "requiredPower": 1,
+      "position": {
+        "x": 468.2576581470753,
+        "y": 126.48369240383238
+      }
+    },
+    {
+      "id": "n-chef-cloture",
+      "type": "run",
+      "agentId": "agent-chef-code-p2",
+      "promptId": "prompt-chef-code-p2-cloture",
+      "exitId": "exit-chef-code-decision",
+      "position": {
+        "x": 576.9769262220849,
+        "y": -167.70437193878092
+      }
+    },
+    {
+      "id": "n-done",
+      "type": "command",
+      "commandLine": "node -e \"const fs=require('fs');for(const f of ['out/generation-code-partie-2/last-spec.txt','out/generation-code-partie-2/rapport-dev.md','out/generation-code-partie-2/rapport-verificateur.md'])if(fs.existsSync(f))fs.unlinkSync(f);console.log('[SUCCÈS-CODE-P2] Génération et vérification du code Partie 2 terminées.')\"",
+      "position": {
+        "x": 974.0544280640013,
+        "y": -237.081672782954
+      }
+    },
+    {
+      "id": "n-if-a-verif",
+      "type": "if",
+      "ifScriptId": "if-code-p2-a-verifier",
+      "position": {
+        "x": 651.6223810902986,
+        "y": 323.59219877970327
+      }
+    },
+    {
+      "id": "n-if-spec",
+      "type": "if",
+      "ifScriptId": "if-code-p2-changement-spec",
+      "position": {
+        "x": 1065.7730541356882,
+        "y": 457.47860976262746
+      }
+    },
+    {
+      "id": "n-clear-dev",
+      "type": "clearContext",
+      "agentId": "agent-dev-code-p2",
+      "position": {
+        "x": 1109.3915479366794,
+        "y": 172.1057865292295
+      }
+    },
+    {
+      "id": "n-clear-verif",
+      "type": "clearContext",
+      "agentId": "agent-verif-code-p2",
+      "position": {
+        "x": 1639.9053120375827,
+        "y": 169.08277997003944
+      }
+    },
+    {
+      "id": "n-dev",
+      "type": "run",
+      "agentId": "agent-dev-code-p2",
+      "promptId": "prompt-dev-code-p2-ecriture",
+      "requiredPower": 1,
+      "position": {
+        "x": 1579.3393448438367,
+        "y": 545.4371741053264
+      }
+    },
+    {
+      "id": "n-verif",
+      "type": "run",
+      "agentId": "agent-verif-code-p2",
+      "promptId": "prompt-verif-code-p2-controle",
+      "exitId": "exit-verif-code-decision",
+      "requiredPower": 1,
+      "position": {
+        "x": 2255.3396480658753,
+        "y": 239.26670557289825
+      }
+    },
+    {
+      "id": "n-if-blocage",
+      "type": "if",
+      "ifScriptId": "if-code-p2-blocage",
+      "position": {
+        "x": 1973.8437002812577,
+        "y": 39.14731353109278
+      }
+    },
+    {
+      "id": "n-chef-arbitrage",
+      "type": "run",
+      "agentId": "agent-chef-code-p2",
+      "promptId": "prompt-chef-code-p2-arbitrage",
+      "exitId": "exit-chef-code-decision",
+      "position": {
+        "x": 1739.9977531333077,
+        "y": -203.4706030141727
+      }
+    },
+    {
+      "id": "n-clean",
+      "type": "command",
+      "commandLine": "node scripts/validation/clean-turn-reports-code.mjs --part=2",
+      "requiredPower": 1,
+      "position": {
+        "x": 1162.2247484783345,
+        "y": -62.108420345655034
+      }
+    }
+  ],
+  "connections": [
+    {
+      "sourceNodeId": "n-start",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-chef-plan",
+      "targetPortIndex": 0,
+      "key": "start"
+    },
+    {
+      "sourceNodeId": "n-chef-plan",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-if-end",
+      "targetPortIndex": 0,
+      "key": "init"
+    },
+    {
+      "sourceNodeId": "n-if-end",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-chef-cloture",
+      "targetPortIndex": 0,
+      "key": "done"
+    },
+    {
+      "sourceNodeId": "n-chef-cloture",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-done",
+      "targetPortIndex": 0,
+      "key": "finish"
+    },
+    {
+      "sourceNodeId": "n-if-end",
+      "sourcePortIndex": 1,
+      "targetNodeId": "n-if-a-verif",
+      "targetPortIndex": 0,
+      "key": "next"
+    },
+    {
+      "sourceNodeId": "n-if-a-verif",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-verif",
+      "targetPortIndex": 0,
+      "key": "resume_verif"
+    },
+    {
+      "sourceNodeId": "n-if-a-verif",
+      "sourcePortIndex": 1,
+      "targetNodeId": "n-if-spec",
+      "targetPortIndex": 0,
+      "key": "to_spec"
+    },
+    {
+      "sourceNodeId": "n-if-spec",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clear-dev",
+      "targetPortIndex": 0,
+      "key": "new_spec"
+    },
+    {
+      "sourceNodeId": "n-clear-dev",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clear-verif",
+      "targetPortIndex": 0,
+      "key": "cleared_dev"
+    },
+    {
+      "sourceNodeId": "n-clear-verif",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-dev",
+      "targetPortIndex": 0,
+      "key": "fresh"
+    },
+    {
+      "sourceNodeId": "n-if-spec",
+      "sourcePortIndex": 1,
+      "targetNodeId": "n-dev",
+      "targetPortIndex": 0,
+      "key": "keep"
+    },
+    {
+      "sourceNodeId": "n-dev",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-verif",
+      "targetPortIndex": 0,
+      "key": "from_dev"
+    },
+    {
+      "sourceNodeId": "n-verif",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-if-blocage",
+      "targetPortIndex": 0,
+      "key": "verdict"
+    },
+    {
+      "sourceNodeId": "n-if-blocage",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-chef-arbitrage",
+      "targetPortIndex": 0,
+      "key": "escalate"
+    },
+    {
+      "sourceNodeId": "n-chef-arbitrage",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-clean",
+      "targetPortIndex": 0,
+      "key": "arbitrated"
+    },
+    {
+      "sourceNodeId": "n-if-blocage",
+      "sourcePortIndex": 1,
+      "targetNodeId": "n-clean",
+      "targetPortIndex": 0,
+      "key": "validated"
+    },
+    {
+      "sourceNodeId": "n-clean",
+      "sourcePortIndex": 0,
+      "targetNodeId": "n-if-end",
+      "targetPortIndex": 0,
+      "key": "loop"
+    }
+  ]
+}

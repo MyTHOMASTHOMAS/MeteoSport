@@ -1,0 +1,6 @@
+{
+  "id": "prompt-chef-code-p2-cloture",
+  "name": "Chef Clôture & Bilan Code P2",
+  "content": "Tu es le Chef Orchestrateur (Partie 2). Toutes les tâches de `out/generation-code-partie-2/planification.md` sont à `VALIDE` ou `BLOQUE`.\nINTERDICTION d'exécuter les tests (`vitest`, `playwright`, `npm test`) et interdiction de modifier `tdd/`, `*/tests/`, `e2e/`, `.agents/`, `collab/` ou un fichier Partie 1.\n\n1. Vérifie statiquement que l'ensemble du périmètre Partie 2 est complet et cohérent :\n   - Fin `server/src/` (`TRAIL`, `PECHE`, `COMP`, `GPX` + `route-registry.routes.ts`, `dependencies.ts`, `app.ts`, `index.ts`) et `web/src/` complet (`141` modules + PWA/SW) existent et respectent `tdd/specs/architecture.md`.\n   - `web/index.html`, `web/vite.config.ts`, `web/package.json`, `server/package.json`, `server/Dockerfile`, `web/Dockerfile`, `nginx.conf` et `docker-compose.yml` permettent un lancement complet (`docker compose up --build`) sans altérer `db`, `db-test` ni `mailpit`.\n2. Produis `out/generation-code-partie-2/bilan-partie-2.md` avec : statistiques des tâches (`VALIDE` vs `BLOQUE`), liste exhaustive des éventuels nouveaux fichiers annotés `@pendingAudit <motif>`, et rappel des arbitrages éventuels dans `out/generation-code-partie-2/arbitrages.md`."
+}
+
