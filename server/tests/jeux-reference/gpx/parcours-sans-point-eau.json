@@ -1,0 +1,25 @@
+{
+  "contexte": {
+    "typeSortie": "aller_simple",
+    "pointsEau": [],
+    "sourcePointsEau": {
+      "disponible": true,
+      "aJour": true
+    },
+    "traceValide": {
+      "typeSortie": "aller_simple",
+      "nomDepart": "S8-A",
+      "nomArrivee": "S8-B",
+      "sentiers": [
+        {
+          "id": "S8",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "s1", "lat": -21.05, "lon": 55.5, "ele": 800 },
+            { "id": "s2", "lat": -21.06, "lon": 55.51, "ele": 850 }
+          ]
+        }
+      ]
+    }
+  }
+}

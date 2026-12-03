@@ -1,0 +1,38 @@
+{
+  "contexte": {
+    "typeSortie": "aller_retour",
+    "parametres": {
+      "plafondPoints": 500
+    },
+    "traceValide": {
+      "typeSortie": "aller_retour",
+      "nomParcours": "Roche Écrite",
+      "pointDemiTourId": "r4",
+      "sentiers": [
+        {
+          "id": "S5",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "r1", "lat": -20.98, "lon": 55.425, "est": 0, "nord": 0 },
+            { "id": "r2", "lat": -20.978652625, "lon": 55.4269236, "est": 200, "nord": 150 },
+            { "id": "r3", "lat": -20.976407, "lon": 55.4283663, "est": 350, "nord": 400 },
+            { "id": "r4", "lat": -20.97371225, "lon": 55.429809, "est": 500, "nord": 700 }
+          ]
+        }
+      ]
+    }
+  },
+  "attendu": {
+    "nombreTraces": 1,
+    "nombreSegments": 1,
+    "points": [
+      { "id": "r1", "lat": -20.98, "lon": 55.425, "est": 0, "nord": 0 },
+      { "id": "r2", "lat": -20.978652625, "lon": 55.4269236, "est": 200, "nord": 150 },
+      { "id": "r3", "lat": -20.976407, "lon": 55.4283663, "est": 350, "nord": 400 },
+      { "id": "r4", "lat": -20.97371225, "lon": 55.429809, "est": 500, "nord": 700 },
+      { "id": "r3", "lat": -20.976407, "lon": 55.4283663, "est": 350, "nord": 400 },
+      { "id": "r2", "lat": -20.978652625, "lon": 55.4269236, "est": 200, "nord": 150 },
+      { "id": "r1", "lat": -20.98, "lon": 55.425, "est": 0, "nord": 0 }
+    ]
+  }
+}

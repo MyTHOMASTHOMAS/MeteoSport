@@ -1,0 +1,279 @@
+{
+  "nom": "etat-sentiers",
+  "specification": "SPEC-TRAIL-05",
+  "case": "CASE-TRAIL-53",
+  "description": "Jeu de référence — évaluation déterministe des règles de sécurité sans IA (REQ-107, R-05). Résultats et traces calculés à la main.",
+  "instantCalcul": "2027-01-15T07:00:00+04:00",
+  "fuseauTest": "UTC",
+  "parametres": {
+    "ageMaxEtatsHeures": 24,
+    "ageMaxPrevisionsHeures": 6,
+    "seuilPluieMmH": 10,
+    "seuilPluieAlterneMmH": 15
+  },
+  "reglePluie": {
+    "id": "regle_pluie_forte",
+    "sensibilite": "pluie forte",
+    "donnee": "pluiePassage",
+    "agregation": "valeur_a_heure_passage",
+    "operateur": ">",
+    "seuil": 10,
+    "unite": "mm/h",
+    "valideALaRecette": true
+  },
+  "passageNominal": {
+    "sens": "aller",
+    "debut": "2027-01-15T09:10:00+04:00",
+    "fin": "2027-01-15T09:50:00+04:00",
+    "heurePrevision": "2027-01-15T09:00:00+04:00"
+  },
+  "dates": {
+    "etatAJour": "2027-01-15T06:00:00+04:00",
+    "previsionAJour": "2027-01-15T05:00:00+04:00",
+    "etatG1Perime": "2027-01-13T06:00:00+04:00",
+    "forcageG4": "2027-01-14T18:00:00+04:00"
+  },
+  "sentiers": [
+    {
+      "id": "G1",
+      "dansPanelPilote": true,
+      "zoneId": "Z_G1",
+      "informationsEtat": [
+        {
+          "etat": "ouvert",
+          "date": "2027-01-13T06:00:00+04:00",
+          "aJour": false,
+          "sourceDisponible": false,
+          "sourceEnPanne": true
+        }
+      ],
+      "forcage": null,
+      "heurePassageEstimable": true,
+      "pluieMmH": 2,
+      "previsionDisponible": true
+    },
+    {
+      "id": "G2",
+      "dansPanelPilote": true,
+      "zoneId": "Z_G2",
+      "informationsEtat": [],
+      "aucuneSourceJamais": true,
+      "forcage": null,
+      "heurePassageEstimable": true,
+      "pluieMmH": 2,
+      "previsionDisponible": true
+    },
+    {
+      "id": "G3",
+      "dansPanelPilote": true,
+      "zoneId": "Z_G3",
+      "informationsEtat": [
+        {
+          "etat": "ouvert",
+          "date": "2027-01-15T06:00:00+04:00",
+          "aJour": true,
+          "sourceDisponible": true
+        }
+      ],
+      "forcage": null,
+      "heurePassageEstimable": true,
+      "pluieMmH": null,
+      "previsionDisponible": false
+    },
+    {
+      "id": "G4",
+      "dansPanelPilote": true,
+      "zoneId": "Z_G4",
+      "informationsEtat": [
+        {
+          "etat": "ferme",
+          "date": "2027-01-15T06:00:00+04:00",
+          "aJour": true,
+          "sourceDisponible": true
+        }
+      ],
+      "forcage": {
+        "etat": "ouvert",
+        "creeLe": "2027-01-14T18:00:00+04:00",
+        "expireLe": null,
+        "retireLe": null
+      },
+      "heurePassageEstimable": true,
+      "pluieMmH": 12,
+      "previsionDisponible": true
+    },
+    {
+      "id": "G5",
+      "dansPanelPilote": true,
+      "zoneId": "Z_G5",
+      "informationsEtat": [
+        {
+          "etat": "ouvert",
+          "date": "2027-01-15T06:00:00+04:00",
+          "aJour": true,
+          "sourceDisponible": true
+        }
+      ],
+      "forcage": null,
+      "heurePassageEstimable": false,
+      "pluieMmHToutesHeures": 12,
+      "previsionDisponible": true
+    },
+    {
+      "id": "G6",
+      "dansPanelPilote": true,
+      "zoneId": "Z_G6",
+      "informationsEtat": [
+        {
+          "etat": "ouvert",
+          "date": "2027-01-15T06:00:00+04:00",
+          "aJour": true,
+          "sourceDisponible": true
+        }
+      ],
+      "forcage": null,
+      "heurePassageEstimable": true,
+      "pluieMmH": 2,
+      "previsionDisponible": true
+    },
+    {
+      "id": "G7",
+      "dansPanelPilote": true,
+      "zoneId": "Z_G7",
+      "informationsEtat": [
+        {
+          "etat": "ferme",
+          "date": "2027-01-15T06:00:00+04:00",
+          "aJour": true,
+          "sourceDisponible": true
+        }
+      ],
+      "forcage": null,
+      "heurePassageEstimable": true,
+      "pluieMmH": 12,
+      "previsionDisponible": true
+    }
+  ],
+  "resultatsAttendus": {
+    "G1": {
+      "etat": "inconnu — source indisponible",
+      "reglePluie": "non_declenchee",
+      "desactive": false
+    },
+    "G2": {
+      "etat": "aucune information d'état — disponible par défaut",
+      "reglePluie": "non_declenchee",
+      "desactive": false
+    },
+    "G3": {
+      "etat": "ouvert",
+      "reglePluie": "non_evaluable",
+      "desactive": false
+    },
+    "G4": {
+      "etat": "désactivé par une règle de sécurité",
+      "reglePluie": "declenchee",
+      "desactive": true
+    },
+    "G5": {
+      "etat": "ouvert",
+      "reglePluie": "non_evaluable",
+      "desactive": false
+    },
+    "G6": {
+      "etat": "ouvert",
+      "reglePluie": "non_declenchee",
+      "desactive": false
+    },
+    "G7": {
+      "etat": "ferme",
+      "reglePluie": "declenchee",
+      "desactive": true
+    }
+  },
+  "tracesAttendues": {
+    "G1": {
+      "ageEtatHeures": 49,
+      "etatPerime": true,
+      "sourceEnPanne": true,
+      "forcageApplique": false,
+      "pluieUtiliseeMmH": 2,
+      "seuilMmH": 10,
+      "comparaison": "2 <= 10",
+      "issueRegle": "non_declenchee",
+      "motifNonDesactivation": "pas de fermeture connue ni règle déclenchée"
+    },
+    "G2": {
+      "aucuneDonneeEtatJamais": true,
+      "forcageApplique": false,
+      "pluieUtiliseeMmH": 2,
+      "seuilMmH": 10,
+      "comparaison": "2 <= 10",
+      "issueRegle": "non_declenchee",
+      "disponibleParDefaut": true
+    },
+    "G3": {
+      "etatSource": "ouvert",
+      "forcageApplique": false,
+      "previsionManquante": true,
+      "pluieUtiliseeMmH": null,
+      "seuilMmH": 10,
+      "issueRegle": "non_evaluable",
+      "motifNonEvaluable": "prevision_indisponible"
+    },
+    "G4": {
+      "etatSource": "ferme",
+      "forcageApplique": true,
+      "etatApresForcage": "ouvert",
+      "pluieUtiliseeMmH": 12,
+      "seuilMmH": 10,
+      "comparaison": "12 > 10",
+      "issueRegle": "declenchee",
+      "desactivationPar": "regle_securite"
+    },
+    "G5": {
+      "etatSource": "ouvert",
+      "forcageApplique": false,
+      "heurePassageEstimable": false,
+      "pluieToutesHeuresMmH": 12,
+      "seuilMmH": 10,
+      "issueRegle": "non_evaluable",
+      "motifNonEvaluable": "heure_passage_non_estimable"
+    },
+    "G6": {
+      "etatSource": "ouvert",
+      "forcageApplique": false,
+      "pluieUtiliseeMmH": 2,
+      "seuilMmH": 10,
+      "comparaison": "2 <= 10",
+      "issueRegle": "non_declenchee"
+    },
+    "G7": {
+      "etatSource": "ferme",
+      "forcageApplique": false,
+      "pluieUtiliseeMmH": 12,
+      "seuilMmH": 10,
+      "comparaison": "12 > 10",
+      "issueRegle": "declenchee",
+      "desactivationPar": "fermeture",
+      "etatAffiche": "ferme"
+    }
+  },
+  "resultatsAttendusSeuil15": {
+    "G4": {
+      "etat": "ouvert",
+      "reglePluie": "non_declenchee",
+      "desactive": false
+    },
+    "G7": {
+      "etat": "ferme",
+      "reglePluie": "non_declenchee",
+      "desactive": true
+    }
+  },
+  "totauxAttendus": {
+    "seuil10": { "desactives": 2, "ids": ["G4", "G7"] },
+    "seuil15": { "desactives": 1, "ids": ["G7"] },
+    "appelsIa": 0
+  }
+}

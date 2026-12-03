@@ -1,0 +1,30 @@
+{
+  "contexte": {
+    "typeSortie": "aller_retour",
+    "lieuDepartSaisi": {
+      "libelle": "Hell-Bourg"
+    },
+    "lieuArriveeSaisi": {
+      "libelle": "Piton des Neiges"
+    },
+    "traceValide": {
+      "typeSortie": "aller_retour",
+      "origine": "trajet_conseille",
+      "autreSecteur": true,
+      "nomDepart": "Cilaos",
+      "nomArrivee": "Piton des Neiges",
+      "pointDemiTourLibelle": "Piton des Neiges",
+      "sentiers": [
+        {
+          "id": "S9",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "c1", "lat": -21.135, "lon": 55.471 },
+            { "id": "c2", "lat": -21.12, "lon": 55.48 },
+            { "id": "c3", "lat": -21.1, "lon": 55.49 }
+          ]
+        }
+      ]
+    }
+  }
+}

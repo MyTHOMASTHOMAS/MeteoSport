@@ -1,0 +1,829 @@
+/**
+ * CASE-GPX-14 — Sentiers signalés dans la mention et relecture au
+ * téléchargement (SPEC-GPX-02 AC-8, R-02, R-08, R-19, SPEC-TRAIL-07 AC-8/AC-9).
+ * Phase rouge TDD : le code applicatif n'existe pas encore.
+ *
+ * Niveau intégration API (ADR-011 pts 2, 6, 9, 14) : `creerApplication` +
+ * `Horloge` pilotable + `SourceSimulee` + forçage admin ; validation à 06h00,
+ * changement 06h10, téléchargement 06h20 sans nouvelle recherche.
+ * Hors portée : relecture à la validation (`CASE-GPX-06`), points d'eau
+ * (`CASE-GPX-11`), choix du nouveau conseillé (`TRAIL`), écran UI annulée,
+ * moyen exact de confirmation au téléchargement (non fixé signatures).
+ *
+ * Imports imaginés (tdd/docs/signature/) :
+ * - `creerApplication` ← `server/src/app.js`
+ * - `Horloge` ← SRV-TYP-001
+ * - Routes GPX SRV-CTL-009 ; TRAIL SRV-CTL-004 ; forçage SRV-CTL-010
+ * - Services SRV-SVC-034/035 ; domaine SRV-DOM-026
+ * - Constantes SHD-CST-001/003/004 ; helpers ADR-011
+ */
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import {
+  ROLE_ADMINISTRATEUR,
+  ROLE_UTILISATEUR,
+} from "@meteosport/shared/constants/role.constants.js";
+import {
+  ETAT_SENTIER_FERME,
+  ETAT_SENTIER_OUVERT,
+  TYPE_SORTIE_ALLER_SIMPLE,
+  TYPE_TRAJET_CHOISI,
+  TYPE_TRAJET_CONSEILLE,
+} from "@meteosport/shared/constants/trail.constants.js";
+import {
+  VERDICT_A_RISQUE,
+  VERDICT_FAVORABLE,
+} from "@meteosport/shared/constants/verdict.constants.js";
+
+import { creerApplication } from "../../../src/app.js";
+import type { Horloge } from "../../../src/types/clock.types.js";
+import { creerClientTest } from "../../helpers/creer-client-test.js";
+import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+
+/** Données CASE — validation 06h00, changement 06h10, téléchargement 06h20. */
+const INSTANT_VALIDATION_ISO = "2027-01-15T06:00:00.000+04:00";
+const INSTANT_CHANGEMENT_ISO = "2027-01-15T06:10:00.000+04:00";
+const INSTANT_TELECHARGEMENT_ISO = "2027-01-15T06:20:00.000+04:00";
+
+const COMPTE_JULIEN = Object.freeze({
+  identifiant: "julien@exemple.re",
+  motDePasse: "Sentier-2026",
+});
+
+/** Données CASE — auteur / motif du forçage (jamais exposés, R-08). */
+const AUTEUR_FORCAGE = "admin@exemple.re";
+const MOTIF_FORCAGE = "Travaux ONF";
+
+const COMPTE_ADMIN = Object.freeze({
+  identifiant: AUTEUR_FORCAGE,
+  motDePasse: "Mafate-2025",
+});
+
+const ID_S1 = "gpx14-sentier-s1";
+const ID_S2 = "gpx14-sentier-s2";
+const ID_S3 = "gpx14-sentier-s3";
+const ID_S3_PRIME = "gpx14-sentier-s3-prime";
+const ID_S6 = "gpx14-sentier-s6";
+const ID_J_A = "gpx14-jonction-a";
+const ID_J_B = "gpx14-jonction-b";
+const ID_J_C = "gpx14-jonction-c";
+const ID_J_D = "gpx14-jonction-d";
+const ID_CRITERE_S2 = "gpx14-critere-s2";
+const ID_CRITERE_S3 = "gpx14-critere-s3";
+const ZONE_SECTEUR = "gpx14-zone-secteur";
+
+const PT_A = Object.freeze({ lon: 55.3352, lat: -20.9305 });
+const PT_B = Object.freeze({ lon: 55.3502, lat: -20.9405 });
+const PT_C = Object.freeze({ lon: 55.3658, lat: -20.9495 });
+const PT_D = Object.freeze({ lon: 55.3700, lat: -20.9520 });
+
+type AccesBdd = {
+  query: (
+    texte: string,
+    valeurs?: readonly unknown[],
+  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
+};
+
+type ClientTest = ReturnType<typeof creerClientTest>;
+
+type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
+
+type SourceSimulee = {
+  readonly id: string;
+  repondre: (donnees: unknown, dateProducteur: string) => void;
+  etreEnPanne: (derniereDateConnue?: string | null) => void;
+  atteindreQuota: () => void;
+};
+
+type OutcomeTelechargement =
+  | "annulation"
+  | "confirmation_requise"
+  | "fichier_direct";
+
+type Situation = {
+  readonly n: number;
+  readonly typeTrace: string;
+  readonly outcome: OutcomeTelechargement;
+  readonly changement:
+    | "s2_force_ferme"
+    | "s3_desactive_regle"
+    | "s3_source_panne"
+    | "s1_source_panne"
+    | "verdict_a_risque"
+    | "vigilance_majeure"
+    | "s2_force_a_validation"
+    | "aucun";
+  /** Situations 2 et 3 : S2 désactivé pour afficher le trajet conseillé. */
+  readonly s2DesactivePourConseille: boolean;
+};
+
+const SITUATIONS: readonly Situation[] = Object.freeze([
+  Object.freeze({
+    n: 1,
+    typeTrace: TYPE_TRAJET_CHOISI,
+    outcome: "annulation",
+    changement: "s2_force_ferme",
+    s2DesactivePourConseille: false,
+  }),
+  Object.freeze({
+    n: 2,
+    typeTrace: TYPE_TRAJET_CONSEILLE,
+    outcome: "annulation",
+    changement: "s3_desactive_regle",
+    s2DesactivePourConseille: true,
+  }),
+  Object.freeze({
+    n: 3,
+    typeTrace: TYPE_TRAJET_CONSEILLE,
+    outcome: "annulation",
+    changement: "s3_source_panne",
+    s2DesactivePourConseille: true,
+  }),
+  Object.freeze({
+    n: 4,
+    typeTrace: TYPE_TRAJET_CHOISI,
+    outcome: "confirmation_requise",
+    changement: "s1_source_panne",
+    s2DesactivePourConseille: false,
+  }),
+  Object.freeze({
+    n: 5,
+    typeTrace: TYPE_TRAJET_CHOISI,
+    outcome: "confirmation_requise",
+    changement: "verdict_a_risque",
+    s2DesactivePourConseille: false,
+  }),
+  Object.freeze({
+    n: 6,
+    typeTrace: TYPE_TRAJET_CHOISI,
+    outcome: "confirmation_requise",
+    changement: "vigilance_majeure",
+    s2DesactivePourConseille: false,
+  }),
+  Object.freeze({
+    n: 7,
+    typeTrace: TYPE_TRAJET_CHOISI,
+    outcome: "fichier_direct",
+    changement: "s2_force_a_validation",
+    s2DesactivePourConseille: false,
+  }),
+  Object.freeze({
+    n: 8,
+    typeTrace: TYPE_TRAJET_CHOISI,
+    outcome: "fichier_direct",
+    changement: "aucun",
+    s2DesactivePourConseille: false,
+  }),
+]);
+
+function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
+  let instant = new Date(isoInitial);
+  return {
+    maintenant: () => new Date(instant.getTime()),
+    fixer: (iso: string) => {
+      instant = new Date(iso);
+    },
+  };
+}
+
+function creerSourceSimulee(id: string): SourceSimulee {
+  let mode: "ok" | "panne" | "quota" = "ok";
+  let donnees: unknown = null;
+  let dateProducteur: string | null = null;
+  return {
+    id,
+    repondre(d, date) {
+      mode = "ok";
+      donnees = d;
+      dateProducteur = date;
+      void mode;
+      void donnees;
+      void dateProducteur;
+    },
+    etreEnPanne(derniereDate = null) {
+      mode = "panne";
+      donnees = null;
+      dateProducteur = derniereDate;
+    },
+    atteindreQuota() {
+      mode = "quota";
+    },
+  };
+}
+
+function geoJsonLineString(
+  points: readonly { lon: number; lat: number }[],
+): string {
+  return JSON.stringify({
+    type: "LineString",
+    coordinates: points.map((p) => [p.lon, p.lat]),
+  });
+}
+
+function texteAgrege(valeur: unknown): string {
+  return JSON.stringify(valeur ?? {});
+}
+
+function lireIssue(corps: unknown): string {
+  if (corps === null || typeof corps !== "object") {
+    return "";
+  }
+  const e = corps as Record<string, unknown>;
+  return String(e.issue ?? e.statut ?? e.resultat ?? "");
+}
+
+function estConfirmationRequise(issue: string): boolean {
+  return /confirm/i.test(issue);
+}
+
+function estAnnule(issue: string, corps: unknown): boolean {
+  const t = `${issue} ${texteAgrege(corps)}`.toLocaleLowerCase("fr-FR");
+  return /annul|refus|recalcul|invalide/.test(t);
+}
+
+function contientTraceValide(corps: unknown): boolean {
+  if (corps === null || typeof corps !== "object") {
+    return false;
+  }
+  const e = corps as Record<string, unknown>;
+  for (const c of [e.traceValide, e.trace_valide]) {
+    if (c !== null && typeof c === "object") {
+      return true;
+    }
+  }
+  return false;
+}
+
+function estContenuGpx(texte: string): boolean {
+  const t = texte.toLowerCase();
+  return t.includes("<gpx") || t.includes("<trk") || t.includes("<?xml");
+}
+
+function mentionDuFichier(xml: string): string {
+  const m = /<metadata[\s\S]*?<desc>([\s\S]*?)<\/desc>/i.exec(xml);
+  return m?.[1] ?? "";
+}
+
+function extraireTrajetConseilleRecalcule(
+  corps: unknown,
+): Record<string, unknown> | undefined {
+  if (corps === null || typeof corps !== "object") {
+    return undefined;
+  }
+  const e = corps as Record<string, unknown>;
+  const candidats = [
+    e.trajetConseille,
+    e.trajet_conseille,
+    e.trajetConseilleRecalcule,
+    e.recalcul,
+    (e.recalcul as Record<string, unknown> | undefined)?.trajetConseille,
+  ];
+  for (const c of candidats) {
+    if (c !== null && typeof c === "object" && !Array.isArray(c)) {
+      return c as Record<string, unknown>;
+    }
+  }
+  return undefined;
+}
+
+function emprunteS3(trajet: Record<string, unknown>): boolean {
+  const texte = texteAgrege(trajet);
+  return (
+    texte.includes(ID_S3) ||
+    /\bS3\b/.test(texte) ||
+    texte.toLocaleLowerCase("fr-FR").includes("s3")
+  );
+}
+
+function contientAuteurOuMotif(texte: string): boolean {
+  const t = texte.toLocaleLowerCase("fr-FR");
+  return (
+    t.includes(AUTEUR_FORCAGE.toLowerCase()) ||
+    t.includes("travaux onf") ||
+    t.includes(MOTIF_FORCAGE.toLowerCase())
+  );
+}
+
+describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", () => {
+  let adresse: string;
+  let fermerServeur: () => Promise<void>;
+  let accesBdd: AccesBdd;
+  let horloge: HorlogePilotable;
+  let sourceMeteo: SourceSimulee;
+  let sourceVigilances: SourceSimulee;
+  let sourceEtatsSentiers: SourceSimulee;
+
+  beforeAll(async () => {
+    horloge = creerHorlogePilotable(INSTANT_VALIDATION_ISO);
+    sourceMeteo = creerSourceSimulee("open-meteo-forecast");
+    sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
+    sourceEtatsSentiers = creerSourceSimulee("etats-sentiers");
+
+    const dependances = await creerDependancesTest({
+      horloge,
+      registreSources: {
+        meteo: sourceMeteo,
+        vigilances: sourceVigilances,
+        etatsSentiers: sourceEtatsSentiers,
+      },
+      tablesRegles: {
+        verdict: Object.freeze({
+          identifiant: "verdict-test-gpx-14",
+          version: "test-1",
+          lignes: Object.freeze([
+            Object.freeze({
+              donnee: "pluieMm",
+              operateur: ">",
+              seuil: 30,
+              resultat: VERDICT_A_RISQUE,
+            }),
+          ]),
+        }),
+      },
+    });
+    accesBdd = dependances.accesBdd;
+
+    const application = creerApplication(dependances);
+    const serveur = createServer(application);
+    await new Promise<void>((resolve) => {
+      serveur.listen(0, "127.0.0.1", () => resolve());
+    });
+    const port = (serveur.address() as AddressInfo).port;
+    adresse = `http://127.0.0.1:${port}`;
+    fermerServeur = () =>
+      new Promise<void>((resolve, reject) => {
+        serveur.close((erreur) => (erreur ? reject(erreur) : resolve()));
+      });
+  });
+
+  afterAll(async () => {
+    await fermerServeur();
+  });
+
+  beforeEach(async () => {
+    horloge.fixer(INSTANT_VALIDATION_ISO);
+    await reinitialiserBaseTest(accesBdd);
+    sourceMeteo.repondre(
+      Object.freeze({
+        zones: Object.freeze({
+          [ZONE_SECTEUR]: Object.freeze({ pluieMm: 0, ventKmh: 10 }),
+        }),
+      }),
+      INSTANT_VALIDATION_ISO,
+    );
+    sourceVigilances.repondre(
+      Object.freeze({ vigilances: Object.freeze([]) }),
+      INSTANT_VALIDATION_ISO,
+    );
+    sourceEtatsSentiers.repondre(
+      Object.freeze({
+        etats: Object.freeze({
+          [ID_S1]: ETAT_SENTIER_OUVERT,
+          [ID_S2]: ETAT_SENTIER_OUVERT,
+          [ID_S3]: ETAT_SENTIER_OUVERT,
+          [ID_S3_PRIME]: ETAT_SENTIER_OUVERT,
+          [ID_S6]: ETAT_SENTIER_OUVERT,
+        }),
+      }),
+      INSTANT_VALIDATION_ISO,
+    );
+  });
+
+  async function preparerReferentiel(): Promise<void> {
+    await accesBdd.query(
+      `INSERT INTO zones_meteo (id, nom) VALUES ($1, $1)
+       ON CONFLICT (id) DO NOTHING`,
+      [ZONE_SECTEUR],
+    );
+    await accesBdd.query(
+      `INSERT INTO jonctions (id, nom, latitude, longitude)
+       VALUES
+         ($1, 'A', $2, $3),
+         ($4, 'B', $5, $6),
+         ($7, 'C', $8, $9),
+         ($10, 'D', $11, $12)`,
+      [
+        ID_J_A,
+        PT_A.lat,
+        PT_A.lon,
+        ID_J_B,
+        PT_B.lat,
+        PT_B.lon,
+        ID_J_C,
+        PT_C.lat,
+        PT_C.lon,
+        ID_J_D,
+        PT_D.lat,
+        PT_D.lon,
+      ],
+    );
+    await accesBdd.query(
+      `INSERT INTO sentiers (
+         id, nom, jonction_depart_id, jonction_arrivee_id, geometrie, zone_id
+       ) VALUES
+         ($1, 'S1', $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), $13),
+         ($5, 'S2', $3, $6, ST_SetSRID(ST_GeomFromGeoJSON($7), 4326), $13),
+         ($8, 'S3', $3, $6, ST_SetSRID(ST_GeomFromGeoJSON($9), 4326), $13),
+         ($10, 'S6', $2, $11, ST_SetSRID(ST_GeomFromGeoJSON($12), 4326), $13),
+         ($14, 'S3-prime', $11, $6, ST_SetSRID(ST_GeomFromGeoJSON($15), 4326), $13)`,
+      [
+        ID_S1,
+        ID_J_A,
+        ID_J_B,
+        geoJsonLineString([PT_A, PT_B]),
+        ID_S2,
+        ID_J_C,
+        geoJsonLineString([PT_B, PT_C]),
+        ID_S3,
+        geoJsonLineString([
+          PT_B,
+          { lon: 55.3520, lat: -20.9550 },
+          PT_C,
+        ]),
+        ID_S6,
+        ID_J_D,
+        geoJsonLineString([PT_A, PT_D]),
+        ZONE_SECTEUR,
+        ID_S3_PRIME,
+        geoJsonLineString([PT_D, PT_C]),
+      ],
+    );
+    await accesBdd.query(
+      `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
+       VALUES ($1, $2, $3), ($4, $2, $3), ($5, $2, $3), ($6, $2, $3), ($7, $2, $3)`,
+      [
+        ID_S1,
+        ETAT_SENTIER_OUVERT,
+        INSTANT_VALIDATION_ISO,
+        ID_S2,
+        ID_S3,
+        ID_S6,
+        ID_S3_PRIME,
+      ],
+    );
+  }
+
+  async function desactiverS2PourConseille(): Promise<void> {
+    await accesBdd.query(
+      `INSERT INTO criteres_securite_sentiers (
+         id, sentier_id, nom, desactive_si_declenche, statut_validation
+       ) VALUES ($1, $2, $3, TRUE, 'valide')
+       ON CONFLICT DO NOTHING`,
+      [ID_CRITERE_S2, ID_S2, "radier submersible"],
+    );
+    await accesBdd.query(
+      `INSERT INTO evaluations_criteres_sentiers (
+         sentier_id, critere_id, issue, evalue_le
+       ) VALUES ($1, $2, 'declenchee', $3)
+       ON CONFLICT DO NOTHING`,
+      [ID_S2, ID_CRITERE_S2, INSTANT_VALIDATION_ISO],
+    );
+  }
+
+  async function creerCompte(
+    client: ClientTest,
+    compte: { identifiant: string; motDePasse: string },
+  ): Promise<void> {
+    const reponse = await client.fetch("/api/auth/inscription", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        identifiant: compte.identifiant,
+        motDePasse: compte.motDePasse,
+        attestationAge: true,
+        acceptationCgu: true,
+        consentement: true,
+        classementSports: ["trail", "peche"],
+      }),
+    });
+    expect(reponse.status).toBeLessThan(500);
+  }
+
+  async function connecter(
+    client: ClientTest,
+    compte: { identifiant: string; motDePasse: string },
+  ): Promise<void> {
+    const reponse = await client.fetch("/api/auth/connexion", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        identifiant: compte.identifiant,
+        motDePasse: compte.motDePasse,
+      }),
+    });
+    expect(reponse.status).toBe(200);
+  }
+
+  async function attribuerRole(
+    identifiant: string,
+    role: typeof ROLE_ADMINISTRATEUR | typeof ROLE_UTILISATEUR,
+  ): Promise<void> {
+    await accesBdd.query(
+      `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
+      [role, identifiant],
+    );
+  }
+
+  const CORPS_RECHERCHE = Object.freeze({
+    depart: Object.freeze({
+      latitude: PT_A.lat,
+      longitude: PT_A.lon,
+      libelle: "La Possession",
+    }),
+    arrivee: Object.freeze({
+      latitude: PT_C.lat,
+      longitude: PT_C.lon,
+      libelle: "Mafate",
+    }),
+    heureDepart: INSTANT_VALIDATION_ISO,
+    heureModifiee: false,
+    typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
+    deniveleAccepte: 1500,
+  });
+
+  async function rechercherEtAfficher(
+    client: ClientTest,
+    situation: Situation,
+  ): Promise<void> {
+    const recherche = await client.fetch("/api/trail/recherche", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(CORPS_RECHERCHE),
+    });
+    expect(recherche.status).toBe(200);
+
+    if (situation.typeTrace === TYPE_TRAJET_CONSEILLE) {
+      const conseille = await client.fetch("/api/trail/trajet-conseille", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(CORPS_RECHERCHE),
+      });
+      expect(conseille.status).toBe(200);
+    }
+  }
+
+  async function forcerS2Ferme(clientAdmin: ClientTest): Promise<void> {
+    const r = await clientAdmin.fetch(`/api/admin/sentiers/${ID_S2}/forcage`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        etat: ETAT_SENTIER_FERME,
+        expireLe: null,
+        motif: MOTIF_FORCAGE,
+      }),
+    });
+    expect(r.status).toBeLessThan(400);
+  }
+
+  async function appliquerChangementApresValidation(
+    situation: Situation,
+    clientAdmin: ClientTest,
+  ): Promise<void> {
+    if (situation.changement === "s2_force_a_validation") {
+      return;
+    }
+    if (situation.changement === "aucun") {
+      return;
+    }
+
+    horloge.fixer(INSTANT_CHANGEMENT_ISO);
+
+    switch (situation.changement) {
+      case "s2_force_ferme":
+        await forcerS2Ferme(clientAdmin);
+        break;
+      case "s3_desactive_regle": {
+        await accesBdd.query(
+          `INSERT INTO criteres_securite_sentiers (
+             id, sentier_id, nom, desactive_si_declenche, statut_validation
+           ) VALUES ($1, $2, $3, TRUE, 'valide')
+           ON CONFLICT DO NOTHING`,
+          [ID_CRITERE_S3, ID_S3, "regle de securite"],
+        );
+        await accesBdd.query(
+          `INSERT INTO evaluations_criteres_sentiers (
+             sentier_id, critere_id, issue, evalue_le
+           ) VALUES ($1, $2, 'declenchee', $3)
+           ON CONFLICT DO NOTHING`,
+          [ID_S3, ID_CRITERE_S3, INSTANT_CHANGEMENT_ISO],
+        );
+        break;
+      }
+      case "s3_source_panne":
+        sourceEtatsSentiers.etreEnPanne(INSTANT_VALIDATION_ISO);
+        await accesBdd.query(
+          `DELETE FROM etats_sources_sentiers WHERE sentier_id = $1`,
+          [ID_S3],
+        );
+        break;
+      case "s1_source_panne":
+        sourceEtatsSentiers.etreEnPanne(INSTANT_VALIDATION_ISO);
+        await accesBdd.query(
+          `DELETE FROM etats_sources_sentiers WHERE sentier_id = $1`,
+          [ID_S1],
+        );
+        break;
+      case "verdict_a_risque":
+        sourceMeteo.repondre(
+          Object.freeze({
+            zones: Object.freeze({
+              [ZONE_SECTEUR]: Object.freeze({ pluieMm: 45, ventKmh: 20 }),
+            }),
+          }),
+          INSTANT_CHANGEMENT_ISO,
+        );
+        break;
+      case "vigilance_majeure":
+        sourceVigilances.repondre(
+          Object.freeze({
+            vigilances: Object.freeze([
+              Object.freeze({
+                niveau: "orange",
+                zoneId: ZONE_SECTEUR,
+                majeure: true,
+                libelle: "vigilance officielle majeure",
+              }),
+            ]),
+          }),
+          INSTANT_CHANGEMENT_ISO,
+        );
+        break;
+      default: {
+        const _e: never = situation.changement;
+        void _e;
+      }
+    }
+  }
+
+  async function validerTrace(
+    client: ClientTest,
+    typeTrace: string,
+    confirmation?: boolean,
+  ): Promise<unknown> {
+    const corps: Record<string, unknown> = { type: typeTrace };
+    if (confirmation === true) {
+      corps.confirmation = true;
+    }
+    const reponse = await client.fetch("/api/gpx/validation", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(corps),
+    });
+    expect(reponse.status).toBe(200);
+    return reponse.json();
+  }
+
+  /**
+   * Téléchargement — confirmation éventuelle via query (moyen non fixé par
+   * les signatures ; la fiche exige seulement qu'aucun fichier ne parte sans elle).
+   */
+  async function telecharger(
+    client: ClientTest,
+    confirmation?: boolean,
+  ): Promise<{
+    statut: number;
+    texte: string;
+    contentType: string | null;
+    json: unknown | null;
+  }> {
+    const url =
+      confirmation === true
+        ? "/api/gpx/telechargement?confirmation=true"
+        : "/api/gpx/telechargement";
+    const reponse = await client.fetch(url, { method: "GET" });
+    const contentType = reponse.headers.get("content-type");
+    const texte = await reponse.text();
+    let json: unknown | null = null;
+    if (contentType?.includes("json") || texte.trim().startsWith("{")) {
+      try {
+        json = JSON.parse(texte);
+      } catch {
+        json = null;
+      }
+    }
+    return { statut: reponse.status, texte, contentType, json };
+  }
+
+  async function sessionContientTraceValide(
+    client: ClientTest,
+  ): Promise<boolean> {
+    const session = await client.fetch("/api/auth/session", { method: "GET" });
+    if (session.status !== 200) {
+      return false;
+    }
+    const corps = await session.json();
+    return contientTraceValide(corps);
+  }
+
+  it.each(SITUATIONS)(
+    "test_CASE_GPX_14_relecture_au_telechargement_et_sentiers_signales_situation_$n",
+    async (situation) => {
+      await preparerReferentiel();
+      if (situation.s2DesactivePourConseille) {
+        await desactiverS2PourConseille();
+      }
+
+      const clientAdmin = creerClientTest(adresse);
+      await creerCompte(clientAdmin, COMPTE_ADMIN);
+      await attribuerRole(COMPTE_ADMIN.identifiant, ROLE_ADMINISTRATEUR);
+      await connecter(clientAdmin, COMPTE_ADMIN);
+
+      horloge.fixer(INSTANT_VALIDATION_ISO);
+      const client = creerClientTest(adresse);
+      await creerCompte(client, COMPTE_JULIEN);
+      await attribuerRole(COMPTE_JULIEN.identifiant, ROLE_UTILISATEUR);
+      await connecter(client, COMPTE_JULIEN);
+      await rechercherEtAfficher(client, situation);
+
+      // Validation à 06h00 (situation 7 : S2 déjà forcé fermé + confirmation)
+      if (situation.changement === "s2_force_a_validation") {
+        await forcerS2Ferme(clientAdmin);
+        const corps = await validerTrace(client, situation.typeTrace, true);
+        expect(contientTraceValide(corps)).toBe(true);
+      } else {
+        const corps = await validerTrace(client, situation.typeTrace);
+        expect(contientTraceValide(corps)).toBe(true);
+      }
+
+      // Changement à 06h10 (sauf 7 déjà forcé et 8 témoin)
+      await appliquerChangementApresValidation(situation, clientAdmin);
+
+      // Téléchargement à 06h20 sans nouvelle confirmation
+      horloge.fixer(INSTANT_TELECHARGEMENT_ISO);
+      const premier = await telecharger(client, false);
+      const premierTexte = premier.texte;
+      const premierJson = premier.json;
+      const premierAgrege = `${premierTexte} ${texteAgrege(premierJson)}`;
+
+      expect(contientAuteurOuMotif(premierAgrege)).toBe(false);
+
+      if (situation.outcome === "annulation") {
+        expect(estContenuGpx(premierTexte)).toBe(false);
+        expect(
+          estAnnule(lireIssue(premierJson), premierJson) ||
+            premier.statut >= 400,
+        ).toBe(true);
+
+        if (situation.n === 2 || situation.n === 3) {
+          const recalcule = extraireTrajetConseilleRecalcule(premierJson);
+          expect(recalcule).toBeDefined();
+          expect(emprunteS3(recalcule!)).toBe(false);
+        }
+
+        // Seconde demande : plus aucun fichier (validation annulée)
+        const second = await telecharger(client, false);
+        expect(estContenuGpx(second.texte)).toBe(false);
+        expect(await sessionContientTraceValide(client)).toBe(false);
+      } else if (situation.outcome === "confirmation_requise") {
+        expect(estContenuGpx(premierTexte)).toBe(false);
+        expect(
+          estConfirmationRequise(lireIssue(premierJson)) ||
+            /confirm/i.test(premierAgrege),
+        ).toBe(true);
+        // Validation conservée en session
+        expect(await sessionContientTraceValide(client)).toBe(true);
+
+        // Après confirmation : fichier produit
+        const confirme = await telecharger(client, true);
+        expect(confirme.statut).toBe(200);
+        expect(estContenuGpx(confirme.texte)).toBe(true);
+        expect(contientAuteurOuMotif(confirme.texte)).toBe(false);
+
+        if (situation.n === 4) {
+          // S1 à état inconnu : ni fermé ni désactivé → non nommé
+          const mention = mentionDuFichier(confirme.texte).toLocaleLowerCase(
+            "fr-FR",
+          );
+          expect(mention.includes("s1") || mention.includes(ID_S1)).toBe(false);
+        }
+      } else {
+        // Situations 7 et 8 : fichier direct
+        expect(premier.statut).toBe(200);
+        expect(estContenuGpx(premierTexte)).toBe(true);
+        expect(contientAuteurOuMotif(premierTexte)).toBe(false);
+
+        const mention = mentionDuFichier(premierTexte);
+
+        if (situation.n === 7) {
+          expect(
+            mention.includes("S2") ||
+              mention.toLocaleLowerCase("fr-FR").includes("s2") ||
+              mention.includes(ID_S2),
+          ).toBe(true);
+          expect(contientAuteurOuMotif(mention)).toBe(false);
+        }
+
+        if (situation.n === 8) {
+          // Témoin : aucun sentier nommé dans la mention
+          expect(mention).not.toMatch(/\bS[1236]\b/i);
+          expect(mention.toLocaleLowerCase("fr-FR")).not.toContain(ID_S1);
+          expect(mention.toLocaleLowerCase("fr-FR")).not.toContain(ID_S2);
+          void VERDICT_FAVORABLE;
+        }
+      }
+    },
+  );
+});

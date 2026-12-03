@@ -1,0 +1,241 @@
+{
+  "nom": "trajet-conseille",
+  "specification": "SPEC-TRAIL-07",
+  "case": "CASE-TRAIL-54",
+  "description": "Jeu de référence — sélection déterministe du trajet conseillé sans IA (REQ-107, R-05, P-9). Résultats et traces calculés à la main.",
+  "instantCalcul": "2027-01-15T07:00:00+04:00",
+  "fuseauTest": "UTC",
+  "parametres": {
+    "deniveleAccepteM": 1000,
+    "typeSortie": "aller_simple",
+    "difficulteMaximale": null,
+    "ageMaxEtatsHeures": 24,
+    "distanceDepartVolOiseauM": 10000
+  },
+  "trajetChoisi": {
+    "parcoursId": "pilote-1",
+    "nom": "La Possession → Mafate",
+    "departId": "A",
+    "arriveeId": "B",
+    "sentierIds": ["M1"],
+    "passages": [
+      {
+        "sentierId": "M1",
+        "sens": "aller",
+        "etat": "ferme",
+        "dansPanelPilote": true
+      }
+    ]
+  },
+  "parcoursPilotes": [
+    {
+      "id": "pilote-1",
+      "nom": "La Possession → Mafate",
+      "sentierIds": ["M1"]
+    },
+    {
+      "id": "pilote-2",
+      "nom": "Roche Écrite",
+      "sentierIds": ["R1"]
+    },
+    {
+      "id": "pilote-3",
+      "nom": "Piton des Neiges",
+      "sentierIds": ["P1"]
+    }
+  ],
+  "sentiers": [
+    {
+      "id": "M1",
+      "dansPanelPilote": true,
+      "zoneId": "Z-M1"
+    },
+    {
+      "id": "R1",
+      "dansPanelPilote": true,
+      "zoneId": "Z-R1"
+    },
+    {
+      "id": "P1",
+      "dansPanelPilote": true,
+      "zoneId": "Z-P1"
+    }
+  ],
+  "regles": [],
+  "previsions": {
+    "Z-M1": { "pluieMmH": 0, "dateMiseAJour": "2027-01-15T06:00:00+04:00" },
+    "Z-R1": { "pluieMmH": 0, "dateMiseAJour": "2027-01-15T06:00:00+04:00" },
+    "Z-P1": { "pluieMmH": 0, "dateMiseAJour": "2027-01-15T06:00:00+04:00" }
+  },
+  "grilleVent": {
+    "seuilVentKmH": 60,
+    "situation1": {
+      "pilote-2": { "ventKmH": 10, "verdict": "favorable" },
+      "pilote-3": { "ventKmH": 80, "verdict": "defavorable" }
+    },
+    "situation2": {
+      "pilote-2": { "ventKmH": 10, "verdict": "favorable" },
+      "pilote-3": { "ventKmH": 10, "verdict": "favorable" }
+    },
+    "situation3": {
+      "pilote-2": { "ventKmH": 10, "verdict": "favorable" },
+      "pilote-3": { "ventKmH": 10, "verdict": "favorable" }
+    }
+  },
+  "situations": [
+    {
+      "n": 1,
+      "description": "Roche favorable ; Piton défavorable (vent grille de test)",
+      "candidats": [
+        {
+          "parcoursId": "pilote-2",
+          "nom": "Roche Écrite",
+          "sentierIds": ["R1"],
+          "etatSentier": "ouvert",
+          "verdict": "favorable",
+          "denivelePositifM": 500,
+          "distanceDepartVolOiseauM": 10000,
+          "departId": "RE-DEPART",
+          "arriveeId": "RE-ARRIVEE",
+          "alertes": []
+        },
+        {
+          "parcoursId": "pilote-3",
+          "nom": "Piton des Neiges",
+          "sentierIds": ["P1"],
+          "etatSentier": "ouvert",
+          "verdict": "defavorable",
+          "denivelePositifM": 500,
+          "distanceDepartVolOiseauM": 10000,
+          "departId": "PN-DEPART",
+          "arriveeId": "PN-ARRIVEE",
+          "alertes": []
+        }
+      ],
+      "attendu": {
+        "type": "trajet",
+        "parcoursId": "pilote-2",
+        "nom": "Roche Écrite",
+        "message": null,
+        "candidatsEcartes": [
+          {
+            "parcoursId": "pilote-3",
+            "motif": "verdict_inferieur"
+          }
+        ]
+      },
+      "traceAttendue": {
+        "parcoursRetenu": "pilote-2",
+        "critereDepartage": "verdict",
+        "ordreCandidats": ["pilote-2", "pilote-3"],
+        "iaAppelee": false
+      }
+    },
+    {
+      "n": 2,
+      "description": "Deux favorables, distances égales ; départage P-9 par identifiant pilote-2 < pilote-3",
+      "candidats": [
+        {
+          "parcoursId": "pilote-2",
+          "nom": "Roche Écrite",
+          "sentierIds": ["R1"],
+          "etatSentier": "ouvert",
+          "verdict": "favorable",
+          "denivelePositifM": 500,
+          "distanceDepartVolOiseauM": 10000,
+          "departId": "RE-DEPART",
+          "arriveeId": "RE-ARRIVEE",
+          "alertes": []
+        },
+        {
+          "parcoursId": "pilote-3",
+          "nom": "Piton des Neiges",
+          "sentierIds": ["P1"],
+          "etatSentier": "ouvert",
+          "verdict": "favorable",
+          "denivelePositifM": 500,
+          "distanceDepartVolOiseauM": 10000,
+          "departId": "PN-DEPART",
+          "arriveeId": "PN-ARRIVEE",
+          "alertes": []
+        }
+      ],
+      "attendu": {
+        "type": "trajet",
+        "parcoursId": "pilote-2",
+        "nom": "Roche Écrite",
+        "message": null,
+        "candidatsEcartes": [
+          {
+            "parcoursId": "pilote-3",
+            "motif": "egalite_identifiant"
+          }
+        ]
+      },
+      "traceAttendue": {
+        "parcoursRetenu": "pilote-2",
+        "critereDepartage": "identifiant",
+        "ordreCandidats": ["pilote-2", "pilote-3"],
+        "iaAppelee": false
+      }
+    },
+    {
+      "n": 3,
+      "description": "Roche fermée ; Piton dénivelé 1001 > 1000",
+      "candidats": [
+        {
+          "parcoursId": "pilote-2",
+          "nom": "Roche Écrite",
+          "sentierIds": ["R1"],
+          "etatSentier": "ferme",
+          "verdict": "favorable",
+          "denivelePositifM": 500,
+          "distanceDepartVolOiseauM": 10000,
+          "departId": "RE-DEPART",
+          "arriveeId": "RE-ARRIVEE",
+          "alertes": []
+        },
+        {
+          "parcoursId": "pilote-3",
+          "nom": "Piton des Neiges",
+          "sentierIds": ["P1"],
+          "etatSentier": "ouvert",
+          "verdict": "favorable",
+          "denivelePositifM": 1001,
+          "distanceDepartVolOiseauM": 10000,
+          "departId": "PN-DEPART",
+          "arriveeId": "PN-ARRIVEE",
+          "alertes": []
+        }
+      ],
+      "attendu": {
+        "type": "message",
+        "parcoursId": null,
+        "nom": null,
+        "message": "aucun trajet conseillé disponible",
+        "candidatsEcartes": [
+          {
+            "parcoursId": "pilote-2",
+            "motif": "sentier_ferme"
+          },
+          {
+            "parcoursId": "pilote-3",
+            "motif": "denivele_depasse"
+          }
+        ]
+      },
+      "traceAttendue": {
+        "parcoursRetenu": null,
+        "critereDepartage": null,
+        "ordreCandidats": [],
+        "iaAppelee": false,
+        "message": "aucun trajet conseillé disponible"
+      }
+    }
+  ],
+  "totauxAttendus": {
+    "evaluations": 12,
+    "resultatsOuTracesDifferents": 0,
+    "appelsIa": 0
+  }
+}

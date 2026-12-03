@@ -1,0 +1,22 @@
+{
+  "contexte": {
+    "typeSortie": "aller_retour",
+    "traceValide": {
+      "typeSortie": "aller_retour",
+      "nomDepart": "Cilaos",
+      "nomArrivee": "Piton des Neiges",
+      "pointDemiTourId": "n3",
+      "sentiers": [
+        {
+          "id": "S9",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "n1", "lat": -21.135, "lon": 55.471, "ele": 1200 },
+            { "id": "n2", "lat": -21.12, "lon": 55.48, "ele": 1800 },
+            { "id": "n3", "lat": -21.1, "lon": 55.49, "ele": 3070 }
+          ]
+        }
+      ]
+    }
+  }
+}

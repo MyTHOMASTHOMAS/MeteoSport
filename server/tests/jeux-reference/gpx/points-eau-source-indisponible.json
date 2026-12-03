@@ -1,0 +1,28 @@
+{
+  "contexte": {
+    "typeSortie": "aller_simple",
+    "pointsEau": [
+      { "id": "E1", "lat": -20.9355, "lon": 55.3427, "nom": "E1" }
+    ],
+    "sourcePointsEau": {
+      "disponible": false,
+      "aJour": false
+    },
+    "traceValide": {
+      "typeSortie": "aller_simple",
+      "nomDepart": "La Possession",
+      "nomArrivee": "Mafate",
+      "sentiers": [
+        {
+          "id": "S1",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "a1", "lat": -20.9305, "lon": 55.3352, "ele": 50 },
+            { "id": "a2", "lat": -20.9355, "lon": 55.3427, "ele": 120 },
+            { "id": "a3", "lat": -20.9405, "lon": 55.3502, "ele": 200 }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "contexte": {
+    "typeSortie": "aller_simple",
+    "traceValide": {
+      "typeSortie": "aller_simple",
+      "nomDepart": "Îlet à Cordes",
+      "nomArrivee": "Gîte \"Bras <Rouge>\" & l'Ancien",
+      "nomParcours": "Îlet à Cordes → Gîte \"Bras <Rouge>\" & l'Ancien",
+      "sentiers": [
+        {
+          "id": "S-ACC",
+          "sensParcours": "enregistrement",
+          "nom": "Sentier de l'Îlet à Cordes",
+          "points": [
+            { "id": "a1", "lat": -21.064, "lon": 55.52, "ele": 900, "name": "Îlet à Cordes" },
+            { "id": "a2", "lat": -21.07, "lon": 55.53, "ele": 1200 },
+            { "id": "a3", "lat": -21.08, "lon": 55.54, "ele": 1100, "name": "Gîte \"Bras <Rouge>\" & l'Ancien" }
+          ]
+        }
+      ]
+    },
+    "pointsEau": [
+      { "id": "E-ILET", "lat": -21.07, "lon": 55.53, "nom": "Source de l'Îlet" }
+    ]
+  },
+  "parcours": [
+    {
+      "id": "ilet-gite",
+      "contexte": {
+        "typeSortie": "aller_simple",
+        "traceValide": {
+          "typeSortie": "aller_simple",
+          "nomDepart": "Îlet à Cordes",
+          "nomArrivee": "Gîte \"Bras <Rouge>\" & l'Ancien",
+          "nomParcours": "Îlet à Cordes → Gîte \"Bras <Rouge>\" & l'Ancien",
+          "sentiers": [
+            {
+              "id": "S-ACC",
+              "sensParcours": "enregistrement",
+              "nom": "Sentier de l'Îlet à Cordes",
+              "points": [
+                { "id": "a1", "lat": -21.064, "lon": 55.52, "ele": 900, "name": "Îlet à Cordes" },
+                { "id": "a2", "lat": -21.07, "lon": 55.53, "ele": 1200 },
+                { "id": "a3", "lat": -21.08, "lon": 55.54, "ele": 1100, "name": "Gîte \"Bras <Rouge>\" & l'Ancien" }
+              ]
+            }
+          ]
+        },
+        "pointsEau": [
+          { "id": "E-ILET", "lat": -21.07, "lon": 55.53, "nom": "Source de l'Îlet" }
+        ]
+      },
+      "nomsAttendus": [
+        "Îlet à Cordes",
+        "Gîte \"Bras <Rouge>\" & l'Ancien",
+        "Source de l'Îlet"
+      ]
+    },
+    {
+      "id": "roche-ecrite",
+      "contexte": {
+        "typeSortie": "aller_simple",
+        "traceValide": {
+          "typeSortie": "aller_simple",
+          "nomDepart": "Le Brûlé",
+          "nomArrivee": "Roche Écrite",
+          "nomParcours": "Roche Écrite",
+          "sentiers": [
+            {
+              "id": "S5",
+              "sensParcours": "enregistrement",
+              "points": [
+                { "id": "r1", "lat": -20.98, "lon": 55.425, "ele": 900 },
+                { "id": "r2", "lat": -20.995, "lon": 55.44, "ele": 1500, "name": "Roche Écrite" }
+              ]
+            }
+          ]
+        }
+      },
+      "nomsAttendus": ["Roche Écrite"]
+    },
+    {
+      "id": "piton-des-neiges",
+      "contexte": {
+        "typeSortie": "aller_simple",
+        "traceValide": {
+          "typeSortie": "aller_simple",
+          "nomDepart": "Cilaos",
+          "nomArrivee": "Piton des Neiges",
+          "nomParcours": "Piton des Neiges",
+          "sentiers": [
+            {
+              "id": "S9",
+              "sensParcours": "enregistrement",
+              "points": [
+                { "id": "n1", "lat": -21.135, "lon": 55.471, "ele": 1200 },
+                { "id": "n3", "lat": -21.1, "lon": 55.49, "ele": 3070, "name": "Piton des Neiges" }
+              ]
+            }
+          ]
+        }
+      },
+      "nomsAttendus": ["Piton des Neiges"]
+    }
+  ]
+}

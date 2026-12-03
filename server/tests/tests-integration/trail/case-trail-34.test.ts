@@ -1,0 +1,1001 @@
+/**
+ * CASE-TRAIL-34 — Alertes de l'administrateur sur les deux trajets
+ * (SPEC-TRAIL-05 AC-6, cas limites 8 à 10 ; REQ-026, R-02, R-11 ;
+ * équipe : alerte affichée même si fin avant le passage).
+ * Phase rouge TDD : le code applicatif n'existe pas encore.
+ *
+ * Niveau intégration (ADR-011 pts 1, 2, 6, 7) : `creerApplication` +
+ * `Horloge` injectée + `SourceSimulee` + `db-test` + alertes admin ; TZ=UTC.
+ *
+ * Frontière : création/retrait alertes → ADMIN-03 ; page sentier → TRAIL-46..49 ;
+ * parcours proche → TRAIL-50 ; ajustement → TRAIL-09 ; choix multi → TRAIL-43 ;
+ * affichage → TRAIL-75 ; transverse → ADMIN-04.
+ *
+ * Imports imaginés (tdd/docs/signature/, Double DAG) :
+ * - `creerApplication` ← SRV-ROOT-002 (`signature-server-src.md`)
+ * - `Horloge` / `SourceExterne` / `LecteurDonneesDemarrage`
+ *   ← SRV-TYP-001, 008, 013 (`signature-server-fondations.md`)
+ * - Recherche ← SRV-SVC-027 ; trajet conseillé ← SRV-SVC-029 ;
+ *   alertes ← SRV-SVC-019 ; collecte ← SRV-SVC-021
+ *   (`signature-server-services.md`)
+ * - `trail-status` ← SRV-DOM-046 ; `advised-route` ← SRV-DOM-048
+ *   (`signature-server-domain.md`)
+ * - `POST /api/trail/recherche` | `trajet-conseille` ← SRV-CTL-004 ;
+ *   `POST|DELETE /api/admin/alertes` ← SRV-CTL-011
+ *   (`signature-server-controllers.md`)
+ * - `ETAT_SENTIER_*`, `TYPE_SORTIE_*` ← SHD-CST-004 ;
+ *   `ROLE_*` ← SHD-CST-003 (`signature-shared.md`)
+ * - Helpers `creerClientTest`, `creerDependancesTest`, `reinitialiserBaseTest`
+ */
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+  ROLE_ADMINISTRATEUR,
+  ROLE_UTILISATEUR,
+} from "@meteosport/shared/constants/role.constants.js";
+import {
+  ETAT_SENTIER_OUVERT,
+  ETAT_SENTIER_FERME,
+  TYPE_SORTIE_ALLER_SIMPLE,
+} from "@meteosport/shared/constants/trail.constants.js";
+
+import { creerApplication } from "../../../src/app.js";
+import type { Horloge } from "../../../src/types/clock.types.js";
+import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
+import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import { creerClientTest } from "../../helpers/creer-client-test.js";
+import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+
+const FUSEAU = "+04:00";
+const JOUR = "2027-01-15";
+const LENDEMAIN = "2027-01-16";
+
+/** Horloge — Données CASE. */
+const H_09 = `${JOUR}T09:00:00.000${FUSEAU}`;
+const H_0930 = `${JOUR}T09:30:00.000${FUSEAU}`;
+const H_0959 = `${JOUR}T09:59:00.000${FUSEAU}`;
+const H_10 = `${JOUR}T10:00:00.000${FUSEAU}`;
+const H_1005 = `${JOUR}T10:05:00.000${FUSEAU}`;
+const H_11 = `${JOUR}T11:00:00.000${FUSEAU}`;
+const H_12 = `${JOUR}T12:00:00.000${FUSEAU}`;
+const H_ETAT = `${JOUR}T06:00:00.000${FUSEAU}`;
+const EXPIRE_16 = `${LENDEMAIN}T18:00:00.000${FUSEAU}`;
+
+const ID_A = "A";
+const ID_B = "B";
+const ID_C = "C";
+const ID_RE_A = "RE_A";
+const ID_RE_B = "RE_B";
+const ID_PN_A = "PN_A";
+const ID_PN_B = "PN_B";
+const ID_S9_A = "S9_A";
+const ID_S9_B = "S9_B";
+
+const ID_S1 = "S1";
+const ID_S2 = "S2";
+const ID_S4 = "S4";
+const ID_S5 = "S5";
+const ID_S9 = "S9";
+
+const ID_LPM = "la-possession-mafate";
+const ID_RE = "roche-ecrite";
+const ID_PN = "piton-des-neiges";
+const NOM_LPM = "La Possession → Mafate";
+const NOM_RE = "Roche Écrite";
+const NOM_PN = "Piton des Neiges";
+
+const ID_Z1 = "Z1";
+const LAT = -21.1;
+const LON_A = 55.3;
+const LON_B = 55.35;
+const LON_C = 55.4;
+const ALT_M = 100;
+const DENIVELE_ACCEPTE = 500;
+
+const ALERTE_TRAVAUX = "travaux";
+const ALERTE_CHUTE = "chute de pierres";
+const ALERTE_ENCOMBRE = "passage encombré";
+const ALERTE_ANCIEN = "ancien chantier";
+const ALERTE_BALISAGE = "balisage en cours";
+const ALERTE_PASSERELLE = "passerelle glissante";
+const ALERTE_EBOULEMENT = "éboulement signalé";
+const ALERTE_ARBRE = "arbre tombé";
+
+const COMPTE_USER = Object.freeze({
+  identifiant: "user.trail34@exemple.re",
+  motDePasse: "Sentier-2027",
+});
+const COMPTE_ADMIN = Object.freeze({
+  identifiant: "admin.trail34@exemple.re",
+  motDePasse: "Admin-2027",
+});
+
+type ClientTest = ReturnType<typeof creerClientTest>;
+type AccesBdd = {
+  query: (
+    sql: string,
+    params?: unknown[],
+  ) => Promise<{ rows: Record<string, unknown>[] }>;
+};
+type HorlogeTest = Horloge & { fixer: (iso: string) => void };
+type SourceSimulee = SourceExterne & {
+  id: string;
+  typeDonnee: string;
+  mode: "repondre" | "panne" | "arretee";
+  payloads: Map<string, { payload: unknown; maj: string; rec: string }>;
+  payloadDefaut: unknown;
+  majDefaut: string;
+  recDefaut: string;
+  repondreDefaut: (payload: unknown, maj: string, rec: string) => void;
+  repondreSecteur: (
+    secteurId: string,
+    payload: unknown,
+    maj: string,
+    rec: string,
+  ) => void;
+  collecter: (secteur: Record<string, unknown>) => Promise<unknown>;
+};
+
+type Contexte = {
+  adresse: string;
+  horloge: HorlogeTest;
+  sourceEtat: SourceSimulee;
+  sourcePrevisions: SourceSimulee;
+  accesBdd: AccesBdd;
+  fermer: () => Promise<void>;
+  declencherCollecte: () => Promise<void>;
+};
+
+function gelerProfond<T>(valeur: T): T {
+  return Object.freeze(valeur) as T;
+}
+
+function creerHorloge(isoInitial: string): HorlogeTest {
+  let courant = isoInitial;
+  return {
+    maintenant: () => new Date(courant),
+    fixer: (v: string) => {
+      courant = v;
+    },
+  };
+}
+
+function sansAccents(texte: string): string {
+  return texte
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "");
+}
+
+function geoLine(
+  points: ReadonlyArray<{ lon: number; lat: number; alt: number }>,
+): string {
+  return JSON.stringify({
+    type: "LineString",
+    coordinates: points.map((p) => [p.lon, p.lat, p.alt]),
+  });
+}
+
+function polygone(lonMin: number, lonMax: number) {
+  return gelerProfond({
+    type: "Polygon" as const,
+    coordinates: [
+      [
+        [lonMin, LAT - 0.08],
+        [lonMax, LAT - 0.08],
+        [lonMax, LAT + 0.08],
+        [lonMin, LAT + 0.08],
+        [lonMin, LAT - 0.08],
+      ],
+    ],
+  });
+}
+
+function decoupage() {
+  return gelerProfond({
+    type: "FeatureCollection" as const,
+    features: [
+      {
+        type: "Feature" as const,
+        id: ID_Z1,
+        properties: Object.freeze({
+          identifiant: ID_Z1,
+          nom: ID_Z1,
+          type: "secteur",
+        }),
+        geometry: polygone(LON_A - 0.05, 55.7),
+      },
+    ],
+  });
+}
+
+function creerLecteur(): LecteurDonneesDemarrage {
+  const fichier = decoupage();
+  const env = Object.freeze({
+    DATABASE_URL: "postgres://meteosport:test@127.0.0.1:5433/meteosport_test",
+    PORT: "3000",
+    APP_ORIGIN: "http://127.0.0.1:5173",
+    SESSION_SECRET: "secret-trail34-valide-pour-tests",
+    COOKIE_SECURE: "false",
+    LOG_LEVEL: "info",
+    SMTP_HOST: "127.0.0.1",
+    SMTP_PORT: "1025",
+    OLLAMA_BASE_URL: "http://127.0.0.1:11434",
+    OLLAMA_MODEL: "stub",
+    IA_ACTIVE: "false",
+    METEO_FRANCE_API_KEY: "stub-mf",
+    CHEMIN_DECOUPAGE_METEO: "server/data/weather-zones.geojson",
+  });
+  return {
+    lireEnvironnementBrut: () => ({ ...env }),
+    lireFichierTexte: async () => JSON.stringify(fichier),
+    lireFichierJson: async () => structuredClone(fichier),
+    ecrireRapport: async () => undefined,
+  } as LecteurDonneesDemarrage;
+}
+
+function creerSource(id: string, typeDonnee: string): SourceSimulee {
+  const source: SourceSimulee = {
+    id,
+    typeDonnee,
+    mode: "repondre",
+    payloads: new Map(),
+    payloadDefaut: null,
+    majDefaut: H_ETAT,
+    recDefaut: H_ETAT,
+    repondreDefaut(payload, maj, rec) {
+      source.mode = "repondre";
+      source.payloadDefaut = payload;
+      source.majDefaut = maj;
+      source.recDefaut = rec;
+    },
+    repondreSecteur(secteurId, payload, maj, rec) {
+      source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
+    },
+    async collecter(secteur: Record<string, unknown>) {
+      const sid = String(
+        secteur.sentierId ?? secteur.zoneId ?? secteur.id ?? "",
+      );
+      const cible = sid ? source.payloads.get(sid) : undefined;
+      if (cible) {
+        return gelerProfond({
+          payload: cible.payload,
+          dateMiseAJour: cible.maj,
+          dateReception: cible.rec,
+          natureDate: "producteur",
+        });
+      }
+      return gelerProfond({
+        payload: source.payloadDefaut,
+        dateMiseAJour: source.majDefaut,
+        dateReception: source.recDefaut,
+        natureDate: "producteur",
+      });
+    },
+  };
+  return source;
+}
+
+async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
+  await accesBdd.query(
+    `INSERT INTO jonctions (id, nom, latitude, longitude, altitude_m)
+     VALUES
+       ($1,$1,$2,$3,$4),($5,$5,$2,$6,$4),($7,$7,$2,$8,$4),
+       ($9,$9,$2,55.5,$4),($10,$10,$2,55.55,$4),
+       ($11,$11,$2,55.6,$4),($12,$12,$2,55.65,$4),
+       ($13,$13,$2,55.7,$4),($14,$14,$2,55.75,$4)
+     ON CONFLICT (id) DO NOTHING`,
+    [
+      ID_A,
+      LAT,
+      LON_A,
+      ALT_M,
+      ID_B,
+      LON_B,
+      ID_C,
+      LON_C,
+      ID_RE_A,
+      ID_RE_B,
+      ID_PN_A,
+      ID_PN_B,
+      ID_S9_A,
+      ID_S9_B,
+    ],
+  );
+
+  // S1 hors panel 5 km ; S2 panel LPM 5 km ; S4 Roche 6 km ; S5 Piton ; S9 hors trajets.
+  await accesBdd.query(
+    `INSERT INTO sentiers (
+       id, nom, longueur_m, denivele_positif_m, denivele_negatif_m,
+       cotation, panel_pilote, jonction_depart_id, jonction_arrivee_id, geometrie
+     ) VALUES
+       ($1,$1,5000,0,0,'facile',false,$2,$3,ST_GeomFromGeoJSON($4)),
+       ($5,$5,5000,0,0,'facile',true,$3,$6,ST_GeomFromGeoJSON($7)),
+       ($8,$8,6000,0,0,'facile',true,$9,$10,ST_GeomFromGeoJSON($11)),
+       ($12,$12,8000,0,0,'facile',true,$13,$14,ST_GeomFromGeoJSON($15)),
+       ($16,$16,1000,0,0,'facile',false,$17,$18,ST_GeomFromGeoJSON($19))
+     ON CONFLICT (id) DO NOTHING`,
+    [
+      ID_S1,
+      ID_A,
+      ID_B,
+      geoLine([
+        { lon: LON_A, lat: LAT, alt: ALT_M },
+        { lon: LON_B, lat: LAT, alt: ALT_M },
+      ]),
+      ID_S2,
+      ID_C,
+      geoLine([
+        { lon: LON_B, lat: LAT, alt: ALT_M },
+        { lon: LON_C, lat: LAT, alt: ALT_M },
+      ]),
+      ID_S4,
+      ID_RE_A,
+      ID_RE_B,
+      geoLine([
+        { lon: 55.5, lat: LAT, alt: ALT_M },
+        { lon: 55.55, lat: LAT, alt: ALT_M },
+      ]),
+      ID_S5,
+      ID_PN_A,
+      ID_PN_B,
+      geoLine([
+        { lon: 55.6, lat: LAT, alt: ALT_M },
+        { lon: 55.65, lat: LAT, alt: ALT_M },
+      ]),
+      ID_S9,
+      ID_S9_A,
+      ID_S9_B,
+      geoLine([
+        { lon: 55.7, lat: LAT, alt: ALT_M },
+        { lon: 55.75, lat: LAT, alt: ALT_M },
+      ]),
+    ],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO sentier_zones (sentier_id, zone_id)
+     VALUES ($1,$2),($3,$2),($4,$2),($5,$2),($6,$2)
+     ON CONFLICT DO NOTHING`,
+    [ID_S1, ID_Z1, ID_S2, ID_S4, ID_S5, ID_S9],
+  );
+
+  await accesBdd.query(
+    `INSERT INTO parcours_pilotes (id, nom) VALUES ($1,$2),($3,$4),($5,$6)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_LPM, NOM_LPM, ID_RE, NOM_RE, ID_PN, NOM_PN],
+  );
+  await accesBdd.query(
+    `INSERT INTO parcours_pilotes_sentiers (parcours_id, sentier_id, ordre)
+     VALUES ($1,$2,1),($3,$4,1),($5,$6,1)
+     ON CONFLICT DO NOTHING`,
+    [ID_LPM, ID_S2, ID_RE, ID_S4, ID_PN, ID_S5],
+  );
+}
+
+async function demarrerContexte(): Promise<Contexte> {
+  const horloge = creerHorloge(H_09);
+  const sourcePrevisions = creerSource("open-meteo-forecast", "previsions");
+  const sourceEtat = creerSource("src-etat-trail34", "etat_sentiers");
+
+  const dependances = creerDependancesTest({
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [sourcePrevisions, sourceEtat],
+    ordreCollecte: [sourcePrevisions.id, sourceEtat.id],
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": 24,
+      "age_max.etat_sentiers": 24,
+      "vma.defaut_kmh": 10,
+      "vitesse.facteur_vma": 0.5,
+    }),
+    catalogueSources: gelerProfond({
+      [sourcePrevisions.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["previsions"],
+      },
+      [sourceEtat.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["etat_sentiers"],
+      },
+    }),
+  }) as {
+    accesBdd: AccesBdd;
+    declencherCollecte?: () => Promise<void>;
+    serviceCollecte?: { executer?: () => Promise<void> };
+  } & Record<string, unknown>;
+
+  await reinitialiserBaseTest(dependances.accesBdd);
+  await preparerReferentiel(dependances.accesBdd);
+
+  const application = creerApplication(dependances);
+  const serveur = createServer(application);
+  await new Promise<void>((r) => {
+    serveur.listen(0, "127.0.0.1", () => r());
+  });
+  const port = (serveur.address() as AddressInfo).port;
+
+  const declencherCollecte = async (): Promise<void> => {
+    if (typeof dependances.declencherCollecte === "function") {
+      await dependances.declencherCollecte();
+    } else if (typeof dependances.serviceCollecte?.executer === "function") {
+      await dependances.serviceCollecte.executer();
+    }
+  };
+
+  return {
+    adresse: `http://127.0.0.1:${port}`,
+    horloge,
+    sourceEtat,
+    sourcePrevisions,
+    accesBdd: dependances.accesBdd,
+    fermer: () =>
+      new Promise<void>((resolve, reject) => {
+        serveur.close((e) => (e ? reject(e) : resolve()));
+      }),
+    declencherCollecte,
+  };
+}
+
+async function creerEtConnecter(
+  adresse: string,
+  accesBdd: AccesBdd,
+  compte: { identifiant: string; motDePasse: string },
+  role: typeof ROLE_ADMINISTRATEUR | typeof ROLE_UTILISATEUR,
+): Promise<ClientTest> {
+  const client = creerClientTest(adresse);
+  await client.fetch("/api/auth/inscription", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      identifiant: compte.identifiant,
+      motDePasse: compte.motDePasse,
+      attestationAge: true,
+      acceptationCgu: true,
+      consentement: true,
+      classementSports: ["trail", "peche"],
+    }),
+  });
+  await accesBdd.query(
+    `UPDATE comptes SET role = $1 WHERE identifiant = $2`,
+    [role, compte.identifiant],
+  );
+  const c = await client.fetch("/api/auth/connexion", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      identifiant: compte.identifiant,
+      motDePasse: compte.motDePasse,
+    }),
+  });
+  expect(c.status).toBe(200);
+  return client;
+}
+
+async function lireJson(
+  client: ClientTest,
+  chemin: string,
+  init?: RequestInit,
+): Promise<{ statut: number; corps: unknown }> {
+  const reponse = await client.fetch(chemin, init);
+  const texte = await reponse.text();
+  let corps: unknown = null;
+  if (texte.length > 0) {
+    try {
+      corps = JSON.parse(texte);
+    } catch {
+      corps = texte;
+    }
+  }
+  return { statut: reponse.status, corps };
+}
+
+function criteresRecherche(): Record<string, unknown> {
+  return gelerProfond({
+    depart: ID_A,
+    arrivee: ID_C,
+    departId: ID_A,
+    arriveeId: ID_C,
+    heureDepart: H_12,
+    heureModifiee: true,
+    typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
+    deniveleAccepte: DENIVELE_ACCEPTE,
+    difficulteMaximale: null,
+  });
+}
+
+async function appliquerEtats(
+  ctx: Contexte,
+  etatS2: typeof ETAT_SENTIER_OUVERT | typeof ETAT_SENTIER_FERME,
+): Promise<void> {
+  for (const sid of [ID_S1, ID_S4, ID_S9]) {
+    ctx.sourceEtat.repondreSecteur(
+      sid,
+      gelerProfond({ sentierId: sid, etat: ETAT_SENTIER_OUVERT }),
+      H_ETAT,
+      H_ETAT,
+    );
+  }
+  ctx.sourceEtat.repondreSecteur(
+    ID_S2,
+    gelerProfond({ sentierId: ID_S2, etat: etatS2 }),
+    H_ETAT,
+    H_ETAT,
+  );
+  // Piton non disponible : S5 fermé.
+  ctx.sourceEtat.repondreSecteur(
+    ID_S5,
+    gelerProfond({ sentierId: ID_S5, etat: ETAT_SENTIER_FERME }),
+    H_ETAT,
+    H_ETAT,
+  );
+
+  await ctx.accesBdd.query(`DELETE FROM etats_sources_sentiers`);
+  await ctx.accesBdd.query(
+    `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le, mise_a_jour_le)
+     VALUES
+       ($1,$2,$3,$3),($4,$5,$3,$3),($6,$2,$3,$3),($7,$2,$3,$3),($8,$9,$3,$3)
+     ON CONFLICT (sentier_id) DO UPDATE
+       SET etat = EXCLUDED.etat, recue_le = EXCLUDED.recue_le,
+           mise_a_jour_le = EXCLUDED.mise_a_jour_le`,
+    [
+      ID_S1,
+      ETAT_SENTIER_OUVERT,
+      H_ETAT,
+      ID_S2,
+      etatS2,
+      ID_S4,
+      ID_S9,
+      ID_S5,
+      ETAT_SENTIER_FERME,
+    ],
+  );
+
+  // Prévisions favorables, aucune vigilance.
+  ctx.sourcePrevisions.repondreSecteur(
+    ID_Z1,
+    gelerProfond({
+      zoneId: ID_Z1,
+      previsionsHoraires: Object.freeze([
+        Object.freeze({
+          debutIso: H_12,
+          pluieMmH: 0,
+          temperatureC: 22,
+        }),
+      ]),
+      vigilances: Object.freeze([]),
+    }),
+    H_ETAT,
+    H_ETAT,
+  );
+
+  await ctx.declencherCollecte();
+}
+
+type AlerteCreee = { readonly id: string; readonly message: string };
+
+async function creerAlertes(
+  clientAdmin: ClientTest,
+): Promise<readonly AlerteCreee[]> {
+  const definitions = Object.freeze([
+    Object.freeze({
+      sid: ID_S1,
+      msg: ALERTE_TRAVAUX,
+      expireLe: EXPIRE_16,
+    }),
+    Object.freeze({
+      sid: ID_S1,
+      msg: ALERTE_CHUTE,
+      expireLe: null,
+    }),
+    Object.freeze({
+      sid: ID_S1,
+      msg: ALERTE_ENCOMBRE,
+      expireLe: H_11,
+    }),
+    Object.freeze({
+      sid: ID_S1,
+      msg: ALERTE_ANCIEN,
+      expireLe: H_0959,
+    }),
+    Object.freeze({
+      sid: ID_S1,
+      msg: ALERTE_BALISAGE,
+      expireLe: H_10,
+    }),
+    Object.freeze({
+      sid: ID_S1,
+      msg: ALERTE_PASSERELLE,
+      expireLe: EXPIRE_16,
+    }),
+    Object.freeze({
+      sid: ID_S4,
+      msg: ALERTE_EBOULEMENT,
+      expireLe: EXPIRE_16,
+    }),
+    Object.freeze({
+      sid: ID_S9,
+      msg: ALERTE_ARBRE,
+      expireLe: null,
+    }),
+  ]);
+
+  const creees: AlerteCreee[] = [];
+  for (const a of definitions) {
+    const { statut, corps } = await lireJson(clientAdmin, "/api/admin/alertes", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(
+        gelerProfond({
+          activiteIds: [a.sid],
+          sentierIds: [a.sid],
+          message: a.msg,
+          texte: a.msg,
+          titre: a.msg,
+          expireLe: a.expireLe,
+        }),
+      ),
+    });
+    expect(statut, `création « ${a.msg} »`).toBeLessThan(400);
+    const id = String(
+      (corps as Record<string, unknown>)?.id ??
+        (corps as Record<string, unknown>)?.alerteId ??
+        "",
+    );
+    expect(id.length, `id alerte « ${a.msg} »`).toBeGreaterThan(0);
+    creees.push(Object.freeze({ id, message: a.msg }));
+  }
+  expect(creees).toHaveLength(8);
+  return Object.freeze(creees);
+}
+
+function texteAgrege(valeur: unknown): string {
+  if (valeur == null) return "";
+  if (typeof valeur === "string") return valeur;
+  if (typeof valeur === "number" || typeof valeur === "boolean") {
+    return String(valeur);
+  }
+  if (Array.isArray(valeur)) return valeur.map(texteAgrege).join(" ");
+  if (typeof valeur === "object") {
+    return Object.values(valeur as Record<string, unknown>)
+      .map(texteAgrege)
+      .join(" ");
+  }
+  return "";
+}
+
+function extraireTrajet(
+  corps: unknown,
+  clefs: readonly string[],
+): Record<string, unknown> | null {
+  if (corps === null || typeof corps !== "object") return null;
+  const o = corps as Record<string, unknown>;
+  for (const k of clefs) {
+    const v = o[k];
+    if (v != null && typeof v === "object") {
+      return v as Record<string, unknown>;
+    }
+  }
+  return null;
+}
+
+function infoSentier(
+  trajet: Record<string, unknown> | null,
+  sentierId: string,
+): Record<string, unknown> | null {
+  if (!trajet) return null;
+  for (const cle of [
+    "passages",
+    "troncons",
+    "sentiers",
+    "etatsSentiers",
+    "etats",
+  ]) {
+    const liste = trajet[cle];
+    if (!Array.isArray(liste)) continue;
+    for (const e of liste) {
+      if (e == null || typeof e !== "object") continue;
+      const o = e as Record<string, unknown>;
+      const id = String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+      if (id === sentierId) return o;
+    }
+  }
+  return null;
+}
+
+function alertesDuSentier(
+  trajet: Record<string, unknown> | null,
+  sentierId: string,
+  corps: unknown,
+): readonly string[] {
+  const messages: string[] = [];
+  const info = infoSentier(trajet, sentierId);
+  if (info) {
+    for (const cle of ["alerte", "alertes", "alertesSentier", "messages"]) {
+      const v = info[cle];
+      if (Array.isArray(v)) {
+        for (const a of v) {
+          const t =
+            typeof a === "string"
+              ? a
+              : String(
+                  (a as Record<string, unknown>)?.message ??
+                    (a as Record<string, unknown>)?.texte ??
+                    (a as Record<string, unknown>)?.titre ??
+                    texteAgrege(a),
+                );
+          if (t) messages.push(t);
+        }
+      } else if (typeof v === "string" && v.length > 0) {
+        messages.push(v);
+      }
+    }
+  }
+
+  const root = corps as Record<string, unknown>;
+  for (const cle of ["alertes", "alertesSentiers"]) {
+    const v = root[cle];
+    if (!Array.isArray(v)) continue;
+    for (const a of v) {
+      if (a == null || typeof a !== "object") continue;
+      const o = a as Record<string, unknown>;
+      const id = String(o.sentierId ?? o.sentier ?? "");
+      if (id !== sentierId && id !== "") continue;
+      const t = String(o.message ?? o.texte ?? o.titre ?? texteAgrege(a));
+      if (t) messages.push(t);
+    }
+  }
+
+  return Object.freeze(
+    [...new Set(messages.map((m) => sansAccents(m)).filter((m) => m.length > 0))],
+  );
+}
+
+function contientAlerte(alertes: readonly string[], libelle: string): boolean {
+  const cible = sansAccents(libelle);
+  return alertes.some((a) => a.includes(cible));
+}
+
+function lireEtat(info: Record<string, unknown> | null): string {
+  if (!info) return "";
+  const brut =
+    info.etatAffiche ?? info.libelleEtat ?? info.etat ?? info.libelle;
+  const t = sansAccents(String(brut ?? ""));
+  if (t.includes("desactiv")) return "desactive";
+  if (t.includes("ferm")) return "ferme";
+  if (t.includes("ouvert")) return "ouvert";
+  return t;
+}
+
+function estDesactive(info: Record<string, unknown> | null): boolean {
+  if (!info) return false;
+  if (info.estDesactive === true || info.desactive === true) return true;
+  const e = lireEtat(info);
+  return e === "ferme" || e === "desactive";
+}
+
+function estRocheEcrite(conseille: Record<string, unknown> | null): boolean {
+  if (!conseille) return false;
+  const texte = sansAccents(texteAgrege(conseille));
+  if (texte.includes("roche") && texte.includes("ecrite")) return true;
+  const nom = String(
+    conseille.nom ?? conseille.parcoursNom ?? conseille.libelle ?? "",
+  );
+  return sansAccents(nom).includes("roche");
+}
+
+describe("CASE-TRAIL-34 — alertes sur les deux trajets", () => {
+  let contexte: Contexte | undefined;
+
+  afterEach(async () => {
+    if (contexte) {
+      await contexte.fermer();
+      contexte = undefined;
+    }
+  });
+
+  it("test_CASE_TRAIL_34_alertes_sur_les_deux_trajets", async () => {
+    contexte = await demarrerContexte();
+    const { adresse, horloge, accesBdd } = contexte;
+
+    const clientAdmin = await creerEtConnecter(
+      adresse,
+      accesBdd,
+      COMPTE_ADMIN,
+      ROLE_ADMINISTRATEUR,
+    );
+    const clientUser = await creerEtConnecter(
+      adresse,
+      accesBdd,
+      COMPTE_USER,
+      ROLE_UTILISATEUR,
+    );
+
+    // ——— Avant 09h00 : huit alertes créées ———
+    horloge.fixer(H_09);
+    const alertes = await creerAlertes(clientAdmin);
+    const idChute = alertes.find((a) => a.message === ALERTE_CHUTE)!.id;
+    const idPasserelle = alertes.find(
+      (a) => a.message === ALERTE_PASSERELLE,
+    )!.id;
+
+    // Passerelle retirée à 09h30 (avant la 1ʳᵉ recherche).
+    horloge.fixer(H_0930);
+    const delPass = await lireJson(
+      clientAdmin,
+      `/api/admin/alertes/${idPasserelle}`,
+      { method: "DELETE" },
+    );
+    expect(delPass.statut).toBeLessThan(400);
+
+    // ——— Essai 1 : S2 fermé → trajet conseillé Roche Écrite ———
+    horloge.fixer(H_10);
+    await appliquerEtats(contexte, ETAT_SENTIER_FERME);
+
+    const r1 = await lireJson(clientUser, "/api/trail/recherche", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(criteresRecherche()),
+    });
+    expect(r1.statut).toBe(200);
+
+    let corps1 = r1.corps;
+    let choisi1 = extraireTrajet(corps1, [
+      "trajetChoisi",
+      "trajet",
+      "itineraire",
+    ]);
+    let conseille1 = extraireTrajet(corps1, [
+      "trajetConseille",
+      "conseille",
+      "itineraireConseille",
+    ]);
+
+    // Second appel éventuel pour le trajet conseillé — revue.
+    if (!conseille1) {
+      const tc = await lireJson(clientUser, "/api/trail/trajet-conseille", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(criteresRecherche()),
+      });
+      expect(tc.statut).toBeLessThan(400);
+      conseille1 =
+        extraireTrajet(tc.corps, [
+          "trajetConseille",
+          "conseille",
+          "itineraire",
+          "trajet",
+        ]) ?? (tc.corps as Record<string, unknown>);
+      corps1 = { ...(corps1 as object), trajetConseille: conseille1 };
+    }
+
+    expect(choisi1, "trajet choisi essai 1").toBeTruthy();
+    expect(conseille1, "trajet conseillé essai 1").toBeTruthy();
+    expect(estRocheEcrite(conseille1)).toBe(true);
+
+    const alertesS1_1 = alertesDuSentier(choisi1, ID_S1, corps1);
+    expect(contientAlerte(alertesS1_1, ALERTE_TRAVAUX)).toBe(true);
+    expect(contientAlerte(alertesS1_1, ALERTE_CHUTE)).toBe(true);
+    expect(contientAlerte(alertesS1_1, ALERTE_ENCOMBRE)).toBe(true);
+    expect(contientAlerte(alertesS1_1, ALERTE_ANCIEN)).toBe(false);
+    expect(contientAlerte(alertesS1_1, ALERTE_BALISAGE)).toBe(false);
+    expect(contientAlerte(alertesS1_1, ALERTE_PASSERELLE)).toBe(false);
+    expect(contientAlerte(alertesS1_1, ALERTE_ARBRE)).toBe(false);
+    expect(
+      alertesS1_1.filter((a) =>
+        [ALERTE_TRAVAUX, ALERTE_CHUTE, ALERTE_ENCOMBRE].some((l) =>
+          a.includes(sansAccents(l)),
+        ),
+      ),
+    ).toHaveLength(3);
+
+    const alertesS4_1 = alertesDuSentier(conseille1, ID_S4, corps1);
+    expect(contientAlerte(alertesS4_1, ALERTE_EBOULEMENT)).toBe(true);
+    expect(alertesS4_1.filter((a) => a.includes(sansAccents(ALERTE_EBOULEMENT)))).toHaveLength(1);
+
+    const infoS1_1 = infoSentier(choisi1, ID_S1);
+    const infoS4_1 = infoSentier(conseille1, ID_S4);
+    expect(lireEtat(infoS1_1)).toBe("ouvert");
+    expect(estDesactive(infoS1_1)).toBe(false);
+    expect(lireEtat(infoS4_1)).toBe("ouvert");
+    expect(estDesactive(infoS4_1)).toBe(false);
+
+    // ——— Essai 2 : seul S2 passe à ouvert — pas de trajet conseillé ———
+    await appliquerEtats(contexte, ETAT_SENTIER_OUVERT);
+    horloge.fixer(H_10);
+
+    const r2 = await lireJson(clientUser, "/api/trail/recherche", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(criteresRecherche()),
+    });
+    expect(r2.statut).toBe(200);
+
+    const choisi2 = extraireTrajet(r2.corps, [
+      "trajetChoisi",
+      "trajet",
+      "itineraire",
+    ]);
+    const conseille2 = extraireTrajet(r2.corps, [
+      "trajetConseille",
+      "conseille",
+      "itineraireConseille",
+    ]);
+    expect(choisi2).toBeTruthy();
+    expect(conseille2 == null || Object.keys(conseille2).length === 0).toBe(
+      true,
+    );
+
+    const alertesS1_2 = alertesDuSentier(choisi2, ID_S1, r2.corps);
+    expect(contientAlerte(alertesS1_2, ALERTE_TRAVAUX)).toBe(true);
+    expect(contientAlerte(alertesS1_2, ALERTE_CHUTE)).toBe(true);
+    expect(contientAlerte(alertesS1_2, ALERTE_ENCOMBRE)).toBe(true);
+    expect(
+      alertesS1_2.filter((a) =>
+        [ALERTE_TRAVAUX, ALERTE_CHUTE, ALERTE_ENCOMBRE].some((l) =>
+          a.includes(sansAccents(l)),
+        ),
+      ),
+    ).toHaveLength(3);
+    expect(contientAlerte(alertesS1_2, ALERTE_ARBRE)).toBe(false);
+
+    // Alerte seule ne déclenche pas de trajet conseillé.
+    expect(lireEtat(infoSentier(choisi2, ID_S1))).toBe("ouvert");
+    expect(estDesactive(infoSentier(choisi2, ID_S1))).toBe(false);
+
+    // ——— Essai 3 : retrait « chute de pierres » à 10h05 ———
+    horloge.fixer(H_1005);
+    const delChute = await lireJson(
+      clientAdmin,
+      `/api/admin/alertes/${idChute}`,
+      { method: "DELETE" },
+    );
+    expect(delChute.statut).toBeLessThan(400);
+
+    const r3 = await lireJson(clientUser, "/api/trail/recherche", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(criteresRecherche()),
+    });
+    expect(r3.statut).toBe(200);
+
+    const choisi3 = extraireTrajet(r3.corps, [
+      "trajetChoisi",
+      "trajet",
+      "itineraire",
+    ]);
+    const conseille3 = extraireTrajet(r3.corps, [
+      "trajetConseille",
+      "conseille",
+      "itineraireConseille",
+    ]);
+    expect(conseille3 == null || Object.keys(conseille3).length === 0).toBe(
+      true,
+    );
+
+    const alertesS1_3 = alertesDuSentier(choisi3, ID_S1, r3.corps);
+    expect(contientAlerte(alertesS1_3, ALERTE_TRAVAUX)).toBe(true);
+    expect(contientAlerte(alertesS1_3, ALERTE_ENCOMBRE)).toBe(true);
+    expect(contientAlerte(alertesS1_3, ALERTE_CHUTE)).toBe(false);
+    expect(
+      alertesS1_3.filter((a) =>
+        [ALERTE_TRAVAUX, ALERTE_ENCOMBRE].some((l) =>
+          a.includes(sansAccents(l)),
+        ),
+      ),
+    ).toHaveLength(2);
+
+    // Totaux trajets conseillés : 1, 0, 0.
+    expect(conseille1).toBeTruthy();
+    expect(conseille2 == null || Object.keys(conseille2).length === 0).toBe(
+      true,
+    );
+    expect(conseille3 == null || Object.keys(conseille3).length === 0).toBe(
+      true,
+    );
+  });
+});

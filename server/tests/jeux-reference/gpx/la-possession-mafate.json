@@ -1,0 +1,40 @@
+{
+  "contexte": {
+    "typeSortie": "aller_simple",
+    "lieuDepartSaisi": {
+      "libelle": "La Possession"
+    },
+    "lieuArriveeSaisi": {
+      "libelle": "Mafate"
+    },
+    "alerteAdministrateur": "éboulement signalé",
+    "prevision": {
+      "pluieMm": 12
+    },
+    "traceValide": {
+      "typeSortie": "aller_simple",
+      "nomDepart": "La Possession",
+      "nomArrivee": "Mafate",
+      "sentiers": [
+        {
+          "id": "S1",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "a1", "lat": -20.9305, "lon": 55.3352 },
+            { "id": "a2", "lat": -20.9355, "lon": 55.3427 },
+            { "id": "a3", "lat": -20.9405, "lon": 55.3502 }
+          ]
+        },
+        {
+          "id": "S2",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "a3", "lat": -20.9405, "lon": 55.3502 },
+            { "id": "b2", "lat": -20.945, "lon": 55.358 },
+            { "id": "b3", "lat": -20.9495, "lon": 55.3658 }
+          ]
+        }
+      ]
+    }
+  }
+}

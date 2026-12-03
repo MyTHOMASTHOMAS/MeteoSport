@@ -1,0 +1,577 @@
+/**
+ * CASE-GPX-01 — Un seul tracé validé à la fois, trajet choisi ou trajet conseillé
+ * (SPEC-GPX-01 AC-1, REQ-011).
+ * Phase rouge TDD : le code applicatif n'existe pas encore.
+ *
+ * Niveau intégration API (ADR-011 pts 2, 6, 14, 16) : `creerApplication` +
+ * `Horloge` injectée + routes `POST /api/gpx/validation` et
+ * `GET /api/gpx/telechargement` (`SRV-CTL-009`) avec session Julien.
+ * Hors portée : confirmation elle-même (`CASE-GPX-03`), annulation
+ * (`CASE-GPX-04`), forme aller-retour dans le fichier (`CASE-GPX-08`),
+ * fidélité point par point (`CASE-GPX-07`), affichage UI.
+ */
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import {
+  TYPE_SORTIE_ALLER_RETOUR,
+  TYPE_SORTIE_ALLER_SIMPLE,
+  TYPE_TRAJET_CHOISI,
+  TYPE_TRAJET_CONSEILLE,
+  ETAT_SENTIER_OUVERT,
+} from "@meteosport/shared/constants/trail.constants.js";
+
+import { creerApplication } from "../../../src/app.js";
+import type { Horloge } from "../../../src/types/clock.types.js";
+import { creerClientTest } from "../../helpers/creer-client-test.js";
+import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+
+/** Heure de préparation — Données CASE : 15/01/2027 à 06h00 (La Réunion). */
+const INSTANT_PREPARATION_ISO = "2027-01-15T06:00:00.000+04:00";
+
+/** Compte — Données CASE. */
+const COMPTE_JULIEN = Object.freeze({
+  identifiant: "julien@exemple.re",
+  motDePasse: "Sentier-2026",
+});
+
+/** Plafond de points — Données CASE (lu dans les paramètres, jamais en dur métier). */
+const CLE_PLAFOND_POINTS_GPX = "gpx.plafond_points";
+const PLAFOND_POINTS = 500;
+
+const ID_S1 = "gpx01-sentier-s1";
+const ID_S2 = "gpx01-sentier-s2";
+const ID_S3 = "gpx01-sentier-s3";
+const ID_S5 = "gpx01-sentier-s5";
+
+const ID_J_POSSESSION = "gpx01-jonction-la-possession";
+const ID_J_J1 = "gpx01-jonction-j1";
+const ID_J_MAFATE = "gpx01-jonction-mafate";
+const ID_J_BRULE = "gpx01-jonction-le-brule";
+const ID_J_ROCHE = "gpx01-jonction-roche-ecrite";
+
+/**
+ * Positions WGS 84 (lon, lat) — Données CASE (3 pts S1/S2/S3, 4 pts S5).
+ * Repères `S2-m` et `S3-m` distincts pour reconnaître le tracé exporté
+ * par coordonnées (revue CASE), pas par un nom.
+ */
+const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305 });
+const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355 });
+const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405 });
+/** Point repère S2-m (milieu S2). */
+const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450 });
+const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495 });
+/** Point repère S3-m (milieu S3, autre versant). */
+const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550 });
+const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800 });
+const PT_S5_P2 = Object.freeze({ lon: 55.4300, lat: -20.9850 });
+const PT_S5_P3 = Object.freeze({ lon: 55.4350, lat: -20.9900 });
+const PT_ROCHE = Object.freeze({ lon: 55.4400, lat: -20.9950 });
+
+const TOLERANCE_COORD = 1e-5;
+
+type AccesBdd = {
+  query: (
+    texte: string,
+    valeurs?: readonly unknown[],
+  ) => Promise<{ rows: Record<string, unknown>[] }>;
+};
+
+type ClientTest = ReturnType<typeof creerClientTest>;
+
+type PointWgs = { readonly lon: number; readonly lat: number };
+
+function geoJsonLineString(points: readonly PointWgs[]): string {
+  return JSON.stringify({
+    type: "LineString",
+    coordinates: points.map((p) => [p.lon, p.lat]),
+  });
+}
+
+function extrairePointsTraceGpx(xml: string): PointWgs[] {
+  const points: PointWgs[] = [];
+  const motif = /<trkpt\b[^>]*\blat="([^"]+)"[^>]*\blon="([^"]+)"|<trkpt\b[^>]*\blon="([^"]+)"[^>]*\blat="([^"]+)"/gi;
+  let m: RegExpExecArray | null;
+  while ((m = motif.exec(xml)) !== null) {
+    if (m[1] !== undefined && m[2] !== undefined) {
+      points.push({ lat: Number(m[1]), lon: Number(m[2]) });
+    } else if (m[3] !== undefined && m[4] !== undefined) {
+      points.push({ lat: Number(m[4]), lon: Number(m[3]) });
+    }
+  }
+  return points;
+}
+
+function contientRepere(
+  points: readonly PointWgs[],
+  repere: PointWgs,
+): boolean {
+  return points.some(
+    (p) =>
+      Math.abs(p.lat - repere.lat) < TOLERANCE_COORD &&
+      Math.abs(p.lon - repere.lon) < TOLERANCE_COORD,
+  );
+}
+
+function lireIssueValidation(corps: unknown): string | undefined {
+  if (corps === null || typeof corps !== "object") {
+    return undefined;
+  }
+  const e = corps as Record<string, unknown>;
+  if (typeof e.issue === "string") {
+    return e.issue;
+  }
+  if (typeof e.statut === "string") {
+    return e.statut;
+  }
+  if (typeof e.resultat === "string") {
+    return e.resultat;
+  }
+  return undefined;
+}
+
+function lireTraceValide(corps: unknown): Record<string, unknown> | undefined {
+  if (corps === null || typeof corps !== "object") {
+    return undefined;
+  }
+  const e = corps as Record<string, unknown>;
+  const candidats = [e.traceValide, e.trace_valide, e.tracéValidé, e];
+  for (const c of candidats) {
+    if (c !== null && typeof c === "object" && !Array.isArray(c)) {
+      const t = c as Record<string, unknown>;
+      if (
+        typeof t.type === "string" ||
+        typeof t.typeTrace === "string" ||
+        typeof t.typeSortie === "string" ||
+        typeof t.allerRetour === "boolean"
+      ) {
+        return t;
+      }
+    }
+  }
+  return undefined;
+}
+
+function lireTypeTrace(trace: Record<string, unknown>): string | undefined {
+  if (typeof trace.type === "string") {
+    return trace.type;
+  }
+  if (typeof trace.typeTrace === "string") {
+    return trace.typeTrace;
+  }
+  return undefined;
+}
+
+function estAllerRetour(trace: Record<string, unknown>): boolean {
+  if (trace.allerRetour === true) {
+    return true;
+  }
+  if (trace.typeSortie === TYPE_SORTIE_ALLER_RETOUR) {
+    return true;
+  }
+  if (trace.typeSortie === "aller-retour" || trace.typeSortie === "aller_retour") {
+    return true;
+  }
+  return false;
+}
+
+describe("CASE-GPX-01 — un seul tracé validé, choisi ou conseillé", () => {
+  let adresse: string;
+  let fermerServeur: () => Promise<void>;
+  let accesBdd: AccesBdd;
+  let horloge: Horloge;
+
+  beforeAll(async () => {
+    horloge = {
+      maintenant: () => new Date(INSTANT_PREPARATION_ISO),
+    };
+    const dependances = await creerDependancesTest({ horloge });
+    accesBdd = dependances.accesBdd;
+
+    const application = creerApplication(dependances);
+    const serveur = createServer(application);
+    await new Promise<void>((resolve) => {
+      serveur.listen(0, "127.0.0.1", () => resolve());
+    });
+    const port = (serveur.address() as AddressInfo).port;
+    adresse = `http://127.0.0.1:${port}`;
+    fermerServeur = () =>
+      new Promise<void>((resolve, reject) => {
+        serveur.close((erreur) => (erreur ? reject(erreur) : resolve()));
+      });
+  });
+
+  afterAll(async () => {
+    await fermerServeur();
+  });
+
+  beforeEach(async () => {
+    await reinitialiserBaseTest(accesBdd);
+  });
+
+  async function fixerPlafondPoints(): Promise<void> {
+    const maj = await accesBdd.query(
+      `UPDATE parametres SET valeur = $2
+        WHERE cle = $1 OR code = $1 OR nom = $1`,
+      [CLE_PLAFOND_POINTS_GPX, String(PLAFOND_POINTS)],
+    );
+    if ((maj as { rowCount?: number }).rowCount === 0 || maj.rows.length === 0) {
+      await accesBdd.query(
+        `INSERT INTO parametres (cle, valeur) VALUES ($1, $2)
+         ON CONFLICT (cle) DO UPDATE SET valeur = EXCLUDED.valeur`,
+        [CLE_PLAFOND_POINTS_GPX, String(PLAFOND_POINTS)],
+      );
+    }
+  }
+
+  /**
+   * Référentiel CASE : S1/S2/S3 (Possession→Mafate) + S5 (Roche Écrite),
+   * géométries PostGIS (ADR-002 / SRV-LIB-011).
+   */
+  async function preparerReferentielPossessionMafate(): Promise<void> {
+    await accesBdd.query(
+      `INSERT INTO jonctions (id, nom, latitude, longitude)
+       VALUES
+         ($1, 'La Possession', $2, $3),
+         ($4, 'J1', $5, $6),
+         ($7, 'Mafate', $8, $9)`,
+      [
+        ID_J_POSSESSION,
+        PT_POSSESSION.lat,
+        PT_POSSESSION.lon,
+        ID_J_J1,
+        PT_J1.lat,
+        PT_J1.lon,
+        ID_J_MAFATE,
+        PT_MAFATE.lat,
+        PT_MAFATE.lon,
+      ],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO sentiers (
+         id, nom, jonction_depart_id, jonction_arrivee_id, geometrie
+       ) VALUES
+         ($1, 'S1', $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326)),
+         ($5, 'S2', $3, $6, ST_SetSRID(ST_GeomFromGeoJSON($7), 4326)),
+         ($8, 'S3', $3, $6, ST_SetSRID(ST_GeomFromGeoJSON($9), 4326))`,
+      [
+        ID_S1,
+        ID_J_POSSESSION,
+        ID_J_J1,
+        geoJsonLineString([PT_POSSESSION, PT_S1_MID, PT_J1]),
+        ID_S2,
+        ID_J_MAFATE,
+        geoJsonLineString([PT_J1, PT_S2_M, PT_MAFATE]),
+        ID_S3,
+        geoJsonLineString([PT_J1, PT_S3_M, PT_MAFATE]),
+      ],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
+       VALUES ($1, $2, $3), ($4, $2, $3), ($5, $2, $3)`,
+      [
+        ID_S1,
+        ETAT_SENTIER_OUVERT,
+        INSTANT_PREPARATION_ISO,
+        ID_S2,
+        ID_S3,
+      ],
+    );
+  }
+
+  async function preparerReferentielRocheEcrite(): Promise<void> {
+    await accesBdd.query(
+      `INSERT INTO jonctions (id, nom, latitude, longitude)
+       VALUES
+         ($1, 'Le Brûlé', $2, $3),
+         ($4, 'Roche Écrite', $5, $6)`,
+      [
+        ID_J_BRULE,
+        PT_BRULE.lat,
+        PT_BRULE.lon,
+        ID_J_ROCHE,
+        PT_ROCHE.lat,
+        PT_ROCHE.lon,
+      ],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO sentiers (
+         id, nom, jonction_depart_id, jonction_arrivee_id, geometrie
+       ) VALUES
+         ($1, 'S5', $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4), 4326))`,
+      [
+        ID_S5,
+        ID_J_BRULE,
+        ID_J_ROCHE,
+        geoJsonLineString([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE]),
+      ],
+    );
+
+    await accesBdd.query(
+      `INSERT INTO etats_sources_sentiers (sentier_id, etat, recue_le)
+       VALUES ($1, $2, $3)`,
+      [ID_S5, ETAT_SENTIER_OUVERT, INSTANT_PREPARATION_ISO],
+    );
+  }
+
+  /**
+   * S2 désactivé par sa règle « radier submersible » (Données / Gherkin).
+   * Le critère déclenché rend S2 indisponible pour le trajet conseillé.
+   */
+  async function desactiverS2ParRegleRadier(): Promise<void> {
+    await accesBdd.query(
+      `INSERT INTO criteres_securite_sentiers (
+         id, sentier_id, nom, desactive_si_declenche, statut_validation
+       ) VALUES ($1, $2, $3, TRUE, 'valide')
+       ON CONFLICT DO NOTHING`,
+      [
+        "gpx01-critere-radier-s2",
+        ID_S2,
+        "radier submersible",
+      ],
+    );
+    await accesBdd.query(
+      `INSERT INTO evaluations_criteres_sentiers (
+         sentier_id, critere_id, issue, evalue_le
+       ) VALUES ($1, $2, 'declenchee', $3)
+       ON CONFLICT DO NOTHING`,
+      [ID_S2, "gpx01-critere-radier-s2", INSTANT_PREPARATION_ISO],
+    );
+  }
+
+  async function creerEtConnecterJulien(client: ClientTest): Promise<void> {
+    const inscription = await client.fetch("/api/auth/inscription", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        identifiant: COMPTE_JULIEN.identifiant,
+        motDePasse: COMPTE_JULIEN.motDePasse,
+        attestationAge: true,
+        acceptationCgu: true,
+        consentement: true,
+        classementSports: ["trail", "peche"],
+      }),
+    });
+    expect(inscription.status).toBeLessThan(500);
+
+    const connexion = await client.fetch("/api/auth/connexion", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        identifiant: COMPTE_JULIEN.identifiant,
+        motDePasse: COMPTE_JULIEN.motDePasse,
+      }),
+    });
+    expect(connexion.status).toBe(200);
+  }
+
+  async function rechercherPossessionMafate(
+    client: ClientTest,
+  ): Promise<unknown> {
+    const reponse = await client.fetch("/api/trail/recherche", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        depart: {
+          latitude: PT_POSSESSION.lat,
+          longitude: PT_POSSESSION.lon,
+          libelle: "La Possession",
+        },
+        arrivee: {
+          latitude: PT_MAFATE.lat,
+          longitude: PT_MAFATE.lon,
+          libelle: "Mafate",
+        },
+        heureDepart: INSTANT_PREPARATION_ISO,
+        heureModifiee: false,
+        typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
+        deniveleAccepte: 1500,
+      }),
+    });
+    expect(reponse.status).toBe(200);
+    return reponse.json();
+  }
+
+  async function demanderTrajetConseille(client: ClientTest): Promise<unknown> {
+    const reponse = await client.fetch("/api/trail/trajet-conseille", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        depart: {
+          latitude: PT_POSSESSION.lat,
+          longitude: PT_POSSESSION.lon,
+          libelle: "La Possession",
+        },
+        arrivee: {
+          latitude: PT_MAFATE.lat,
+          longitude: PT_MAFATE.lon,
+          libelle: "Mafate",
+        },
+        heureDepart: INSTANT_PREPARATION_ISO,
+        heureModifiee: false,
+        typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
+        deniveleAccepte: 1500,
+      }),
+    });
+    expect(reponse.status).toBe(200);
+    return reponse.json();
+  }
+
+  async function rechercherRocheEcriteAllerRetour(
+    client: ClientTest,
+  ): Promise<unknown> {
+    const reponse = await client.fetch("/api/trail/recherche", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        depart: {
+          latitude: PT_BRULE.lat,
+          longitude: PT_BRULE.lon,
+          libelle: "Le Brûlé",
+        },
+        arrivee: {
+          latitude: PT_ROCHE.lat,
+          longitude: PT_ROCHE.lon,
+          libelle: "Roche Écrite",
+        },
+        heureDepart: INSTANT_PREPARATION_ISO,
+        heureModifiee: false,
+        typeSortie: TYPE_SORTIE_ALLER_RETOUR,
+        deniveleAccepte: 1500,
+      }),
+    });
+    expect(reponse.status).toBe(200);
+    return reponse.json();
+  }
+
+  async function validerTrace(
+    client: ClientTest,
+    corps: { type: string; confirmation?: boolean },
+  ): Promise<{ statut: number; corps: unknown }> {
+    const reponse = await client.fetch("/api/gpx/validation", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(corps),
+    });
+    return { statut: reponse.status, corps: await reponse.json() };
+  }
+
+  async function telechargerGpx(
+    client: ClientTest,
+  ): Promise<{ statut: number; texte: string; contentType: string | null }> {
+    const reponse = await client.fetch("/api/gpx/telechargement", {
+      method: "GET",
+    });
+    const texte = await reponse.text();
+    return {
+      statut: reponse.status,
+      texte,
+      contentType: reponse.headers.get("content-type"),
+    };
+  }
+
+  it("test_CASE_GPX_01_un_seul_trace_valide_choisi_ou_conseille", async () => {
+    await fixerPlafondPoints();
+    const client = creerClientTest(adresse);
+    await creerEtConnecterJulien(client);
+
+    // -------------------------------------------------------------------------
+    // Situation 1 — trajet choisi S1 puis S2, aucun trajet conseillé
+    // -------------------------------------------------------------------------
+    await preparerReferentielPossessionMafate();
+    await rechercherPossessionMafate(client);
+
+    const validationChoisi1 = await validerTrace(client, {
+      type: TYPE_TRAJET_CHOISI,
+    });
+    expect(validationChoisi1.statut).toBe(200);
+    expect(lireIssueValidation(validationChoisi1.corps)).toMatch(/valid/i);
+
+    const trace1 = lireTraceValide(validationChoisi1.corps);
+    expect(trace1).toBeDefined();
+    // Résultat attendu : 1 tracé validé = trajet choisi
+    expect(lireTypeTrace(trace1!)).toBe(TYPE_TRAJET_CHOISI);
+
+    const telechargement1 = await telechargerGpx(client);
+    expect(telechargement1.statut).toBe(200);
+    expect(telechargement1.contentType ?? "").toMatch(/gpx|xml|octet/i);
+    const points1 = extrairePointsTraceGpx(telechargement1.texte);
+    // 3 (S1) + 3 (S2) − 1 (J1 partagé) = 5
+    expect(points1.length).toBe(5);
+    expect(contientRepere(points1, PT_S2_M)).toBe(true);
+
+    // -------------------------------------------------------------------------
+    // Situation 2 — S2 désactivé (radier), trajet conseillé S1+S3 affiché ;
+    // validation choisi (avec confirmation) puis conseillé, sans nouvelle recherche
+    // -------------------------------------------------------------------------
+    await reinitialiserBaseTest(accesBdd);
+    await fixerPlafondPoints();
+    await preparerReferentielPossessionMafate();
+    await desactiverS2ParRegleRadier();
+
+    // Julien reste connecté : nouveau client / reconnexion après reset session DB
+    const client2 = creerClientTest(adresse);
+    await creerEtConnecterJulien(client2);
+
+    await rechercherPossessionMafate(client2);
+    await demanderTrajetConseille(client2);
+
+    const validationChoisiAvecConfirmation = await validerTrace(client2, {
+      type: TYPE_TRAJET_CHOISI,
+      confirmation: true,
+    });
+    expect(validationChoisiAvecConfirmation.statut).toBe(200);
+    expect(lireIssueValidation(validationChoisiAvecConfirmation.corps)).toMatch(
+      /valid/i,
+    );
+    expect(
+      lireTypeTrace(lireTraceValide(validationChoisiAvecConfirmation.corps)!),
+    ).toBe(TYPE_TRAJET_CHOISI);
+
+    // Puis valide le trajet conseillé — même session, sans nouvelle recherche
+    const validationConseille = await validerTrace(client2, {
+      type: TYPE_TRAJET_CONSEILLE,
+    });
+    expect(validationConseille.statut).toBe(200);
+    expect(lireIssueValidation(validationConseille.corps)).toMatch(/valid/i);
+
+    const traceConseille = lireTraceValide(validationConseille.corps);
+    expect(traceConseille).toBeDefined();
+    // Résultat attendu : 1 seul tracé validé = trajet conseillé (remplace le précédent)
+    expect(lireTypeTrace(traceConseille!)).toBe(TYPE_TRAJET_CONSEILLE);
+
+    const telechargement2 = await telechargerGpx(client2);
+    expect(telechargement2.statut).toBe(200);
+    const points2 = extrairePointsTraceGpx(telechargement2.texte);
+    // Suit S1 puis S3 : S3-m présent, S2-m absent (échec si export du trajet choisi)
+    expect(contientRepere(points2, PT_S3_M)).toBe(true);
+    expect(contientRepere(points2, PT_S2_M)).toBe(false);
+
+    // -------------------------------------------------------------------------
+    // Situation 3 — Roche Écrite aller-retour sur S5 : sortie entière
+    // -------------------------------------------------------------------------
+    await reinitialiserBaseTest(accesBdd);
+    await fixerPlafondPoints();
+    await preparerReferentielRocheEcrite();
+
+    const client3 = creerClientTest(adresse);
+    await creerEtConnecterJulien(client3);
+    await rechercherRocheEcriteAllerRetour(client3);
+
+    const validationAllerRetour = await validerTrace(client3, {
+      type: TYPE_TRAJET_CHOISI,
+    });
+    expect(validationAllerRetour.statut).toBe(200);
+    expect(lireIssueValidation(validationAllerRetour.corps)).toMatch(/valid/i);
+
+    const traceAllerRetour = lireTraceValide(validationAllerRetour.corps);
+    expect(traceAllerRetour).toBeDefined();
+    // Type de sortie aller-retour dans l'issue de validation (pas la forme fichier)
+    expect(estAllerRetour(traceAllerRetour!)).toBe(true);
+  });
+});

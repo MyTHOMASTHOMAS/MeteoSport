@@ -1,0 +1,113 @@
+{
+  "contexte": {
+    "typeSortie": "aller_simple",
+    "parametres": {
+      "plafondPoints": 500
+    },
+    "lieuDepartSaisi": {
+      "id": "possession",
+      "libelle": "La Possession",
+      "lat": -20.9305,
+      "lon": 55.3236603,
+      "est": -1200,
+      "nord": 0
+    },
+    "traceValide": {
+      "typeSortie": "aller_simple",
+      "sentiers": [
+        {
+          "id": "S1",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "a1", "lat": -20.9305, "lon": 55.3352, "est": 0, "nord": 0 },
+            { "id": "a2", "lat": -20.9301407, "lon": 55.3366427, "est": 150, "nord": 40 },
+            { "id": "a3", "lat": -20.9305, "lon": 55.3380854, "est": 300, "nord": 0 }
+          ]
+        },
+        {
+          "id": "S2",
+          "sensParcours": "inverse",
+          "points": [
+            { "id": "c1", "lat": -20.9305, "lon": 55.3409708, "est": 600, "nord": 0 },
+            { "id": "c2", "lat": -20.929961, "lon": 55.3395281, "est": 450, "nord": 60 },
+            { "id": "a3", "lat": -20.9305, "lon": 55.3380854, "est": 300, "nord": 0 }
+          ]
+        }
+      ]
+    }
+  },
+  "attendu": {
+    "nombreTraces": 1,
+    "nombreSegments": 1,
+    "points": [
+      { "id": "a1", "lat": -20.9305, "lon": 55.3352, "est": 0, "nord": 0 },
+      { "id": "a2", "lat": -20.9301407, "lon": 55.3366427, "est": 150, "nord": 40 },
+      { "id": "a3", "lat": -20.9305, "lon": 55.3380854, "est": 300, "nord": 0 },
+      { "id": "c2", "lat": -20.929961, "lon": 55.3395281, "est": 450, "nord": 60 },
+      { "id": "c1", "lat": -20.9305, "lon": 55.3409708, "est": 600, "nord": 0 }
+    ]
+  },
+  "contexteDepartProjete": {
+    "typeSortie": "aller_simple",
+    "parametres": {
+      "plafondPoints": 500
+    },
+    "departProjete": {
+      "id": "d0",
+      "lat": -20.9303204,
+      "lon": 55.3359214,
+      "est": 75,
+      "nord": 20,
+      "surSegment": ["a1", "a2"]
+    },
+    "lieuDepartSaisi": {
+      "id": "possession",
+      "libelle": "La Possession",
+      "lat": -20.9305,
+      "lon": 55.3236603,
+      "est": -1200,
+      "nord": 0
+    },
+    "traceValide": {
+      "typeSortie": "aller_simple",
+      "sentiers": [
+        {
+          "id": "S1",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "a1", "lat": -20.9305, "lon": 55.3352, "est": 0, "nord": 0 },
+            { "id": "a2", "lat": -20.9301407, "lon": 55.3366427, "est": 150, "nord": 40 },
+            { "id": "a3", "lat": -20.9305, "lon": 55.3380854, "est": 300, "nord": 0 }
+          ]
+        },
+        {
+          "id": "S2",
+          "sensParcours": "inverse",
+          "points": [
+            { "id": "c1", "lat": -20.9305, "lon": 55.3409708, "est": 600, "nord": 0 },
+            { "id": "c2", "lat": -20.929961, "lon": 55.3395281, "est": 450, "nord": 60 },
+            { "id": "a3", "lat": -20.9305, "lon": 55.3380854, "est": 300, "nord": 0 }
+          ]
+        }
+      ]
+    }
+  },
+  "attenduDepartProjete": {
+    "nombreTraces": 1,
+    "nombreSegments": 1,
+    "points": [
+      { "id": "d0", "lat": -20.9303204, "lon": 55.3359214, "est": 75, "nord": 20 },
+      { "id": "a2", "lat": -20.9301407, "lon": 55.3366427, "est": 150, "nord": 40 },
+      { "id": "a3", "lat": -20.9305, "lon": 55.3380854, "est": 300, "nord": 0 },
+      { "id": "c2", "lat": -20.929961, "lon": 55.3395281, "est": 450, "nord": 60 },
+      { "id": "c1", "lat": -20.9305, "lon": 55.3409708, "est": 600, "nord": 0 }
+    ]
+  },
+  "lieuSaisi": {
+    "id": "possession",
+    "lat": -20.9305,
+    "lon": 55.3236603,
+    "est": -1200,
+    "nord": 0
+  }
+}

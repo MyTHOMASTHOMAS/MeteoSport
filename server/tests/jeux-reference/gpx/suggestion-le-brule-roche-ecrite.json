@@ -1,0 +1,26 @@
+{
+  "contexte": {
+    "typeSortie": "aller_simple",
+    "lieuDepartSaisi": {
+      "libelle": "Saint-Denis"
+    },
+    "origineSuggestion": "distance",
+    "traceValide": {
+      "typeSortie": "aller_simple",
+      "nomDepart": "Le Brûlé",
+      "nomArrivee": "Roche Écrite",
+      "sentiers": [
+        {
+          "id": "S5",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "r1", "lat": -20.98, "lon": 55.425 },
+            { "id": "r2", "lat": -20.985, "lon": 55.43 },
+            { "id": "r3", "lat": -20.99, "lon": 55.435 },
+            { "id": "r4", "lat": -20.995, "lon": 55.44 }
+          ]
+        }
+      ]
+    }
+  }
+}

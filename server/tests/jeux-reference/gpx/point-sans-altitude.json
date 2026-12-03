@@ -1,0 +1,30 @@
+{
+  "contexte": {
+    "typeSortie": "aller_simple",
+    "traceValide": {
+      "typeSortie": "aller_simple",
+      "sentiers": [
+        {
+          "id": "S8",
+          "sensParcours": "enregistrement",
+          "points": [
+            { "id": "p1", "lat": -21.05, "lon": 55.5, "ele": 1203.4 },
+            { "id": "p2", "lat": -21.051, "lon": 55.501, "ele": 1251.0 },
+            { "id": "p3", "lat": -21.052, "lon": 55.502 },
+            { "id": "p4", "lat": -21.053, "lon": 55.503, "ele": 1348.7 },
+            { "id": "p5", "lat": -21.054, "lon": 55.504, "ele": 1402.2 }
+          ]
+        }
+      ]
+    }
+  },
+  "attendu": {
+    "points": [
+      { "id": "p1", "lat": -21.05, "lon": 55.5, "ele": 1203.4 },
+      { "id": "p2", "lat": -21.051, "lon": 55.501, "ele": 1251.0 },
+      { "id": "p3", "lat": -21.052, "lon": 55.502 },
+      { "id": "p4", "lat": -21.053, "lon": 55.503, "ele": 1348.7 },
+      { "id": "p5", "lat": -21.054, "lon": 55.504, "ele": 1402.2 }
+    ]
+  }
+}

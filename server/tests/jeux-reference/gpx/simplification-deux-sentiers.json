@@ -1,0 +1,51 @@
+{
+  "contexteAllerSimple": {
+    "typeSortie": "aller_simple",
+    "parametres": {
+      "toleranceEcartM": 10,
+      "toleranceDistancePct": 2
+    },
+    "pointsProtegesIds": ["P0", "J", "A"],
+    "pointsEau": [
+      { "id": "E", "est": 300, "nord": 15, "lat": -20.9298645, "lon": 55.3380854 }
+    ],
+    "points": [
+      { "id": "P0", "est": 0, "nord": 0, "lat": -20.93, "lon": 55.3352 },
+      { "id": "P1", "est": 100, "nord": 3, "lat": -20.92997305, "lon": 55.3361618 },
+      { "id": "P2", "est": 200, "nord": -2, "lat": -20.93001797, "lon": 55.3371236 },
+      { "id": "P3", "est": 300, "nord": 4, "lat": -20.92996407, "lon": 55.3380854 },
+      { "id": "J", "est": 400, "nord": 0, "lat": -20.93, "lon": 55.3390472 },
+      { "id": "Q1", "est": 500, "nord": 19, "lat": -20.92982933, "lon": 55.340009 },
+      { "id": "Q2", "est": 600, "nord": 40, "lat": -20.9296407, "lon": 55.3409708 },
+      { "id": "Q3", "est": 700, "nord": 21, "lat": -20.92981137, "lon": 55.3419326 },
+      { "id": "A", "est": 800, "nord": 0, "lat": -20.93, "lon": 55.3428944 }
+    ],
+    "jonctionsIds": ["J"],
+    "departId": "P0",
+    "arriveeId": "A"
+  },
+  "contexteLacets": {
+    "typeSortie": "aller_simple",
+    "parametres": {
+      "toleranceEcartM": 10,
+      "toleranceDistancePct": 2
+    },
+    "pointsProtegesIds": ["L0", "L8"],
+    "pointsEau": [],
+    "points": [
+      { "id": "L0", "est": 0, "nord": 0, "lat": -21.05, "lon": 55.5 },
+      { "id": "L1", "est": 10, "nord": 9, "lat": -21.04991916, "lon": 55.50009618 },
+      { "id": "L2", "est": 20, "nord": 0, "lat": -21.05, "lon": 55.50019236 },
+      { "id": "L3", "est": 30, "nord": 9, "lat": -21.04991916, "lon": 55.50028854 },
+      { "id": "L4", "est": 40, "nord": 0, "lat": -21.05, "lon": 55.50038472 },
+      { "id": "L5", "est": 50, "nord": 9, "lat": -21.04991916, "lon": 55.5004809 },
+      { "id": "L6", "est": 60, "nord": 0, "lat": -21.05, "lon": 55.50057708 },
+      { "id": "L7", "est": 70, "nord": 9, "lat": -21.04991916, "lon": 55.50067326 },
+      { "id": "L8", "est": 80, "nord": 0, "lat": -21.05, "lon": 55.50076944 }
+    ],
+    "jonctionsIds": [],
+    "departId": "L0",
+    "arriveeId": "L8"
+  },
+  "pointEauE": { "id": "E", "est": 300, "nord": 15 }
+}
