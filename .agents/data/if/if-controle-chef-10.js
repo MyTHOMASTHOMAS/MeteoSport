@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Script d'aiguillage If — Déclenche la revue du Chef tous les 10 tests écrits
- * (ou en fin de planification s'il reste au moins 1 test `A_VERIFIER`).
+ * Script d'aiguillage If — Déclenche la revue du Chef par lots de 10 tests écrits
+ * (ou sur le reliquat `A_VERIFIER` en fin de planification).
  *
  * @returns {boolean} true -> port 0 (appeler le Chef), false -> port 1 (continuer sans Chef)
  */
@@ -24,10 +24,9 @@ export default function ifControleChef10() {
     return true;
   }
 
-  if (caseActive === 'AUCUN' && pendingCount > 0) {
+  if ((!caseActive || caseActive === 'AUCUN') && pendingCount > 0) {
     return true;
   }
 
   return false;
 }
-

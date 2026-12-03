@@ -1,5 +1,5 @@
 {
   "id": "exit-chef-tests-decision",
   "name": "Ordre de sortie décision Chef Tests",
-  "content": "Termine impérativement ta réponse par une ligne contenant uniquement l'une des 2 décisions exactes :\n- 'DECISION: CONTINUER' (s'il reste des CASE EN_COURS ou A_FAIRE après validation/correction du lot)\n- 'DECISION: TOUT_TERMINE' (si tous les CASE du plan de travail sont au statut VALIDE)"
+  "content": "Termine impérativement ta réponse par une ligne contenant uniquement l'une des 2 décisions exactes :\n- 'DECISION: CONTINUER' (s'il reste des CASE EN_COURS, A_FAIRE ou encore A_VERIFIER après validation/correction du lot)\n- 'DECISION: TOUT_TERMINE' (uniquement si tous les CASE du plan de travail sont au statut VALIDE)"
 }

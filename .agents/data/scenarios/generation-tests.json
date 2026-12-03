@@ -13,9 +13,8 @@
     },
     {
       "id": "n-plan",
-      "type": "run",
-      "agentId": "agent-chef-tests",
-      "promptId": "prompt-chef-tests-planification",
+      "type": "command",
+      "commandLine": "node scripts/validation/init-planification-tests.mjs",
       "position": {
         "x": 178.1757772823239,
         "y": 118.99709394496662
@@ -55,6 +54,7 @@
       "id": "n-if-chef",
       "type": "if",
       "ifScriptId": "if-controle-chef-10",
+      "requiredPower": 1,
       "position": {
         "x": 1090.4914552162504,
         "y": 401.0675474851552
@@ -120,7 +120,7 @@
     {
       "sourceNodeId": "n-plan",
       "sourcePortIndex": 0,
-      "targetNodeId": "n-if-spec",
+      "targetNodeId": "n-if-chef",
       "targetPortIndex": 0,
       "key": "init"
     },
@@ -134,7 +134,7 @@
     {
       "sourceNodeId": "n-clean-batch",
       "sourcePortIndex": 0,
-      "targetNodeId": "n-if-spec",
+      "targetNodeId": "n-if-chef",
       "targetPortIndex": 0,
       "key": "batch_loop"
     },
