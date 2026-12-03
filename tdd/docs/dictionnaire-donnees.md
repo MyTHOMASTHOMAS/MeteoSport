@@ -182,7 +182,7 @@ Sert uniquement à départager trail et pêche quand leurs scores sont
 | Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
 |---|---|---|---|---|---|---|
 | `id` | Identifiant | `ID` | O | T | | |
-| `compte_id` | Compte | `ID` | O | T | Clé étrangère, `ON DELETE CASCADE` | `ADR-002` |
+| `compte_id` | Compte | `ID` | O | T | Clé étrangère, `ON DELETE CASCADE` ; unique (un seul jeton par compte) | `ADR-002`, `SPEC-AUTH-03`, `ADR-004` |
 | `empreinte` | Empreinte SHA-256 du jeton | `TEXTE(64)` | O | C | Le jeton en clair n'est jamais stocké ; unique | `SPEC-AUTH-03`, `ADR-004` |
 | `expire_le` | Expiration | `INSTANT` | O | C | Création + 30 min (provisoire) | `ADR-004` |
 

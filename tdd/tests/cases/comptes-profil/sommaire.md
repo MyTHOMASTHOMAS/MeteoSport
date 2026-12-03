@@ -271,7 +271,7 @@ Relevés pendant la rédaction des fiches. Les ADR, les signatures et les diagra
 | Route de l'état de session | `ADR-004`, `ADR-006` et `ADR-011` : `/api/auth/session` | Signatures : `/api/session` |
 | Sonde de disponibilité | `ADR-006` et `ADR-011` : `/api/sante` | Signatures : route absente |
 | Route de suppression du compte | `ADR-004` : `DELETE /api/moi/compte` | `signature-server-controllers.md` : `POST /api/moi/suppression` |
-| Historique du consentement | `SPEC-AUTH-05` et `ADR-002` : toutes les dates d'accord et de retrait | `uml/domain/comptes-profil.puml` : un seul accord et un seul retrait par compte, incompatible avec `32` et `44` |
+| Historique du consentement | `SPEC-AUTH-05` et `ADR-002` : toutes les dates d'accord et de retrait | **Réglé le 02/12/2026** : `uml/domain/comptes-profil.puml` porte désormais `0..*` consentements par compte, au plus un en cours, comme le MCD |
 | Nom du rôle | `ADR-004` et signatures : `utilisateur` | `uml/domain/comptes-profil.puml` : `pratiquant` |
 | Plages acceptées du profil | `signature-shared.md` : schémas partagés | `uml/domain/comptes-profil.puml` : paramètres métier |
 | Dossier des cas | `ADR-011`, point 3 : code du domaine (`auth/`) | Convention retenue le 30/11/2026 : nom de la spec (`comptes-profil/`) ; les tests automatisés restent dans `auth/` |

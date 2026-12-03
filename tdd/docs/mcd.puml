@@ -247,7 +247,7 @@ COMPTE "0,n" -- A_CONSENTIR
 A_CONSENTIR -- "1,1" CONSENTEMENT
 COMPTE "0,1" -- A_RENSEIGNER
 A_RENSEIGNER -- "1,1" PROFIL
-COMPTE "0,n" -- A_DEMANDER
+COMPTE "0,1" -- A_DEMANDER
 A_DEMANDER -- "1,1" JETON
 
 ' --- Référentiels -----------------------------------------------------------

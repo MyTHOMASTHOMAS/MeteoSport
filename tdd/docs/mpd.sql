@@ -128,16 +128,16 @@ CREATE TABLE profil_forme (
 );
 COMMENT ON TABLE profil_forme IS 'Profil de forme ; n''existe qu''avec un consentement en cours (RG-01).';
 
--- DEMANDER (0,n)-(1,1)
+-- DEMANDER (0,1)-(1,1) : un seul jeton par compte (SPEC-AUTH-03 AC-4, ADR-004)
 CREATE TABLE jeton_reinitialisation (
   id          UUID        PRIMARY KEY,
   compte_id   UUID        NOT NULL REFERENCES compte (id) ON DELETE CASCADE,
   empreinte   CHAR(64)    NOT NULL,
   expire_le   TIMESTAMPTZ NOT NULL,
+  CONSTRAINT jeton_compte_uq    UNIQUE (compte_id),
   CONSTRAINT jeton_empreinte_uq UNIQUE (empreinte),
   CONSTRAINT jeton_empreinte_ck CHECK (empreinte ~ '^[0-9a-f]{64}$')
 );
-CREATE INDEX jeton_reinitialisation_compte_idx ON jeton_reinitialisation (compte_id);
 COMMENT ON TABLE jeton_reinitialisation IS 'Jeton de réinitialisation : empreinte SHA-256 seulement (ADR-004).';
 
 -- Table technique imposée par connect-pg-simple (ADR-004). Pas de clé

@@ -76,7 +76,7 @@ class "Paramétrage métier" as Parametrage {
 
 class "Forçage d'état" as Forcage <<externe>>
 
-Compte "1" *-- "0..1" Consentement
+Compte "1" *-- "0..*" Consentement : historique des accords\net retraits ; au plus un en cours
 Compte "1" *-- "0..1" Profil : n'existe qu'avec un\nconsentement en cours
 Compte "1" *-- "1" Classement
 Forcage "0..*" --> "1" Compte : auteur\n(administrateur)
