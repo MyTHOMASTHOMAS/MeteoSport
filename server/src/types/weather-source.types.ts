@@ -65,6 +65,11 @@ export interface EchecSource {
   readonly sourceId: string;
   /** Message neutre destiné aux journaux. */
   readonly message: string;
+  /**
+   * Instant de reprise éventuel après un refus de quota (`Retry-After`), en
+   * ISO 8601 ; absent si la source ne l'indique pas (`P-18`).
+   */
+  readonly heureReprise?: string;
 }
 
 /** Source externe datée, implémentée par un fournisseur de `libs/sources/`. */

@@ -241,9 +241,7 @@ export function distanceGeodesique(
 export function longueurPolyligne(
   points: readonly PointGeographique[],
 ): number {
-  const valides = points.map((point, i) =>
-    pointValide(point, `points[${i}]`),
-  );
+  const valides = points.map((point, i) => pointValide(point, `points[${i}]`));
   let total = 0;
   for (let i = 1; i < valides.length; i += 1) {
     const precedent = valides[i - 1];

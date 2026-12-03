@@ -1,0 +1,185 @@
+/**
+ * @pendingAudit Sous-module extrait de `weather-collection.service.ts`
+ * (SRV-SVC-021) pour respecter le plafond de 300 lignes (`SPEC-ARCH-07`) :
+ * routage de la persistance datée (prévisions, marines, vigilances, état sentiers).
+ *
+ * @packageDocumentation
+ */
+import { genererUuidV4 } from "../../libs/crypto/uuid.lib.js";
+import type {
+  CreneauMarinStocke,
+  DepotMeteo,
+  VigilanceStockee,
+} from "../../types/weather-repository.types.js";
+import type {
+  ReponseSourceDatee,
+  SecteurCollecte,
+  TypeDonneeSource,
+} from "../../types/weather-source.types.js";
+
+import {
+  estObjet,
+  extraireTableauObjets,
+  nombreFini,
+  parserDateCollecte,
+  persisterPrevisionsEtPluies,
+  resoudreCreneauHoraire,
+  tronquerHeurePleine,
+} from "./weather-collection-previsions.helper.js";
+
+/**
+ * Résout l'horodatage `maj_le` à persister (date producteur prioritaire,
+ * sinon date de réception).
+ *
+ * @param reponse - Réponse datée de la source.
+ * @param maintenant - Instant de repli.
+ * @returns Date `maj_le` valide.
+ */
+export function resoudreMajLe(
+  reponse: ReponseSourceDatee,
+  maintenant: Readonly<Date>,
+): Date {
+  return (
+    parserDateCollecte(reponse.dateMiseAJour) ??
+    parserDateCollecte(reponse.dateReception) ??
+    new Date(maintenant.getTime())
+  );
+}
+
+/** Options de persistance d'une réponse collectée. */
+export interface OptionsPersistanceCollecte {
+  /** Dépôt météo. */
+  readonly depot: DepotMeteo;
+  /** Type de donnée livré. */
+  readonly typeDonnee: TypeDonneeSource;
+  /** Code de source. */
+  readonly sourceId: string;
+  /** Secteur collecté. */
+  readonly secteur: SecteurCollecte;
+  /** Réponse datée. */
+  readonly reponse: ReponseSourceDatee;
+  /** Horodatage effectif. */
+  readonly majLe: Readonly<Date>;
+}
+
+/**
+ * Persiste les données marines d'un spot (`Open-Meteo Marine` ou équivalent).
+ *
+ * @param options - Paramètres de persistance marine.
+ * @returns Promesse résolue après écriture.
+ */
+async function persisterMarines(
+  options: Readonly<OptionsPersistanceCollecte>,
+): Promise<void> {
+  const { depot, sourceId, secteur, reponse, majLe } = options;
+  const spotId = secteur.id;
+  const bruts = extraireTableauObjets(reponse.donnees, [
+    "creneaux",
+    "creneauxMarins",
+    "donneesMarines",
+  ]);
+  if (bruts === null || bruts.length === 0) {
+    await depot.enregistrerDonneesMarines([
+      {
+        spotId,
+        creneau: tronquerHeurePleine(majLe),
+        houle: null,
+        vent: null,
+        hauteurMaree: null,
+        source: sourceId,
+        majLe,
+      },
+    ]);
+    return;
+  }
+  const creneaux: CreneauMarinStocke[] = [];
+  for (const item of bruts) {
+    const creneau = resoudreCreneauHoraire(item, majLe);
+    if (creneau === null) {
+      continue;
+    }
+    creneaux.push({
+      spotId,
+      creneau,
+      houle: nombreFini(item.houleM ?? item.houle),
+      vent: nombreFini(item.ventMoyenKmh ?? item.vent),
+      hauteurMaree: nombreFini(item.hauteurMerM ?? item.hauteurMaree),
+      source: sourceId,
+      majLe,
+    });
+  }
+  if (creneaux.length > 0) {
+    await depot.enregistrerDonneesMarines(creneaux);
+  }
+}
+
+/**
+ * Persiste les vigilances officielles d'une zone.
+ *
+ * @param options - Paramètres de persistance des vigilances.
+ * @returns Promesse résolue après remplacement.
+ */
+async function persisterVigilances(
+  options: Readonly<OptionsPersistanceCollecte>,
+): Promise<void> {
+  const { depot, sourceId, secteur, reponse, majLe } = options;
+  const zoneId = secteur.id;
+  const bruts = extraireTableauObjets(reponse.donnees, ["vigilances"]);
+  const liste: VigilanceStockee[] = [];
+  if (bruts !== null) {
+    for (const v of bruts) {
+      const debut = parserDateCollecte(v.debutUtc ?? v.debut) ?? majLe;
+      const fin = parserDateCollecte(v.finUtc ?? v.fin);
+      const niveau = typeof v.niveau === "string" ? v.niveau : "vert";
+      liste.push({
+        id: genererUuidV4(),
+        zoneId,
+        niveau,
+        debut,
+        fin: fin !== null && fin.getTime() > debut.getTime() ? fin : null,
+        source: sourceId,
+        majLe,
+      });
+    }
+  }
+  await depot.remplacerVigilances(zoneId, sourceId, liste);
+}
+
+/**
+ * Persiste une réponse datée dans le dépôt météo selon le type de donnée.
+ *
+ * @param options - Dépôt, type de donnée, source, secteur, réponse et date.
+ * @returns Promesse résolue après persistance.
+ */
+export async function persisterReponseCollecte(
+  options: Readonly<OptionsPersistanceCollecte>,
+): Promise<void> {
+  const { depot, typeDonnee, sourceId, secteur, reponse, majLe } = options;
+  if (typeDonnee === "previsions") {
+    await persisterPrevisionsEtPluies({
+      depot,
+      sourceId,
+      zoneId: secteur.id,
+      reponse,
+      majLe,
+    });
+    return;
+  }
+  if (typeDonnee === "marines") {
+    await persisterMarines(options);
+    return;
+  }
+  if (typeDonnee === "vigilances") {
+    await persisterVigilances(options);
+    return;
+  }
+  if (typeDonnee === "etat_sentiers") {
+    const obj = estObjet(reponse.donnees) ? reponse.donnees : null;
+    await depot.enregistrerEtatSentier({
+      sentierId: secteur.id,
+      source: sourceId,
+      etat: obj?.etat === "ferme" ? "ferme" : "ouvert",
+      majLe,
+    });
+  }
+}

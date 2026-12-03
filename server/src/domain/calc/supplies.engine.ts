@@ -1,0 +1,212 @@
+/**
+ * [SRV-DOM-034] Quantités d'eau et de nourriture selon la durée, l'effort
+ * et la chaleur prévue (`SPEC-CALC-03`, `REQ-013`, `R-05`, `R-07`, `R-09`,
+ * `R-17`, `ADR-008`).
+ *
+ * Correction thermique tronçon par tronçon ; points d'eau sans effet ;
+ * température absente/périmée ⇒ quantité de base (minimum) nommant les
+ * zones ; durée non estimable ⇒ quantités `null`.
+ *
+ * @packageDocumentation
+ */
+import type { ContexteCalcul } from "./calculation-context.types.js";
+import type { ResultatQuantites } from "./calculation-engines.types.js";
+import {
+  coefficientThermique,
+  debitCaloriesBase,
+  debitEauBaseLh,
+  hasAltitudesExploitables,
+  isTemperatureUtilisable,
+  resoudrePoidsKg,
+  type RegleRavitaillement,
+  type TronconRavitaillement,
+} from "./supplies-thermal.helper.js";
+
+/** Motif filet altitude (`SPEC-CALC-01` cas limite 5 / `SPEC-CALC-03` cas 8). */
+const MOTIF_ALTITUDE =
+  "altitude manquante : quantités non estimables (aucune valeur inventée)";
+
+/**
+ * Lit la table de ravitaillement injectée.
+ *
+ * @param contexte - Contexte de calcul.
+ * @returns Règle, éventuellement vide.
+ */
+function lireRegle(contexte: Readonly<ContexteCalcul>): RegleRavitaillement {
+  const tables = contexte.tablesRegles as
+    Readonly<Record<string, unknown>> | undefined;
+  const brut = tables?.ravitaillement;
+  if (brut && typeof brut === "object") {
+    return brut as RegleRavitaillement;
+  }
+  return {};
+}
+
+/**
+ * Collecte les tronçons (trajet.troncons) pour le ravitaillement.
+ *
+ * @param contexte - Contexte.
+ * @returns Suite ordonnée.
+ */
+function lireTroncons(
+  contexte: Readonly<ContexteCalcul>,
+): readonly TronconRavitaillement[] {
+  const trajet = contexte.trajet as
+    Readonly<{ troncons?: readonly TronconRavitaillement[] }> | undefined;
+  return trajet?.troncons ?? [];
+}
+
+/**
+ * Avertissements de profil déjà présents (défauts `R-17`).
+ *
+ * @param profil - Profil effectif ou saisi.
+ * @returns Messages nommant les champs substitués.
+ */
+function avertissementsProfil(
+  profil: ContexteCalcul["profil"],
+): readonly string[] {
+  if (profil === undefined) {
+    return [];
+  }
+  const liste =
+    "avertissements" in profil && Array.isArray(profil.avertissements)
+      ? profil.avertissements
+      : [];
+  const defauts =
+    "defautsAppliques" in profil && Array.isArray(profil.defautsAppliques)
+      ? profil.defautsAppliques
+      : [];
+  const messages: string[] = [...liste.map(String)];
+  for (const champ of defauts) {
+    const c = String(champ).toLowerCase();
+    if (c === "vma") {
+      messages.push(
+        "quantités non personnalisées : VMA remplacée par sa valeur par défaut",
+      );
+    }
+    if (c === "poids") {
+      messages.push(
+        "quantités non personnalisées : poids remplacé par sa valeur par défaut",
+      );
+    }
+  }
+  return messages;
+}
+
+/**
+ * Calcule les quantités d'eau et de nourriture d'un itinéraire.
+ *
+ * @param contexte - Trajet, profil, table `ravitaillement`, paramètres.
+ * @returns Quantités brutes (sans arrondi d'affichage) et trace.
+ * @throws Ne lève pas : les manques sont signalés dans le résultat.
+ */
+export function calculerQuantites(
+  contexte: Readonly<ContexteCalcul>,
+): ResultatQuantites {
+  const troncons = lireTroncons(contexte);
+  const regle = lireRegle(contexte);
+  const paliers = regle.coefficientsThermiquesEau ?? [];
+  const poidsKg = resoudrePoidsKg(
+    contexte.profil as Readonly<Record<string, unknown>> | undefined,
+    contexte.parametres?.poidsDefaut,
+    regle.poidsReferenceKg,
+  );
+  const debitEau = debitEauBaseLh(regle, poidsKg);
+  const debitKcal = debitCaloriesBase(regle, poidsKg);
+  const avertissements: string[] = [...avertissementsProfil(contexte.profil)];
+  const signalements: string[] = [];
+  const zonesSansTemperature = new Set<string>();
+
+  let eauTotale = 0;
+  let dureeTotaleH = 0;
+  let estMinimumEau = false;
+
+  for (const troncon of troncons) {
+    const duree = troncon.dureeHeures;
+    if (
+      !hasAltitudesExploitables(troncon) ||
+      duree === null ||
+      duree === undefined ||
+      !Number.isFinite(duree)
+    ) {
+      const message = MOTIF_ALTITUDE;
+      return {
+        eauLitres: null,
+        caloriesKcal: null,
+        eau: null,
+        calories: null,
+        nourritureKcal: null,
+        nonEstimable: true,
+        estMinimumEau: false,
+        deductionPointsEauLitres: 0,
+        avertissements,
+        signalements: [...signalements, message],
+        message,
+        messageNonEstimable: message,
+        trace: {
+          nonEstimable: true,
+          eauLitres: null,
+          caloriesKcal: null,
+          manques: [message],
+          avertissements,
+        },
+      };
+    }
+
+    dureeTotaleH += duree;
+    if (isTemperatureUtilisable(troncon)) {
+      const coef = coefficientThermique(
+        troncon.temperaturePrevueC as number,
+        paliers,
+      );
+      eauTotale += duree * debitEau * coef;
+    } else {
+      estMinimumEau = true;
+      eauTotale += duree * debitEau;
+      const zone = String(troncon.zone ?? troncon.identifiant ?? "zone");
+      zonesSansTemperature.add(zone);
+    }
+  }
+
+  const caloriesTotales = dureeTotaleH * debitKcal;
+  for (const zone of zonesSansTemperature) {
+    const msg =
+      `Température indisponible ou périmée sur ${zone} : ` +
+      `la correction de chaleur n'a pas pu être appliquée ; ` +
+      `quantité d'eau affichée comme un minimum.`;
+    avertissements.push(msg);
+    signalements.push(msg);
+  }
+
+  const messageTemperature =
+    zonesSansTemperature.size > 0
+      ? avertissements[avertissements.length - 1]
+      : undefined;
+
+  return {
+    eauLitres: eauTotale,
+    caloriesKcal: caloriesTotales,
+    eau: eauTotale,
+    calories: caloriesTotales,
+    nourritureKcal: caloriesTotales,
+    nonEstimable: false,
+    estMinimumEau,
+    deductionPointsEauLitres: 0,
+    avertissements,
+    signalements,
+    message: messageTemperature,
+    messageTemperature,
+    messages: avertissements,
+    trace: {
+      eauLitres: eauTotale,
+      caloriesKcal: caloriesTotales,
+      estMinimumEau,
+      deductionPointsEauLitres: 0,
+      avertissements,
+      manques: [...zonesSansTemperature].map(
+        (z) => `température manquante : ${z}`,
+      ),
+      messages: avertissements,
+    },
+  };
+}

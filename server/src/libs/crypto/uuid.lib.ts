@@ -1,0 +1,28 @@
+/**
+ * Génération d'identifiants UUID v4 (`SPEC-ARCH-03`, MPD : pas de
+ * `DEFAULT gen_random_uuid()`, attribution applicative).
+ *
+ * @pendingAudit Sous-module crypto pour les services P1 (historique
+ * paramètres, etc.) ; à rattacher à l'inventaire `signature-server-libs.md`.
+ *
+ * @packageDocumentation
+ */
+import { randomBytes } from "node:crypto";
+
+/**
+ * Produit un UUID v4 (RFC 4122) à partir d'octets aléatoires sûrs.
+ *
+ * @returns L'identifiant au format canonique `8-4-4-4-12`.
+ */
+export function genererUuidV4(): string {
+  const octets = randomBytes(16);
+  const six = octets[6];
+  const huit = octets[8];
+  if (six === undefined || huit === undefined) {
+    throw new Error("Génération UUID impossible : buffer incomplet.");
+  }
+  octets[6] = (six & 0x0f) | 0x40;
+  octets[8] = (huit & 0x3f) | 0x80;
+  const hex = octets.toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}

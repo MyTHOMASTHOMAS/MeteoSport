@@ -283,9 +283,7 @@ export const schemaDemandeAjustement = schemaCriteresBruts
   }));
 
 /**
- * Filtres du trajet conseillé (`SPEC-TRAIL-07` AC-3) : type de sortie,
- * dénivelé accepté et difficulté maximale s'ils sont saisis. La plage de
- * distance ou de durée du mode suggestion n'en fait pas partie (AC-11).
+ * Filtres du trajet conseillé (`SPEC-TRAIL-07` AC-3).
  */
 export const schemaFiltresTrajetConseille = z.object({
   typeSortie: z.enum(TYPES_SORTIE),
