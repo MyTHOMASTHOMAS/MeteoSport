@@ -26,6 +26,7 @@ import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants
 
 import { creerApplication } from "../../../src/app.js";
 import { calculerCumulPluies } from "../../../src/domain/meteo/index.js";
+import { creerSourceQuotaRepository } from "../../../src/libs/db/source-quota.repository.js";
 import { creerDepotCacheMeteo } from "../../../src/libs/db/weather-cache.repository.js";
 import { creerServiceCollecteMeteo } from "../../../src/services/meteo/weather-collection.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
@@ -406,7 +407,11 @@ function resoudreDepot(
     const c = dependances[cle];
     if (c !== null && typeof c === "object") return c as DepotMeteo;
   }
-  return creerDepotCacheMeteo({ accesBdd }) as DepotMeteo;
+  // DepotMeteo complet : cache + compteurs de quota, comme le service.
+  return Object.freeze({
+    ...creerDepotCacheMeteo({ accesBdd }),
+    ...creerSourceQuotaRepository({ accesBdd }),
+  });
 }
 
 async function demarrerContexte(options: {

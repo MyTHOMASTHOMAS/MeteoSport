@@ -22,6 +22,7 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 
+import { creerSourceQuotaRepository } from "../../../src/libs/db/source-quota.repository.js";
 import { creerDepotCacheMeteo } from "../../../src/libs/db/weather-cache.repository.js";
 import { creerServiceCollecteMeteo } from "../../../src/services/meteo/weather-collection.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
@@ -356,7 +357,11 @@ function resoudreDepot(
       return c as DepotMeteo;
     }
   }
-  return creerDepotCacheMeteo({ accesBdd }) as DepotMeteo;
+  // DepotMeteo complet : cache + compteurs de quota, comme le service.
+  return Object.freeze({
+    ...creerDepotCacheMeteo({ accesBdd }),
+    ...creerSourceQuotaRepository({ accesBdd }),
+  });
 }
 
 function extraireListeHistorique(brut: unknown): Record<string, unknown>[] {
@@ -530,6 +535,8 @@ function nombre(valeur: unknown): number | null {
 
 function chaine(valeur: unknown): string | null {
   if (typeof valeur === "string" && valeur.length > 0) return valeur;
+  // Le dépôt (DepotMeteo) renvoie les instants en Date.
+  if (valeur instanceof Date) return valeur.toISOString();
   return null;
 }
 
@@ -580,13 +587,14 @@ function debutCreneauEntree(entree: Record<string, unknown>): string | null {
 
 function pluieEntree(entree: Record<string, unknown>): number | null {
   return nombre(
-    champ(entree, ["pluieMm", "pluie", "precipitationMm", "valeur"]),
+    champ(entree, ["pluieMm", "pluie", "precipitationMm", "valeur", "hauteur"]),
   );
 }
 
 function majEntree(entree: Record<string, unknown>): string | null {
   return chaine(
     champ(entree, [
+      "majLe",
       "dateMiseAJour",
       "miseAJour",
       "updatedAt",
