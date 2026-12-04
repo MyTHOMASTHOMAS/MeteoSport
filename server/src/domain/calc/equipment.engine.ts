@@ -58,7 +58,7 @@ function lirePassages(
  * @param motifsParArticle - Accumulateur des motifs par article.
  */
 function appliquerGrillePassage(
-  passage: Readonly<PassageEquipementBrut>,
+  passage: Readonly<PassageEquipement>,
   lignes: readonly Readonly<{
     readonly article?: string;
     readonly donnee?: string;
@@ -95,7 +95,7 @@ function appliquerGrillePassage(
  * @returns `true` si non évaluable.
  */
 function isPassageNonEvaluable(
-  passage: Readonly<PassageEquipementBrut>,
+  passage: Readonly<PassageEquipement>,
 ): boolean {
   const altitudesAbsentes =
     passage.altitudes === null ||

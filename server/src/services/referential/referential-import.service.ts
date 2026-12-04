@@ -25,8 +25,8 @@ import type { DepotReferentiel } from "../../types/referential-repository.types.
 import {
   construireLotPersistance,
   type JonctionImportBrute,
-} from "./referential-import-mapping.helper.js";
-import { versSentierImportBrut } from "./referential-import-parse.helper.js";
+} from "./referential-import-mapping.service.js";
+import { versSentierImportBrut } from "./referential-import-parse.service.js";
 import {
   collecterIdsFichier,
   compteRenduRefusGlobal,
@@ -36,7 +36,7 @@ import {
   lireLotDepuisSource,
   resoudreConservationHeures,
   type CompteRenduImport,
-} from "./referential-import-run.helper.js";
+} from "./referential-import-run.service.js";
 
 export type { CompteRenduImport };
 
@@ -86,7 +86,15 @@ export interface ServiceImportReferentiels {
 }
 
 async function chargerElementsExistants(
-  depotReferentiel: ReturnType<typeof creerReferentialRepository> | undefined,
+  depotReferentiel:
+    | Pick<
+        ReturnType<typeof creerReferentialRepository>,
+        | "listerSentiers"
+        | "listerSpots"
+        | "listerPointsEau"
+        | "listerParcoursPilotes"
+      >
+    | undefined,
 ) {
   if (depotReferentiel === undefined) {
     return [[], [], [], []] as const;
@@ -102,7 +110,14 @@ async function chargerElementsExistants(
 async function lireEtValiderLot(
   source: unknown,
   lecteur: DependancesServiceImportReferentiels["lecteurDonnees"],
-) {
+): Promise<
+  | { readonly erreur: CompteRenduImport }
+  | {
+      readonly data: ReturnType<
+        typeof schemaFichierImportReferentiels.parse
+      >;
+    }
+> {
   const lecture = await lireLotDepuisSource(source, lecteur);
   if ("erreur" in lecture) {
     return { erreur: lecture.erreur } as const;

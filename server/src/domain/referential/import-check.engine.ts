@@ -29,6 +29,7 @@ import { motifJonctionSentierInvalide } from "./import-check-jonction.helper.js"
 import {
   IDS_PARCOURS_PANEL_PILOTE,
   MOTIF_PANEL_PILOTE_FERME,
+  type AliasEnBase,
   type CritereImportBrut,
   type DetailRefusImport,
   type EntreeConsultationCriteres,
@@ -84,7 +85,7 @@ export { calculerMetriquesTrace } from "./import-check-geometry.helper.js";
 function controlerTousAlias(
   sentiers: readonly SentierImportBrut[],
   spots: readonly SpotImportBrut[],
-  aliasEnBase: readonly AliasExistant[],
+  aliasEnBase: readonly AliasEnBase[],
 ): readonly DetailRefusImport[] {
   const pairesAlias = collecterPairesAlias(sentiers, spots);
   const ctrlAlias = controlerAliasFichier(pairesAlias);
@@ -105,24 +106,30 @@ function controlerTousAlias(
   return aliasRefuses;
 }
 
+/** Résultat du contrôle d'un lot : éléments admis et refus motivés. */
+type LotControle<T> = Readonly<{
+  admis: T[];
+  refuses: readonly DetailRefusImport[];
+}>;
+
 /**
  * Contrôle le lot de sentiers et retourne les admis, tracés et refus.
  *
  * @param entree - Lot complet.
  * @param idsPanel - Identifiants du panel.
  * @param idsDupliques - Identifiants en doublon.
- * @param refuses - Accumulateur des refus.
- * @returns Sentiers admis et tracés indexés.
+ * @returns Sentiers admis, tracés indexés et refus.
  */
 function controlerLotSentiers(
   entree: Readonly<EntreeControleImport>,
   idsPanel: ReadonlySet<string>,
   idsDupliques: ReadonlySet<string>,
-  refuses: DetailRefusImport[],
 ): {
   readonly admis: SentierAdmisImport[];
   readonly traces: Map<string, NonNullable<SentierImportBrut["trace"]>>;
+  readonly refuses: readonly DetailRefusImport[];
 } {
+  const refuses: DetailRefusImport[] = [];
   const jonctionsParId = indexerJonctions(entree.jonctions ?? []);
   const admis: SentierAdmisImport[] = [];
   const traces = new Map<string, NonNullable<SentierImportBrut["trace"]>>();
@@ -153,7 +160,7 @@ function controlerLotSentiers(
     }
     admis.push(resultat.admis);
   }
-  return { admis, traces };
+  return { admis, traces, refuses };
 }
 
 /**
@@ -161,14 +168,13 @@ function controlerLotSentiers(
  *
  * @param spots - Spots du lot.
  * @param idsDupliques - Identifiants en doublon.
- * @param refuses - Accumulateur des refus.
- * @returns Spots admis.
+ * @returns Spots admis et refus.
  */
 function controlerLotSpots(
   spots: readonly SpotImportBrut[],
   idsDupliques: ReadonlySet<string>,
-  refuses: DetailRefusImport[],
-): SpotImportBrut[] {
+): LotControle<SpotImportBrut> {
+  const refuses: DetailRefusImport[] = [];
   const spotsAdmis: SpotImportBrut[] = [];
   for (const spot of spots) {
     if (typeof spot.id === "string" && idsDupliques.has(spot.id)) {
@@ -181,7 +187,7 @@ function controlerLotSpots(
     }
     spotsAdmis.push(resultat.admis);
   }
-  return spotsAdmis;
+  return { admis: spotsAdmis, refuses };
 }
 
 /**
@@ -190,8 +196,7 @@ function controlerLotSpots(
  * @param pointsEau - Points d'eau du lot.
  * @param idsDupliques - Identifiants en doublon.
  * @param options - Tracés et distance maximale.
- * @param refuses - Accumulateur des refus.
- * @returns Points d'eau admis.
+ * @returns Points d'eau admis et refus.
  */
 function controlerLotPointsEau(
   pointsEau: readonly PointEauImportBrut[],
@@ -203,8 +208,8 @@ function controlerLotPointsEau(
     >;
     readonly distanceMax: number | undefined;
   },
-  refuses: DetailRefusImport[],
-): PointEauImportBrut[] {
+): LotControle<PointEauImportBrut> {
+  const refuses: DetailRefusImport[] = [];
   const pointsEauAdmis: PointEauImportBrut[] = [];
   for (const point of pointsEau) {
     if (typeof point.id === "string" && idsDupliques.has(point.id)) {
@@ -221,7 +226,7 @@ function controlerLotPointsEau(
     }
     pointsEauAdmis.push(resultat.admis);
   }
-  return pointsEauAdmis;
+  return { admis: pointsEauAdmis, refuses };
 }
 
 /**
@@ -267,19 +272,25 @@ export function controlerImport(
     spots,
     entree.aliasEnBase ?? [],
   );
-  const { admis, traces } = controlerLotSentiers(
+  const lotSentiers = controlerLotSentiers(
     entree,
     idsPanel,
     dupSentiers.idsDupliques,
-    refuses,
   );
-  const spotsAdmis = controlerLotSpots(spots, dupSpots.idsDupliques, refuses);
-  const pointsEauAdmis = controlerLotPointsEau(
+  const { admis, traces } = lotSentiers;
+  const lotSpots = controlerLotSpots(spots, dupSpots.idsDupliques);
+  const lotPointsEau = controlerLotPointsEau(
     pointsEau,
     dupPointsEau.idsDupliques,
     { traces, distanceMax: entree.distanceMaxPointEauMetres },
-    refuses,
   );
+  refuses.push(
+    ...lotSentiers.refuses,
+    ...lotSpots.refuses,
+    ...lotPointsEau.refuses,
+  );
+  const spotsAdmis = lotSpots.admis;
+  const pointsEauAdmis = lotPointsEau.admis;
 
   const idsSentiersConnus = new Set<string>([
     ...(entree.idsExistants ?? []),

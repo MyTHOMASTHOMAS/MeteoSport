@@ -147,13 +147,13 @@ function agregerVerdict(
   plancher: NiveauVerdict,
 ): { readonly verdict: NiveauVerdict; readonly incomplet: boolean } {
   let verdict: NiveauVerdict = plancher;
-  let incomplet = false;
+  let isIncomplet = false;
   for (const c of criteres) {
     if (
       c.issue === ISSUE_REGLE_NON_EVALUABLE ||
       c.statut === ISSUE_REGLE_NON_EVALUABLE
     ) {
-      incomplet = true;
+      isIncomplet = true;
       verdict = maxSeverite(verdict, VERDICT_DEFAVORABLE);
       continue;
     }
@@ -161,7 +161,7 @@ function agregerVerdict(
       verdict = maxSeverite(verdict, c.niveau);
     }
   }
-  return { verdict, incomplet };
+  return { verdict, incomplet: isIncomplet };
 }
 
 /**

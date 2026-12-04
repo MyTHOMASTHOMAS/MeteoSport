@@ -29,6 +29,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Tous les événements à 10h00 Réunion → 06h00 UTC (Données CASE). */
 const INSTANT_INSCRIPTION_ISO = "2026-11-24T10:00:00.000+04:00";
@@ -87,12 +88,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   anciennesTrouvees: 0,
 } as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -592,7 +587,7 @@ describe("CASE-AUTH-44 — export après retrait du consentement", () => {
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_INSCRIPTION_UTC);
 
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);

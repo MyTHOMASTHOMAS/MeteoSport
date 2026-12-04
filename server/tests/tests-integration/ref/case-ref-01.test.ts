@@ -22,11 +22,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceGrapheSentiers } from "../../../src/services/referential/trail-graph.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -83,12 +83,6 @@ const DENIVELE_NEGATIF_M = 80;
 const ID_JONCTION_DEPART = uuidTest("ref01-jonction-depart-roche-ecrite");
 const ID_JONCTION_ARRIVEE = uuidTest("ref01-jonction-arrivee-roche-ecrite");
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 /** Forme lue attendue (Résultat attendu CASE — propriétés `referential.repository`). */
 type SentierCompletLu = {
@@ -216,7 +210,7 @@ async function chargerSentierRocheEcrite(accesBdd: AccesBdd): Promise<void> {
 describe("CASE-REF-01 — consultation sentier attributs cotation tracé 3D dénivelés", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
@@ -278,9 +272,9 @@ describe("CASE-REF-01 — consultation sentier attributs cotation tracé 3D dén
     for (let i = 0; i < SOMMETS_TRACE_3D.length; i += 1) {
       const attendu = SOMMETS_TRACE_3D[i];
       const obtenu = sommets[i];
-      expect(obtenu[0]).toBeCloseTo(attendu[0], 5);
-      expect(obtenu[1]).toBeCloseTo(attendu[1], 5);
-      expect(obtenu[2]).toBe(attendu[2]);
+      expect(obtenu![0]).toBeCloseTo(attendu![0], 5);
+      expect(obtenu![1]).toBeCloseTo(attendu![1], 5);
+      expect(obtenu![2]).toBe(attendu![2]);
     }
 
     // Et — longueur et dénivelés (+420 / −80 → valeurs absolues Résultat attendu).

@@ -248,7 +248,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
       });
 
   const evaluation = evaluerRegles(
-    gelerProfond({
+    (gelerProfond({
       criteres: Object.freeze([REGLE]),
       contexte: gelerProfond({
         sentierId: ID_P1,
@@ -264,7 +264,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
         previsionAbsente: situation.previsionAbsente,
         instant: new Date(INSTANT),
       }),
-    }),
+    })) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   return evaluerEtatSentier(

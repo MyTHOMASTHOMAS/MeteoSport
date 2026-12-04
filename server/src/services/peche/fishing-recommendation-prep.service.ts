@@ -33,20 +33,20 @@ import type {
   DepotMeteo,
   PrevisionHoraireStockee,
 } from "../../types/weather-repository.types.js";
-import { maxMajLe } from "../meteo/weather-read-format.helper.js";
+import { maxMajLe } from "../meteo/weather-read-format.service.js";
 import {
   creerIndisponibilite,
   extraireTendanceMareeCreneau,
   lireCumulPluieZone,
   lireVigilancesSecteur,
   type VigilancesZoneResolvees,
-} from "./fishing-data.helper.js";
+} from "./fishing-data.service.js";
 import {
   calculerDistanceKm,
   formaterIsoReunion,
   resoudreZoneSpot,
   type SeuilsFraicheurPeche,
-} from "./fishing-geo.helper.js";
+} from "./fishing-geo.service.js";
 
 const MS_PAR_HEURE = 3_600_000;
 
@@ -85,6 +85,8 @@ function filtrerDansCreneau<T extends { readonly creneau: Date }>(
  * Prépare les données météo, marines, pluies et vigilances d'un spot.
  *
  * @complexityExemption Chargement parallèle et agrégation fraîcheur/indisponibilités multi-sources
+ * @param args - Args.
+ * @returns Valeur de type `Promise<DonneesSpotPreparees>`.
  */
 export async function preparerSpotPourClassement(args: {
   readonly spot: SpotStocke;
@@ -256,7 +258,12 @@ export async function preparerSpotPourClassement(args: {
   };
 }
 
-/** Mappe un spot classé vers le contrat `SpotRecommande` (`SHD-SCH-009`). */
+/**
+ * Mappe un spot classé vers le contrat `SpotRecommande` (`SHD-SCH-009`).
+ *
+ * @param args - Args.
+ * @returns Valeur de type `SpotRecommande & { readonly dateMiseAJourMarines: string | null }`.
+ */
 export function mapperSpotRecommande(args: {
   readonly classe: SpotClasse;
   readonly spot: SpotStocke;

@@ -93,31 +93,31 @@ function empriseRect(
 
 function zonesOrdre(): readonly ZoneMeteo[] {
   return gelerProfond([
-    {
-      identifiant: ID_A_HAUT,
-      nom: ID_A_HAUT,
-      type: TYPE_ZONE_SECTEUR_ALTITUDE,
-      emprise: empriseRect(55.38, -21.1, 55.5, -21.0),
-      altitudeMin: ALT_LIMITE_M,
-      altitudeMax: null,
-    },
-    {
-      identifiant: ID_B_EST,
-      nom: ID_B_EST,
-      type: TYPE_ZONE_STATION,
-      emprise: empriseRect(55.5, -21.1, 55.58, -21.0),
-      altitudeMin: null,
-      altitudeMax: null,
-    },
-    {
-      identifiant: ID_C_BAS,
-      nom: ID_C_BAS,
-      type: TYPE_ZONE_SECTEUR_ALTITUDE,
-      emprise: empriseRect(55.38, -21.1, 55.5, -21.0),
-      altitudeMin: null,
-      altitudeMax: ALT_LIMITE_M,
-    },
-  ]) as readonly ZoneMeteo[];
+{
+identifiant: ID_A_HAUT,
+nom: ID_A_HAUT,
+type: TYPE_ZONE_SECTEUR_ALTITUDE,
+emprise: empriseRect(55.38,-21.1,55.5,-21.0),
+altitudeMin: ALT_LIMITE_M,
+altitudeMax: null,
+},
+{
+identifiant: ID_B_EST,
+nom: ID_B_EST,
+type: TYPE_ZONE_STATION,
+emprise: empriseRect(55.5,-21.1,55.58,-21.0),
+altitudeMin: null,
+altitudeMax: null,
+},
+{
+identifiant: ID_C_BAS,
+nom: ID_C_BAS,
+type: TYPE_ZONE_SECTEUR_ALTITUDE,
+emprise: empriseRect(55.38,-21.1,55.5,-21.0),
+altitudeMin: null,
+altitudeMax: ALT_LIMITE_M,
+},
+]) as unknown as readonly ZoneMeteo[];
 }
 
 function point3d(lon: number, lat: number, alt: number): Point3D {

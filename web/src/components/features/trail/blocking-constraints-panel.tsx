@@ -10,11 +10,16 @@ import type {
 } from "@meteosport/shared/types/itinerary.types.js";
 import type { JSX } from "react";
 
-import { presenterVerdict } from "../../../utils/verdict-display.utils.js";
+import { LABELS_CONTRAINTE_BLOQUANTE } from "../../../constants/labels.constants.js";
+import {
+  normaliserVerdict,
+  presenterVerdict,
+} from "../../../utils/verdict-display.utils.js";
 import { AlertBanner } from "../../ui/alert-banner.js";
 import { Badge } from "../../ui/badge.js";
 import { Button } from "../../ui/button.js";
 import { Card } from "../../ui/card.js";
+import { formaterDistanceKm } from "../../../utils/distance-format.utils.js";
 import styles from "./trail-features.module.css";
 
 /** Propriétés du composant {@link BlockingConstraintsPanel}. */
@@ -25,11 +30,40 @@ export interface BlockingConstraintsPanelProps {
   readonly parcoursProche?: Trajet | null;
   /** Callback optionnel pour sélectionner le parcours proche. */
   readonly onUtiliserParcoursProche?: (parcours: Trajet) => void;
+  /**
+   * Recherche départ → arrivée (« parcours proche », `SPEC-TRAIL-03`) ou
+   * suggestion par distance ou niveau (« trace proche », `SPEC-TRAIL-04`).
+   */
+  readonly nature?: "parcours" | "trace";
+}
+
+/** Libellés du résultat proche selon la nature de la demande. */
+const LIBELLES_PROCHE = Object.freeze({
+  parcours: Object.freeze({
+    titre: "Parcours proche réalisable",
+    absent: "Aucun parcours proche n'a été trouvé.",
+    action: "Voir ce parcours",
+  }),
+  trace: Object.freeze({
+    titre: "Trace proche réalisable",
+    absent: "Aucune trace proche n'a été trouvée.",
+    action: "Voir cette trace",
+  }),
+});
+
+function tonBadgeVerdict(
+  ton: "succes" | "danger" | "avertissement",
+): "success" | "danger" | "warning" {
+  if (ton === "succes") {
+    return "success";
+  }
+  return ton === "danger" ? "danger" : "warning";
 }
 
 /**
  * Affiche les contraintes bloquantes nommées et le parcours proche réalisable.
  *
+ * @complexityExemption Rendu conditionnel du parcours proche (verdict, résumé, action) selon les données reçues
  * @param props Propriétés du panneau de contraintes.
  * @returns Élément panneau JSX, ou `null` sans contrainte.
  */
@@ -41,72 +75,87 @@ export function BlockingConstraintsPanel(
   }
 
   const proche = props.parcoursProche ?? null;
-  const presentationProche = proche
-    ? presenterVerdict(proche.resultats.verdict)
+  const libelles = LIBELLES_PROCHE[props.nature ?? "parcours"];
+  const verdictProche = proche
+    ? normaliserVerdict(
+        proche.resultats?.verdict ?? (proche as { verdict?: unknown }).verdict,
+      )
+    : null;
+  const presentationProche = verdictProche
+    ? presenterVerdict(verdictProche)
     : null;
 
   return (
-    <section
-      className={styles.form}
-      aria-label="Contraintes bloquantes"
-      data-testid="contraintes-bloquantes"
-    >
-      <AlertBanner tone="danger" title="Itinéraire impossible en l'état">
-        <ul className={styles.list}>
-          {props.contraintes.map((contrainte, index) => (
-            <li key={`${contrainte.code}-${index}`}>
-              <span>{contrainte.message}</span>
-              {contrainte.valeurNecessaire !== null ? (
-                <span className={styles.metaText}>
-                  {" "}
-                  (valeur nécessaire : {String(contrainte.valeurNecessaire)})
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </AlertBanner>
+    <div className={styles.form}>
+      <section
+        aria-label="Contraintes bloquantes"
+        data-testid="contraintes-bloquantes"
+      >
+        <AlertBanner tone="danger" title="Itinéraire impossible en l'état">
+          <ul className={styles.list}>
+            {props.contraintes.map((contrainte, index) => (
+              <li key={`${contrainte.code}-${index}`}>
+                <strong>
+                  {LABELS_CONTRAINTE_BLOQUANTE[contrainte.code]} :{" "}
+                </strong>
+                <span>{contrainte.message}</span>
+                {contrainte.valeurNecessaire !== null ? (
+                  <span className={styles.metaText}>
+                    {" "}
+                    (valeur nécessaire : {String(contrainte.valeurNecessaire)})
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </AlertBanner>
+      </section>
 
-      {proche && presentationProche ? (
+      {proche ? null : <p className={styles.metaText}>{libelles.absent}</p>}
+
+      {proche ? (
         <Card
-          title="Parcours proche réalisable"
+          title={libelles.titre}
           headerAction={
-            <Badge
-              tone={
-                presentationProche.ton === "succes"
-                  ? "success"
-                  : presentationProche.ton === "danger"
-                    ? "danger"
-                    : "warning"
-              }
-            >
-              {presentationProche.libelle}
-            </Badge>
+            presentationProche ? (
+              <Badge tone={tonBadgeVerdict(presentationProche.ton)}>
+                {presentationProche.libelle}
+              </Badge>
+            ) : undefined
           }
         >
           <div className={styles.form}>
-            <div className={styles.summaryGrid}>
-              <div className={styles.summaryStat}>
-                <span className={styles.summaryLabel}>Distance</span>
-                <span className={styles.summaryValue}>
-                  {(proche.longueurTotaleM / 1000).toFixed(1)} km
-                </span>
-              </div>
-              {proche.denivelePositifTotalM !== null ? (
+            {proche.sentiers.length > 0 ? (
+              <p className={styles.metaText}>
+                Sentiers : {proche.sentiers.map((st) => st.nom).join(", ")}
+              </p>
+            ) : null}
+            {Number.isFinite(proche.longueurTotaleM) ? (
+              <div className={styles.summaryGrid}>
                 <div className={styles.summaryStat}>
-                  <span className={styles.summaryLabel}>Dénivelé positif</span>
+                  <span className={styles.summaryLabel}>Distance</span>
                   <span className={styles.summaryValue}>
-                    +{Math.round(proche.denivelePositifTotalM)} m
+                    {formaterDistanceKm(proche.longueurTotaleM)}
                   </span>
                 </div>
-              ) : null}
-              <div className={styles.summaryStat}>
-                <span className={styles.summaryLabel}>Difficulté</span>
-                <span className={styles.summaryValue}>
-                  {proche.difficulte.cotationGlobale ?? "non renseignée"}
-                </span>
+                {proche.denivelePositifTotalM !== null ? (
+                  <div className={styles.summaryStat}>
+                    <span className={styles.summaryLabel}>
+                      Dénivelé positif
+                    </span>
+                    <span className={styles.summaryValue}>
+                      +{Math.round(proche.denivelePositifTotalM)} m
+                    </span>
+                  </div>
+                ) : null}
+                <div className={styles.summaryStat}>
+                  <span className={styles.summaryLabel}>Difficulté</span>
+                  <span className={styles.summaryValue}>
+                    {proche.difficulte?.cotationGlobale ?? "non renseignée"}
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : null}
 
             {props.onUtiliserParcoursProche ? (
               <div className={styles.actions}>
@@ -115,13 +164,13 @@ export function BlockingConstraintsPanel(
                   variant="secondary"
                   onClick={() => props.onUtiliserParcoursProche?.(proche)}
                 >
-                  Consulter ce parcours proche
+                  {libelles.action}
                 </Button>
               </div>
             ) : null}
           </div>
         </Card>
       ) : null}
-    </section>
+    </div>
   );
 }

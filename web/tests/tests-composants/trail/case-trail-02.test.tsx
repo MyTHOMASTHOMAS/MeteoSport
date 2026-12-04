@@ -27,6 +27,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TrailSearchForm } from "../../../src/components/features/trail/trail-search-form.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 /** Données CASE. */
 const FUSEAU_PROCESSUS = "UTC";
@@ -393,7 +394,7 @@ describe("CASE-TRAIL-02 — critères envoyés avec la recherche", () => {
             Object.freeze({
               connecte: true,
               identifiant: "utilisateur-test@exemple.re",
-              roles: Object.freeze(["utilisateur"]),
+              roles: [ROLE_UTILISATEUR],
             }),
           );
         }

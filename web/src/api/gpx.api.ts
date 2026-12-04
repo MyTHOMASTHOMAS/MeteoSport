@@ -45,14 +45,14 @@ export function validerTraceGpx(
 /**
  * Télécharge le fichier `.gpx` du tracé validé (`GET /api/gpx/telechargement`).
  *
- * @param confirmation - `true` si l'utilisateur a confirmé malgré l'écart d'altitude.
+ * @param isConfirmation - `true` si l'utilisateur a confirmé malgré l'écart d'altitude.
  * @returns Fichier `Blob` XML/GPX prêt au téléchargement navigateur.
  */
 export function telechargerFichierGpx(
-  confirmation?: boolean,
+  isConfirmation?: boolean,
 ): Promise<ResultatFichierHttp> {
   const chemin =
-    confirmation === true
+    isConfirmation === true
       ? `${API_GPX_TELECHARGEMENT}?confirmation=true`
       : API_GPX_TELECHARGEMENT;
   return telechargerFichier({

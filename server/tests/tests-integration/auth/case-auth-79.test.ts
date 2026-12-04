@@ -33,6 +33,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge CASE : 15/01/2027 10h00 La Réunion. */
 const INSTANT_DEPART_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -72,12 +73,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   forcagesConserves: 1,
 } as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -476,7 +471,7 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
     dependances = await creerDependancesTest({ horloge });
     accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
 
-    const application = creerApplication(dependances);
+    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -520,7 +515,7 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
     expect(inscription.statut).toBeLessThan(300);
 
     // Et l'équipe ajoute le rôle administrateur (commande prévue, sans SQL)
-    await ajouterRoleAdministrateur(NADIA.identifiant, dependances);
+    await ajouterRoleAdministrateur(NADIA.identifiant, (dependances) as unknown as Parameters<typeof ajouterRoleAdministrateur>[1]);
 
     await assurerSession(clientNadia, NADIA);
 
@@ -608,7 +603,7 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
     expect(profilApresRefus.statut).toBeLessThan(300);
 
     // Quand — l'équipe retire le rôle administrateur (commande prévue)
-    await retirerRoleAdministrateur(NADIA.identifiant, dependances);
+    await retirerRoleAdministrateur(NADIA.identifiant, (dependances) as unknown as Parameters<typeof retirerRoleAdministrateur>[1]);
 
     const rolesApresCommande = await lireRolesCompte(accesBdd, idNadia!);
     expect(rolesApresCommande).toEqual(["pratiquant"]);

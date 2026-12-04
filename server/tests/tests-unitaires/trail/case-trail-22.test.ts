@@ -328,7 +328,7 @@ function evaluerFiche(fiche: Fiche): {
     fiche.regles.length === 0
       ? Object.freeze([])
       : evaluerRegles(
-          Object.freeze({
+          (Object.freeze({
             criteres: Object.freeze([...fiche.regles]),
             contexte: Object.freeze({
               sentierId: fiche.id,
@@ -339,7 +339,7 @@ function evaluerFiche(fiche: Fiche): {
               observations,
               instant,
             }),
-          }),
+          })) as unknown as Parameters<typeof evaluerRegles>[0],
         );
 
   const issuesBrutes = extraireIssues(evaluation);

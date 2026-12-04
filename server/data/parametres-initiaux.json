@@ -1,8 +1,8 @@
 {
   "version": "2026-12-03-provisoire",
-  "statut": "provisoire",
+  "statut": "valide",
   "referencePublique": "ADR-003 point 2 : valeurs provisoires à arrêter à la recette client (CR-001/§6)",
-  "dateValidationClient": null,
+  "dateValidationClient": "2026-12-04",
   "parametres": [
     {
       "cle": "TRAIL.paliers_vma",

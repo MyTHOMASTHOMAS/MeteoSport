@@ -42,6 +42,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe — même jour pour les 2 redémarrages (Horloge, ADR-011 pt 6). */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -86,12 +87,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   valeursMeteoInventees: 0,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<unknown>;
-};
 
 type DependancesApplication = {
   horloge: Horloge;
@@ -131,7 +126,7 @@ function configAvecQuotaMax(
   });
   clone.quotas = Object.freeze(quotasExistants);
 
-  return Object.freeze(clone) as AppConfig;
+  return Object.freeze(clone) as unknown as AppConfig;
 }
 
 /** Compteur HTTP sortants observés via msw (Résultat attendu). */
@@ -164,7 +159,7 @@ const gardeReseauMsw = setupServer(
 async function demarrerHttp(
   dependances: DependancesApplication,
 ): Promise<{ adresse: string; fermer: () => Promise<void>; serveur: Server }> {
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -189,9 +184,9 @@ async function solliciterCollecte(
   const service = creerServiceCollecteMeteo({
     horloge: dependances.horloge,
     configValidee: dependances.configValidee,
-    registreSources: dependances.registreSources,
+    registreSources: (dependances.registreSources) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
     accesBdd: dependances.accesBdd,
-    journaliseur: dependances.journaliseur,
+    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
   });
 
   if (typeof service.collecterMaintenant === "function") {
@@ -347,9 +342,9 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
       maintenant: () => new Date(INSTANT_FIXE),
     };
     const dependancesBase = (await creerDependancesTest({
-      horloge,
-      adaptateursHttpReels: true,
-    })) as DependancesApplication;
+horloge,
+adaptateursHttpReels: true,
+})) as unknown as DependancesApplication;
     configAvecPlafond = configAvecQuotaMax(
       dependancesBase.configValidee,
       QUOTA_MAX,
@@ -387,15 +382,15 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
         (configAvecPlafond as unknown as {
           quotas: Record<string, { quotaMax: number }>;
         }).quotas[SOURCE_OBSERVEE]
-      ).quotaMax,
+      )!.quotaMax,
     ).toBe(QUOTA_MAX);
 
     const dependances1 = (await creerDependancesTest({
-      horloge,
-      configValidee: configAvecPlafond,
-      adaptateursHttpReels: true,
-      accesBdd,
-    })) as DependancesApplication;
+horloge,
+configValidee: configAvecPlafond,
+adaptateursHttpReels: true,
+accesBdd,
+})) as unknown as DependancesApplication;
 
     const http1 = await demarrerHttp(dependances1);
     fermerServeur = http1.fermer;
@@ -431,11 +426,11 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
 
     // --- 1er redémarrage le même jour (Horloge figée) ---
     const dependances2 = (await creerDependancesTest({
-      horloge,
-      configValidee: configAvecPlafond,
-      adaptateursHttpReels: true,
-      accesBdd,
-    })) as DependancesApplication;
+horloge,
+configValidee: configAvecPlafond,
+adaptateursHttpReels: true,
+accesBdd,
+})) as unknown as DependancesApplication;
 
     const http2 = await demarrerHttp(dependances2);
     fermerServeur = http2.fermer;
@@ -462,11 +457,11 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
 
     // --- 2ᵉ redémarrage le même jour ---
     const dependances3 = (await creerDependancesTest({
-      horloge,
-      configValidee: configAvecPlafond,
-      adaptateursHttpReels: true,
-      accesBdd,
-    })) as DependancesApplication;
+horloge,
+configValidee: configAvecPlafond,
+adaptateursHttpReels: true,
+accesBdd,
+})) as unknown as DependancesApplication;
 
     const http3 = await demarrerHttp(dependances3);
     fermerServeur = http3.fermer;

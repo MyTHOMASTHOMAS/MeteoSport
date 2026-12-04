@@ -37,7 +37,7 @@ const ETAPES: readonly StepperStep[] = Object.freeze([
   Object.freeze({ id: "identifiants", label: "Identifiants" }),
   Object.freeze({ id: "cgu", label: "Âge et CGU" }),
   Object.freeze({ id: "consentement", label: "Consentement" }),
-  Object.freeze({ id: "sports", label: "Sports favoris" }),
+  Object.freeze({ id: "sports", label: "Classement des sports" }),
 ]);
 
 const SPORTS_INITIAUX: readonly SortableListItem[] = Object.freeze([

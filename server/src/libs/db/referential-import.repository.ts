@@ -461,10 +461,10 @@ async function appliquerRetrait(
 }
 
 async function appliquerUpserts<T extends { readonly id: string }>(
-  tx: TransactionBdd,
+  tx: ExecuteurRequetes,
   params: {
     readonly elements: readonly T[];
-    readonly fn: (tx: TransactionBdd, item: T) => Promise<"ajout" | "maj">;
+    readonly fn: (tx: ExecuteurRequetes, item: T) => Promise<"ajout" | "maj">;
     readonly ajouts: string[];
     readonly misesAJour: string[];
   },
@@ -476,7 +476,7 @@ async function appliquerUpserts<T extends { readonly id: string }>(
 }
 
 async function executerLotTransaction(
-  tx: TransactionBdd,
+  tx: ExecuteurRequetes,
   lot: LotImportReferentiel,
 ): Promise<BilanEcritureImport> {
   const ajouts: string[] = [];

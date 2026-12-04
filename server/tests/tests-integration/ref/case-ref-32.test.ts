@@ -25,12 +25,19 @@ import { ETAT_SENTIER_FERME } from "@meteosport/shared/constants/trail.constants
 
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { Journaliseur } from "../../../src/types/logger.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository,
+  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceGrapheSentiers } from "../../../src/services/referential/trail-graph.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+
+/** Vue d'inspection permissive de `DepotReferentiel` : variantes de noms de champs tolérées par le CASE. */
+type DepotReferentielInspecte = DepotReferentielLecture & {
+  readonly lireInformationsEtatSentier?: (id: string) => Promise<unknown>;
+  readonly listerEtatsSourcesSentier?: (id: string) => Promise<unknown>;
+};
 
 /** Horloge CASE — TZ=UTC. */
 const INSTANT_HORLOGE = "2026-06-15T08:00:00.000+04:00";
@@ -86,12 +93,6 @@ const GEO_S1 = Object.freeze([
   Object.freeze([55.44, -21.06, 820] as const),
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type EntreeJournal = {
   niveau: string;
@@ -242,7 +243,7 @@ function texteJournalContient(entree: EntreeJournal, fragment: string): boolean 
   return JSON.stringify(entree.champs).includes(fragment);
 }
 
-async function lireInfosEtatS1(depot: DepotReferentiel): Promise<unknown[]> {
+async function lireInfosEtatS1(depot: DepotReferentielInspecte): Promise<unknown[]> {
   const viaLire =
     (await depot.lireInformationsEtatSentier?.(ID_S1)) ??
     (await depot.listerEtatsSourcesSentier?.(ID_S1)) ??
@@ -271,7 +272,7 @@ async function invoquerRattachement(
 describe("CASE-REF-32 — info externe sans correspondance ignorée et consignée", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let serviceGraphe: ServiceGrapheSentiers;
   let journal: EntreeJournal[];
   let journaliseur: Journaliseur;

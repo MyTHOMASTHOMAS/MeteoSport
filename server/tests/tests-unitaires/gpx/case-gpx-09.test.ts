@@ -30,6 +30,11 @@ import {
   type PointTraceGpx,
 } from "../../../src/domain/gpx/index.js";
 
+/** Vue d'inspection permissive de `DocumentGpx` : variantes de noms de champs tolérées par le CASE. */
+type DocumentGpxInspecte = DocumentGpx & {
+  readonly trk?: unknown;
+};
+
 const RACINE_PROJET = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../../..",
@@ -88,7 +93,7 @@ function chargerJeu(): JeuGpx09 {
   return gelerProfond(brut) as JeuGpx09;
 }
 
-function pointsDeLaTrace(document: DocumentGpx): readonly PointTraceGpx[] {
+function pointsDeLaTrace(document: DocumentGpxInspecte): readonly PointTraceGpx[] {
   const traces = document.traces ?? document.trk ?? [];
   expect(traces.length, "nombre de traces").toBeGreaterThanOrEqual(1);
   const premiere = traces[0] as {
@@ -142,7 +147,7 @@ describe("CASE-GPX-09 — altitude du référentiel jamais supposée", () => {
     expect(Object.isFrozen(contexte)).toBe(true);
 
     const document = construireDocumentGpx(contexte);
-    const points = pointsDeLaTrace(document);
+    const points = pointsDeLaTrace((document) as unknown as Parameters<typeof pointsDeLaTrace>[0]);
 
     expect(points.length).toBe(5);
     expect(jeu.attendu.points.length).toBe(5);

@@ -12,7 +12,11 @@ import {
   SENS_PASSAGE_RETOUR,
 } from "@meteosport/shared/constants/trail.constants.js";
 
-import { type ConditionRegle, evaluerRegles } from "../rules/index.js";
+import {
+  type ConditionRegle,
+  evaluerRegles,
+  type ObservationsRegle,
+} from "../rules/index.js";
 import type {
   EntreeTrajetConseille,
   PassageTrajetConseille,
@@ -147,7 +151,9 @@ function regleDeclencheeSurPassage(
   if (observation === undefined) return null;
   const evaluation = evaluerRegles({
     criteres: regles,
-    contexte: { observations: { [zoneId]: observation } },
+    contexte: {
+      observations: { [zoneId]: observation as ObservationsRegle },
+    },
   });
   const declenchee = evaluation.issues.find((i) => i.issue === "declenchee");
   if (declenchee === undefined) return null;

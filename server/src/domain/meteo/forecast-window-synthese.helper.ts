@@ -19,25 +19,22 @@ import type {
 export function synthetiserJour(
   heures: readonly CreneauAffiche[],
 ): SyntheseAffichee {
-  const temperatures: number[] = [];
-  const pluies: number[] = [];
-  const vents: number[] = [];
-  const rafales: number[] = [];
-  let partielle = false;
-
-  for (const h of heures) {
-    if (!h.disponible) {
-      partielle = true;
-      continue;
-    }
-    partielle = accumulerMesure(h.temperatureC, temperatures, partielle);
-    partielle = accumulerMesure(h.pluieMm, pluies, partielle);
-    partielle = accumulerMesure(h.ventMoyenKmh, vents, partielle);
-    partielle = accumulerMesure(h.rafalesKmh, rafales, partielle);
-    if (h.ensoleillement === null) {
-      partielle = true;
-    }
-  }
+  const disponibles = heures.filter((h) => h.disponible);
+  const temperatures = mesuresPresentes(disponibles.map((h) => h.temperatureC));
+  const pluies = mesuresPresentes(disponibles.map((h) => h.pluieMm));
+  const vents = mesuresPresentes(disponibles.map((h) => h.ventMoyenKmh));
+  const rafales = mesuresPresentes(disponibles.map((h) => h.rafalesKmh));
+  // Partielle : un créneau indisponible ou une mesure absente.
+  const partielle =
+    disponibles.length < heures.length ||
+    disponibles.some(
+      (h) =>
+        h.temperatureC === null ||
+        h.pluieMm === null ||
+        h.ventMoyenKmh === null ||
+        h.rafalesKmh === null ||
+        h.ensoleillement === null,
+    );
 
   const premiere = heures[0]?.heureLocale ?? null;
   return Object.freeze({
@@ -53,23 +50,13 @@ export function synthetiserJour(
 }
 
 /**
- * Accumule une mesure disponible ; marque partielle si absente.
+ * Mesures présentes (valeurs `null` écartées).
  *
- * @param valeur - Mesure ou `null`.
- * @param cible - Tableau d'accumulation.
- * @param partielle - État partiel courant.
- * @returns Nouvel état partiel.
+ * @param valeurs - Mesures ou `null`.
+ * @returns Nombres présents.
  */
-function accumulerMesure(
-  valeur: number | null,
-  cible: number[],
-  partielle: boolean,
-): boolean {
-  if (valeur === null) {
-    return true;
-  }
-  cible.push(valeur);
-  return partielle;
+function mesuresPresentes(valeurs: readonly (number | null)[]): readonly number[] {
+  return valeurs.filter((v): v is number => v !== null);
 }
 
 /**

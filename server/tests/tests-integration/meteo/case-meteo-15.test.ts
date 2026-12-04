@@ -33,6 +33,7 @@ import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -132,12 +133,6 @@ const CONSULTATIONS: readonly Consultation[] = Object.freeze([
   }),
 ]);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -238,17 +233,17 @@ function decoupageZ1(): FeatureCollection {
           type: "commune",
         }),
         geometry: Object.freeze({
-          type: "Polygon" as const,
-          coordinates: [
-            [
-              [55.4, -21.1],
-              [55.5, -21.1],
-              [55.5, -21.0],
-              [55.4, -21.0],
-              [55.4, -21.1],
-            ],
-          ],
-        }) as PolygoneGeoJson,
+type: "Polygon" as const,
+coordinates: [
+[
+[55.4,-21.1],
+[55.5,-21.1],
+[55.5,-21.0],
+[55.4,-21.0],
+[55.4,-21.1],
+],
+],
+}) as unknown as PolygoneGeoJson,
       }),
     ],
   });
@@ -344,19 +339,19 @@ async function demarrerApplication(): Promise<ContexteApp> {
   const lecteur = creerLecteur(decoupageZ1());
 
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: lecteur,
-    registreSources: [source],
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_HEURES,
-    }),
-    catalogueSources: Object.freeze({
-      [ID_SOURCE]: Object.freeze({
-        sourceGratuite: true,
-        typesDonnees: Object.freeze(["previsions"]),
-      }),
-    }),
-  }) as {
+horloge,
+lecteurDonnees: lecteur,
+registreSources: [source],
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_HEURES,
+}),
+catalogueSources: Object.freeze({
+[ID_SOURCE]: Object.freeze({
+sourceGratuite: true,
+typesDonnees: Object.freeze(["previsions"]),
+}),
+}),
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -364,7 +359,7 @@ async function demarrerApplication(): Promise<ContexteApp> {
 
   await reinitialiserBaseTest(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());

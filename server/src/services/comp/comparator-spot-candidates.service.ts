@@ -23,14 +23,14 @@ import type { ZoneMeteo } from "../../domain/meteo/index.js";
 import { classerSpots } from "../../domain/peche/index.js";
 import type { SpotStocke } from "../../types/referential-repository.types.js";
 import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import type { VigilancesZoneResolvees } from "../peche/fishing-data.helper.js";
+import type { VigilancesZoneResolvees } from "../peche/fishing-data.service.js";
 import {
   calculerDistanceKm,
   estDansEmpriseReunion,
   type SeuilsFraicheurPeche,
-} from "../peche/fishing-geo.helper.js";
-import { preparerSpotPourClassement } from "../peche/fishing-recommendation-prep.helper.js";
-import type { CandidatsEvalues } from "./comparator-trail-candidates.helper.js";
+} from "../peche/fishing-geo.service.js";
+import { preparerSpotPourClassement } from "../peche/fishing-recommendation-prep.service.js";
+import type { CandidatsEvalues } from "./comparator-trail-candidates.service.js";
 
 const SCORE_PENALITE = 25;
 const SEUIL_DEFAVORABLE_SCORE = 40;
@@ -39,6 +39,8 @@ const SEUIL_DEFAVORABLE_SCORE = 40;
  * Sélectionne et évalue les spots de pêche proches du point de départ.
  *
  * @complexityExemption Évaluation parallèle des spots proches et gestion des indisponibilités
+ * @param args - Args.
+ * @returns Valeur de type `Promise<CandidatsEvalues<CandidatSpotComparateur>>`.
  */
 export async function evaluerSpotsProches(args: {
   readonly spots: readonly SpotStocke[];

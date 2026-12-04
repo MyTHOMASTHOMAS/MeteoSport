@@ -10,9 +10,15 @@ import type {
   SentierStocke,
 } from "../../types/referential-repository.types.js";
 import type { PrevisionHoraireStockee } from "../../types/weather-repository.types.js";
-import { calculerDistanceKm } from "../peche/fishing-geo.helper.js";
+import { calculerDistanceKm } from "../peche/fishing-geo.service.js";
 
-/** Calcule la distance minimale (km) entre un point de départ et un sentier. */
+/**
+ * Calcule la distance minimale (km) entre un point de départ et un sentier.
+ *
+ * @param depart - Depart.
+ * @param sentier - Sentier.
+ * @returns Valeur de type `number`.
+ */
 export function distanceMinSentierKm(
   depart: Readonly<{ readonly latitude: number; readonly longitude: number }>,
   sentier: SentierStocke,
@@ -50,6 +56,9 @@ function comparerCondition(
  * Évalue un critère de sécurité sur les mesures météo/pluie du sentier.
  *
  * @complexityExemption Correspondance multi-paramètres météo/pluie et opérateur de seuil
+ * @param critere - Critere.
+ * @param mesures - Mesures.
+ * @returns Valeur de type `boolean`.
  */
 export function evaluerCritereSecuriteTrail(
   critere: CritereSecuriteStocke,
@@ -97,7 +106,13 @@ export function evaluerCritereSecuriteTrail(
   return false;
 }
 
-/** Extrait la valeur maximale d'une série de prévisions horaires. */
+/**
+ * Extrait la valeur maximale d'une série de prévisions horaires.
+ *
+ * @param lignes - Lignes.
+ * @param lecteur - Lecteur.
+ * @returns Valeur de type `number | null`.
+ */
 export function maxValeurPrevisionTrail(
   lignes: readonly PrevisionHoraireStockee[],
   lecteur: (p: PrevisionHoraireStockee) => number | null,

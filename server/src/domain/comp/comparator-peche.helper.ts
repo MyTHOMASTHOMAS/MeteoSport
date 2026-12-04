@@ -36,7 +36,12 @@ import type {
   IndisponibiliteSecteurComparateur,
 } from "./comparator.types.js";
 
-/** Trie les indisponibilités de façon déterministe par secteur puis donnée. */
+/**
+ * Trie les indisponibilités de façon déterministe par secteur puis donnée.
+ *
+ * @param liste - Liste.
+ * @returns Valeur de type `readonly IndisponibiliteSecteurComparateur[]`.
+ */
 export function trierIndisponibilitesComparateur(
   liste: readonly IndisponibiliteSecteurComparateur[] | undefined,
 ): readonly IndisponibiliteSecteurComparateur[] {
@@ -53,7 +58,13 @@ export function trierIndisponibilitesComparateur(
   );
 }
 
-/** Normalise l'état des vigilances en entrée. */
+/**
+ * Normalise l'état des vigilances en entrée.
+ *
+ * @param entree - Entree.
+ * @param jour - Jour.
+ * @returns Valeur de type `Readonly<EtatVigilancesComparateur>`.
+ */
 export function resoudreVigilancesComparateur(
   entree: EntreeComparateur,
   jour: string,
@@ -76,7 +87,13 @@ export function resoudreVigilancesComparateur(
   });
 }
 
-/** Normalise l'alerte prioritaire `R-19` en entrée. */
+/**
+ * Normalise l'alerte prioritaire `R-19` en entrée.
+ *
+ * @param entree - Entree.
+ * @param jour - Jour.
+ * @returns Valeur de type `Readonly<AlertePrioritaireComparateur> | null`.
+ */
 export function resoudreAlerteComparateur(
   entree: EntreeComparateur,
   jour: string,
@@ -105,7 +122,12 @@ export function resoudreAlerteComparateur(
   return null;
 }
 
-/** Évalue l'activité pêche à partir des spots du référentiel proches. */
+/**
+ * Évalue l'activité pêche à partir des spots du référentiel proches.
+ *
+ * @param args - Args.
+ * @returns Valeur de type `EvaluationActiviteComparateur`.
+ */
 export function evaluerActivitePeche(args: {
   readonly spots: readonly CandidatSpotComparateur[];
   readonly criteresRetiresGlobaux: readonly CriterePeche[];

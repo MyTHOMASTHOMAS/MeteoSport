@@ -31,7 +31,7 @@ export function WaterPointsList(props: WaterPointsListProps): JSX.Element {
 
   return (
     <Card title="Points d'eau indicatifs">
-      <div className={styles.section} data-testid="water-points-list">
+      <div className={styles.section} data-testid="points-eau-parcours">
         <AlertBanner tone="warning">{pointsEau.avertissement}</AlertBanner>
 
         {dateFormatee ? (

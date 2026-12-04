@@ -16,6 +16,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge fixe (ADR-011) — la durée exacte des réponses n'est pas mesurée. */
 const INSTANT_REUNION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -47,12 +48,6 @@ const ENTETES_VARIABLES = Object.freeze(
   ]),
 );
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -219,7 +214,7 @@ describe("CASE-AUTH-16 — même réponse adresse connue ou inconnue", () => {
       maintenant: () => new Date(INSTANT_REUNION_ISO),
     };
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -227,7 +222,7 @@ describe("CASE-AUTH-16 — même réponse adresse connue ou inconnue", () => {
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);

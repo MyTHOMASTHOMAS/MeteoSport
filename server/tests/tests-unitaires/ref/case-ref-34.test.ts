@@ -96,7 +96,7 @@ function aInvitationVerifier(resultat: ResultatEtatEtendu): boolean {
   ) {
     return true;
   }
-  const invitation =
+  const invitation: unknown =
     resultat.invitationVerifier ?? resultat.invitationAVerifier;
   if (typeof invitation === "string") {
     return invitation.length > 0;

@@ -784,5 +784,5 @@ export type TrailId = string;
     expect(effets.length).toBe(
       RESULTAT_ATTENDU.appelsEffetDeBordTopLevelHorsEntree,
     );
-  });
+  }, 60_000); // Parcours AST de tout le dépôt : délai élargi en exécution parallèle.
 });

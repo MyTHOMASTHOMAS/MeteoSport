@@ -25,7 +25,7 @@ import {
   persisterPrevisionsEtPluies,
   resoudreCreneauHoraire,
   tronquerHeurePleine,
-} from "./weather-collection-previsions.helper.js";
+} from "./weather-collection-previsions.service.js";
 
 /**
  * Résout l'horodatage `maj_le` à persister (date producteur prioritaire,

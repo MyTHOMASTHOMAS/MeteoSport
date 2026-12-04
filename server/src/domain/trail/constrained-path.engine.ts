@@ -123,20 +123,17 @@ function accepterSiNonDominee(
 }
 
 /**
- * Retire et retourne la meilleure étiquette de la file selon le critère.
+ * Indice de la meilleure étiquette de la file selon le critère.
  *
- * @param file - File d'étiquettes en attente.
+ * @param file - File d'étiquettes en attente (lue, jamais modifiée).
  * @param critere - Critère de tri.
- * @returns Étiquette minimale, ou `undefined` si file vide.
+ * @returns Indice de l'étiquette minimale, ou `-1` si la file est vide.
  */
-function extraireMeilleureEtiquette(
-  file: EtiquetteChemin[],
+function indiceMeilleureEtiquette(
+  file: readonly EtiquetteChemin[],
   critere: CritereCheminOptimal,
-): EtiquetteChemin | undefined {
-  if (file.length === 0) {
-    return undefined;
-  }
-  let meilleurIdx = 0;
+): number {
+  let meilleurIdx = file.length === 0 ? -1 : 0;
   for (let i = 1; i < file.length; i += 1) {
     const cur = file[i];
     const best = file[meilleurIdx];
@@ -144,8 +141,7 @@ function extraireMeilleureEtiquette(
       meilleurIdx = i;
     }
   }
-  const [extrait] = file.splice(meilleurIdx, 1);
-  return extrait;
+  return meilleurIdx;
 }
 
 /**
@@ -177,7 +173,9 @@ export function rechercherCheminOptimal(
   ]);
 
   while (file.length > 0) {
-    const courante = extraireMeilleureEtiquette(file, params.critere);
+    const idx = indiceMeilleureEtiquette(file, params.critere);
+    // File locale à la recherche : le retrait est une mutation locale.
+    const [courante] = idx < 0 ? [] : file.splice(idx, 1);
     if (!courante) {
       break;
     }
@@ -267,7 +265,8 @@ function etendreEtiquette(ctx: {
 export function construireTrajetChoisi(
   entree: Readonly<EntreeTrajetChoisi>,
 ): TrajetChoisi | null {
-  if (entree.depart?.horsReferentiel === true) {
+  // Sans graphe ni départ rattaché, aucun trajet n'est constructible.
+  if (entree.graphe === undefined || entree.depart?.horsReferentiel === true) {
     return null;
   }
   const allerRetour = estSortieAllerRetour(

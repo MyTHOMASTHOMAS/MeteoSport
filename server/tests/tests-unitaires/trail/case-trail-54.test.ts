@@ -438,7 +438,7 @@ function evaluerSituation(
   const contexte = construireContexte(jeu, situation, options);
   // Aucun client d'IA dans les arguments du moteur
   const resultat = choisirTrajetConseille(
-    contexte,
+    (contexte) as unknown as Parameters<typeof choisirTrajetConseille>[0],
   ) as ResultatTrajetConseille;
   return {
     n: situation.n,

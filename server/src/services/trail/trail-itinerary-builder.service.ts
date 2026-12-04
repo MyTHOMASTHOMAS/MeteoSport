@@ -33,12 +33,12 @@ import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
 import type { ServiceAlertes } from "../admin/alert.service.js";
 import type { ServiceEvaluationItineraire } from "../calc/itinerary-assessment.service.js";
 import type { GrapheSentiersEnMemoire } from "../referential/trail-graph.service.js";
-import { mapperTronconsContrat } from "./trail-itinerary-mapper.helper.js";
-import { mapperResultatsCalcul } from "./trail-itinerary-results.helper.js";
+import { mapperTronconsContrat } from "./trail-itinerary-mapper.service.js";
+import { mapperResultatsCalcul } from "./trail-itinerary-results.service.js";
 import {
   construireSentiersItineraire,
   resoudreZonesParSentier,
-} from "./trail-status-resolver.helper.js";
+} from "./trail-status-resolver.service.js";
 
 const MS_PAR_MINUTE = 60_000;
 const DEFAUT_ECHELLE_COTATION = ["T1", "T2", "T3", "T4", "T5", "T6"] as const;
@@ -83,13 +83,14 @@ export interface EntreeAssemblageTrajet {
  * (`R-18`, `P-2`) et refuse une heure modifiée déjà passée (`400`).
  *
  * @param heureDepartIso - Date/heure ISO saisie.
- * @param heureModifiee - `true` si l'utilisateur a explicitement modifié l'heure.
+ * @param isHeureModifiee - `true` si l'utilisateur a explicitement modifié l'heure.
  * @param maintenant - Instant courant lu depuis l'horloge.
  * @returns Jour civil, ISO `+04:00` et `Date` résolue.
+ * @throws {ErreurRequeteInvalide} Si l'heure saisie est invalide, ou modifiée et déjà passée.
  */
 export function normaliserHeureDepartJourMeme(
   heureDepartIso: string,
-  heureModifiee: boolean,
+  isHeureModifiee: boolean,
   maintenant: Date,
 ): HeureDepartNormalisee {
   const dateSaisie = new Date(heureDepartIso);
@@ -104,7 +105,7 @@ export function normaliserHeureDepartJourMeme(
   const minuteMaintenant = Math.floor(maintenant.getTime() / MS_PAR_MINUTE);
 
   if (minuteSaisie < minuteMaintenant) {
-    if (heureModifiee) {
+    if (isHeureModifiee) {
       throw new ErreurRequeteInvalide(
         "L'heure de départ modifiée est déjà passée.",
       );

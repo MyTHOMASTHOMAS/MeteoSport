@@ -125,7 +125,7 @@ type ErreurCopie = {
  * Gardées seulement dans le test.
  */
 const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 1,
     libelle: "le coût est de 5 € par mois",
     appliquer: (fiches) => {
@@ -134,7 +134,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 2,
     libelle: "le coût est vide",
     appliquer: (fiches) => {
@@ -143,7 +143,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 3,
     libelle: "le coût vaut « à définir »",
     appliquer: (fiches) => {
@@ -152,7 +152,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 4,
     libelle: "la gratuité est limitée à 30 jours",
     appliquer: (fiches) => {
@@ -161,7 +161,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 5,
     libelle: "la durée de la gratuité est vide",
     appliquer: (fiches) => {
@@ -170,7 +170,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 6,
     libelle: "les appels au-delà du quota sont facturés",
     appliquer: (fiches) => {
@@ -180,7 +180,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 7,
     libelle: "l'effet d'un dépassement du quota est vide",
     appliquer: (fiches) => {
@@ -189,7 +189,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 8,
     libelle: "un abonnement payant est obligatoire pour l'usage prévu",
     appliquer: (fiches) => {
@@ -198,7 +198,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 9,
     libelle: "le besoin d'un abonnement payant est vide",
     appliquer: (fiches) => {

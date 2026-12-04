@@ -29,6 +29,7 @@ import type { DepotMeteo } from "../../../src/types/weather-repository.types.js"
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -43,12 +44,6 @@ const ID_SOURCE = "src-previsions-meteo19";
 /** Début de l'heure de 09h00 en UTC — Résultat attendu. */
 const DEBUT_09H_UTC = "2027-01-15T05:00:00.000Z";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
@@ -394,7 +389,7 @@ async function lireViaDepot(
   zoneId: string,
   horloge: Horloge,
 ): Promise<readonly Record<string, unknown>[]> {
-  const d = depot as Record<string, unknown>;
+  const d = depot as unknown as Record<string, unknown>;
   const maintenant = horloge.maintenant();
   const essais: Array<() => Promise<unknown>> = [
     async () =>
@@ -447,21 +442,21 @@ async function demarrerServices(options: {
   const { horloge, source } = options;
 
   const dependances = creerDependancesTest({
-    horloge,
-    accesBdd: options.accesBddExistant,
-    registreSources: [source],
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_HEURES,
-      "pluies.duree_conservation": DUREE_CONSERVATION_HEURES,
-      "pluies.durée_conservation": DUREE_CONSERVATION_HEURES,
-    }),
-    catalogueSources: Object.freeze({
-      [ID_SOURCE]: Object.freeze({
-        sourceGratuite: true,
-        typesDonnees: Object.freeze(["previsions"]),
-      }),
-    }),
-  }) as Record<string, unknown> & { accesBdd: AccesBdd };
+horloge,
+accesBdd: options.accesBddExistant,
+registreSources: [source],
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_HEURES,
+"pluies.duree_conservation": DUREE_CONSERVATION_HEURES,
+"pluies.durée_conservation": DUREE_CONSERVATION_HEURES,
+}),
+catalogueSources: Object.freeze({
+[ID_SOURCE]: Object.freeze({
+sourceGratuite: true,
+typesDonnees: Object.freeze(["previsions"]),
+}),
+}),
+}) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   if (options.reinitialiser !== false && !options.accesBddExistant) {
     await reinitialiserBaseTest(dependances.accesBdd);
@@ -479,10 +474,10 @@ async function demarrerServices(options: {
     journaliseur: dependances.journaliseur,
   };
 
-  const serviceCollecte = creerServiceCollecteMeteo(depsCollecte);
+  const serviceCollecte = creerServiceCollecteMeteo((depsCollecte) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]);
 
   const collecterMaintenant = async (): Promise<void> => {
-    const svc = serviceCollecte as {
+    const svc = serviceCollecte as unknown as {
       collecterMaintenant?: () => Promise<void>;
       collecter?: () => Promise<void>;
       executer?: () => Promise<void>;

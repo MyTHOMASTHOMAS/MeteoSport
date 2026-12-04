@@ -516,7 +516,7 @@ describe("CASE-METEO-14 — heures passées et heure en cours", () => {
     for (const attente of ATTENTES) {
       const instant = instantHorloge(attente.horloge);
       const resultat = preparerPrevisions(
-        contexte(instant, previsions, dateMajPourHorloge(attente.horloge)),
+        (contexte(instant, previsions, dateMajPourHorloge(attente.horloge))) as unknown as Parameters<typeof preparerPrevisions>[0],
       );
 
       expect(listeJours(resultat).map(dateJour)).toEqual([...JOURS]);
@@ -532,11 +532,11 @@ describe("CASE-METEO-14 — heures passées et heure en cours", () => {
     );
     const attente1040 = ATTENTES.find((a) => a.horloge === "10:40")!;
     const resultatManquant = preparerPrevisions(
-      contexte(
+      (contexte(
         instantHorloge("10:40"),
         sans09,
         dateMajPourHorloge("10:40"),
-      ),
+      )) as unknown as Parameters<typeof preparerPrevisions>[0],
     );
     assertAujourdhui(resultatManquant, attente1040);
     assertAutreJourComplet(resultatManquant, JOUR_16);

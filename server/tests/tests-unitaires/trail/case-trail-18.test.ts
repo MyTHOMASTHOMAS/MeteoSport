@@ -470,64 +470,64 @@ describe("CASE-TRAIL-18 — état, date et alerte de chaque sentier", () => {
 
     // ——— S1 : ouvert, date état reçu 06h00, aucune alerte ———
     const s1 = resultats.S1;
-    expect(lireEtat(s1)).toBe("ouvert");
-    expect(lireDatePrincipale(s1)).toBe(normaliserIso(DATE_ETAT_OUVERT));
-    expect(s1.estDesactive).toBe(false);
-    expect(lireAlertes(s1).filter((t) => aAlerteFermeture([t]) || aAlerteRegle([t], LIBELLE_PLUIE_FORTE) || aAlerteRegle([t], LIBELLE_PLUIES_RECENTES))).toHaveLength(0);
+    expect(lireEtat(s1!)).toBe("ouvert");
+    expect(lireDatePrincipale(s1!)).toBe(normaliserIso(DATE_ETAT_OUVERT));
+    expect(s1!.estDesactive).toBe(false);
+    expect(lireAlertes(s1!).filter((t) => aAlerteFermeture([t]) || aAlerteRegle([t], LIBELLE_PLUIE_FORTE) || aAlerteRegle([t], LIBELLE_PLUIES_RECENTES))).toHaveLength(0);
 
     // ——— S2 : fermé, date 05h30, alerte fermeture ———
     const s2 = resultats.S2;
-    expect(lireEtat(s2)).toBe("ferme");
-    expect(lireDatePrincipale(s2)).toBe(normaliserIso(DATE_ETAT_FERME));
-    expect(s2.estDesactive).toBe(true);
-    expect(aAlerteFermeture(lireAlertes(s2))).toBe(true);
+    expect(lireEtat(s2!)).toBe("ferme");
+    expect(lireDatePrincipale(s2!)).toBe(normaliserIso(DATE_ETAT_FERME));
+    expect(s2!.estDesactive).toBe(true);
+    expect(aAlerteFermeture(lireAlertes(s2!))).toBe(true);
 
     // ——— S3 : forçage fermé prime sur ouvert reçu ; date du forçage ———
     const s3 = resultats.S3;
-    expect(lireEtat(s3)).toBe("ferme");
-    expect(lireDatePrincipale(s3)).toBe(normaliserIso(DATE_FORCAGE_S3));
-    expect(lireDatePrincipale(s3)).not.toBe(normaliserIso(DATE_ETAT_OUVERT));
-    expect(lireDatePrincipale(s3)).not.toBe(normaliserIso(INSTANT_CALCUL));
-    expect(s3.estDesactive).toBe(true);
-    expect(aAlerteFermeture(lireAlertes(s3))).toBe(true);
+    expect(lireEtat(s3!)).toBe("ferme");
+    expect(lireDatePrincipale(s3!)).toBe(normaliserIso(DATE_FORCAGE_S3));
+    expect(lireDatePrincipale(s3!)).not.toBe(normaliserIso(DATE_ETAT_OUVERT));
+    expect(lireDatePrincipale(s3!)).not.toBe(normaliserIso(INSTANT_CALCUL));
+    expect(s3!.estDesactive).toBe(true);
+    expect(aAlerteFermeture(lireAlertes(s3!))).toBe(true);
 
     // ——— S4 : désactivé par pluie forte ; date = 05h00 (pas 06h00) ———
     const s4 = resultats.S4;
-    expect(lireEtat(s4)).toBe("desactive");
-    expect(s4.estDesactive).toBe(true);
-    expect(lireToutesDates(s4)).toContain(normaliserIso(DATE_PLUIE_FORTE));
-    expect(lireDatePrincipale(s4)).toBe(normaliserIso(DATE_PLUIE_FORTE));
-    expect(lireDatePrincipale(s4)).not.toBe(normaliserIso(DATE_ETAT_OUVERT));
-    expect(aAlerteRegle(lireAlertes(s4), LIBELLE_PLUIE_FORTE)).toBe(true);
-    expect(aAlerteFermeture(lireAlertes(s4))).toBe(false);
+    expect(lireEtat(s4!)).toBe("desactive");
+    expect(s4!.estDesactive).toBe(true);
+    expect(lireToutesDates(s4!)).toContain(normaliserIso(DATE_PLUIE_FORTE));
+    expect(lireDatePrincipale(s4!)).toBe(normaliserIso(DATE_PLUIE_FORTE));
+    expect(lireDatePrincipale(s4!)).not.toBe(normaliserIso(DATE_ETAT_OUVERT));
+    expect(aAlerteRegle(lireAlertes(s4!), LIBELLE_PLUIE_FORTE)).toBe(true);
+    expect(aAlerteFermeture(lireAlertes(s4!))).toBe(false);
 
     // ——— S5 : désactivé par pluies récentes ; date = 06h30 ———
     const s5 = resultats.S5;
-    expect(lireEtat(s5)).toBe("desactive");
-    expect(s5.estDesactive).toBe(true);
-    expect(lireDatePrincipale(s5)).toBe(normaliserIso(DATE_PLUIES_RECENTES));
-    expect(lireDatePrincipale(s5)).not.toBe(normaliserIso(DATE_ETAT_OUVERT));
-    expect(aAlerteRegle(lireAlertes(s5), LIBELLE_PLUIES_RECENTES)).toBe(true);
+    expect(lireEtat(s5!)).toBe("desactive");
+    expect(s5!.estDesactive).toBe(true);
+    expect(lireDatePrincipale(s5!)).toBe(normaliserIso(DATE_PLUIES_RECENTES));
+    expect(lireDatePrincipale(s5!)).not.toBe(normaliserIso(DATE_ETAT_OUVERT));
+    expect(aAlerteRegle(lireAlertes(s5!), LIBELLE_PLUIES_RECENTES)).toBe(true);
 
     // ——— S6 : deux règles ; dates 05h00 et 06h30 conservées ———
     const s6 = resultats.S6;
-    expect(lireEtat(s6)).toBe("desactive");
-    expect(s6.estDesactive).toBe(true);
-    const datesS6 = lireToutesDates(s6);
+    expect(lireEtat(s6!)).toBe("desactive");
+    expect(s6!.estDesactive).toBe(true);
+    const datesS6 = lireToutesDates(s6!);
     expect(datesS6).toContain(normaliserIso(DATE_PLUIE_FORTE));
     expect(datesS6).toContain(normaliserIso(DATE_PLUIES_RECENTES));
     expect(datesS6).not.toContain(normaliserIso(DATE_ETAT_OUVERT));
-    const alertesS6 = lireAlertes(s6);
+    const alertesS6 = lireAlertes(s6!);
     expect(aAlerteRegle(alertesS6, LIBELLE_PLUIE_FORTE)).toBe(true);
     expect(aAlerteRegle(alertesS6, LIBELLE_PLUIES_RECENTES)).toBe(true);
 
     // ——— S7 : reste « fermé » malgré règle ; alerte fermeture + pluie forte ———
     const s7 = resultats.S7;
-    expect(lireEtat(s7)).toBe("ferme");
-    expect(lireEtat(s7)).not.toBe("desactive");
-    expect(lireDatePrincipale(s7)).toBe(normaliserIso(DATE_ETAT_FERME));
-    expect(s7.estDesactive).toBe(true);
-    const alertesS7 = lireAlertes(s7);
+    expect(lireEtat(s7!)).toBe("ferme");
+    expect(lireEtat(s7!)).not.toBe("desactive");
+    expect(lireDatePrincipale(s7!)).toBe(normaliserIso(DATE_ETAT_FERME));
+    expect(s7!.estDesactive).toBe(true);
+    const alertesS7 = lireAlertes(s7!);
     expect(aAlerteFermeture(alertesS7)).toBe(true);
     expect(aAlerteRegle(alertesS7, LIBELLE_PLUIE_FORTE)).toBe(true);
 

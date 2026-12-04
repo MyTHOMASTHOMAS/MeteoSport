@@ -157,19 +157,19 @@ export function construirePassagesMeteo(
  *
  * @param props - Propriétés de la page résultat.
  * @param resultatMagasin - Dernier résultat stocké dans `trailSearchStore`.
- * @param prioriteMagasin - Donne la priorité au magasin lorsqu'il a été mis à jour après montage.
+ * @param hasPrioriteMagasin - Donne la priorité au magasin lorsqu'il a été mis à jour après montage.
  * @returns Données normalisées pour l'affichage.
  */
 export function extraireDonneesResultat(
   props: TrailResultPageProps,
   resultatMagasin: unknown,
-  prioriteMagasin = false,
+  hasPrioriteMagasin = false,
 ): DonneesResultatNormalisees {
   const blocMagasin = extraireBlocItineraire(resultatMagasin);
   const blocProps =
     extraireBlocItineraire(props.resultat) ??
     extraireBlocItineraire(props.reponse);
-  const depuisMagasin = prioriteMagasin && blocMagasin !== null;
+  const depuisMagasin = hasPrioriteMagasin && blocMagasin !== null;
   const sourceBrute = depuisMagasin ? blocMagasin : (blocProps ?? blocMagasin);
 
   const trajetChoisi = depuisMagasin

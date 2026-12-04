@@ -328,7 +328,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
     : observationsAller;
 
   const evalAller = evaluerRegles(
-    gelerProfond({
+    (gelerProfond({
       criteres: Object.freeze([REGLE]),
       contexte: gelerProfond({
         sentierId: ID_P1,
@@ -340,11 +340,11 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
         ageMaxPrevisionsHeures: 24,
         instant: new Date(INSTANT),
       }),
-    }),
+    })) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   const evalRetour = evaluerRegles(
-    gelerProfond({
+    (gelerProfond({
       criteres: Object.freeze([REGLE]),
       contexte: gelerProfond({
         sentierId: ID_P1,
@@ -357,7 +357,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
         ageMaxPrevisionsHeures: 24,
         instant: new Date(INSTANT),
       }),
-    }),
+    })) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   return evaluerEtatSentier(
@@ -406,33 +406,33 @@ function verdictCandidat(
 
   // Situation 9 : vent manquant seulement dans la grille générale (P-7)
   const resultat = calculerVerdict(
-    gelerProfond({
-      instant: INSTANT,
-      itineraires: Object.freeze([
-        gelerProfond({
-          parcoursId: ID_PARCOURS_PN,
-          passages: passagesP1(situation),
-        }),
-      ]),
-      grilleGenerale: gelerProfond({
-        criteres: Object.freeze([
-          gelerProfond({
-            id: "vent",
-            donnee: "ventKmH",
-            // Donnée absente — aucune règle de sécurité de sentier
-            valeur: null,
-            manquante: true,
-            utiliseeParRegleSecuriteSentier: false,
-          }),
-        ]),
-      }),
-      reglesSecuriteSentiers: Object.freeze([REGLE]),
-      observations: gelerProfond({
-        [ID_ZONE_P1]: gelerProfond({ pluiePassage: PLUIE_FAIBLE }),
-        // vent volontairement absent
-      }),
-    }),
-  ) as Record<string, unknown>;
+gelerProfond({
+instant: INSTANT,
+itineraires: Object.freeze([
+gelerProfond({
+parcoursId: ID_PARCOURS_PN,
+passages: passagesP1(situation),
+}),
+]),
+grilleGenerale: gelerProfond({
+criteres: Object.freeze([
+gelerProfond({
+id: "vent",
+donnee: "ventKmH",
+// Donnée absente — aucune règle de sécurité de sentier
+valeur: null,
+manquante: true,
+utiliseeParRegleSecuriteSentier: false,
+}),
+]),
+}),
+reglesSecuriteSentiers: Object.freeze([REGLE]),
+observations: gelerProfond({
+[ID_ZONE_P1]: gelerProfond({ pluiePassage: PLUIE_FAIBLE }),
+// vent volontairement absent
+}),
+})
+) as unknown as Record<string, unknown>;
 
   return gelerProfond({
     verdict:

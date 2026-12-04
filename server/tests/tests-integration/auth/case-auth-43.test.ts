@@ -20,6 +20,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -85,12 +86,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   valeursDefautDansExport: 0,
 } as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -159,7 +154,7 @@ async function fixerParametreNumerique(
   if (serviceParametres) {
     const ecrivain = serviceParametres.ecrire ?? serviceParametres.definir;
     if (ecrivain) {
-      await ecrivain.call(serviceParametres, cles[0], valeur);
+      await ecrivain.call(serviceParametres, cles[0]!, valeur);
       return;
     }
   }
@@ -457,7 +452,7 @@ describe("CASE-AUTH-43 — export données non renseignées sans défaut", () =>
     };
 
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;

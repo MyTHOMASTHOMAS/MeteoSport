@@ -455,5 +455,5 @@ describe("CASE-ARCH-28 — Typage strict tsc + frontières Zod unknown", () => {
         castsAveugles,
       ),
     ).toEqual([]);
-  });
+  }, 120_000); // tsc sur trois espaces de travail : délai élargi.
 });

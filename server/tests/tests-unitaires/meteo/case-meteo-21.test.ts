@@ -114,8 +114,8 @@ function listerCreneaux(): readonly {
   debutUtc: string;
 }[] {
   const creneaux: { jour: string; heure: number; debutUtc: string }[] = [];
-  let jour = HISTO_DEBUT.jour;
-  let heure = HISTO_DEBUT.heure;
+  let jour: string = HISTO_DEBUT.jour;
+  let heure: number = HISTO_DEBUT.heure;
   while (true) {
     creneaux.push({
       jour,
@@ -528,7 +528,7 @@ describe("CASE-METEO-21 — cumul indisponible si heure non valable", () => {
     for (const { mod, attente } of SITUATIONS_UNITAIRES) {
       const historique = appliquerModification(base, mod);
       const resultat = calculerCumulPluies(
-        contexteCumul(historique, AGE_MAX_DEFAUT),
+        (contexteCumul(historique, AGE_MAX_DEFAUT)) as unknown as Parameters<typeof calculerCumulPluies>[0],
       );
       verifierResultat(resultat, attente, `n°${attente.n}`);
     }
@@ -537,7 +537,7 @@ describe("CASE-METEO-21 — cumul indisponible si heure non valable", () => {
     for (const { mod, attente, heuresTropAnciennes } of SITUATIONS_ARRET) {
       const historique = appliquerModification(base, mod);
       const resultat = calculerCumulPluies(
-        contexteCumul(historique, AGE_MAX_DEFAUT),
+        (contexteCumul(historique, AGE_MAX_DEFAUT)) as unknown as Parameters<typeof calculerCumulPluies>[0],
       );
       verifierResultat(
         resultat,
@@ -555,7 +555,7 @@ describe("CASE-METEO-21 — cumul indisponible si heure non valable", () => {
       majHhMm: "20:59",
     });
     const histoN10 = appliquerModification(base, modN10);
-    const resultat7h = calculerCumulPluies(contexteCumul(histoN10, 7));
+    const resultat7h = calculerCumulPluies((contexteCumul(histoN10, 7)) as unknown as Parameters<typeof calculerCumulPluies>[0]);
     verifierResultat(
       resultat7h,
       Object.freeze({ n: 10, disponible: true as const, cumulMm: 12 }),

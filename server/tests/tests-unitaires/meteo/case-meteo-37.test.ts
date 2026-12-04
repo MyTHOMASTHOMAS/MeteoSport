@@ -24,7 +24,15 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from "vitest";
 
 import {
   calculerLeverCoucherSoleil,
@@ -223,7 +231,7 @@ function assertIdentiques(
 }
 
 describe("CASE-METEO-37 — lune et soleil calculés localement", () => {
-  let fetchSpy: ReturnType<typeof vi.spyOn>;
+  let fetchSpy: MockInstance<typeof fetch>;
   let tzInitial: string | undefined;
 
   beforeEach(() => {

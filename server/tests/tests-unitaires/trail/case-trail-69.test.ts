@@ -352,7 +352,7 @@ function heuresInventeesDans(resultat: ResultatEtatEtendu): unknown[] {
     "finPassage",
     "heurePrevision",
   ] as const) {
-    const v = resultat[cle];
+    const v = (resultat as Partial<Record<typeof cle, unknown>>)[cle];
     if (v != null && v !== "" && v !== false) candidats.push(v);
   }
   if (Array.isArray(resultat.passages)) {
@@ -402,7 +402,7 @@ function evaluerSentier(fiche: FicheSentier): {
       });
 
   const evaluation = evaluerRegles(
-    Object.freeze({
+    (Object.freeze({
       criteres,
       contexte: Object.freeze({
         sentierId: fiche.id,
@@ -430,7 +430,7 @@ function evaluerSentier(fiche: FicheSentier): {
         ageMaxPrevisionsHeures: AGE_MAX_PREV_H,
         instant,
       }),
-    }),
+    })) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   const issues = extraireIssues(evaluation);

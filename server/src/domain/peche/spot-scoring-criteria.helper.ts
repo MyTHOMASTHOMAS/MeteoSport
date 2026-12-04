@@ -39,14 +39,14 @@ function estSourceFraiche(etat: string | null | undefined): boolean {
 
 function critereRetire(
   critere: CriterePeche,
-  estimation: boolean,
+  isEstimation: boolean,
 ): EvaluationCritereSpot {
   return Object.freeze({
     critere,
     statut: STATUT_CRITERE_RETIRE,
     favorable: null,
     valeur: null,
-    estimation,
+    estimation: isEstimation,
     explication: `Critère ${critere} retiré du calcul faute de source gratuite.`,
     dateDonnee: null,
     scoreNormalise: null,
@@ -56,14 +56,14 @@ function critereRetire(
 function critereIndisponible(
   critere: CriterePeche,
   dateDonnee: string | null,
-  estimation: boolean,
+  isEstimation: boolean,
 ): EvaluationCritereSpot {
   return Object.freeze({
     critere,
     statut: STATUT_CRITERE_INDISPONIBLE,
     favorable: null,
     valeur: null,
-    estimation,
+    estimation: isEstimation,
     explication: `Critère ${critere} provisoirement écarté (donnée indisponible ou périmée, SPEC-METEO-06).`,
     dateDonnee,
     scoreNormalise: null,
@@ -240,6 +240,12 @@ function evaluerPluie(
 /**
  * Évalue les six critères `REQ-024` d'un spot en distinguant retrait faute de
  * source gratuite (`retire_sans_source`) et indisponibilité provisoire (`R-07`).
+ *
+ * @param spot - Spot.
+ * @param bareme - Bareme.
+ * @param retires - Retires.
+ * @param heureReference - Heure reference.
+ * @returns Valeur de type `{ readonly criteres: readonly EvaluationCritereSpot[]; readonly clarite: ResultatClariteEau; }`.
  */
 export function evaluerCriteresSpot(
   spot: Readonly<SpotPecheEntree>,

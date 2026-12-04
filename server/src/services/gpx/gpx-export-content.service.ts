@@ -25,7 +25,7 @@ import type {
   SentierStocke,
 } from "../../types/referential-repository.types.js";
 import type { ServiceParametres } from "../config/parameters.service.js";
-import type { VerificateurSourcePointsEau } from "./gpx-export.service.js";
+import type { VerificateurSourcePointsEau } from "../../types/gpx-session.types.js";
 
 const MS_PAR_JOUR = 86_400_000;
 const DEFAUT_PLAFOND_POINTS = 500;
@@ -52,7 +52,12 @@ function lireNombreParam(
   return typeof val === "number" && Number.isFinite(val) ? val : defaut;
 }
 
-/** Charge les paramètres GPX et points d'eau depuis `ServiceParametres`. */
+/**
+ * Charge les paramètres GPX et points d'eau depuis `ServiceParametres`.
+ *
+ * @param serviceParametres - Service parametres.
+ * @returns Valeur de type `Promise<ParametresExportGpx>`.
+ */
 export async function chargerParametresGpx(
   serviceParametres?: Pick<ServiceParametres, "lireJeuCourant">,
 ): Promise<ParametresExportGpx> {
@@ -97,7 +102,14 @@ export async function chargerParametresGpx(
   };
 }
 
-/** Convertit un rappel de relecture domaine en rappel du contrat partagé. */
+/**
+ * Convertit un rappel de relecture domaine en rappel du contrat partagé.
+ *
+ * @param rappel - Rappel.
+ * @param trajet - Trajet.
+ * @param dateDonnee - Date donnee.
+ * @returns Valeur de type `RappelValidation`.
+ */
 export function mapperRappelRelecture(
   rappel: RappelValidationGpx,
   trajet: Trajet,
@@ -134,7 +146,15 @@ export function mapperRappelRelecture(
   };
 }
 
-/** Indique si un point d'eau est associé à un sentier du tracé ou à proximité. */
+/**
+ * Indique si un point d'eau est associé à un sentier du tracé ou à proximité.
+ *
+ * @param pe - Pe.
+ * @param sentierIdsSet - Sentier ids set.
+ * @param sentiersStockes - Sentiers stockes.
+ * @param distanceMaxM - Distance max m.
+ * @returns Valeur de type `boolean`.
+ */
 export function pointEauProcheDuTrace(
   pe: PointEauStocke,
   sentierIdsSet: ReadonlySet<string>,
@@ -171,7 +191,15 @@ function estDatePerimee(
   return maintenant.getTime() - majMs > ageMaxJours * MS_PAR_JOUR;
 }
 
-/** Retourne `true` si la source des points d'eau est indisponible ou périmée. */
+/**
+ * Retourne `true` si la source des points d'eau est indisponible ou périmée.
+ *
+ * @param pointsProches - Points proches.
+ * @param maintenant - Maintenant.
+ * @param ageMaxJours - Age max jours.
+ * @param verifier - Verifier.
+ * @returns Valeur de type `Promise<boolean>`.
+ */
 export async function evaluerDisponibilitePointsEau(
   pointsProches: readonly PointEauStocke[],
   maintenant: Date,
@@ -196,7 +224,14 @@ export async function evaluerDisponibilitePointsEau(
   );
 }
 
-/** Prépare la liste ordonnée des sentiers pour le modèle de document GPX. */
+/**
+ * Prépare la liste ordonnée des sentiers pour le modèle de document GPX.
+ *
+ * @param traceValide - Trace valide.
+ * @param sentiersStockes - Sentiers stockes.
+ * @param etatsParId - Etats par id.
+ * @returns Valeur de type `readonly SentierDocumentGpx[]`.
+ */
 export function mapperSentiersDocument(
   traceValide: TraceValideSession,
   sentiersStockes: readonly SentierStocke[],

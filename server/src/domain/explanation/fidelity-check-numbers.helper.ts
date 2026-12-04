@@ -15,17 +15,17 @@
 export function extraireNombresTexte(texte: string): readonly number[] {
   const sansHeures = texte.replace(/\b\d{1,2}[:hH]\s?\d{2}\b/gu, " ");
   const sansDates = sansHeures.replace(/\b\d{4}-\d{2}-\d{2}\b/gu, " ");
-  const trouvés: number[] = [];
+  const trouves: number[] = [];
   const motif = /\d+(?:[.,]\d+)?/gu;
   let m: RegExpExecArray | null;
   while ((m = motif.exec(sansDates)) !== null) {
     const brut = m[0] ?? "";
     const n = Number.parseFloat(brut.replace(",", "."));
     if (Number.isFinite(n)) {
-      trouvés.push(normaliserNombre(n));
+      trouves.push(normaliserNombre(n));
     }
   }
-  return trouvés;
+  return trouves;
 }
 
 /**
@@ -66,6 +66,8 @@ export function extraireDatesTexte(texte: string): readonly string[] {
 }
 
 /**
+ * Normalise un nombre pour la comparaison texte ↔ faits.
+ *
  * @param n - Nombre.
  * @returns Valeur arrondie à 1e-6 près pour comparer.
  */
@@ -74,6 +76,8 @@ export function normaliserNombre(n: number): number {
 }
 
 /**
+ * Normalise une heure écrite (`9h05`, `09:05`…) au format `HH:mm`.
+ *
  * @param brut - Chaîne candidate heure.
  * @returns `HH:mm` ou `null`.
  */
@@ -94,6 +98,8 @@ export function normaliserHeure(brut: string): string | null {
 }
 
 /**
+ * Reconnaît une date ISO jour (`AAAA-MM-JJ`).
+ *
  * @param brut - Chaîne candidate date.
  * @returns Date ISO ou `null`.
  */

@@ -26,23 +26,23 @@ import { evaluerEtatSentier } from "../../domain/trail/index.js";
 import type { DepotAdministration } from "../../types/admin-repository.types.js";
 import type { SentierStocke } from "../../types/referential-repository.types.js";
 import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import { maxMajLe } from "../meteo/weather-read-format.helper.js";
+import { maxMajLe } from "../meteo/weather-read-format.service.js";
 import {
   creerIndisponibilite,
   lireCumulPluieZone,
   lireVigilancesSecteur,
   type VigilancesZoneResolvees,
-} from "../peche/fishing-data.helper.js";
+} from "../peche/fishing-data.service.js";
 import {
   estDansEmpriseReunion,
   resoudreZoneSpot,
   type SeuilsFraicheurPeche,
-} from "../peche/fishing-geo.helper.js";
+} from "../peche/fishing-geo.service.js";
 import {
   distanceMinSentierKm,
   evaluerCritereSecuriteTrail,
   maxValeurPrevisionTrail,
-} from "./comparator-trail-criteria.helper.js";
+} from "./comparator-trail-criteria.service.js";
 
 const SCORE_PENALITE = 25;
 const SEUIL_DEFAVORABLE_SCORE = 40;
@@ -64,6 +64,8 @@ export interface CandidatsEvalues<T> {
  * Sélectionne et évalue les sentiers pilotes proches du point de départ.
  *
  * @complexityExemption Orchestration météo, pluie, vigilance et critères sécurité par sentier proche
+ * @param args - Args.
+ * @returns Valeur de type `Promise<CandidatsEvalues<CandidatSentierComparateur>>`.
  */
 export async function evaluerSentiersProches(args: {
   readonly sentiers: readonly SentierStocke[];

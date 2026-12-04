@@ -29,10 +29,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const JOUR = "2027-01-15";
@@ -164,12 +169,6 @@ const SPOTS: readonly SpotAttendu[] = Object.freeze([
   }),
 ]);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -193,9 +192,14 @@ type FeatureCollection = {
 
 type FichierDecoupage = { contenu: FeatureCollection };
 
-type SourceSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceSimulee = Omit<SourceExterne, "collecter"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
-  readonly typeDonnee: string;
+  readonly typeDonnee: TypeDonneeSource;
   repondre: (donnees: unknown, date: string) => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
@@ -370,7 +374,7 @@ function creerLecteur(fichier: FichierDecoupage): LecteurDonneesDemarrage {
 
 function creerSource(
   id: string,
-  typeDonnee: string,
+  typeDonnee: TypeDonneeSource,
 ): SourceSimulee {
   const source: SourceSimulee = {
     id,
@@ -439,26 +443,26 @@ async function demarrerApplication(options: {
   const lecteur = creerLecteur(options.fichier);
 
   const dependances = creerDependancesTest({
-    horloge,
-    accesBdd: options.accesBddExistant,
-    lecteurDonnees: lecteur,
-    registreSources: [options.sourcePrev, options.sourceVig],
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_HEURES,
-      "age_max.vigilances": AGE_MAX_HEURES,
-      "altitude_spot_m": ALTITUDE_SPOT_M,
-    }),
-    catalogueSources: Object.freeze({
-      [ID_SRC_PREV]: Object.freeze({
-        sourceGratuite: true,
-        typesDonnees: Object.freeze(["previsions"]),
-      }),
-      [ID_SRC_VIG]: Object.freeze({
-        sourceGratuite: true,
-        typesDonnees: Object.freeze(["vigilances"]),
-      }),
-    }),
-  }) as {
+horloge,
+accesBdd: options.accesBddExistant,
+lecteurDonnees: lecteur,
+registreSources: [options.sourcePrev,options.sourceVig],
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_HEURES,
+"age_max.vigilances": AGE_MAX_HEURES,
+"altitude_spot_m": ALTITUDE_SPOT_M,
+}),
+catalogueSources: Object.freeze({
+[ID_SRC_PREV]: Object.freeze({
+sourceGratuite: true,
+typesDonnees: Object.freeze(["previsions"]),
+}),
+[ID_SRC_VIG]: Object.freeze({
+sourceGratuite: true,
+typesDonnees: Object.freeze(["vigilances"]),
+}),
+}),
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -469,7 +473,7 @@ async function demarrerApplication(options: {
     await preparerSpots(dependances.accesBdd);
   }
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());

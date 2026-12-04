@@ -161,20 +161,20 @@ const CHAMPS_FORME: readonly CleChampForme[] = Object.freeze([
  * Construit l'objet `Profil` à partir des données stockées.
  *
  * @param profilForme - Valeurs stockées ou `null`.
- * @param consentementActif - État courant du consentement.
+ * @param isConsentementActif - État courant du consentement.
  * @param classementSports - Classement stocké.
  * @returns Le profil conforme à `schemaProfil`.
  */
 function assemblerProfil(
   profilForme: ProfilFormeStocke | null,
-  consentementActif: boolean,
+  isConsentementActif: boolean,
   classementSports: readonly (typeof ACTIVITES)[number][],
 ): Profil {
   const valeurs = {
-    age: consentementActif ? (profilForme?.age ?? null) : null,
-    poids: consentementActif ? (profilForme?.poids ?? null) : null,
-    taille: consentementActif ? (profilForme?.taille ?? null) : null,
-    vma: consentementActif ? (profilForme?.vma ?? null) : null,
+    age: isConsentementActif ? (profilForme?.age ?? null) : null,
+    poids: isConsentementActif ? (profilForme?.poids ?? null) : null,
+    taille: isConsentementActif ? (profilForme?.taille ?? null) : null,
+    vma: isConsentementActif ? (profilForme?.vma ?? null) : null,
   };
   const defautsAppliques: CleChampForme[] = CHAMPS_FORME.filter(
     (champ) => valeurs[champ] === null,
@@ -186,7 +186,7 @@ function assemblerProfil(
 
   return Object.freeze({
     ...valeurs,
-    consentementActif,
+    consentementActif: isConsentementActif,
     defautsAppliques,
     classementSports: classementEffectif,
   });

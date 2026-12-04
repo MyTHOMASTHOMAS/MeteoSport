@@ -80,7 +80,7 @@ function normaliserTypeDonnee(valeur: string | undefined): TypeDonneeMeteo {
 function mapperVerdict(
   evaluation: ResultatEvaluationItineraire,
   heureDepartIso: string,
-  estMixteHorsPanel: boolean,
+  isMixteHorsPanel: boolean,
   sentiersItineraire: readonly SentierItineraire[],
 ): Verdict {
   const v = evaluation.resultats.verdict;
@@ -141,7 +141,7 @@ function mapperVerdict(
     (c) => c.issue === ISSUE_REGLE_NON_EVALUABLE,
   );
   const incomplet = v.verdictIncomplet || aNonEvaluable || aSentierInconnu;
-  const indicatifNonCalibre = estMixteHorsPanel || v.mentionIndicatif !== null;
+  const indicatifNonCalibre = isMixteHorsPanel || v.mentionIndicatif !== null;
   const alerteBrute = v.alertePrioritaire ?? v.alertes[0] ?? null;
   const niveauAlerte = NIVEAUX_VIGILANCE.includes(
     alerteBrute?.niveau as NiveauVigilance,

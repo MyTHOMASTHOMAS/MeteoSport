@@ -152,7 +152,7 @@ export function calculerQuantites(
 
   let eauTotale = 0;
   let dureeTotaleH = 0;
-  let estMinimumEau = false;
+  let isMinimumEau = false;
   const dureesEstimees = dureesEstimeesHeures(contexte, troncons);
 
   for (const troncon of troncons) {
@@ -199,7 +199,7 @@ export function calculerQuantites(
       );
       eauTotale += duree * debitEau * coef;
     } else {
-      estMinimumEau = true;
+      isMinimumEau = true;
       eauTotale += duree * debitEau;
       const zone = String(troncon.zone ?? troncon.identifiant ?? "zone");
       zonesSansTemperature.add(zone);
@@ -228,7 +228,7 @@ export function calculerQuantites(
     calories: caloriesTotales,
     nourritureKcal: caloriesTotales,
     nonEstimable: false,
-    estMinimumEau,
+    estMinimumEau: isMinimumEau,
     deductionPointsEauLitres: 0,
     avertissements,
     signalements,
@@ -238,7 +238,7 @@ export function calculerQuantites(
     trace: {
       eauLitres: eauTotale,
       caloriesKcal: caloriesTotales,
-      estMinimumEau,
+      estMinimumEau: isMinimumEau,
       deductionPointsEauLitres: 0,
       avertissements,
       manques: [...zonesSansTemperature].map(

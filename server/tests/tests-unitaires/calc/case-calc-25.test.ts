@@ -25,6 +25,11 @@ import {
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
 
+/** Vue d'inspection permissive de `ResultatVerdict` : variantes de noms de champs tolérées par le CASE. */
+type ResultatVerdictInspecte = ResultatVerdict & {
+  readonly vigilancesAffichees?: unknown;
+};
+
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
 
@@ -111,27 +116,27 @@ function contexteBase(options: {
   readonly sourceVigilances: Record<string, unknown> | null;
 }): ContexteCalcul {
   return gelerProfond({
-    horloge: HORLOGE,
-    instantReference: INSTANT_ISO,
-    trajet: {
-      type: "choisi",
-      passages: PASSAGES_C1_C2,
-      communesTraversees: Object.freeze(["C1", "C2"]),
-    },
-    etatsSentiers: Object.freeze([
-      Object.freeze({ sentier: "Sentier C1", etat: "ouvert" as const }),
-      Object.freeze({ sentier: "Sentier C2", etat: "ouvert" as const }),
-    ]),
-    vigilances: options.vigilances,
-    sourceVigilances: options.sourceVigilances,
-    parametres: {
-      ageMaxVigilanceMinutes: AGE_MAX_VIGILANCE_MIN,
-    },
-    tablesRegles: {
-      grilleGenerale: GRILLE_GENERALE_VERDICT,
-      verdict: GRILLE_GENERALE_VERDICT,
-    },
-  }) as ContexteCalcul;
+horloge: HORLOGE,
+instantReference: INSTANT_ISO,
+trajet: {
+type: "choisi",
+passages: PASSAGES_C1_C2,
+communesTraversees: Object.freeze(["C1","C2"]),
+},
+etatsSentiers: Object.freeze([
+Object.freeze({ sentier: "Sentier C1",etat: "ouvert" as const }),
+Object.freeze({ sentier: "Sentier C2",etat: "ouvert" as const }),
+]),
+vigilances: options.vigilances,
+sourceVigilances: options.sourceVigilances,
+parametres: {
+ageMaxVigilanceMinutes: AGE_MAX_VIGILANCE_MIN,
+},
+tablesRegles: {
+grilleGenerale: GRILLE_GENERALE_VERDICT,
+verdict: GRILLE_GENERALE_VERDICT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 /** V1 — vigilance orange fraîche sur C2 (parcours). */
@@ -251,7 +256,7 @@ function texteIntegral(resultat: ResultatVerdict): string {
   return JSON.stringify(resultat);
 }
 
-function alertesDuResultat(resultat: ResultatVerdict): Record<string, unknown>[] {
+function alertesDuResultat(resultat: ResultatVerdictInspecte): Record<string, unknown>[] {
   const brut =
     resultat.alertes ??
     resultat.alertesPrioritaires ??
@@ -263,7 +268,7 @@ function alertesDuResultat(resultat: ResultatVerdict): Record<string, unknown>[]
     return brut as Record<string, unknown>[];
   }
   if (brut && typeof brut === "object") {
-    return [brut as Record<string, unknown>];
+    return [brut as unknown as Record<string, unknown>];
   }
   return [];
 }

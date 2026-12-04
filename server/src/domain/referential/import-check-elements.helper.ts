@@ -19,6 +19,7 @@ import {
   motifHorsEmprise,
   motifTraceHorsEmprise,
   normaliserPosition,
+  type PositionNormalisee,
 } from "./import-check-geometry.helper.js";
 import {
   MOTIF_COTATION_MANQUANTE,
@@ -235,7 +236,7 @@ export function controlerUnSpot(
  */
 function verifierRattachementsPointEau(
   id: string,
-  position: readonly [number, number] | readonly [number, number, number],
+  position: Readonly<PositionNormalisee>,
   sentierIds: readonly string[],
   options: {
     readonly tracesParSentier: ReadonlyMap<

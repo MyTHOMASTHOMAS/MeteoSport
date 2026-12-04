@@ -70,10 +70,11 @@ function parserPointZ(brut: unknown): PointZ {
   ) {
     throw new Error("Coordonnées PointZ invalides.");
   }
+  // Gel à l'exécution ; le type partagé (Zod) reste mutable.
   return Object.freeze({
     type: "Point" as const,
-    coordinates: Object.freeze([lon, lat, alt] as [number, number, number]),
-  });
+    coordinates: Object.freeze([lon, lat, alt]),
+  }) as PointZ;
 }
 
 function parserSommetZ(c: unknown): [number, number, number] {
@@ -110,10 +111,11 @@ function parserLigneZ(brut: unknown): LigneZ {
   }
   const coords = (objet as { coordinates: unknown[] }).coordinates;
   const points = coords.map((c) => parserSommetZ(c));
+  // Gel à l'exécution ; le type partagé (Zod) reste mutable.
   return Object.freeze({
     type: "LineString" as const,
     coordinates: Object.freeze(points.map((p) => Object.freeze(p))),
-  });
+  }) as LigneZ;
 }
 
 /**

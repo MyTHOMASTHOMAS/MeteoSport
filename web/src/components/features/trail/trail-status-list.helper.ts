@@ -11,6 +11,7 @@ import { LABELS_ETAT_SENTIER } from "../../../constants/labels.constants.js";
 export interface SentierEtatNormalise {
   readonly id: string;
   readonly nom: string;
+  readonly cotation: string | null;
   readonly etatCode: string;
   readonly libelleEtat: string;
   readonly dateIso: string | null;
@@ -58,7 +59,10 @@ function extraireMessagesObjets(liste: unknown): readonly string[] {
     }
     if (item && typeof item === "object") {
       const obj = item as Readonly<Record<string, unknown>>;
-      const msg = lireChaine(obj.message) ?? lireChaine(obj.titre);
+      const msg =
+        lireChaine(obj.contenu) ??
+        lireChaine(obj.message) ??
+        lireChaine(obj.titre);
       if (msg) {
         resultats.push(msg);
       }
@@ -125,9 +129,11 @@ function normaliserDepuisCanonique(
     lireChaine(etatObj.libelle) ??
     LABELS_ETAT_SENTIER[etatCode as keyof typeof LABELS_ETAT_SENTIER] ??
     etatCode;
+  // Contrat : `etat.miseAJour` (`schemaEtatSentierAffiche`).
+  const brutDate = etatObj.miseAJour ?? etatObj.dateDonnee;
   const dateDonnee =
-    etatObj.dateDonnee && typeof etatObj.dateDonnee === "object"
-      ? (etatObj.dateDonnee as Readonly<Record<string, unknown>>)
+    brutDate && typeof brutDate === "object"
+      ? (brutDate as Readonly<Record<string, unknown>>)
       : null;
   const dateIso = dateDonnee ? lireChaine(dateDonnee.date) : null;
 
@@ -156,6 +162,7 @@ function normaliserDepuisCanonique(
   return {
     id,
     nom,
+    cotation: lireChaine(obj.cotation),
     etatCode,
     libelleEtat,
     dateIso,
@@ -197,6 +204,7 @@ export function normaliserSentier(
   return {
     id,
     nom,
+    cotation: lireChaine(item.cotation),
     etatCode,
     libelleEtat,
     dateIso,

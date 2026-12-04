@@ -32,22 +32,19 @@ import {
   mapperRappelRelecture,
   mapperSentiersDocument,
   pointEauProcheDuTrace,
-} from "./gpx-export.helper.js";
+} from "./gpx-export-content.service.js";
+import type { VerificateurSourcePointsEau } from "../../types/gpx-session.types.js";
 import {
   formaterIsoReunion,
   reevaluerTraceGpx,
   type DependancesReevaluationGpx,
-} from "./gpx-revaluation.helper.js";
+} from "./gpx-revaluation.service.js";
 import type {
   ContexteValidationSession,
   DerniereRechercheSession,
 } from "./track-validation.service.js";
 
-/** Vérificateur facultatif de disponibilité de la source des points d'eau. */
-export type VerificateurSourcePointsEau = () => Promise<{
-  readonly disponible: boolean;
-  readonly dateMiseAJour?: string | null;
-}>;
+export type { VerificateurSourcePointsEau } from "../../types/gpx-session.types.js";
 
 /** Entrée de demande d'export GPX. */
 export interface DemandeExportGpx {

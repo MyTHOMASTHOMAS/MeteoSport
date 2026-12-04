@@ -24,34 +24,36 @@
  *   (`signature-web-etat.md`)
  * - Chemins ← WEB-CST-001 (`signature-web-fondations.md`)
  */
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   MemoryRouter,
   Route,
   Routes,
   useNavigate,
+  useParams,
 } from "react-router-dom";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import { useEffect } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type JSX, useEffect } from "react";
 
-import { FreshnessNotice } from "../../../src/components/features/meteo/freshness-notice.js";
 import { SpotPage } from "../../../src/pages/spot-page.js";
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { AVERTISSEMENT_POINTS_EAU } from "@meteosport/shared/schemas/assessment.schema.js";
+
+import { creerSessionOuverte } from "../../helpers/compte.fixture.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
+import {
+  creerFraicheur,
+  creerPageSpot,
+  creerPrevisionsSpot,
+  creerPrevisionsZone,
+  type JourFixture,
+} from "../../helpers/meteo.fixture.js";
 
 /** Chemins cibles WEB-CST-001 (signature-web-fondations.md). */
 const CHEMIN_TRAIL_RESULTAT = "/trail/resultat";
@@ -59,7 +61,6 @@ const CHEMIN_SPOT_BASE = "/spots";
 
 const FUSEAU_PROCESSUS = "UTC";
 const LARGEUR_MOBILE = 360;
-const INSTANT = "2027-01-15T10:00:00.000+04:00";
 
 const ID_ITIN_1 = "itineraire-temoin-1";
 const ID_ITIN_2 = "itineraire-temoin-2";
@@ -138,7 +139,9 @@ function motifJourReunion(iso: string): RegExp {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
   const jj = m?.[3] ?? "";
   const mm = m?.[2] ?? "";
-  return new RegExp(`${Number(jj)}\\s*[/.-]\\s*${Number(mm)}|${jj}/${mm}|${jj}-${mm}`);
+  return new RegExp(
+    `${Number(jj)}\\s*[/.-]\\s*${Number(mm)}|${jj}/${mm}|${jj}-${mm}`,
+  );
 }
 
 const INFOS: readonly InfoAffichee[] = Object.freeze([
@@ -263,246 +266,209 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
   }),
 ]);
 
-function blocFraicheur(info: {
-  element: string;
-  dateIso: string | null;
-  typeHorodatage: TypeHorodatage | null;
-  messages: readonly MessageType[];
-  panneAvecValeur?: boolean;
-}): Record<string, unknown> {
-  const panne = info.messages.includes("panne");
-  const indisponible = info.messages.includes("indisponible");
-  return gelerProfond({
-    element: info.element,
-    dateMiseAJour:
-      info.typeHorodatage === "mise_a_jour" ? info.dateIso : null,
-    dateReception:
-      info.typeHorodatage === "reception" ? info.dateIso : null,
-    typeHorodatage: info.typeHorodatage,
-    panne,
-    indisponible,
-    disponible: !indisponible || Boolean(info.panneAvecValeur),
-    messagePanne: panne
-      ? `panne — ${info.element}`
-      : null,
-    messageIndisponible: indisponible
-      ? `indisponible — ${info.element}`
-      : null,
-  });
+/** Vigilance officielle majeure (orange) de la Côte Ouest. */
+const VIGILANCE_ORANGE = Object.freeze({
+  zoneId: "cote-ouest",
+  commune: null,
+  niveau: "orange",
+  phenomene: "Fortes pluies",
+  majeure: true,
+  dateDonnee: {
+    date: "2027-01-15T09:00:00.000+04:00",
+    nature: "producteur",
+  },
+});
+
+/** Créneau horaire unique à la température donnée (autres mesures neutres). */
+function journeeTemperature(temperatureC: number): readonly JourFixture[] {
+  return [
+    {
+      date: "2027-01-15",
+      heures: [
+        {
+          heure: 11,
+          temperatureC,
+          pluieMm: 2,
+          ventMoyenKmh: 12,
+          rafalesKmh: 20,
+          ensoleillement: 1,
+        },
+      ],
+      synthese: {
+        premiereHeure: 11,
+        temperatureMinC: temperatureC,
+        temperatureMaxC: temperatureC,
+        pluieTotaleMm: 2,
+        ventMoyenMaxKmh: 12,
+        rafalesMaxKmh: 20,
+        partielle: false,
+      },
+    },
+  ];
 }
 
-function previsionZone(opts: {
-  zoneId: string;
-  nom: string;
-  temperatureC: number | null;
-  dateIso: string | null;
-  typeHorodatage: TypeHorodatage | null;
-  messages: readonly MessageType[];
-}): Record<string, unknown> {
-  const aValeur = opts.temperatureC !== null;
-  const panne = opts.messages.includes("panne");
-  return gelerProfond({
-    zoneId: opts.zoneId,
-    nom: opts.nom,
-    temperatureC: opts.temperatureC,
-    ...blocFraicheur({
-      element: opts.nom,
-      dateIso: opts.dateIso,
-      typeHorodatage: opts.typeHorodatage,
-      messages: opts.messages,
-      panneAvecValeur: panne && aValeur,
-    }),
-  });
-}
+/** Prévisions des cinq zones du 1er itinéraire (n° 1 à 5), contrat partagé. */
+const PREVISIONS_ZONES: Readonly<Record<string, unknown>> = Object.freeze({
+  // n° 1 : à jour.
+  "la-possession": creerPrevisionsZone({
+    zoneId: "la-possession",
+    nomZone: ZONE_POSSESSION,
+    dateDonnee: "2027-01-15T09:00:00.000+04:00",
+    jours: journeeTemperature(24),
+  }),
+  // n° 2 : source en panne, dernière valeur encore à jour.
+  "cirque-de-mafate": creerPrevisionsZone({
+    zoneId: "cirque-de-mafate",
+    nomZone: ZONE_MAFATE,
+    dateDonnee: "2027-01-15T07:00:00.000+04:00",
+    jours: journeeTemperature(18),
+    message: `Source en panne : prévisions de ${ZONE_MAFATE} non actualisées.`,
+  }),
+  // n° 3 : périmée.
+  "plaine-des-cafres": creerPrevisionsZone({
+    zoneId: "plaine-des-cafres",
+    nomZone: ZONE_PLCARES,
+    dateDonnee: "2027-01-14T22:00:00.000+04:00",
+    etat: "perimee",
+    message: `Prévisions de ${ZONE_PLCARES} indisponibles (données trop anciennes).`,
+  }),
+  // n° 4 : panne, aucune donnée antérieure.
+  "cote-sud": creerPrevisionsZone({
+    zoneId: "cote-sud",
+    nomZone: ZONE_COTE_SUD,
+    dateDonnee: null,
+    etat: "indisponible",
+    message: `Source en panne : prévisions de ${ZONE_COTE_SUD} indisponibles.`,
+  }),
+  // n° 5 : date de réception.
+  "cote-est": creerPrevisionsZone({
+    zoneId: "cote-est",
+    nomZone: ZONE_COTE_EST,
+    dateDonnee: "2027-01-15T08:30:00.000+04:00",
+    nature: "reception",
+    jours: journeeTemperature(27),
+  }),
+});
 
-/** Réponse 1er itinéraire — n° 1 à 7 (Données / Gherkin). */
-function corpsItineraire1(): unknown {
-  return gelerProfond({
-    id: ID_ITIN_1,
-    instant: INSTANT,
-    allerRetour: false,
-    zones: Object.freeze([
-      previsionZone({
-        zoneId: "la-possession",
-        nom: ZONE_POSSESSION,
-        temperatureC: 24,
-        dateIso: "2027-01-15T09:00:00.000+04:00",
-        typeHorodatage: "mise_a_jour",
-        messages: [],
-      }),
-      previsionZone({
-        zoneId: "cirque-de-mafate",
-        nom: ZONE_MAFATE,
-        temperatureC: 18,
-        dateIso: "2027-01-15T07:00:00.000+04:00",
-        typeHorodatage: "mise_a_jour",
-        messages: ["panne"],
-      }),
-      previsionZone({
-        zoneId: "plaine-des-cafres",
-        nom: ZONE_PLCARES,
-        temperatureC: null,
-        dateIso: "2027-01-14T22:00:00.000+04:00",
-        typeHorodatage: "mise_a_jour",
-        messages: ["indisponible"],
-      }),
-      previsionZone({
-        zoneId: "cote-sud",
-        nom: ZONE_COTE_SUD,
-        temperatureC: null,
-        dateIso: null,
-        typeHorodatage: null,
-        messages: ["panne", "indisponible"],
-      }),
-      previsionZone({
-        zoneId: "cote-est",
-        nom: ZONE_COTE_EST,
-        temperatureC: 27,
-        dateIso: "2027-01-15T08:30:00.000+04:00",
-        typeHorodatage: "reception",
-        messages: [],
-      }),
-    ]),
-    // Un tronçon par zone ; Sentier Haut dans Cirque de Mafate.
-    troncons: Object.freeze([
-      gelerProfond({
-        zoneNom: ZONE_POSSESSION,
-        sentier: "S1",
-      }),
-      gelerProfond({
-        zoneNom: ZONE_MAFATE,
-        sentier: SENTIER_HAUT,
-      }),
-      gelerProfond({
-        zoneNom: ZONE_PLCARES,
-        sentier: "S3",
-      }),
-      gelerProfond({
-        zoneNom: ZONE_COTE_SUD,
-        sentier: "S4",
-      }),
-      gelerProfond({
-        zoneNom: ZONE_COTE_EST,
-        sentier: "S5",
-      }),
-    ]),
-    vigilances: Object.freeze([
-      gelerProfond({
-        element: `${ZONE_MAFATE}, ${SENTIER_HAUT}`,
-        zoneNom: ZONE_MAFATE,
-        sentier: SENTIER_HAUT,
-        valeur: null,
-        vigilanceMajeure: null,
-        absenceConfirmee: false,
-        ...blocFraicheur({
-          element: `${ZONE_MAFATE}, ${SENTIER_HAUT}`,
-          dateIso: "2027-01-14T20:00:00.000+04:00",
-          typeHorodatage: "mise_a_jour",
-          messages: ["panne", "indisponible"],
-        }),
-      }),
-    ]),
-    pointsEau: gelerProfond({
-      element: `${ZONE_POSSESSION} → Mafate`,
-      parcours: `${ZONE_POSSESSION} → Mafate`,
-      nombre: 1,
-      points: Object.freeze([{ id: "pe-1", libelle: "Point 1" }]),
-      ...blocFraicheur({
-        element: `${ZONE_POSSESSION} → Mafate`,
-        dateIso: "2027-01-10T12:00:00.000+04:00",
-        typeHorodatage: "mise_a_jour",
-        messages: [],
-      }),
-    }),
-    // Autres infos complètes et à jour — Données.
-    verdict: "favorable",
-    alertes: [],
-    quantites: { eauL: 2, calories: 1100 },
-  });
-}
+/** 1er itinéraire — n° 1 à 7 (Données / Gherkin), contrat partagé. */
+const RESULTAT_ITINERAIRE_1 = creerReponseItineraire({
+  trajetChoisi: creerTrajet({
+    sentiers: [
+      { id: "s1", nom: "S1" },
+      { id: "sentier-haut", nom: SENTIER_HAUT },
+      { id: "s3", nom: "S3" },
+      { id: "s4", nom: "S4" },
+      { id: "s5", nom: "S5" },
+    ],
+    zones: [
+      { zoneId: "la-possession", nomZone: ZONE_POSSESSION },
+      { zoneId: "cirque-de-mafate", nomZone: ZONE_MAFATE },
+      { zoneId: "plaine-des-cafres", nomZone: ZONE_PLCARES },
+      { zoneId: "cote-sud", nomZone: ZONE_COTE_SUD },
+      { zoneId: "cote-est", nomZone: ZONE_COTE_EST },
+    ],
+    // n° 7 : un point d'eau, source à jour.
+    pointsEau: {
+      sourceDisponible: true,
+      points: [
+        {
+          id: "pe-1",
+          nom: `${ZONE_POSSESSION} → Mafate`,
+          position: { lat: -21.05, lon: 55.4 },
+          sentierIds: ["s1"],
+          sourceMajLe: "2027-01-10",
+          estIndicatif: true,
+        },
+      ],
+      dateSource: {
+        date: "2027-01-10T12:00:00.000+04:00",
+        nature: "producteur",
+      },
+      avertissement: AVERTISSEMENT_POINTS_EAU,
+      message: null,
+    },
+    // n° 6 : vigilances du sentier en panne, dernière donnée connue.
+    indisponibilites: [
+      {
+        typeDonnee: "vigilance",
+        secteur: {
+          type: "sentier",
+          id: "sentier-haut",
+          nom: SENTIER_HAUT,
+          portion: null,
+        },
+        motif: "source_indisponible",
+        message: `Source en panne : vigilances de ${ZONE_MAFATE}, ${SENTIER_HAUT} indisponibles.`,
+        derniereDonnee: {
+          date: "2027-01-14T20:00:00.000+04:00",
+          nature: "producteur",
+        },
+      },
+    ],
+  }),
+});
 
-/** Réponse spot — n° 8 à 10. */
-function corpsSpot(): unknown {
-  return gelerProfond({
-    id: ID_SPOT,
-    nom: NOM_SPOT,
-    latitude: -21.1,
-    longitude: 55.3,
-    zoneId: "cote-ouest",
-    nomZone: ZONE_COTE_OUEST,
-    donneesMarines: gelerProfond({
-      element: NOM_SPOT,
-      houleM: 1.2,
-      libelleHoule: "houle de 1,2 m",
-      ...blocFraicheur({
-        element: NOM_SPOT,
-        dateIso: "2027-01-15T06:00:00.000+04:00",
-        typeHorodatage: "mise_a_jour",
-        messages: ["panne"],
-        panneAvecValeur: true,
-      }),
-    }),
-    vigilances: gelerProfond({
-      element: `${ZONE_COTE_OUEST}, ${NOM_SPOT}`,
-      zoneNom: ZONE_COTE_OUEST,
-      spot: NOM_SPOT,
-      vigilanceMajeure: true,
-      niveau: "orange",
-      libelle: "vigilance majeure (orange)",
-      absenceConfirmee: false,
-      ...blocFraicheur({
-        element: `${ZONE_COTE_OUEST}, ${NOM_SPOT}`,
-        dateIso: "2027-01-15T09:00:00.000+04:00",
-        typeHorodatage: "mise_a_jour",
-        messages: ["panne"],
-        panneAvecValeur: true,
-      }),
-    }),
-    previsions: gelerProfond({
-      element: `${ZONE_COTE_OUEST}, ${NOM_SPOT}`,
-      zoneNom: ZONE_COTE_OUEST,
-      spot: NOM_SPOT,
-      temperatureC: null,
-      ...blocFraicheur({
-        element: `${ZONE_COTE_OUEST}, ${NOM_SPOT}`,
-        dateIso: null,
-        typeHorodatage: null,
-        messages: ["panne", "indisponible"],
-      }),
-    }),
-  });
-}
+/** 2e itinéraire — points d'eau de Sentier Témoin indisponibles (n° 11). */
+const RESULTAT_ITINERAIRE_2 = creerReponseItineraire({
+  trajetChoisi: creerTrajet({
+    sentiers: [{ id: "sentier-temoin", nom: SENTIER_TEMOIN }],
+    pointsEau: {
+      sourceDisponible: false,
+      points: [],
+      dateSource: {
+        date: "2026-12-01T09:00:00.000+04:00",
+        nature: "producteur",
+      },
+      avertissement: AVERTISSEMENT_POINTS_EAU,
+      message: `Points d'eau de ${SENTIER_TEMOIN} indisponibles.`,
+    },
+  }),
+});
 
-/** Réponse 2e itinéraire — points d'eau Sentier Témoin uniquement. */
-function corpsItineraire2(): unknown {
-  return gelerProfond({
-    id: ID_ITIN_2,
-    instant: INSTANT,
-    allerRetour: false,
-    sentiers: Object.freeze([SENTIER_TEMOIN]),
-    zones: Object.freeze([]),
-    vigilances: Object.freeze([]),
-    pointsEau: gelerProfond({
-      element: SENTIER_TEMOIN,
-      sentier: SENTIER_TEMOIN,
-      nombre: null,
-      points: Object.freeze([]),
-      ...blocFraicheur({
-        element: SENTIER_TEMOIN,
-        dateIso: "2026-12-01T09:00:00.000+04:00",
-        typeHorodatage: "mise_a_jour",
-        messages: ["indisponible"],
-      }),
+/** Page du spot — n° 8 à 10, contrat partagé. */
+const PAGE_SPOT = creerPageSpot({
+  id: ID_SPOT,
+  nom: NOM_SPOT,
+  previsions: creerPrevisionsSpot({
+    spotId: ID_SPOT,
+    // n° 10 : prévisions de la zone en panne, sans donnée antérieure.
+    meteo: creerPrevisionsZone({
+      zoneId: "cote-ouest",
+      nomZone: ZONE_COTE_OUEST,
+      dateDonnee: null,
+      etat: "indisponible",
+      message: `Source en panne : prévisions de ${ZONE_COTE_OUEST} pour ${NOM_SPOT} indisponibles.`,
     }),
-    verdict: "favorable",
-    alertes: [],
-    quantites: { eauL: 1, calories: 800 },
-  });
-}
+    // n° 8 : houle encore à jour malgré la panne.
+    marines: {
+      fraicheur: creerFraicheur("courante", "2027-01-15T06:00:00.000+04:00"),
+      creneaux: [
+        {
+          debutIso: "2027-01-15T10:00:00.000+04:00",
+          heureLocale: 10,
+          disponible: true,
+          houleM: 1.2,
+          mareeM: null,
+          tendanceMaree: null,
+        },
+      ],
+      message: `Source en panne : données marines de ${NOM_SPOT} non actualisées.`,
+    },
+    // n° 9 : vigilance majeure orange encore à jour malgré la panne.
+    vigilances: {
+      fraicheur: creerFraicheur("courante", "2027-01-15T09:00:00.000+04:00"),
+      vigilances: [VIGILANCE_ORANGE],
+      message: `Source en panne : vigilances de ${ZONE_COTE_OUEST}, ${NOM_SPOT} non actualisées.`,
+    },
+    alertePrioritaire: {
+      message: `Vigilance majeure (orange) sur ${ZONE_COTE_OUEST}.`,
+      vigilances: [VIGILANCE_ORANGE],
+    },
+  }),
+});
 
 type EcranCourant = "itin1" | "spot" | "itin2";
 
-let ecranCourant: EcranCourant = "itin1";
 
 function texteEcran(): string {
   return document.body.textContent ?? "";
@@ -526,7 +492,9 @@ function sectionElement(element: string): HTMLElement {
     }
   }
 
-  const articles = Array.from(document.querySelectorAll("article, section, li, [data-element]"));
+  const articles = Array.from(
+    document.querySelectorAll("article, section, li, [data-element]"),
+  );
   for (const a of articles) {
     if ((a.textContent ?? "").includes(element.split(",")[0]!.trim())) {
       return a as HTMLElement;
@@ -538,14 +506,12 @@ function sectionElement(element: string): HTMLElement {
 }
 
 function assertPasTermesGeneriques(texte: string, n: number): void {
-  expect(
-    /\bce secteur\b/i.test(texte),
-    `n° ${n} : pas « ce secteur »`,
-  ).toBe(false);
-  expect(
-    /\bcette zone\b/i.test(texte),
-    `n° ${n} : pas « cette zone »`,
-  ).toBe(false);
+  expect(/\bce secteur\b/i.test(texte), `n° ${n} : pas « ce secteur »`).toBe(
+    false,
+  );
+  expect(/\bcette zone\b/i.test(texte), `n° ${n} : pas « cette zone »`).toBe(
+    false,
+  );
 }
 
 function assertInfo(info: InfoAffichee): void {
@@ -569,12 +535,7 @@ function assertInfo(info: InfoAffichee): void {
           ? [/vigilance\s+majeure/i, /orange/i]
           : info.n === 7
             ? [/1\s*point/i, /\b1\b/]
-            : [
-                new RegExp(
-                  info.valeur.replace(/\s*°\s*C/i, "\\s*°\\s*C"),
-                  "i",
-                ),
-              ];
+            : [new RegExp(info.valeur.replace(/\s*°\s*C/i, "\\s*°\\s*C"), "i")];
     expect(
       motifsValeur.some((m) => m.test(texte) || m.test(texteEcran())),
       `n° ${info.n} : valeur « ${info.valeur} »`,
@@ -596,10 +557,9 @@ function assertInfo(info: InfoAffichee): void {
         `n° ${info.n} : pas de point inventé`,
       ).toBe(false);
       // Nombre positif absent.
-      expect(
-        /1\s*point/i.test(texte),
-        `n° ${info.n} : pas « 1 point »`,
-      ).toBe(false);
+      expect(/1\s*point/i.test(texte), `n° ${info.n} : pas « 1 point »`).toBe(
+        false,
+      );
     }
   }
 
@@ -632,7 +592,7 @@ function assertInfo(info: InfoAffichee): void {
       // Différence compréhensible sans couleurs : réception ≠ mise à jour.
       const autourHeure = contexteDate.match(
         new RegExp(
-          `.{0,40}${motifHeureReunion(info.dateIso).source}.{0,40}`,
+          `.{0,40}(?:${motifHeureReunion(info.dateIso).source}).{0,40}`,
           "i",
         ),
       );
@@ -658,8 +618,7 @@ function assertInfo(info: InfoAffichee): void {
     expect(
       /panne|source\s+(en\s+)?indisponible|ne (répondent?|repondent?)|coupée/i.test(
         bas,
-      ) ||
-        /panne/i.test(texteEcran().toLowerCase()),
+      ) || /panne/i.test(texteEcran().toLowerCase()),
       `n° ${info.n} : message de panne`,
     ).toBe(true);
   } else {
@@ -731,17 +690,22 @@ function cheminSpot(): string {
   return `${CHEMIN_SPOT_BASE}/${ID_SPOT}`;
 }
 
+/** Page résultat de l'itinéraire désigné par l'URL (navigation client). */
+function PageItineraire(): JSX.Element {
+  const { id } = useParams();
+  const resultat =
+    id === ID_ITIN_2 ? RESULTAT_ITINERAIRE_2 : RESULTAT_ITINERAIRE_1;
+  return <TrailResultPage key={id} resultat={resultat as never} />;
+}
+
 function monterApplication(entree: string): void {
   render(
     <MemoryRouter initialEntries={[entree]}>
       <NavigationHelper />
       <Routes>
-        <Route path="/trail/resultat" element={<TrailResultPage />} />
-        <Route path="/trail/resultat/:id" element={<TrailResultPage />} />
+        <Route path="/trail/resultat/:id" element={<PageItineraire />} />
         <Route path="/spots/:id" element={<SpotPage />} />
       </Routes>
-      {/* FreshnessNotice (WEB-FT-024) rendu aussi via les pages. */}
-      <FreshnessNotice infos={[]} />
     </MemoryRouter>,
   );
 }
@@ -750,7 +714,6 @@ async function allerVers(
   user: ReturnType<typeof userEvent.setup>,
   cible: EcranCourant,
 ): Promise<void> {
-  ecranCourant = cible;
   const chemin =
     cible === "spot"
       ? cheminSpot()
@@ -800,14 +763,13 @@ describe("CASE-METEO-43 — dates et messages avec le bon élément", () => {
     fixerLargeurMobile();
     expect(window.innerWidth).toBe(LARGEUR_MOBILE);
 
-    ecranCourant = "itin1";
     naviguer = null;
 
     sessionStore.reinitialiser?.();
     sessionStore.definirSession?.({
       connecte: true,
       identifiant: "utilisateur.meteo43@exemple.re",
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
@@ -815,32 +777,21 @@ describe("CASE-METEO-43 — dates et messages avec le bon élément", () => {
       const url = urlDepuisEntree(entree);
 
       if (/\/api\/session\b/.test(url)) {
-        return reponseJson({
-          connecte: true,
-          identifiant: "utilisateur.meteo43@exemple.re",
-          roles: ["utilisateur"],
-        });
+        return reponseJson(
+          creerSessionOuverte("utilisateur.meteo43@exemple.re"),
+        );
       }
 
       if (/\/api\/spots\//i.test(url)) {
-        return reponseJson(corpsSpot());
+        return reponseJson(PAGE_SPOT);
       }
 
-      if (/\/api\/trail\//i.test(url) || /itineraire/i.test(url)) {
-        if (
-          ecranCourant === "itin2" ||
-          url.includes(ID_ITIN_2) ||
-          /temoin-2|itineraire-2|itin2/i.test(url)
-        ) {
-          return reponseJson(corpsItineraire2());
-        }
-        return reponseJson(corpsItineraire1());
+      const zone = /\/api\/meteo\/zones\/([^/]+)\/previsions/.exec(url);
+      if (zone && PREVISIONS_ZONES[zone[1]!]) {
+        return reponseJson(PREVISIONS_ZONES[zone[1]!]);
       }
 
-      // Repli selon l'écran courant (client qui ne distingue pas l'URL).
-      if (ecranCourant === "spot") return reponseJson(corpsSpot());
-      if (ecranCourant === "itin2") return reponseJson(corpsItineraire2());
-      return reponseJson(corpsItineraire1());
+      return reponseJson({ message: "Ressource inconnue." }, 404);
     }) as typeof fetch;
   });
 
@@ -855,7 +806,6 @@ describe("CASE-METEO-43 — dates et messages avec le bon élément", () => {
 
     // ── Écran 1 : premier itinéraire (n° 1–7) ──────────────────────
     monterApplication(cheminTrail(ID_ITIN_1));
-    ecranCourant = "itin1";
     await waitFor(() => {
       expect(texteEcran().length).toBeGreaterThan(0);
     });

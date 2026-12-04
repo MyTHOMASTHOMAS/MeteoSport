@@ -48,7 +48,7 @@ const LONGUEUR_MAX_CONTENU = 2000;
 function validerDatesAlerte(
   debut: string,
   expireLe: string,
-  sansEcheance: boolean,
+  isSansEcheance: boolean,
 ): { readonly debut?: string; readonly expireLe?: string } {
   const erreurs: { debut?: string; expireLe?: string } = {};
   const debutTrim = debut.trim();
@@ -59,7 +59,7 @@ function validerDatesAlerte(
     erreurs.debut = "Date de début ISO invalide.";
   }
 
-  if (!sansEcheance) {
+  if (!isSansEcheance) {
     const expireMs = Date.parse(expireTrim);
     if (expireTrim.length === 0 || Number.isNaN(expireMs)) {
       erreurs.expireLe = "Date d'échéance ISO invalide.";

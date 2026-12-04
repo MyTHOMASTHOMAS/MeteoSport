@@ -25,7 +25,7 @@ import type {
   PrevisionHoraireStockee,
   VigilanceStockee,
 } from "../../types/weather-repository.types.js";
-import { grouperPrevisionsParCreneau } from "../meteo/weather-read-format.helper.js";
+import { grouperPrevisionsParCreneau } from "../meteo/weather-read-format.service.js";
 
 const DEFAUT_HORIZON_PREVISION_J = 3;
 const MS_PAR_HEURE = 3_600_000;

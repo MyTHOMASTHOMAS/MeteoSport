@@ -79,15 +79,15 @@ export function sieclesJ2000(jd: number): number {
  * @returns Longitude en degrés `[0 ; 360[`.
  */
 export function longitudeSoleil(jd: number): number {
-  const T = sieclesJ2000(jd);
-  const L0 = normaliserDegres(280.46646 + 36_000.76983 * T + 0.0003032 * T * T);
-  const M = normaliserDegres(357.52911 + 35_999.05029 * T - 0.0001537 * T * T);
-  const Mr = enRadians(M);
-  const C =
-    (1.914602 - 0.004817 * T - 0.000014 * T * T) * Math.sin(Mr) +
-    (0.019993 - 0.000101 * T) * Math.sin(2 * Mr) +
-    0.000289 * Math.sin(3 * Mr);
-  return normaliserDegres(L0 + C);
+  const siecles = sieclesJ2000(jd);
+  const longitudeMoyenne = normaliserDegres(280.46646 + 36_000.76983 * siecles + 0.0003032 * siecles * siecles);
+  const anomalieMoyenne = normaliserDegres(357.52911 + 35_999.05029 * siecles - 0.0001537 * siecles * siecles);
+  const anomalieMoyenneRad = enRadians(anomalieMoyenne);
+  const equationCentre =
+    (1.914602 - 0.004817 * siecles - 0.000014 * siecles * siecles) * Math.sin(anomalieMoyenneRad) +
+    (0.019993 - 0.000101 * siecles) * Math.sin(2 * anomalieMoyenneRad) +
+    0.000289 * Math.sin(3 * anomalieMoyenneRad);
+  return normaliserDegres(longitudeMoyenne + equationCentre);
 }
 
 /**
@@ -97,9 +97,9 @@ export function longitudeSoleil(jd: number): number {
  * @returns Obliquité en degrés.
  */
 export function obliquiteMoyenne(jd: number): number {
-  const T = sieclesJ2000(jd);
+  const siecles = sieclesJ2000(jd);
   return (
-    23.439291 - 0.0130042 * T - 0.00000016 * T * T + 0.000000504 * T * T * T
+    23.439291 - 0.0130042 * siecles - 0.00000016 * siecles * siecles + 0.000000504 * siecles * siecles * siecles
   );
 }
 
@@ -114,56 +114,56 @@ export function positionLuneEcliptique(jd: number): {
   readonly latitude: number;
   readonly distanceTerreRayons: number;
 } {
-  const T = sieclesJ2000(jd);
-  const Lp = normaliserDegres(
+  const siecles = sieclesJ2000(jd);
+  const longitudeMoyenneLune = normaliserDegres(
     218.3164477 +
-      481_267.88123421 * T -
-      0.0015786 * T * T +
-      (T * T * T) / 538_841 -
-      (T * T * T * T) / 65_194_000,
+      481_267.88123421 * siecles -
+      0.0015786 * siecles * siecles +
+      (siecles * siecles * siecles) / 538_841 -
+      (siecles * siecles * siecles * siecles) / 65_194_000,
   );
-  const D = normaliserDegres(
+  const elongationMoyenne = normaliserDegres(
     297.8501921 +
-      445_267.1114034 * T -
-      0.0018819 * T * T +
-      (T * T * T) / 545_868 -
-      (T * T * T * T) / 113_065_000,
+      445_267.1114034 * siecles -
+      0.0018819 * siecles * siecles +
+      (siecles * siecles * siecles) / 545_868 -
+      (siecles * siecles * siecles * siecles) / 113_065_000,
   );
-  const M = normaliserDegres(
+  const anomalieMoyenne = normaliserDegres(
     357.5291092 +
-      35_999.0502909 * T -
-      0.0001536 * T * T +
-      (T * T * T) / 24_490_000,
+      35_999.0502909 * siecles -
+      0.0001536 * siecles * siecles +
+      (siecles * siecles * siecles) / 24_490_000,
   );
-  const Mp = normaliserDegres(
+  const anomalieMoyenneLune = normaliserDegres(
     134.9633964 +
-      477_198.8675055 * T +
-      0.0087414 * T * T +
-      (T * T * T) / 69_699 -
-      (T * T * T * T) / 14_712_000,
+      477_198.8675055 * siecles +
+      0.0087414 * siecles * siecles +
+      (siecles * siecles * siecles) / 69_699 -
+      (siecles * siecles * siecles * siecles) / 14_712_000,
   );
-  const F = normaliserDegres(
+  const argumentLatitude = normaliserDegres(
     93.272095 +
-      483_202.0175233 * T -
-      0.0036539 * T * T -
-      (T * T * T) / 3_526_000 +
-      (T * T * T * T) / 863_310_000,
+      483_202.0175233 * siecles -
+      0.0036539 * siecles * siecles -
+      (siecles * siecles * siecles) / 3_526_000 +
+      (siecles * siecles * siecles * siecles) / 863_310_000,
   );
-  const E = 1 - 0.002516 * T - 0.0000074 * T * T;
+  const excentricite = 1 - 0.002516 * siecles - 0.0000074 * siecles * siecles;
   let sigmaL = 0;
   for (const [d, m, mp, f, amp] of TERMES_LONGITUDE_LUNE) {
-    const arg = enRadians(d * D + m * M + mp * Mp + f * F);
-    const facteur = m !== 0 ? E : 1;
+    const arg = enRadians(d * elongationMoyenne + m * anomalieMoyenne + mp * anomalieMoyenneLune + f * argumentLatitude);
+    const facteur = m !== 0 ? excentricite : 1;
     sigmaL += amp * facteur * Math.sin(arg);
   }
   let sigmaB = 0;
   for (const [d, m, mp, f, amp] of TERMES_LATITUDE_LUNE) {
-    const arg = enRadians(d * D + m * M + mp * Mp + f * F);
-    const facteur = m !== 0 ? E : 1;
+    const arg = enRadians(d * elongationMoyenne + m * anomalieMoyenne + mp * anomalieMoyenneLune + f * argumentLatitude);
+    const facteur = m !== 0 ? excentricite : 1;
     sigmaB += amp * facteur * Math.sin(arg);
   }
   return Object.freeze({
-    longitude: normaliserDegres(Lp + sigmaL / 1_000_000),
+    longitude: normaliserDegres(longitudeMoyenneLune + sigmaL / 1_000_000),
     latitude: sigmaB / 1_000_000,
     distanceTerreRayons: 385_000.56 / 6_378.14,
   });
@@ -197,12 +197,12 @@ export function ecliptiqueVersHorizontal(
   if (ra < 0) {
     ra += 2 * Math.PI;
   }
-  const T = sieclesJ2000(jd);
+  const siecles = sieclesJ2000(jd);
   const gmst =
     280.46061837 +
     360.98564736629 * (jd - 2_451_545.0) +
-    0.000387933 * T * T -
-    (T * T * T) / 38_710_000;
+    0.000387933 * siecles * siecles -
+    (siecles * siecles * siecles) / 38_710_000;
   const lst = enRadians(normaliserDegres(gmst + point.longitude));
   const ha = lst - ra;
   const phi = enRadians(point.latitude);
@@ -234,24 +234,24 @@ export function parametresSoleil(jd: number): {
   readonly declinaisonRad: number;
   readonly eqTempsMin: number;
 } {
-  const T = sieclesJ2000(jd);
-  const L0 = normaliserDegres(280.46646 + 36_000.76983 * T);
-  const M = normaliserDegres(357.52911 + 35_999.05029 * T);
-  const Mr = enRadians(M);
-  const C =
-    (1.914602 - 0.004817 * T) * Math.sin(Mr) + 0.019993 * Math.sin(2 * Mr);
-  const sunLon = enRadians(normaliserDegres(L0 + C));
+  const siecles = sieclesJ2000(jd);
+  const longitudeMoyenne = normaliserDegres(280.46646 + 36_000.76983 * siecles);
+  const anomalieMoyenne = normaliserDegres(357.52911 + 35_999.05029 * siecles);
+  const anomalieMoyenneRad = enRadians(anomalieMoyenne);
+  const equationCentre =
+    (1.914602 - 0.004817 * siecles) * Math.sin(anomalieMoyenneRad) + 0.019993 * Math.sin(2 * anomalieMoyenneRad);
+  const sunLon = enRadians(normaliserDegres(longitudeMoyenne + equationCentre));
   const eps = enRadians(obliquiteMoyenne(jd));
   const declinaisonRad = Math.asin(Math.sin(eps) * Math.sin(sunLon));
   const y = Math.tan(eps / 2) ** 2;
   const eqTempsMin =
     4 *
     enDegres(
-      y * Math.sin(2 * enRadians(L0)) -
-        2 * 0.0167 * Math.sin(Mr) +
-        4 * 0.0167 * y * Math.sin(Mr) * Math.cos(2 * enRadians(L0)) -
-        0.5 * y * y * Math.sin(4 * enRadians(L0)) -
-        1.25 * 0.0167 * 0.0167 * Math.sin(2 * Mr),
+      y * Math.sin(2 * enRadians(longitudeMoyenne)) -
+        2 * 0.0167 * Math.sin(anomalieMoyenneRad) +
+        4 * 0.0167 * y * Math.sin(anomalieMoyenneRad) * Math.cos(2 * enRadians(longitudeMoyenne)) -
+        0.5 * y * y * Math.sin(4 * enRadians(longitudeMoyenne)) -
+        1.25 * 0.0167 * 0.0167 * Math.sin(2 * anomalieMoyenneRad),
     );
   return Object.freeze({ declinaisonRad, eqTempsMin });
 }

@@ -225,6 +225,7 @@ export function creerDefinitionsRoutes(
  *
  * @param routeur - Routeur Express reçu par injection.
  * @param definitions - Définitions de routes issues du registre.
+ * @returns Aucune valeur.
  */
 export function monterRegistreRoutes(
   routeur: RouteurEnregistreur,

@@ -56,56 +56,45 @@ function zoneAbsente(
 }
 
 /**
- * Ajoute une référence critère → zone absente.
+ * Référence critère → zone absente, ou `null` si la zone est valide.
  *
- * @param accumulateur - Liste mutable locale.
  * @param critere - Critère.
  * @param sentierId - Sentier porteur.
  * @param zonesActives - Découpage.
+ * @returns La référence figée, ou `null`.
  */
-function collecterCritere(
-  accumulateur: ReferenceZoneAbsente[],
+function referenceCritere(
   critere: Readonly<CritereImportBrut>,
   sentierId: string | undefined,
   zonesActives: readonly string[],
-): void {
+): ReferenceZoneAbsente | null {
   const zoneId = critere.zoneId;
   if (!zoneAbsente(zoneId, zonesActives)) {
-    return;
+    return null;
   }
-  accumulateur.push(
-    Object.freeze({
-      zoneId,
-      sentierId:
-        typeof critere.sentierId === "string" ? critere.sentierId : sentierId,
-      critereId: typeof critere.id === "string" ? critere.id : undefined,
-    }),
-  );
+  return Object.freeze({
+    zoneId,
+    sentierId:
+      typeof critere.sentierId === "string" ? critere.sentierId : sentierId,
+    critereId: typeof critere.id === "string" ? critere.id : undefined,
+  });
 }
 
 /**
- * Collecte les références de zones absentes portées par les critères de sentiers.
+ * Critères portés par les sentiers, avec leur sentier porteur.
  *
  * @param sentiers - Sentiers candidats.
- * @param zonesActives - Identifiants des zones actives.
- * @param criteresVus - Ensemble des critères déjà vus.
- * @param resultats - Accumulateur des références absentes.
+ * @returns Couples critère / sentier, dans l'ordre reçu.
  */
-function collecterZonesSentiers(
+function criteresDesSentiers(
   sentiers: readonly NonNullable<EntreeReferencesZones["sentiers"]>[number][],
-  zonesActives: ReadonlySet<string>,
-  criteresVus: Set<string>,
-  resultats: ReferenceZoneAbsente[],
-): void {
-  for (const sentier of sentiers) {
-    const sentierId = typeof sentier.id === "string" ? sentier.id : undefined;
-    for (const critere of lireCriteresSentier(sentier)) {
-      if (typeof critere.id === "string") {
-        criteresVus.add(critere.id);
-      }
-      collecterCritere(resultats, critere, sentierId, zonesActives);
-    }
-  }
+): readonly { readonly critere: Readonly<CritereImportBrut>; readonly sentierId: string | undefined }[] {
+  return sentiers.flatMap((sentier) =>
+    lireCriteresSentier(sentier).map((critere) => ({
+      critere,
+      sentierId: typeof sentier.id === "string" ? sentier.id : undefined,
+    })),
+  );
 }
 
 /**
@@ -119,24 +108,25 @@ export function listerReferencesZonesAbsentes(
   entree: Readonly<EntreeReferencesZones>,
 ): readonly ReferenceZoneAbsente[] {
   const zonesActives = entree.zonesActives;
-  const resultats: ReferenceZoneAbsente[] = [];
-  const criteresVus = new Set<string>();
-
-  collecterZonesSentiers(
-    entree.sentiers ?? [],
-    zonesActives,
-    criteresVus,
-    resultats,
+  const portes = criteresDesSentiers(entree.sentiers ?? []);
+  const criteresVus = new Set(
+    portes
+      .map(({ critere }) => critere.id)
+      .filter((id): id is string => typeof id === "string"),
   );
-
-  for (const critere of entree.criteres ?? []) {
-    if (typeof critere.id === "string" && criteresVus.has(critere.id)) {
-      continue;
-    }
-    const sentierId =
-      typeof critere.sentierId === "string" ? critere.sentierId : undefined;
-    collecterCritere(resultats, critere, sentierId, zonesActives);
-  }
+  // Critères fournis à part, sauf ceux déjà portés par un sentier.
+  const aPart = (entree.criteres ?? [])
+    .filter((c) => !(typeof c.id === "string" && criteresVus.has(c.id)))
+    .map((critere) => ({
+      critere,
+      sentierId:
+        typeof critere.sentierId === "string" ? critere.sentierId : undefined,
+    }));
+  const resultats: ReferenceZoneAbsente[] = [...portes, ...aPart]
+    .map(({ critere, sentierId }) =>
+      referenceCritere(critere, sentierId, zonesActives),
+    )
+    .filter((r): r is ReferenceZoneAbsente => r !== null);
 
   for (const spot of entree.spots ?? []) {
     const zoneId = spot.secteurPluieZoneId ?? spot.secteurPluieId;

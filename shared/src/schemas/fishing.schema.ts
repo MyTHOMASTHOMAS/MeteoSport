@@ -243,3 +243,16 @@ export const schemaPrevisionsSpot = z
       path: ["meteo"],
     },
   );
+
+/**
+ * Page complète d'un spot (`GET /api/spots/:id`, `SPEC-PECHE-03`) : fiche du
+ * référentiel et alertes, prévisions météo et marines datées, autorisation
+ * d'une sortie favorable et dates des dernières données (`R-07`).
+ */
+export const schemaPageSpotComplete = schemaPageSpot.extend({
+  previsions: schemaPrevisionsSpot,
+  sortieFavorableAutorisee: z.boolean(),
+  dateMiseAJourMeteo: schemaDateHeureIso.nullable(),
+  dateMiseAJourMarines: schemaDateHeureIso.nullable(),
+  dateMiseAJourVigilances: schemaDateHeureIso.nullable(),
+});

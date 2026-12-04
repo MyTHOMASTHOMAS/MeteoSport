@@ -26,6 +26,7 @@ import { alignerExpirationSessions } from "../../helpers/aligner-expiration-sess
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Dernière activité A et B (Données CASE). */
 const INSTANT_CONNEXION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -64,12 +65,6 @@ const MARQUEURS_SARAH = Object.freeze([
   String(VMA_SARAH),
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -305,12 +300,12 @@ describe("CASE-AUTH-14 — session expirée refusée sans donnée autre compte",
     };
 
     dependances = (await creerDependancesTest({
-      horloge,
-      dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
-      configSession: Object.freeze({
-        dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
-      }),
-    })) as Record<string, unknown>;
+horloge,
+dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
+configSession: Object.freeze({
+dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
+}),
+})) as unknown as Record<string, unknown>;
 
     accesBdd = dependances.accesBdd as AccesBdd;
     serviceParametres = dependances.serviceParametres as
@@ -327,7 +322,7 @@ describe("CASE-AUTH-14 — session expirée refusée sans donnée autre compte",
       );
     }
 
-    const application = creerApplication(dependances);
+    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());

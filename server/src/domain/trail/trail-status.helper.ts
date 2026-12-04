@@ -245,14 +245,14 @@ function extraireListeIssues(brut: unknown): readonly IssueCritereEntree[] {
  *
  * @complexityExemption Agrégation des issues de règles sur les différentes formes d'entrée
  * @param entree - Entrée du moteur.
- * @param dansPanelPilote - `true` si le sentier appartient au panel pilote.
+ * @param isDansPanelPilote - `true` si le sentier appartient au panel pilote.
  * @returns Issues collectées.
  */
 export function collecterIssuesRegles(
   entree: EntreeEtatSentier,
-  dansPanelPilote: boolean,
+  isDansPanelPilote: boolean,
 ): IssuesCollectees {
-  if (!dansPanelPilote) {
+  if (!isDansPanelPilote) {
     return { declenchees: [], nonEvaluables: [], datesDonnees: [] };
   }
 

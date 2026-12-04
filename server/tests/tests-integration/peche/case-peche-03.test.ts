@@ -22,6 +22,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge CASE : 2026-06-15T10:00:00+04:00 (TZ=UTC, Indian/Reunion). */
 const INSTANT_FIXE_ISO = "2026-06-15T10:00:00.000+04:00";
@@ -96,12 +97,6 @@ const COMPTE_ADMIN = Object.freeze({
   motDePasse: "Mafate-2025",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -993,7 +988,7 @@ describe("CASE-PECHE-03 — consultation spot prévisions 3 jours alertes vigila
       }),
     });
 
-    dependancesCourantes = dependances as DependancesPeche03 &
+    dependancesCourantes = dependances as unknown as DependancesPeche03 &
       Record<string, unknown>;
     accesBdd = dependancesCourantes.accesBdd;
 

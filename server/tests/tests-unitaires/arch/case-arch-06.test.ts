@@ -258,8 +258,8 @@ function analyserFichier(
   absPath: string,
   relPath: string,
 ): {
-  readonly importsSysteme: ArchitectureViolation[];
-  readonly accesGlobaux: ArchitectureViolation[];
+  readonly importsSysteme: readonly ArchitectureViolation[];
+  readonly accesGlobaux: readonly ArchitectureViolation[];
 } {
   const texte = fs.readFileSync(absPath, "utf8");
   const sourceFile = ts.createSourceFile(
@@ -293,8 +293,8 @@ function analyserFichier(
 }
 
 function auditerDomainEtShared(): {
-  readonly importsSysteme: ArchitectureViolation[];
-  readonly accesGlobaux: ArchitectureViolation[];
+  readonly importsSysteme: readonly ArchitectureViolation[];
+  readonly accesGlobaux: readonly ArchitectureViolation[];
 } {
   const importsSysteme: ArchitectureViolation[] = [];
   const accesGlobaux: ArchitectureViolation[] = [];

@@ -34,6 +34,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -47,12 +48,6 @@ const ID_SOURCE = "src-previsions-meteo32";
 const HEURE_DEPART = `${JOUR}T08:10:00.000${FUSEAU}`;
 const PREPARATION_ISO = `${JOUR}T07:30:00.000${FUSEAU}`;
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
@@ -424,18 +419,18 @@ async function demarrerServices(): Promise<ContexteServices> {
   const source = creerSourceSimulee();
 
   const dependances = creerDependancesTest({
-    horloge,
-    registreSources: [source],
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_HEURES,
-    }),
-    catalogueSources: Object.freeze({
-      [ID_SOURCE]: Object.freeze({
-        sourceGratuite: true,
-        typesDonnees: Object.freeze(["previsions"]),
-      }),
-    }),
-  }) as Record<string, unknown> & { accesBdd: AccesBdd };
+horloge,
+registreSources: [source],
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_HEURES,
+}),
+catalogueSources: Object.freeze({
+[ID_SOURCE]: Object.freeze({
+sourceGratuite: true,
+typesDonnees: Object.freeze(["previsions"]),
+}),
+}),
+}) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   await reinitialiserBaseTest(dependances.accesBdd);
 
@@ -447,18 +442,18 @@ async function demarrerServices(): Promise<ContexteServices> {
     journaliseur: dependances.journaliseur,
   };
 
-  const serviceCollecte = creerServiceCollecteMeteo(depsCollecte);
-  const serviceEvaluation = creerServiceEvaluationItineraire({
+  const serviceCollecte = creerServiceCollecteMeteo((depsCollecte) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]);
+  const serviceEvaluation = creerServiceEvaluationItineraire(({
     ...depsCollecte,
     horloge,
-  });
+  }) as unknown as Parameters<typeof creerServiceEvaluationItineraire>[0]);
   const serviceLecture = creerServiceLectureMeteo({
     ...depsCollecte,
     horloge,
   });
 
   const collecterMaintenant = async (): Promise<void> => {
-    const svc = serviceCollecte as {
+    const svc = serviceCollecte as unknown as {
       collecterMaintenant?: () => Promise<void>;
       collecter?: () => Promise<void>;
       collecterZone?: (z: string) => Promise<void>;

@@ -27,21 +27,21 @@ import type { Horloge } from "../../types/clock.types.js";
 import type { DepotReferentiel } from "../../types/referential-repository.types.js";
 import type { DepotMeteo } from "../../types/weather-repository.types.js";
 import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
-import { lireSeuilHeures } from "../meteo/weather-read-format.helper.js";
+import { lireSeuilHeures } from "../meteo/weather-read-format.service.js";
 import {
   construireEtatVigilances,
   dedoublonnerIndisponibilites,
   type VigilancesZoneResolvees,
-} from "../peche/fishing-data.helper.js";
+} from "../peche/fishing-data.service.js";
 import {
   estDansEmpriseReunion,
   estSourceMarineRetiree,
   extraireCriteresRetires,
   resoudreCreneauJourMeme,
   resoudreSeuilsFraicheur,
-} from "../peche/fishing-geo.helper.js";
-import { evaluerSentiersProches } from "./comparator-trail-candidates.helper.js";
-import { evaluerSpotsProches } from "./comparator-spot-candidates.helper.js";
+} from "../peche/fishing-geo.service.js";
+import { evaluerSentiersProches } from "./comparator-trail-candidates.service.js";
+import { evaluerSpotsProches } from "./comparator-spot-candidates.service.js";
 
 const DEFAUT_RAYON_PROCHES_KM = 25;
 const DEFAUT_SEUIL_EQUIVALENCE_R12 = 25;

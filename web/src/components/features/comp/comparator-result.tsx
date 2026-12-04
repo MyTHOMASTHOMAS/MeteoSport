@@ -59,7 +59,7 @@ function tonBadgeActivite(evaluation: EvaluationActivite): BadgeTone {
 
 function renderEvaluation(
   evaluation: EvaluationActivite,
-  estRecommandee: boolean,
+  isRecommandee: boolean,
 ): JSX.Element {
   const titre = LIBELLES_ACTIVITE[evaluation.activite];
   const badgeTexte =
@@ -80,7 +80,7 @@ function renderEvaluation(
         data-testid={`comparator-activity-${evaluation.activite}`}
       >
         <div className={styles.metricsRow}>
-          {estRecommandee ? (
+          {isRecommandee ? (
             <Badge tone="success">Activité recommandée</Badge>
           ) : null}
           {evaluation.incomplet ? (

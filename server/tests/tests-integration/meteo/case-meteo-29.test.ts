@@ -35,10 +35,15 @@ import { creerApplication } from "../../../src/app.js";
 import { creerServiceParametres } from "../../../src/services/config/parameters.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -135,19 +140,18 @@ const COMPTE_ADMIN = Object.freeze({
   motDePasse: "Mafate-2027",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
-type SourceSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceSimulee = Omit<SourceExterne, "collecter"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
-  readonly typeDonnee: string;
+  readonly typeDonnee: TypeDonneeSource;
   mode: "repondre" | "arretee";
   payload: unknown;
   dateMaj: string;
@@ -274,7 +278,7 @@ function payloadMarines(): unknown {
   });
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -338,25 +342,25 @@ async function demarrerApplication(): Promise<ContexteApp> {
   marines.repondre(payloadMarines(), MAJ, REC);
 
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: creerLecteur(),
-    registreSources: [previsions, marines],
-    cacheExterneVide: true,
-    parametresMetier: Object.freeze({
-      [CLE_AGE_PREV]: 6,
-      [CLE_AGE_MARINES]: 6,
-    }),
-    catalogueSources: gelerProfond({
-      [previsions.id]: {
-        sourceGratuite: true,
-        typesDonnees: ["previsions"],
-      },
-      [marines.id]: {
-        sourceGratuite: true,
-        typesDonnees: ["marines"],
-      },
-    }),
-  }) as {
+horloge,
+lecteurDonnees: creerLecteur(),
+registreSources: [previsions,marines],
+cacheExterneVide: true,
+parametresMetier: Object.freeze({
+[CLE_AGE_PREV]: 6,
+[CLE_AGE_MARINES]: 6,
+}),
+catalogueSources: gelerProfond({
+[previsions.id]: {
+sourceGratuite: true,
+typesDonnees: ["previsions"],
+},
+[marines.id]: {
+sourceGratuite: true,
+typesDonnees: ["marines"],
+},
+}),
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -372,13 +376,13 @@ async function demarrerApplication(): Promise<ContexteApp> {
     creerServiceParametres({
       accesBdd: dependances.accesBdd,
       horloge,
-      journaliseur: dependances.journaliseur,
+      journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceParametres>[0]["journaliseur"],
     });
 
   const application = creerApplication({
     ...dependances,
     serviceParametres,
-  });
+  } as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -498,7 +502,7 @@ async function modifierAge(
 
   // Repli service (même fonction prévue SRV-SVC-003) si la route
   // conditionnelle A-01 n'est pas encore exposée de la même façon.
-  const svc = serviceParametres as {
+  const svc = serviceParametres as unknown as {
     modifier?: (
       cle: string,
       valeur: unknown,

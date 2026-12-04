@@ -630,12 +630,12 @@ describe("CASE-METEO-11 — prévisions 3 jours par heure et par jour", () => {
     expect(FUSEAU_REUNION).toBe("Indian/Reunion");
 
     const horairesChrono = construirePrevisionsHoraires("chrono");
-    const resultatChrono = preparerPrevisions(contexte(horairesChrono));
+    const resultatChrono = preparerPrevisions((contexte(horairesChrono)) as unknown as Parameters<typeof preparerPrevisions>[0]);
     assertPrevisionsCompletes(resultatChrono);
 
     // Ordre inverse : même vues, sans réutiliser le premier résultat.
     const horairesInverse = construirePrevisionsHoraires("inverse");
-    const resultatInverse = preparerPrevisions(contexte(horairesInverse));
+    const resultatInverse = preparerPrevisions((contexte(horairesInverse)) as unknown as Parameters<typeof preparerPrevisions>[0]);
     assertPrevisionsCompletes(resultatInverse);
     assertVuesIdentiques(resultatChrono, resultatInverse);
   });

@@ -98,6 +98,7 @@ async function purgerCachesHorsPrecache(): Promise<void> {
  * puis redirige vers l'écran de connexion afin de vider l'état mémoire.
  *
  * @param options - Options facultatives de motif et de redirection.
+ * @returns Aucune valeur.
  */
 export async function purgerDonneesLocales(
   options: OptionsPurgeLocale = {},

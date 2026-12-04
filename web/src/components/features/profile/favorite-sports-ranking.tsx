@@ -71,7 +71,7 @@ export function FavoriteSportsRanking(
           isDisabled={props.isEnCours ?? false}
           onClick={handleSave}
         >
-          Enregistrer le classement
+          Appliquer ce classement
         </Button>
       </div>
     </div>

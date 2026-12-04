@@ -30,6 +30,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RouteSuggestionForm } from "../../../src/components/features/trail/route-suggestion-form.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 /** 15/01/2027 07h30 La Réunion = 03h30 UTC (Données). */
@@ -550,7 +551,7 @@ describe("CASE-TRAIL-78 — erreurs du formulaire de suggestion", () => {
               Object.freeze({
                 connecte: true,
                 identifiant: "utilisateur-test@exemple.re",
-                roles: Object.freeze(["utilisateur"]),
+                roles: [ROLE_UTILISATEUR],
               }),
             );
           }

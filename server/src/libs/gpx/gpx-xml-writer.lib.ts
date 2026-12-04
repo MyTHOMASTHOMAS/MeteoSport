@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-import { create, type XMLBuilder } from "xmlbuilder2";
+import { create } from "xmlbuilder2";
 
 import type {
   DocumentGpx,
@@ -16,6 +16,9 @@ import type {
   PointPassageGpx,
   TraceGpx,
 } from "../../types/gpx-tools.types.js";
+
+/** Nœud de construction `xmlbuilder2` (type non exporté par la racine du paquet). */
+type XMLBuilder = ReturnType<typeof create>;
 
 /** Espace de noms GPX 1.1 (Topografix). */
 export const ESPACE_NOMS_GPX_1_1 = "http://www.topografix.com/GPX/1/1";

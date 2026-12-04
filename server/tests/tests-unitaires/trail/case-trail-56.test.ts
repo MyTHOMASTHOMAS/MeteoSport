@@ -240,7 +240,7 @@ function gelerProfond<T>(valeur: T): T {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
@@ -251,8 +251,8 @@ function idsSentiersAller(trajet: TrajetChoisi): string[] {
   return passages
     .filter((p) => {
       const sens =
-        (p as Record<string, unknown>).sens ??
-        (p as Record<string, unknown>).sensPassage;
+        (p as unknown as Record<string, unknown>).sens ??
+        (p as unknown as Record<string, unknown>).sensPassage;
       if (sens == null) return true;
       return !String(sens).toLowerCase().includes("retour");
     })
@@ -260,7 +260,7 @@ function idsSentiersAller(trajet: TrajetChoisi): string[] {
 }
 
 function denivelePositifM(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.denivelePositifM === "number") return o.denivelePositifM;
   if (typeof o.denivelePositif === "number") return o.denivelePositif;
   return null;
@@ -274,7 +274,7 @@ function trajetDuResultat(resultat: unknown): TrajetChoisi | null {
     (o.trajet as TrajetChoisi | undefined) ??
     (o.itineraire as TrajetChoisi | undefined);
   if (t != null && typeof t === "object") return t;
-  if ("passages" in o || "troncons" in o) return o as TrajetChoisi;
+  if ("passages" in o || "troncons" in o) return o as unknown as TrajetChoisi;
   return null;
 }
 
@@ -350,12 +350,12 @@ function construireTrajetDepart(
     }),
   );
   expect(trajet, "trajet de départ").toBeTruthy();
-  expect(idsSentiersAller(trajet)).toEqual([ID_S1, ID_S2]);
-  const dPlus = denivelePositifM(trajet);
+  expect(idsSentiersAller(trajet!)).toEqual([ID_S1, ID_S2]);
+  const dPlus = denivelePositifM(trajet!);
   if (dPlus != null) {
     expect(dPlus).toBe(allerRetour ? 650 : 500);
   }
-  return trajet;
+  return trajet!;
 }
 
 describe("CASE-TRAIL-56 — dépassement signalé sans bloquer", () => {

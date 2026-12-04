@@ -35,6 +35,13 @@ import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+
+/** Vue d'inspection permissive de `DefinitionRoute` : variantes de noms de champs tolérées par le CASE. */
+type DefinitionRouteInspecte = DefinitionRoute & {
+  readonly method?: unknown;
+  readonly path?: unknown;
+};
 
 /** Horloge CASE : Nadia 15/01/2027 10h00 Réunion ; Julien 16/01/2027 10h00. */
 const INSTANT_NADIA_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -98,12 +105,6 @@ const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 const CHEMIN_EXPORT = "/api/moi/export";
 const CHEMIN_SUPPRESSION = "/api/moi/suppression";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -418,7 +419,7 @@ function routesAdministrateur(
     const niveau = String(
       route.niveauAcces ?? (route as { accessLevel?: unknown }).accessLevel ?? "",
     );
-    const chemin = String(route.chemin ?? route.path ?? "");
+    const chemin = String(route.chemin ?? (route as { readonly path?: unknown }).path ?? "");
     return (
       niveau === NIVEAU_ACCES_ADMINISTRATEUR ||
       niveau === "administrateur" ||
@@ -770,7 +771,7 @@ async function lireIdAlerteActive(accesBdd: AccesBdd): Promise<string> {
  * Corps / chemin valides pour une fonction d'administration du registre.
  */
 function construireDemandeAdmin(
-  route: DefinitionRoute,
+  route: DefinitionRouteInspecte,
   contexte: { alerteId: string },
 ): { methode: string; chemin: string; corps: unknown | null } {
   const methode = String(route.methode ?? route.method ?? "GET").toUpperCase();
@@ -1016,7 +1017,7 @@ function construireEssaiMoi(params: {
     };
   } else if (
     operation.methode !== "GET" &&
-    operation.methode !== "HEAD" &&
+    (operation.methode as unknown) !== "HEAD" &&
     operation.methode !== "DELETE"
   ) {
     corps = {
@@ -1121,7 +1122,7 @@ describe("CASE-AUTH-40 — administrateur sans accès données personnelles", ()
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_NADIA_UTC);
 
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);

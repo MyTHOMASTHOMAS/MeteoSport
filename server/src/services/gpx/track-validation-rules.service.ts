@@ -28,10 +28,16 @@ import type {
 } from "../../domain/gpx/index.js";
 import type { AreteTraceValide } from "../../types/http.types.js";
 import type { SentierStocke } from "../../types/referential-repository.types.js";
-import type { DependancesReevaluationGpx } from "./gpx-revaluation.helper.js";
-import type { DerniereRechercheSession } from "./track-validation.service.js";
+import type { DependancesReevaluationGpx } from "./gpx-revaluation.service.js";
+import type { DerniereRechercheSession } from "../../types/gpx-session.types.js";
 
-/** Sélectionne le trajet candidat dans la dernière recherche en session. */
+/**
+ * Sélectionne le trajet candidat dans la dernière recherche en session.
+ *
+ * @param type - Type.
+ * @param recherche - Recherche.
+ * @returns Valeur de type `Trajet | null`.
+ */
 export function selectionnerTrajetCandidat(
   type: TypeTrajet,
   recherche: DerniereRechercheSession | null | undefined,
@@ -79,7 +85,13 @@ function determinerSensArete(
   return dDebut <= dFin ? "direct" : "inverse";
 }
 
-/** Extrait la suite dédoublonnée des arêtes orientées du trajet. */
+/**
+ * Extrait la suite dédoublonnée des arêtes orientées du trajet.
+ *
+ * @param trajet - Trajet.
+ * @param lireSentier - Lire sentier.
+ * @returns Valeur de type `Promise<readonly AreteTraceValide[]>`.
+ */
 export async function extraireAretesOrientees(
   trajet: Trajet,
   lireSentier: DependancesReevaluationGpx["depotReferentiel"]["lireSentier"],
@@ -128,7 +140,14 @@ function mapperAlertePrioritaire(
   };
 }
 
-/** Convertit un rappel domaine en rappel conforme au contrat HTTP partagé. */
+/**
+ * Convertit un rappel domaine en rappel conforme au contrat HTTP partagé.
+ *
+ * @param rappel - Rappel.
+ * @param trajet - Trajet.
+ * @param dateDonnee - Date donnee.
+ * @returns Valeur de type `RappelValidation`.
+ */
 export function mapperRappelContrat(
   rappel: RappelValidationGpx,
   trajet: Trajet,
@@ -147,7 +166,14 @@ export function mapperRappelContrat(
   };
 }
 
-/** Construit les libellés de départ, d'arrivée et de parcours pour le tracé. */
+/**
+ * Construit les libellés de départ, d'arrivée et de parcours pour le tracé.
+ *
+ * @param type - Type.
+ * @param recherche - Recherche.
+ * @param trajet - Trajet.
+ * @returns Valeur de type `{ readonly nomDepart: string; readonly nomArrivee: string; readonly nomParcours: string; }`.
+ */
 export function construireLibellesParcours(
   type: TypeTrajet,
   recherche: DerniereRechercheSession,

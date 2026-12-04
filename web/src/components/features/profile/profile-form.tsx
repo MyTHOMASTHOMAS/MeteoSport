@@ -104,6 +104,19 @@ function parserNombreSaisi(
   return { ok: true, valeur: nombre };
 }
 
+/** Valeur enregistrée d'une donnée de forme, au format français. */
+function ValeurEnregistree(props: {
+  readonly valeur: number | null;
+}): JSX.Element | null {
+  if (props.valeur === null) return null;
+  return (
+    <span className={styles.readonlyValue}>
+      Valeur enregistrée :{" "}
+      {new Intl.NumberFormat("fr-FR").format(props.valeur)}
+    </span>
+  );
+}
+
 function lireOrigineChamp(
   profil: Profil | null,
   champ: ChampForme,
@@ -207,6 +220,7 @@ export function ProfileForm(props: ProfileFormProps = {}): JSX.Element {
                   <Badge tone={origine === "saisie" ? "success" : "neutral"}>
                     {origine}
                   </Badge>
+                  <ValeurEnregistree valeur={profil?.[meta.cle] ?? null} />
                 </div>
                 <TextField
                   label={meta.label}
@@ -226,7 +240,7 @@ export function ProfileForm(props: ProfileFormProps = {}): JSX.Element {
       <div className={styles.actions}>
         {consentementActif ? (
           <Button type="submit" variant="primary" isDisabled={isEnCours}>
-            Enregistrer le profil
+            Enregistrer mes données de forme
           </Button>
         ) : null}
         {props.modeBienvenue && props.onPlusTard ? (

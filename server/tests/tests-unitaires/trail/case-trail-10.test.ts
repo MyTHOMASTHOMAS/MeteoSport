@@ -187,7 +187,7 @@ function gelerProfond<T>(valeur: T): T {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
@@ -199,7 +199,7 @@ function idsSentiers(trajet: TrajetChoisi): string[] {
 }
 
 function longueurKm(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM / 1000;
   if (typeof o.longueurKm === "number") return o.longueurKm;
   if (typeof o.distanceM === "number") return o.distanceM / 1000;
@@ -268,7 +268,7 @@ function trajetDuResultat(resultat: unknown): TrajetChoisi | null {
     (o.trajet as TrajetChoisi | undefined) ??
     (o.itineraire as TrajetChoisi | undefined);
   if (t != null && typeof t === "object") return t;
-  if ("passages" in o || "troncons" in o) return o as TrajetChoisi;
+  if ("passages" in o || "troncons" in o) return o as unknown as TrajetChoisi;
   return null;
 }
 
@@ -312,8 +312,8 @@ describe("CASE-TRAIL-10 — ajustement invalide refusé", () => {
       }),
     );
     expect(trajetDepart, "trajet A→C via S1,S2").toBeTruthy();
-    expect(idsSentiers(trajetDepart)).toEqual([ID_S1, ID_S2]);
-    expect(longueurKm(trajetDepart)).toBe(5);
+    expect(idsSentiers(trajetDepart!)).toEqual([ID_S1, ID_S2]);
+    expect(longueurKm(trajetDepart!)).toBe(5);
 
     const trajetDepartGele = gelerProfond(
       structuredClone(trajetDepart),
@@ -377,7 +377,7 @@ describe("CASE-TRAIL-10 — ajustement invalide refusé", () => {
     );
 
     expect(estRefuse(valide), "ajustement S3 accepté").toBe(false);
-    const trajetApres = trajetDuResultat(valide) ?? (valide as TrajetChoisi);
+    const trajetApres = trajetDuResultat(valide) ?? (valide as unknown as TrajetChoisi);
     expect(idsSentiers(trajetApres)).toEqual([ID_S1, ID_S3]);
     expect(longueurKm(trajetApres)).toBe(7);
     expect(snapshotCanonique(trajetApres)).not.toBe(snapshotDepart);

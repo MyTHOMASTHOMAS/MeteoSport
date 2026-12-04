@@ -134,37 +134,37 @@ function contextePourZone2(zone2: {
   readonly etatFraicheur: "indisponible" | "perimee";
 }): ContexteCalcul {
   return gelerProfond({
-    instant: HORLOGE.maintenant(),
-    trajet: {
-      type: "choisi",
-      passages: [
-        Object.freeze({
-          identifiant: "P1",
-          zone: "Zone 1",
-          sens: "aller" as const,
-          heurePassage: "08:00",
-          pluieMmh: 1.5,
-          dateCollecte: COLLECTE_ZONE1_ISO,
-          etatFraicheur: "courante" as const,
-        }),
-        Object.freeze({
-          identifiant: "P2",
-          zone: "Zone 2",
-          sens: "aller" as const,
-          heurePassage: "10:00",
-          pluieMmh: zone2.pluieMmh,
-          dateCollecte: zone2.dateCollecte,
-          etatFraicheur: zone2.etatFraicheur,
-        }),
-      ],
-    },
-    parametres: {
-      ageMaxPrevisionMinutes: AGE_MAX_PREVISION_MIN,
-    },
-    tablesRegles: {
-      equipement: GRILLE_EQUIPEMENT,
-    },
-  }) as ContexteCalcul;
+instant: HORLOGE.maintenant(),
+trajet: {
+type: "choisi",
+passages: [
+Object.freeze({
+identifiant: "P1",
+zone: "Zone 1",
+sens: "aller" as const,
+heurePassage: "08:00",
+pluieMmh: 1.5,
+dateCollecte: COLLECTE_ZONE1_ISO,
+etatFraicheur: "courante" as const,
+}),
+Object.freeze({
+identifiant: "P2",
+zone: "Zone 2",
+sens: "aller" as const,
+heurePassage: "10:00",
+pluieMmh: zone2.pluieMmh,
+dateCollecte: zone2.dateCollecte,
+etatFraicheur: zone2.etatFraicheur,
+}),
+],
+},
+parametres: {
+ageMaxPrevisionMinutes: AGE_MAX_PREVISION_MIN,
+},
+tablesRegles: {
+equipement: GRILLE_EQUIPEMENT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -182,7 +182,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
   expect(brut, "liste d'équipement absente du résultat").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
 
-  return (brut as readonly Record<string, unknown>[]).map((item) => {
+  return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
     const nom = String(
       item.nom ?? item.libelle ?? item.article ?? item.designation ?? "",
     );

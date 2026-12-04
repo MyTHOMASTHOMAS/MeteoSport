@@ -4,7 +4,10 @@
  *
  * @packageDocumentation
  */
-import type { EtatSentier } from "@meteosport/shared/constants/trail.constants.js";
+import type {
+  ContrainteBloquante,
+  EtatSentier,
+} from "@meteosport/shared/constants/trail.constants.js";
 import type { NiveauVerdict } from "@meteosport/shared/constants/verdict.constants.js";
 import type {
   EtatFraicheur,
@@ -105,3 +108,16 @@ export const LABEL_CHARGEMENT = "Chargement en cours…" as const;
 /** Message générique en cas d'erreur inattendue côté interface. */
 export const LABEL_ERREUR_INATTENDUE =
   "Une erreur inattendue est survenue. Veuillez réessayer." as const;
+
+/** Nom de chaque contrainte bloquante d'une recherche trail (`SPEC-TRAIL-03`). */
+export const LABELS_CONTRAINTE_BLOQUANTE: Readonly<
+  Record<ContrainteBloquante, string>
+> = Object.freeze({
+  depart_hors_referentiel: "Départ hors référentiel",
+  arrivee_hors_referentiel: "Arrivée hors référentiel",
+  points_non_relies: "Points non reliés",
+  denivele_accepte: "Dénivelé accepté",
+  difficulte_maximale: "Difficulté maximale",
+  distance: "Distance",
+  niveau: "Niveau",
+});

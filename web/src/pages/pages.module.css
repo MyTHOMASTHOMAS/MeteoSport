@@ -100,3 +100,9 @@
   line-height: 1.5;
   color: #334155;
 }
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--font-size-lg, 1.125rem);
+  font-weight: 600;
+}

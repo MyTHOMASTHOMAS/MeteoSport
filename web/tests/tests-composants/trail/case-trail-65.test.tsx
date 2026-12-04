@@ -44,6 +44,10 @@ import {
 import { TrailSearchPage } from "../../../src/pages/trail-search-page.js";
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { trailSearchStore } from "../../../src/stores/trail-search.store.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const CHEMIN_RECHERCHE = "/api/trail/recherche";
@@ -68,10 +72,6 @@ type ControleFetch = {
   mode: ModeFetch;
 };
 
-function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
-}
-
 function urlDepuisEntree(entree: RequestInfo | URL): string {
   if (typeof entree === "string") return entree;
   if (entree instanceof URL) return entree.href;
@@ -85,109 +85,68 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
-/** Ancien trajet D→E par S7 — Données CASE. */
+/** Ancien trajet D→E par S7 — Données CASE, conforme au contrat. */
 function corpsAncienTrajetS7(): unknown {
-  return gelerProfond({
-    trajetChoisi: gelerProfond({
-      id: "trajet-ancien-s7",
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
       type: TYPE_TRAJET_CHOISI,
-      longueurM: 4_000,
-      longueurKm: 4,
-      denivelePositifM: 300,
-      passages: gelerProfond([
-        gelerProfond({
-          sentierId: ID_S7,
-          nom: "S7",
-          departId: ID_D,
-          arriveeId: ID_E,
-        }),
-      ]),
-      sentiers: gelerProfond([gelerProfond({ id: ID_S7, nom: "S7" })]),
-      geometrie: gelerProfond([
-        gelerProfond({ lon: 55.3, lat: -21.1, alt: 100 }),
-        gelerProfond({ lon: 55.34, lat: -21.1, alt: 100 }),
-      ]),
+      sentiers: [{ id: ID_S7, nom: "S7" }],
+      longueurTotaleM: 4_000,
+      denivelePositifTotalM: 300,
     }),
-    contraintes: gelerProfond([]),
-    parcoursProche: null,
-    trajetConseille: null,
+  });
+}
+
+/** Parcours proche S9 (A → N) — Données CASE. */
+function parcoursProcheS9(
+  type: typeof TYPE_PARCOURS_PROCHE | typeof TYPE_TRAJET_CHOISI,
+) {
+  return creerTrajet({
+    type,
+    sentiers: [{ id: ID_S9, nom: "S9", cotation: "moyen" }],
+    longueurTotaleM: LONGUEUR_PROCHE_KM * 1_000,
+    denivelePositifTotalM: DENIVELE_PROCHE_M,
+    cotationGlobale: "moyen",
   });
 }
 
 /** Première réponse : 2 contraintes + parcours proche S9 — Données CASE. */
 function corpsAvecParcoursProche(): unknown {
-  return gelerProfond({
-    trajetChoisi: null,
-    contraintes: gelerProfond([
-      gelerProfond({
+  return creerReponseItineraire({
+    contraintes: [
+      {
         code: CONTRAINTE_DENIVELE_ACCEPTE,
-        contrainte: CONTRAINTE_DENIVELE_ACCEPTE,
-        deniveleMinimalNecessaireM: DENIVELE_MIN_M,
-      }),
-      gelerProfond({
+        message: "Le dénivelé accepté est insuffisant pour relier ces points.",
+        valeurNecessaire: DENIVELE_MIN_M,
+      },
+      {
         code: CONTRAINTE_DIFFICULTE_MAXIMALE,
-        contrainte: CONTRAINTE_DIFFICULTE_MAXIMALE,
-      }),
-    ]),
-    deniveleMinimalNecessaireM: DENIVELE_MIN_M,
-    parcoursProche: gelerProfond({
-      id: "proche-s9",
-      type: TYPE_PARCOURS_PROCHE,
-      longueurM: LONGUEUR_PROCHE_KM * 1_000,
-      longueurKm: LONGUEUR_PROCHE_KM,
-      denivelePositifM: DENIVELE_PROCHE_M,
-      cotation: "moyen",
-      difficulte: "moyen",
-      passages: gelerProfond([
-        gelerProfond({
-          sentierId: ID_S9,
-          nom: "S9",
-          departId: ID_A,
-          arriveeId: ID_N,
-        }),
-      ]),
-      sentiers: gelerProfond([gelerProfond({ id: ID_S9, nom: "S9" })]),
-      geometrie: gelerProfond([
-        gelerProfond({ lon: 55.4, lat: -21.1, alt: 200 }),
-        gelerProfond({ lon: 55.4, lat: -21.14, alt: 200 }),
-      ]),
-    }),
-    trajetConseille: null,
+        message: "La difficulté maximale demandée ne permet aucun parcours.",
+        valeurNecessaire: null,
+      },
+    ],
+    parcoursProche: parcoursProcheS9(TYPE_PARCOURS_PROCHE),
   });
 }
 
 /** Après « Voir ce parcours » — S9 comme trajet choisi. */
 function corpsTrajetChoisiS9(): unknown {
-  const proche = (corpsAvecParcoursProche() as { parcoursProche: unknown })
-    .parcoursProche as Record<string, unknown>;
-  return gelerProfond({
-    trajetChoisi: gelerProfond({
-      ...proche,
-      type: TYPE_TRAJET_CHOISI,
-      id: "trajet-choisi-s9",
-    }),
-    contraintes: gelerProfond([]),
-    parcoursProche: null,
-    trajetConseille: null,
+  return creerReponseItineraire({
+    trajetChoisi: parcoursProcheS9(TYPE_TRAJET_CHOISI),
   });
 }
 
 /** Seconde réponse : points non reliés, sans parcours proche — Données. */
 function corpsSansParcoursProche(): unknown {
-  return gelerProfond({
-    trajetChoisi: null,
-    contraintes: gelerProfond([
-      gelerProfond({
+  return creerReponseItineraire({
+    contraintes: [
+      {
         code: CONTRAINTE_POINTS_NON_RELIES,
-        contrainte: CONTRAINTE_POINTS_NON_RELIES,
-      }),
-    ]),
-    deniveleMinimalNecessaireM: null,
-    parcoursProche: null,
-    aucunParcoursProche: true,
-    messageParcoursProche: "Aucun parcours proche n'a été trouvé",
-    message: "Aucun parcours proche n'a été trouvé",
-    trajetConseille: null,
+        message:
+          "Aucun chemin continu du référentiel ne relie ces deux points.",
+        valeurNecessaire: null,
+      },
+    ],
   });
 }
 
@@ -227,14 +186,7 @@ function monterEcranAvecAncienTrajet(): void {
   render(
     <>
       <TrailSearchPage />
-      <TrailResultPage
-        resultat={corpsAncienTrajetS7() as never}
-        reponse={corpsAncienTrajetS7() as never}
-        trajetChoisi={
-          (corpsAncienTrajetS7() as { trajetChoisi: unknown })
-            .trajetChoisi as never
-        }
-      />
+      <TrailResultPage />
     </>,
   );
 }
@@ -296,7 +248,14 @@ async function lancerRecherche(
     const diff =
       screen.queryByLabelText(/difficulté\s+maximale/i) ??
       screen.queryByRole("combobox", { name: /difficulté/i });
-    if (diff) {
+    const difficulte = options.difficulte;
+    if (diff instanceof HTMLSelectElement) {
+      const option = Array.from(diff.options).find((o) =>
+        new RegExp(difficulte, "i").test(o.textContent ?? ""),
+      );
+      expect(option, `option ${options.difficulte}`).toBeTruthy();
+      await user.selectOptions(diff, option!);
+    } else if (diff) {
       await user.clear(diff);
       await user.type(diff, options.difficulte);
       const opt = screen.queryByRole("option", {
@@ -411,7 +370,9 @@ describe("CASE-TRAIL-65 — contraintes et parcours proche affichés", () => {
       document.querySelector("[data-geometrie]") ??
       document.querySelector("[data-trace]");
     expect(
-      carteApres != null || texteEcran().includes("5") || texteEcran().includes("km"),
+      carteApres != null ||
+        texteEcran().includes("5") ||
+        texteEcran().includes("km"),
       "tracé S9 affiché après l'action",
     ).toBe(true);
 
@@ -432,9 +393,9 @@ describe("CASE-TRAIL-65 — contraintes et parcours proche affichés", () => {
     });
 
     await waitFor(() => {
-      expect(
-        contrainteVisible(/non\s+reli|points\s+non|reliés|relies/i),
-      ).toBe(true);
+      expect(contrainteVisible(/non\s+reli|points\s+non|reliés|relies/i)).toBe(
+        true,
+      );
     });
 
     expect(texteEcran()).toMatch(/aucun\s+parcours\s+proche/);

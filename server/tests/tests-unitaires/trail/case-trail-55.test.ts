@@ -134,7 +134,7 @@ type ErreurCopie = {
  * Gardées seulement dans le test.
  */
 const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 1,
     regle: ID_T1,
     libelle: "une règle du panel est absente",
@@ -143,7 +143,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       panel,
     }),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 2,
     regle: ID_T1,
     libelle: "une règle figure deux fois",
@@ -152,7 +152,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       panel,
     }),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 3,
     regle: "inconnue" as const,
     libelle: "une règle du document n'existe pas dans le panel",
@@ -172,7 +172,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       panel,
     }),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 4,
     regle: ID_T1,
     libelle: "une référence publique est vide",
@@ -184,7 +184,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return { document: copie, panel };
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 5,
     regle: ID_T2,
     libelle: "une référence vaut « à définir »",
@@ -195,7 +195,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return { document: copie, panel };
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 6,
     regle: ID_T1,
     libelle: "une date de validation est vide",
@@ -206,7 +206,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return { document: copie, panel };
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 7,
     regle: ID_T2,
     libelle: "une date de validation vaut « à valider »",

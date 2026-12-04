@@ -44,6 +44,11 @@ import {
 import { TrailSearchPage } from "../../../src/pages/trail-search-page.js";
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { trailSearchStore } from "../../../src/stores/trail-search.store.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const CHEMIN_SUGGESTION = "/api/trail/suggestion";
@@ -99,148 +104,93 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
-/** Ancien trajet par S7 — Données CASE. */
+/** Horloge du test : 15/01/2027 07h00 à La Réunion (08h00 est à venir). */
+const HORLOGE_UTC = "2027-01-15T03:00:00.000Z";
+
+/** Ancien trajet par S7 — Données CASE, conforme au contrat. */
 function corpsAncienTrajetS7(): unknown {
-  return gelerProfond({
-    trajetChoisi: gelerProfond({
-      id: "trajet-ancien-s7",
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
       type: TYPE_TRAJET_CHOISI,
-      longueurM: 4_000,
-      longueurKm: 4,
-      denivelePositifM: 300,
-      passages: gelerProfond([
-        gelerProfond({
-          sentierId: ID_S7,
-          nom: "S7",
-          departId: ID_D,
-          arriveeId: ID_E,
-        }),
-      ]),
-      sentiers: gelerProfond([gelerProfond({ id: ID_S7, nom: "S7" })]),
-      geometrie: gelerProfond([
-        gelerProfond({ lon: 55.3, lat: -21.1, alt: 100 }),
-        gelerProfond({ lon: 55.34, lat: -21.1, alt: 100 }),
-      ]),
+      sentiers: [{ id: ID_S7, nom: "S7" }],
+      longueurTotaleM: 4_000,
+      denivelePositifTotalM: 300,
     }),
-    contraintes: gelerProfond([]),
-    traceProche: null,
-    parcoursProche: null,
-    trajetConseille: null,
+  });
+}
+
+/** Trace proche S2, 32 km — Données CASE. */
+function traceS2(
+  type: typeof TYPE_PARCOURS_PROCHE | typeof TYPE_TRAJET_CHOISI,
+) {
+  return creerTrajet({
+    type,
+    sentiers: [{ id: ID_S2, nom: "S2" }],
+    longueurTotaleM: LONGUEUR_PROCHE_S2_KM * 1_000,
+  });
+}
+
+/** Trace proche S1, 20 km et 4 h — Données CASE. */
+function traceS1(
+  type: typeof TYPE_PARCOURS_PROCHE | typeof TYPE_TRAJET_CHOISI,
+) {
+  return creerTrajet({
+    type,
+    sentiers: [{ id: ID_S1, nom: "S1" }],
+    longueurTotaleM: LONGUEUR_PROCHE_S1_KM * 1_000,
+    dureeTotaleMinutes: DUREE_PROCHE_S1_MIN,
   });
 }
 
 /** Essai 1 : contrainte distance + trace proche S2 32 km. */
 function corpsEssai1(): unknown {
-  return gelerProfond({
-    trajetChoisi: null,
-    trace: null,
-    contraintes: gelerProfond([
-      gelerProfond({
+  return creerReponseItineraire({
+    contraintes: [
+      {
         code: CONTRAINTE_DISTANCE,
-        contrainte: CONTRAINTE_DISTANCE,
-      }),
-    ]),
-    traceProche: gelerProfond({
-      id: "proche-s2",
-      type: TYPE_PARCOURS_PROCHE,
-      longueurM: LONGUEUR_PROCHE_S2_KM * 1_000,
-      longueurKm: LONGUEUR_PROCHE_S2_KM,
-      passages: gelerProfond([
-        gelerProfond({
-          sentierId: ID_S2,
-          nom: "S2",
-          departId: ID_A,
-          arriveeId: ID_B,
-        }),
-      ]),
-      sentiers: gelerProfond([gelerProfond({ id: ID_S2, nom: "S2" })]),
-      geometrie: gelerProfond([
-        gelerProfond({ lon: 55.4, lat: -21.1, alt: 150 }),
-        gelerProfond({ lon: 55.5, lat: -21.1, alt: 150 }),
-      ]),
-    }),
-    parcoursProche: null,
-    trajetConseille: null,
+        message: "Aucune trace ne correspond à la plage de distance demandée.",
+        valeurNecessaire: null,
+      },
+    ],
+    parcoursProche: traceS2(TYPE_PARCOURS_PROCHE),
   });
 }
 
 /** Essai 2 : contraintes niveau + dénivelé + trace proche S1 20 km / 4 h. */
 function corpsEssai2(): unknown {
-  return gelerProfond({
-    trajetChoisi: null,
-    trace: null,
-    contraintes: gelerProfond([
-      gelerProfond({
+  return creerReponseItineraire({
+    contraintes: [
+      {
         code: CONTRAINTE_NIVEAU,
-        contrainte: CONTRAINTE_NIVEAU,
-      }),
-      gelerProfond({
+        message: "Aucune trace ne correspond au niveau souhaité.",
+        valeurNecessaire: null,
+      },
+      {
         code: CONTRAINTE_DENIVELE_ACCEPTE,
-        contrainte: CONTRAINTE_DENIVELE_ACCEPTE,
-      }),
-    ]),
-    traceProche: gelerProfond({
-      id: "proche-s1",
-      type: TYPE_PARCOURS_PROCHE,
-      longueurM: LONGUEUR_PROCHE_S1_KM * 1_000,
-      longueurKm: LONGUEUR_PROCHE_S1_KM,
-      dureeEstimeeMinutes: DUREE_PROCHE_S1_MIN,
-      dureeMinutes: DUREE_PROCHE_S1_MIN,
-      passages: gelerProfond([
-        gelerProfond({
-          sentierId: ID_S1,
-          nom: "S1",
-          departId: ID_A,
-          arriveeId: ID_C,
-        }),
-      ]),
-      sentiers: gelerProfond([gelerProfond({ id: ID_S1, nom: "S1" })]),
-      geometrie: gelerProfond([
-        gelerProfond({ lon: 55.35, lat: -21.12, alt: 120 }),
-        gelerProfond({ lon: 55.42, lat: -21.12, alt: 120 }),
-      ]),
-    }),
-    parcoursProche: null,
-    trajetConseille: null,
+        message: "Aucune trace ne respecte le dénivelé accepté.",
+        valeurNecessaire: null,
+      },
+    ],
+    parcoursProche: traceS1(TYPE_PARCOURS_PROCHE),
   });
 }
 
 /** Essai 3 : contrainte dénivelé, aucune trace proche. */
 function corpsEssai3(): unknown {
-  return gelerProfond({
-    trajetChoisi: null,
-    trace: null,
-    contraintes: gelerProfond([
-      gelerProfond({
+  return creerReponseItineraire({
+    contraintes: [
+      {
         code: CONTRAINTE_DENIVELE_ACCEPTE,
-        contrainte: CONTRAINTE_DENIVELE_ACCEPTE,
-      }),
-    ]),
-    traceProche: null,
-    parcoursProche: null,
-    aucuneTraceProche: true,
-    messageTraceProche: "Aucune trace proche n'a été trouvée",
-    message: "Aucune trace proche n'a été trouvée",
-    trajetConseille: null,
+        message: "Aucune trace ne respecte le dénivelé accepté.",
+        valeurNecessaire: null,
+      },
+    ],
   });
 }
 
-function corpsTrajetChoisiDepuisProche(
-  procheSource: unknown,
-  id: string,
-): unknown {
-  const o = procheSource as { traceProche: Record<string, unknown> };
-  return gelerProfond({
-    trajetChoisi: gelerProfond({
-      ...o.traceProche,
-      type: TYPE_TRAJET_CHOISI,
-      id,
-    }),
-    contraintes: gelerProfond([]),
-    traceProche: null,
-    parcoursProche: null,
-    trajetConseille: null,
-  });
+/** Trace proche retenue comme trajet choisi. */
+function corpsTrajetChoisi(trajet: unknown): unknown {
+  return creerReponseItineraire({ trajetChoisi: trajet as never });
 }
 
 function installerFetch(ctrl: ControleFetch): void {
@@ -256,7 +206,7 @@ function installerFetch(ctrl: ControleFetch): void {
             gelerProfond({
               connecte: true,
               identifiant: "utilisateur-test@exemple.re",
-              roles: gelerProfond(["utilisateur"]),
+              roles: gelerProfond([ROLE_UTILISATEUR]),
             }),
           );
         }
@@ -275,13 +225,13 @@ function installerFetch(ctrl: ControleFetch): void {
         }
         if (ctrl.mode === "trajet_choisi_s2") {
           return reponseJson(
-            corpsTrajetChoisiDepuisProche(corpsEssai1(), "trajet-choisi-s2"),
+            corpsTrajetChoisi(traceS2(TYPE_TRAJET_CHOISI)),
             200,
           );
         }
         if (ctrl.mode === "trajet_choisi_s1") {
           return reponseJson(
-            corpsTrajetChoisiDepuisProche(corpsEssai2(), "trajet-choisi-s1"),
+            corpsTrajetChoisi(traceS1(TYPE_TRAJET_CHOISI)),
             200,
           );
         }
@@ -306,14 +256,7 @@ function monterEcranAvecAncienTrajet(): void {
   render(
     <>
       <TrailSearchPage modeSuggestion niveaux={NIVEAUX_TEST} />
-      <TrailResultPage
-        resultat={corpsAncienTrajetS7() as never}
-        reponse={corpsAncienTrajetS7() as never}
-        trajetChoisi={
-          (corpsAncienTrajetS7() as { trajetChoisi: unknown })
-            .trajetChoisi as never
-        }
-      />
+      <TrailResultPage />
     </>,
   );
 }
@@ -534,9 +477,13 @@ describe("CASE-TRAIL-79 — suggestion sans résultat affichée", () => {
     ctrl.mode = "essai1_distance";
     installerFetch(ctrl);
     cleanup();
+    // Seule la date est simulée : les minuteries restent réelles (user-event).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(HORLOGE_UTC));
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

@@ -203,7 +203,7 @@ describe("CASE-CALC-04 — heures de passage aller/retour et coucher du soleil",
 
     // --- Cas limite 6 : départ 17:00 → arrivée 22:45, après coucher, pas minuit ---
     const tardif = calculerHeuresPassage(contexteHeures(DEPART_TARDIF));
-    expect(hhmmLocalReunion(tardif.heureArrivee)).toBe(
+    expect(hhmmLocalReunion(tardif.heureArrivee!)).toBe(
       hhmmLocalReunion(ARRIVEE_APRES_COUCHER),
     );
     expect(tardif.apresCoucherSoleil).toBe(true);
@@ -212,7 +212,7 @@ describe("CASE-CALC-04 — heures de passage aller/retour et coucher du soleil",
     // --- Cas limite 6 : départ 21:00 → arrivée 02:45+1j, après coucher et minuit ---
     const nocturne = calculerHeuresPassage(contexteHeures(DEPART_NOCTURNE));
     expect(nocturne.heureArrivee).toBe(ARRIVEE_APRES_MINUIT);
-    expect(hhmmLocalReunion(nocturne.heureArrivee)).toBe("02:45");
+    expect(hhmmLocalReunion(nocturne.heureArrivee!)).toBe("02:45");
     expect(nocturne.apresCoucherSoleil).toBe(true);
     expect(nocturne.apresMinuit).toBe(true);
   });

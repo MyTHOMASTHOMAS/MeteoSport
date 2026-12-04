@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RegistrationForm } from "../../../src/components/features/auth/registration-form.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 /** Données CASE-AUTH-72. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -178,7 +179,7 @@ describe("CASE-AUTH-72 — ordre des sports après confirmation", () => {
             JSON.stringify({
               connecte: true,
               identifiant: IDENTIFIANT,
-              roles: ["utilisateur"],
+              roles: [ROLE_UTILISATEUR],
             }),
             {
               status: 200,

@@ -30,6 +30,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant initial CASE : 2026-12-01T08:00:00+04:00 */
 const INSTANT_INITIAL_ISO = "2026-12-01T08:00:00.000+04:00";
@@ -141,12 +142,6 @@ const CORPS_COMPARATEUR = Object.freeze({
   heureDebut: null,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;

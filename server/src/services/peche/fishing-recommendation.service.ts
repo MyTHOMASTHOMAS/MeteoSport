@@ -23,18 +23,18 @@ import type { ServiceAlertes } from "../admin/alert.service.js";
 import {
   construireEtatVigilances,
   dedoublonnerIndisponibilites,
-} from "./fishing-data.helper.js";
+} from "./fishing-data.service.js";
 import {
   estDansEmpriseReunion,
   estSourceMarineRetiree,
   extraireCriteresRetires,
   resoudreCreneauJourMeme,
   resoudreSeuilsFraicheur,
-} from "./fishing-geo.helper.js";
+} from "./fishing-geo.service.js";
 import {
   mapperSpotRecommande,
   preparerSpotPourClassement,
-} from "./fishing-recommendation-prep.helper.js";
+} from "./fishing-recommendation-prep.service.js";
 
 /** Dépendances injectées du service de recommandation de spots (`SRV-SVC-031`). */
 export interface DependancesServiceRecommandationPeche {

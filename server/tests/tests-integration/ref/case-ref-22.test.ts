@@ -23,12 +23,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import { creerReferentialImportRepository } from "../../../src/libs/db/referential-import.repository.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository,
+  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceImportReferentiels } from "../../../src/services/referential/referential-import.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -93,12 +94,6 @@ const ID_J_D_ARR = uuidTest("ref22-j-d-arr");
 const ID_J_E_DEP = uuidTest("ref22-j-e-dep");
 const ID_J_E_ARR = uuidTest("ref22-j-e-arr");
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type LigneRefus = {
   readonly id?: string;
@@ -379,7 +374,7 @@ async function listerAliasSources(
 describe("CASE-REF-22 — table alias refus non bloquant conflits fichier et base", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let serviceImport: ServiceImportReferentiels;
   let fichiersParChemin: Map<string, unknown>;
   let rapportsEcrits: { chemin: string; contenu: unknown }[];

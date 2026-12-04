@@ -82,7 +82,7 @@ type ParcoursId =
 type Essai = {
   readonly n: 1 | 2 | 3 | 4 | 5 | 6;
   /** Sentier désactivé du trajet choisi — écarte son parcours. */
-  readonly sentierDesactive: typeof ID_M1 | typeof ID_P1;
+  readonly sentierDesactive: string; // ID_M1 ou ID_P1
   readonly rocheFermee: boolean;
   readonly verdictRoche: Verdict;
   readonly verdictPiton: Verdict;
@@ -100,7 +100,7 @@ function gelerProfond<T>(valeur: T): T {
   return Object.freeze(valeur) as T;
 }
 
-const ESSAIS: readonly Essai[] = Object.freeze([
+const ESSAIS = Object.freeze<readonly Essai[]>([
   // 1 — même verdict ; sans alerte préféré malgré 30 km > 5 km
   gelerProfond({
     n: 1 as const,
@@ -332,7 +332,7 @@ function construireCandidats(essai: Essai) {
         passages: Object.freeze([
           passage(
             ID_P1,
-            essai.sentierDesactive === ID_P1
+            (essai.sentierDesactive as unknown) === ID_P1
               ? ETAT_SENTIER_FERME
               : ETAT_SENTIER_OUVERT,
           ),

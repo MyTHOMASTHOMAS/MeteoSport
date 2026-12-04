@@ -34,6 +34,7 @@ import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.type
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -91,9 +92,6 @@ const COMPTE = Object.freeze({
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
-type AccesBdd = {
-  query: (sql: string, params?: unknown[]) => Promise<unknown>;
-};
 
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
@@ -225,26 +223,26 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
 async function demarrerContexte(): Promise<Contexte> {
   const horloge = creerHorloge(HORLOGE_ISO);
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: creerLecteur(),
-    registreSources: [],
-    cacheExterneVide: true,
-    parametresMetier: Object.freeze({
-      "vma.defaut_kmh": 10,
-      "vitesse.facteur_vma": 0.5,
-      // Plages (Données) : débutant 30 min – 1 h 30 ; confirmé 6 – 8 h
-      "suggestion.plage_duree.debutant_min_min": 30,
-      "suggestion.plage_duree.debutant_max_min": 90,
-      "suggestion.plage_duree.confirme_min_min": 360,
-      "suggestion.plage_duree.confirme_max_min": 480,
-      "nombre_max_chemins_explores": 100,
-    }),
-  }) as { accesBdd: AccesBdd } & Record<string, unknown>;
+horloge,
+lecteurDonnees: creerLecteur(),
+registreSources: [],
+cacheExterneVide: true,
+parametresMetier: Object.freeze({
+"vma.defaut_kmh": 10,
+"vitesse.facteur_vma": 0.5,
+// Plages (Données) : débutant 30 min – 1 h 30 ; confirmé 6 – 8 h
+"suggestion.plage_duree.debutant_min_min": 30,
+"suggestion.plage_duree.debutant_max_min": 90,
+"suggestion.plage_duree.confirme_min_min": 360,
+"suggestion.plage_duree.confirme_max_min": 480,
+"nombre_max_chemins_explores": 100,
+}),
+}) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());

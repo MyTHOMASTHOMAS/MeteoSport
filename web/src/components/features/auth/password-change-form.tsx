@@ -15,10 +15,13 @@ import styles from "./auth-features.module.css";
 export interface PasswordChangeFormProps {
   /** Rappel optionnel après changement réussi. */
   readonly onSucces?: () => void;
+  /** Replie le formulaire derrière l'action « Modifier mon mot de passe ». */
+  readonly repliable?: boolean;
 }
 
 /**
- * Formulaire permettant de modifier le mot de passe en cours de session.
+ * Formulaire permettant de modifier le mot de passe en cours de session ;
+ * replié derrière une action dédiée si `repliable` est demandé.
  *
  * @param props Propriétés du formulaire de changement de mot de passe.
  * @returns Élément formulaire JSX.
@@ -26,6 +29,29 @@ export interface PasswordChangeFormProps {
 export function PasswordChangeForm(
   props: PasswordChangeFormProps = {},
 ): JSX.Element {
+  const [isOuvert, setIsOuvert] = useState(!props.repliable);
+  if (!isOuvert) {
+    return (
+      <Button variant="secondary" onClick={() => setIsOuvert(true)}>
+        Modifier mon mot de passe
+      </Button>
+    );
+  }
+  return (
+    <>
+      <FormulaireMotDePasse onSucces={props.onSucces} />
+      {props.repliable ? (
+        <Button variant="secondary" onClick={() => setIsOuvert(false)}>
+          Fermer
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+function FormulaireMotDePasse(props: {
+  readonly onSucces?: () => void;
+}): JSX.Element {
   const currentId = useId();
   const nextId = useId();
   const { isChangementEnCours, erreur, messageSucces, modifierMotDePasse } =

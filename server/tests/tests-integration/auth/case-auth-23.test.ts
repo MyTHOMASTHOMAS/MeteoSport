@@ -26,6 +26,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge injectée au départ — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_DEPART_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -80,12 +81,6 @@ const LIGNES = Object.freeze([
   }),
 ]);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -256,8 +251,8 @@ describe("CASE-AUTH-23 — seuil et durée de blocage paramétrables", () => {
     };
 
     const dependancesBase = (await creerDependancesTest({
-      horloge,
-    })) as DependancesTest;
+horloge,
+})) as unknown as DependancesTest;
     accesBdd = dependancesBase.accesBdd;
     configBase = estEnregistrement(dependancesBase.configValidee)
       ? (dependancesBase.configValidee as Record<string, unknown>)
@@ -308,22 +303,22 @@ describe("CASE-AUTH-23 — seuil et durée de blocage paramétrables", () => {
 
     // Relance : nouvelle instance qui lit la configuration technique (ADR-011 §14)
     const dependances = (await creerDependancesTest({
-      horloge,
-      accesBdd,
-      configValidee,
-      seuilEchecsConnexion: seuil,
-      dureeBlocageMinutes: dureeMinutes,
-      configAuth: Object.freeze({
-        seuilEchecsConnexion: seuil,
-        dureeBlocageMinutes: dureeMinutes,
-      }),
-    })) as DependancesTest;
+horloge,
+accesBdd,
+configValidee,
+seuilEchecsConnexion: seuil,
+dureeBlocageMinutes: dureeMinutes,
+configAuth: Object.freeze({
+seuilEchecsConnexion: seuil,
+dureeBlocageMinutes: dureeMinutes,
+}),
+})) as unknown as DependancesTest;
 
     const lus = lireSeuilEtDureeDepuisConfig(dependances);
     expect(lus.seuil).toBe(seuil);
     expect(lus.dureeMinutes).toBe(dureeMinutes);
 
-    const application = creerApplication(dependances);
+    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
     serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur!.listen(0, "127.0.0.1", () => resolve());

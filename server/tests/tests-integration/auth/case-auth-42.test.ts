@@ -20,6 +20,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -120,12 +121,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   infosNonPrevues: 0,
 } as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest> & {
   cookies?: Map<string, string> | Record<string, string>;
@@ -651,7 +646,7 @@ describe("CASE-AUTH-42 — export sans mot de passe ni secret", () => {
     };
 
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -659,7 +654,7 @@ describe("CASE-AUTH-42 — export sans mot de passe ni secret", () => {
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);

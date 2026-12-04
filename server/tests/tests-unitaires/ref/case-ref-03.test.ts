@@ -17,14 +17,59 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  construireGraphe,
-  type AreteSentier,
-  type GrapheSentiers,
-  type JonctionDeclaree,
-  type NoeudGraphe,
-  type SentierPourGraphe,
-} from "../../../src/domain/trail/index.js";
+import { construireGraphe } from "../../../src/domain/trail/index.js";
+
+/**
+ * Fixtures en forme « nœuds » du référentiel importé (extrémités
+ * `noeudDepartId` / `noeudArriveeId`, jonction avec `position`), forme que
+ * `construireGraphe` normalise.
+ */
+type SentierPourGraphe = {
+  readonly id: string;
+  readonly noeudDepartId: string;
+  readonly noeudArriveeId: string;
+  readonly jonctionIds: readonly string[];
+  readonly geometrie: readonly (readonly [number, number, number])[];
+};
+type JonctionDeclaree = {
+  readonly id: string;
+  readonly noeudId: string;
+  readonly position: {
+    readonly longitude: number;
+    readonly latitude: number;
+    readonly altitude: number;
+  };
+};
+
+/**
+ * Vue d'inspection permissive du graphe produit : le CASE ne fixe pas les
+ * noms de champs, l'inspection essaie donc les variantes usuelles.
+ */
+type AreteSentier = {
+  readonly sentierId?: string;
+  readonly sentier?: { readonly id?: string };
+  readonly deNoeudId?: string;
+  readonly noeudDepartId?: string;
+  readonly departId?: string;
+  readonly from?: string;
+  readonly source?: string;
+  readonly versNoeudId?: string;
+  readonly noeudArriveeId?: string;
+  readonly arriveeId?: string;
+  readonly to?: string;
+  readonly target?: string;
+};
+type NoeudGraphe = { readonly id?: string };
+type GrapheSentiers = {
+  readonly aretes?: readonly AreteSentier[];
+  readonly edges?: readonly AreteSentier[];
+  readonly noeuds?: ReadonlyMap<string, NoeudGraphe> | readonly NoeudGraphe[];
+  readonly nodes?: ReadonlyMap<string, NoeudGraphe> | readonly NoeudGraphe[];
+  readonly jonctionsDeclareesEntre?: (a: string, b: string) => unknown;
+  readonly jonctionsPartagees?: (a: string, b: string) => unknown;
+  readonly peuventEnchainer?: (a: string, b: string) => unknown;
+  readonly sontConnectes?: (a: string, b: string) => unknown;
+};
 
 /** Nœuds — Données CASE. */
 const N_A = "N_A";
@@ -212,8 +257,8 @@ describe("CASE-REF-03 — enchaînement par jonction déclarée et sentier isol�
       Object.freeze({
         sentiers: SENTIERS,
         jonctions: JONCTIONS,
-      }),
-    ) as GrapheSentiers;
+      }) as unknown as Parameters<typeof construireGraphe>[0],
+    ) as unknown as GrapheSentiers;
 
     expect(graphe).toBeDefined();
 
@@ -248,7 +293,9 @@ describe("CASE-REF-03 — enchaînement par jonction déclarée et sentier isol�
     // Le graphe expose ses nœuds sous forme de Map (id → nœud) ou de tableau.
     const noeudsBruts = graphe.noeuds ?? graphe.nodes ?? [];
     const noeuds: readonly NoeudGraphe[] =
-      noeudsBruts instanceof Map ? [...noeudsBruts.values()] : noeudsBruts;
+      noeudsBruts instanceof Map
+        ? [...noeudsBruts.values()]
+        : (noeudsBruts as readonly NoeudGraphe[]);
     const idsNoeuds = new Set(
       noeuds.map(
         (n) => n.id ?? (n as { noeudId?: string }).noeudId ?? String(n),

@@ -26,8 +26,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ETAT_SENTIER_OUVERT } from "@meteosport/shared/constants/trail.constants.js";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository,
+  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceGrapheSentiers } from "../../../src/services/referential/trail-graph.service.js";
 import {
   evaluerEtatSentier,
@@ -35,6 +35,23 @@ import {
 } from "../../../src/domain/trail/index.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+
+/** Vue d'inspection permissive de `ResultatEtatSentier` : variantes de noms de champs tolérées par le CASE. */
+type ResultatEtatSentierInspecte = ResultatEtatSentier & {
+  readonly dateEtat?: unknown;
+  readonly etatConfirme?: unknown;
+  readonly indicateurEtat?: unknown;
+  readonly libelle?: unknown;
+  readonly messageEtat?: unknown;
+};
+
+/** Vue d'inspection permissive de `DepotReferentiel` : variantes de noms de champs tolérées par le CASE. */
+type DepotReferentielInspecte = DepotReferentielLecture & {
+  readonly lireForcageActif?: (id: string) => Promise<unknown>;
+  readonly lireInformationsEtatSentier?: (id: string) => Promise<unknown>;
+  readonly listerEtatsSourcesSentier?: (id: string) => Promise<unknown>;
+};
 
 /**
  * Horloge CASE — Données : 2026-06-15T08:00:00+04:00 (TZ=UTC, Indian/Reunion).
@@ -85,12 +102,6 @@ const GEO_S_NOUVEAU = Object.freeze([
 const LIBELLE_ABSENCE_INFO_ETAT =
   "aucune information d'état — disponible par défaut";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 function geoJsonLineStringZ(
   sommets: readonly (readonly [number, number, number])[],
@@ -147,7 +158,7 @@ async function chargerSentierNouveauSansEtat(accesBdd: AccesBdd): Promise<void> 
   // Explicitement : aucune ligne etat_sentier_recu, aucun forcage_etat.
 }
 
-function lireLibelleEtat(resultat: ResultatEtatSentier): string {
+function lireLibelleEtat(resultat: ResultatEtatSentierInspecte): string {
   const libelle =
     resultat.libelleEtat ??
     resultat.libelle ??
@@ -159,7 +170,7 @@ function lireLibelleEtat(resultat: ResultatEtatSentier): string {
 describe("CASE-REF-05 — état initial disponible par défaut et signalement sans date", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: DepotReferentielInspecte;
   let fermerDependances: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
@@ -210,7 +221,7 @@ describe("CASE-REF-05 — état initial disponible par défaut et signalement sa
     );
 
     const etat = evaluerEtatSentier(
-      Object.freeze({
+      (Object.freeze({
         sentierId: ID_S_NOUVEAU,
         sentier,
         informationsEtat: Object.freeze(
@@ -219,8 +230,8 @@ describe("CASE-REF-05 — état initial disponible par défaut et signalement sa
         forcage,
         criteresDeclenches: Object.freeze([] as const),
         instant,
-      }),
-    ) as ResultatEtatSentier;
+      })) as unknown as Parameters<typeof evaluerEtatSentier>[0],
+    ) as ResultatEtatSentierInspecte;
 
     // Alors — disponible par défaut (R-02).
     expect(etat.estDesactive).toBe(false);

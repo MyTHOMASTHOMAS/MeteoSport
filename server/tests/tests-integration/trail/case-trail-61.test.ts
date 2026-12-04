@@ -31,10 +31,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte, SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -90,15 +93,12 @@ const COMPTE = Object.freeze({
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
-type AccesBdd = {
-  query: (sql: string, params?: unknown[]) => Promise<unknown>;
-};
 
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
 type SourceSimulee = SourceExterne & {
   id: string;
-  typeDonnee: string;
+  typeDonnee: TypeDonneeSource;
   payloads: Map<string, { payload: unknown; maj: string; rec: string }>;
   repondreSecteur: (
     secteurId: string,
@@ -106,7 +106,6 @@ type SourceSimulee = SourceExterne & {
     maj: string,
     rec: string,
   ) => void;
-  collecter: (secteur: Record<string, unknown>) => Promise<unknown>;
 };
 
 type Contexte = {
@@ -240,7 +239,7 @@ function payloadPrevisions(): unknown {
   return gelerProfond({ zoneId: ID_ZONE, previsionsHoraires: heures });
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -248,13 +247,16 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(secteur: Record<string, unknown>) {
+    async collecter(
+      secteur: SecteurCollecte &
+        Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
+    ) {
       const sid = String(
         secteur.zoneId ?? secteur.spotId ?? secteur.id ?? "",
       );
       const cible = source.payloads.get(sid) ?? source.payloads.values().next().value;
       return gelerProfond({
-        payload: cible?.payload ?? null,
+        donnees: cible?.payload ?? null,
         dateMiseAJour: cible?.maj ?? RECEPTION_METEO,
         dateReception: cible?.rec ?? RECEPTION_METEO,
         natureDate: "producteur",
@@ -317,24 +319,24 @@ async function demarrerContexte(): Promise<Contexte> {
   );
 
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: creerLecteur(),
-    registreSources: [previsions],
-    ordreCollecte: [previsions.id],
-    cacheExterneVide: true,
-    // Paramètres qui donnent 5 km/h (Données) — pas de coucher imposé
-    parametresMetier: Object.freeze({
-      "vma.defaut_kmh": 10,
-      "vitesse.facteur_vma": 0.5,
-      "age_max.previsions": 48,
-    }),
-    catalogueSources: gelerProfond({
-      [previsions.id]: {
-        sourceGratuite: true,
-        typesDonnees: ["previsions"],
-      },
-    }),
-  }) as {
+horloge,
+lecteurDonnees: creerLecteur(),
+registreSources: [previsions],
+ordreCollecte: [previsions.id],
+cacheExterneVide: true,
+// Paramètres qui donnent 5 km/h (Données) — pas de coucher imposé
+parametresMetier: Object.freeze({
+"vma.defaut_kmh": 10,
+"vitesse.facteur_vma": 0.5,
+"age_max.previsions": 48,
+}),
+catalogueSources: gelerProfond({
+[previsions.id]: {
+sourceGratuite: true,
+typesDonnees: ["previsions"],
+},
+}),
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -343,7 +345,7 @@ async function demarrerContexte(): Promise<Contexte> {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());

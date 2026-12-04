@@ -19,10 +19,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository,
+  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -66,12 +67,6 @@ const ID_ABSENT = uuidTest("spot-cap-lahoussaye");
 const POS_SP1 = Object.freeze({ lat: -21.0281, lon: 55.2225 });
 const POS_SP2 = Object.freeze({ lat: -21.17, lon: 55.288 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type SpotLu = {
   readonly id: string;
@@ -83,7 +78,7 @@ type SpotLu = {
  * (convention FR dépôt SRV-LIB-011 / CASE-REF-06).
  */
 async function findSpotById(
-  depot: DepotReferentiel,
+  depot: DepotReferentielLecture,
   id: string,
 ): Promise<SpotLu | null> {
   const lu = await depot.lireSpot(id);
@@ -94,7 +89,7 @@ async function findSpotById(
  * Liste des spots — Résultat attendu CASE `listSpots` ≡ `listerSpots`
  * (convention FR dépôt SRV-LIB-011).
  */
-async function listSpots(depot: DepotReferentiel): Promise<SpotLu[]> {
+async function listSpots(depot: DepotReferentielLecture): Promise<SpotLu[]> {
   const liste = await depot.listerSpots();
   return Array.isArray(liste) ? (liste as SpotLu[]) : [];
 }
@@ -120,7 +115,7 @@ async function chargerSpotsReferentiel(accesBdd: AccesBdd): Promise<void> {
 describe("CASE-REF-08 — spot absent du référentiel jamais retourné", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {

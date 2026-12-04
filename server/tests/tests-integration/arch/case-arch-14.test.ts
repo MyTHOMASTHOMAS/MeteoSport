@@ -183,7 +183,7 @@ describe("CASE-ARCH-14 — Composition Root et arrêt gracieux", () => {
     // Cycle de vie Composition Root (écoute + collecte + handlers SIGINT/SIGTERM)
     // exposé testable via dependencies.ts ; index.ts l'invoque en production.
     const moduleDependencies = await import("../../../src/dependencies.js");
-    const { demarrerServeur } = moduleDependencies as {
+    const { demarrerServeur } = moduleDependencies as unknown as {
       demarrerServeur: (options: {
         dependances: Record<string, unknown>;
         port: number;
@@ -200,8 +200,8 @@ describe("CASE-ARCH-14 — Composition Root et arrêt gracieux", () => {
       };
 
       const dependances = (await creerDependancesTest({
-        horloge,
-      })) as Record<string, unknown>;
+horloge,
+})) as unknown as Record<string, unknown>;
       instrumenterFermetures(dependances, compteurs);
 
       const ressourcesAvantDemarrage = compterRessourcesActives();

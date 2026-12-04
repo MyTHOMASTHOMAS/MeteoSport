@@ -87,22 +87,22 @@ function gelerProfond<T>(valeur: T): T {
 
 function contextePourSousCas(sousCas: (typeof SOUS_CAS)[number]): ContexteCalcul {
   return gelerProfond({
-    horloge: HORLOGE,
-    instant: HORLOGE.maintenant(),
-    trajet: {
-      type: "choisi",
-      nom: ITINERAIRE,
-      sentiers: Object.freeze([ITINERAIRE]),
-      libelle: ITINERAIRE,
-    },
-    pointsEau: sousCas.pointsEau,
-    sourcePointsEau: sousCas.sourcePointsEau,
-    parametres: {
-      ageMaxPointsEauJours: AGE_MAX_POINTS_EAU_JOURS,
-      distanceMaxPointEauMetres: 500,
-      rayonMaxM: 500,
-    },
-  }) as ContexteCalcul;
+horloge: HORLOGE,
+instant: HORLOGE.maintenant(),
+trajet: {
+type: "choisi",
+nom: ITINERAIRE,
+sentiers: Object.freeze([ITINERAIRE]),
+libelle: ITINERAIRE,
+},
+pointsEau: sousCas.pointsEau,
+sourcePointsEau: sousCas.sourcePointsEau,
+parametres: {
+ageMaxPointsEauJours: AGE_MAX_POINTS_EAU_JOURS,
+distanceMaxPointEauMetres: 500,
+rayonMaxM: 500,
+},
+}) as unknown as ContexteCalcul;
 }
 
 function pointsDuResultat(resultat: ResultatPointsEau): unknown[] {
@@ -154,7 +154,7 @@ function texteAvertissementR09(resultat: ResultatPointsEau): string {
   if (typeof avis === "string") {
     return avis;
   }
-  const o = avis as Record<string, unknown>;
+  const o = avis as unknown as Record<string, unknown>;
   return String(
     o.texte ?? o.message ?? o.libelle ?? o.contenu ?? o.valeur ?? "",
   );

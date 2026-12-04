@@ -25,6 +25,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge injectée au départ — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_DEPART_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -75,12 +76,6 @@ const CLES_DUREE_BLOCAGE = Object.freeze([
   "lockout.duration_minutes",
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -259,7 +254,7 @@ describe("CASE-AUTH-21 — blocage, levée et remise à zéro du compteur", () =
       maintenant: () => new Date(instantCourant.getTime()),
     };
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -267,7 +262,7 @@ describe("CASE-AUTH-21 — blocage, levée et remise à zéro du compteur", () =
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;

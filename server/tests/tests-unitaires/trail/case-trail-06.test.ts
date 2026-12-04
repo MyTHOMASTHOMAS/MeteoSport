@@ -192,7 +192,7 @@ function construireGrapheTest(tousDansPanel: boolean): GrapheSentiers {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
@@ -209,14 +209,14 @@ function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
 }
 
 function pointsDuPassage(passage: PassageTrajet): Point3d[] {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   const g = o.geometrie ?? o.points;
   if (!Array.isArray(g)) return [];
   return g as Point3d[];
 }
 
 function pointsDuTrajet(trajet: TrajetChoisi): Point3d[] {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (Array.isArray(o.geometrie)) return o.geometrie as Point3d[];
   if (Array.isArray(o.points)) return o.points as Point3d[];
   const points: Point3d[] = [];
@@ -242,7 +242,7 @@ function pointsEgaux(a: Point3d, b: Point3d): boolean {
 }
 
 function longueurKm(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM / 1000;
   if (typeof o.longueurKm === "number") return o.longueurKm;
   if (typeof o.distanceM === "number") return o.distanceM / 1000;
@@ -250,7 +250,7 @@ function longueurKm(trajet: TrajetChoisi): number | null {
 }
 
 function noeudRattacheId(rattache: PointRattache): string {
-  const o = rattache as Record<string, unknown>;
+  const o = rattache as unknown as Record<string, unknown>;
   return String(
     o.jonctionId ??
       o.noeudId ??
@@ -274,8 +274,8 @@ function construireTrajetVersD(
   );
   expect(rattachement, "rattachement du départ saisi").toBeTruthy();
   expect(
-    (rattachement as Record<string, unknown>).horsReferentiel === true ||
-      (rattachement as Record<string, unknown>).contrainte ===
+    (rattachement as unknown as Record<string, unknown>).horsReferentiel === true ||
+      (rattachement as unknown as Record<string, unknown>).contrainte ===
         "hors_referentiel",
     "40 m ≤ 200 m : pas hors référentiel",
   ).toBe(false);
@@ -298,7 +298,7 @@ function construireTrajetVersD(
     }),
   );
   expect(trajet, "trajet choisi construit jusqu'à D").toBeTruthy();
-  return trajet;
+  return trajet!;
 }
 
 function assertTrajetSurReferentiel(trajet: TrajetChoisi): void {

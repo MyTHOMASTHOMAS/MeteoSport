@@ -60,7 +60,7 @@ function lireBooleenConsentement(
 function lireConsentementActif(
   consentement: Consentement | null,
   profil: Profil | null,
-  modeBienvenue: boolean,
+  isModeBienvenue: boolean,
 ): boolean {
   const depuisConsentement =
     lireBooleenConsentement(consentement, "accorde") ??
@@ -70,12 +70,12 @@ function lireConsentementActif(
     lireBooleenConsentement(profil, "consentementActif") ??
     lireBooleenConsentement(profil, "consentement");
   if (depuisProfil !== null) return depuisProfil;
-  return modeBienvenue;
+  return isModeBienvenue;
 }
 
 function normaliserProfil(
   profil: Profil | null,
-  consentementActif: boolean,
+  isConsentementActif: boolean,
 ): Profil | null {
   if (!profil) return null;
   return {
@@ -83,7 +83,7 @@ function normaliserProfil(
     poids: profil.poids ?? null,
     taille: profil.taille ?? null,
     vma: profil.vma ?? null,
-    consentementActif,
+    consentementActif: isConsentementActif,
     defautsAppliques: Array.isArray(profil.defautsAppliques)
       ? profil.defautsAppliques
       : [],
@@ -184,7 +184,6 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
             await revoquerConsentement();
             await chargerProfil();
           }}
-          onOuvrirPolitique={() => setDocumentLegalOuvert("politique")}
         />
       </Card>
       <Card title="Sports favoris">
@@ -238,7 +237,7 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
         </Card>
       ) : null}
       <Card title="Mot de passe">
-        <PasswordChangeForm />
+        <PasswordChangeForm repliable />
       </Card>
 
       <Card title="Session et données personnelles">

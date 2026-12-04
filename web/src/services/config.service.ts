@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import { type EnvWebValidee, validerEnvWeb } from "../config/env.config.js";
+import { type EnvWebValidee, schemaEnvWeb } from "../config/env.config.js";
 import { lireEnvBrute } from "../libs/env/env-reader.lib.js";
 import type { ConfigFondsCarte } from "../libs/map/leaflet-setup.lib.js";
 
@@ -43,6 +43,24 @@ function construireConfigWeb(env: EnvWebValidee): ConfigWeb {
       zoomMax: env.VITE_CARTE_ZOOM_MAX,
     }),
   });
+}
+
+/**
+ * Valide l'objet brut des variables d'environnement Vite contre `schemaEnvWeb`.
+ *
+ * @param brute - Dictionnaire brut lu par le connecteur `libs/env`.
+ * @returns Configuration validée avec valeurs par défaut appliquées.
+ * @throws {Error} Si une variable d'environnement Vite est invalide.
+ */
+function validerEnvWeb(brute: Readonly<Record<string, unknown>>): EnvWebValidee {
+  const resultat = schemaEnvWeb.safeParse(brute);
+  if (!resultat.success) {
+    const details = resultat.error.issues
+      .map((issue) => `${issue.path.join(".") || "env"}: ${issue.message}`)
+      .join(" ; ");
+    throw new Error(`Configuration frontend invalide : ${details}`);
+  }
+  return Object.freeze(resultat.data);
 }
 
 /**

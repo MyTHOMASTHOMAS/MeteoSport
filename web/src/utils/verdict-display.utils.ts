@@ -59,7 +59,10 @@ export function tonVerdict(valeur: NiveauVerdict): TonVerdict {
  * @param verdict - Verdict reçu de l'API.
  * @returns Objet figé contenant libellé, ton et mentions à afficher.
  */
-export function presenterVerdict(verdict: Verdict): PresentationVerdict {
+export function presenterVerdict(
+  brut: Verdict | NiveauVerdict,
+): PresentationVerdict {
+  const verdict = normaliserVerdict(brut) ?? VERDICT_INCONNU;
   const mentions: string[] = [];
   if (verdict.incomplet) {
     mentions.push(verdict.mentionIncomplet ?? LABEL_VERDICT_INCOMPLET);
@@ -71,5 +74,53 @@ export function presenterVerdict(verdict: Verdict): PresentationVerdict {
     libelle: libelleVerdict(verdict.valeur),
     ton: tonVerdict(verdict.valeur),
     mentions: Object.freeze(mentions),
+  });
+}
+
+const NIVEAUX_CONNUS: readonly string[] = Object.freeze([
+  "favorable",
+  "defavorable",
+  "a_risque",
+]);
+
+const VERDICT_INCONNU: Verdict = Object.freeze({
+  valeur: "defavorable",
+  criteres: [],
+  incomplet: false,
+  mentionIncomplet: null,
+  indicatifNonCalibre: false,
+  mentionIndicatif: null,
+  alertePrioritaire: null,
+});
+
+function estNiveauVerdict(valeur: unknown): valeur is NiveauVerdict {
+  return typeof valeur === "string" && NIVEAUX_CONNUS.includes(valeur);
+}
+
+/**
+ * Normalise un verdict reçu sous forme complète ou réduite (niveau seul,
+ * champs optionnels absents) vers la forme {@link Verdict}.
+ *
+ * @param brut - Verdict complet, niveau seul ou valeur inconnue.
+ * @returns Verdict complet, ou `null` si aucun niveau n'est reconnu.
+ */
+export function normaliserVerdict(brut: unknown): Verdict | null {
+  if (estNiveauVerdict(brut)) {
+    return Object.freeze({ ...VERDICT_INCONNU, valeur: brut });
+  }
+  if (typeof brut !== "object" || brut === null) {
+    return null;
+  }
+  const obj = brut as Readonly<Record<string, unknown>>;
+  if (!estNiveauVerdict(obj.valeur)) {
+    return null;
+  }
+  return Object.freeze({
+    ...VERDICT_INCONNU,
+    ...(obj as Partial<Verdict>),
+    valeur: obj.valeur,
+    criteres: Array.isArray(obj.criteres)
+      ? (obj.criteres as Verdict["criteres"])
+      : [],
   });
 }

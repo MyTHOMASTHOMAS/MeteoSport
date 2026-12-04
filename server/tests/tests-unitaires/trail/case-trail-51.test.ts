@@ -303,12 +303,12 @@ function construireGrapheReseau(
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDeLaTrace(trace: TraceSuggeree): PassageTrajet[] {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "liste de passages").toBe(true);
   return passages;
@@ -318,8 +318,8 @@ function idsSentiersAller(trace: TraceSuggeree): string[] {
   return passagesDeLaTrace(trace)
     .filter((p) => {
       const sens =
-        (p as Record<string, unknown>).sens ??
-        (p as Record<string, unknown>).sensPassage;
+        (p as unknown as Record<string, unknown>).sens ??
+        (p as unknown as Record<string, unknown>).sensPassage;
       if (sens == null) return true;
       if (sens === SENS_PASSAGE_RETOUR || sens === "retour") return false;
       const t = String(sens).toLowerCase();
@@ -333,7 +333,7 @@ function idsSentiersAller(trace: TraceSuggeree): string[] {
  * Ne pas inventer la durée : lire le résultat du moteur.
  */
 function dureeEstimeeMinutes(trace: TraceSuggeree): number {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (typeof o.dureeEstimeeMinutes === "number") return o.dureeEstimeeMinutes;
   if (typeof o.dureeMinutes === "number") return o.dureeMinutes;
   if (typeof o.tempsTotalBrutMin === "number") return o.tempsTotalBrutMin;
@@ -438,7 +438,7 @@ describe("CASE-TRAIL-51 — durée la plus proche du milieu", () => {
     // Écarts réseau 2 égaux ; S5 plus court que S4
     expect(Math.abs(DUREE_S4_AS_MIN - MILIEU_PLAGE_INTERMEDIAIRE_MIN)).toBe(30);
     expect(Math.abs(DUREE_S5_AS_MIN - MILIEU_PLAGE_INTERMEDIAIRE_MIN)).toBe(30);
-    expect(SENTIER_S5.longueurM).toBeLessThan(SENTIER_S4.longueurM);
+    expect(SENTIER_S5.longueurM).toBeLessThan(SENTIER_S4.longueurM!);
     // Réseau 3 AR : S7 exactement au milieu
     expect(DUREE_S7_AR_MIN).toBe(MILIEU_PLAGE_INTERMEDIAIRE_MIN);
 

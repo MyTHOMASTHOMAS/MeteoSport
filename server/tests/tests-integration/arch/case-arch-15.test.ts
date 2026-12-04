@@ -28,6 +28,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -55,12 +56,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   fuitesTechniquesOuSensibles: 0,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<unknown>;
-};
 
 type ReponseErreur = {
   statut: number;
@@ -114,7 +109,10 @@ describe("CASE-ARCH-15 — normalisation et neutralité des erreurs HTTP", () =>
 
     // Double instrumenté : rejet async avec pile + SQL pour exercer le 500
     // (Express 5 propage la promesse rejetée vers SRV-MDW-009).
-    accesBdd.query = async (texte, valeurs) => {
+    (accesBdd as { query: AccesBdd["query"] }).query = async (
+      texte: string,
+      valeurs?: readonly unknown[],
+    ) => {
       if (forcerRejetAsync) {
         const erreur = new Error(
           "SELECT * FROM compte WHERE email = $1 — /app/server/src/libs/db/pg-pool.lib.ts",

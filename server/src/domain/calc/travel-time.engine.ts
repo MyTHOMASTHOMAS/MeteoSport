@@ -11,6 +11,7 @@
 import type {
   ContexteCalcul,
   PalierVmaCalcul,
+  ParametresCalcul,
   ResultatHeuresPassage,
   ResultatTempsParcours,
   TempsParTroncon,

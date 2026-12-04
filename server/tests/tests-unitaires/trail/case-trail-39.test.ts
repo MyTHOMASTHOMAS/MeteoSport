@@ -166,7 +166,7 @@ function estHorsReferentiel(rattache: unknown): boolean {
 }
 
 function noeudRattacheId(rattache: PointRattache): string {
-  const o = rattache as Record<string, unknown>;
+  const o = rattache as unknown as Record<string, unknown>;
   return String(
     o.jonctionId ?? o.noeudId ?? o.pointId ?? o.id ?? o.extremiteId ?? "",
   );
@@ -175,7 +175,7 @@ function noeudRattacheId(rattache: PointRattache): string {
 function codesContraintes(
   resultat: ResultatContraintesBloquantes,
 ): string[] {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
     o.blockingConstraints ??
@@ -196,25 +196,25 @@ function codesContraintes(
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "passages").toBe(true);
   return passages.map(idSentier);
 }
 
 function pointsDuTrajet(trajet: TrajetChoisi): Point3d[] {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (Array.isArray(o.geometrie)) return o.geometrie as Point3d[];
   if (Array.isArray(o.points)) return o.points as Point3d[];
   const points: Point3d[] = [];
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   for (const p of passages) {
-    const po = p as Record<string, unknown>;
+    const po = p as unknown as Record<string, unknown>;
     const g = (po.geometrie ?? po.points) as Point3d[] | undefined;
     if (!Array.isArray(g)) continue;
     for (const pt of g) {
@@ -238,12 +238,12 @@ function pointsEgaux(a: Point3d, b: Point3d): boolean {
 }
 
 function finParcoursId(parcours: TrajetChoisi): string {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const direct = o.arriveeId ?? o.finId ?? o.jonctionArriveeId;
   if (direct != null && String(direct) !== "") return String(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
-  const dernier = passages[passages.length - 1] as Record<string, unknown>;
+  const dernier = passages[passages.length-1] as unknown as Record<string, unknown>;
   return String(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
@@ -254,12 +254,12 @@ function finParcoursId(parcours: TrajetChoisi): string {
 }
 
 function debutParcoursId(parcours: TrajetChoisi): string {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const direct = o.departId ?? o.debutId ?? o.jonctionDepartId;
   if (direct != null && String(direct) !== "") return String(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
-  const premier = passages[0] as Record<string, unknown>;
+  const premier = passages[0] as unknown as Record<string, unknown>;
   return String(
     premier.departId ??
       premier.jonctionDepartId ??
@@ -272,7 +272,7 @@ function debutParcoursId(parcours: TrajetChoisi): string {
 function parcoursProcheDuResultat(
   resultat: ResultatContraintesBloquantes,
 ): TrajetChoisi | null {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const proche =
     o.parcoursProche ??
     o.parcours_proche ??
@@ -285,7 +285,7 @@ function parcoursProcheDuResultat(
 function trajetChoisiDuResultat(
   resultat: ResultatContraintesBloquantes,
 ): TrajetChoisi | null {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const t = o.trajetChoisi ?? o.trajet_choisi ?? o.itineraireChoisi;
   if (t == null || typeof t !== "object") return null;
   return t as TrajetChoisi;
@@ -294,7 +294,7 @@ function trajetChoisiDuResultat(
 function indiqueAucunParcoursProche(
   resultat: ResultatContraintesBloquantes,
 ): boolean {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if (o.aucunParcoursProche === true) return true;
   if (o.parcoursProcheTrouve === false) return true;
   const msg = String(
@@ -308,7 +308,7 @@ function indiqueAucunParcoursProche(
 }
 
 function typeParcours(parcours: TrajetChoisi): string | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const t = o.type ?? o.typeTrajet ?? o.typeTrace;
   return t == null ? null : String(t);
 }
@@ -357,7 +357,7 @@ function diagnostiquerDepuisPoints(
   arrivee: Point3d,
 ): ResultatContraintesBloquantes {
   const resultat = identifierContraintesBloquantes(
-    gelerProfond({
+    (gelerProfond({
       graphe,
       depart,
       arrivee,
@@ -366,7 +366,7 @@ function diagnostiquerDepuisPoints(
       deniveleAccepteM: DENIVELE_ACCEPTE_M,
       difficulteMaximale: null,
       distanceMaximaleRattachementM: DISTANCE_MAX_RATTACHEMENT_M,
-    }),
+    })) as unknown as Parameters<typeof identifierContraintesBloquantes>[0],
   );
   expect(resultat, "diagnostic").toBeTruthy();
   return resultat;
@@ -382,8 +382,8 @@ describe("CASE-TRAIL-39 — point hors référentiel signalé", () => {
     expect(OFFSET_OK_M).toBeLessThanOrEqual(DISTANCE_MAX_RATTACHEMENT_M);
     expect(OFFSET_HORS_M).toBeGreaterThan(DISTANCE_MAX_RATTACHEMENT_M);
     // S1 plus proche de la limite dénivelé que S2 (400 vs 300 sous 500)
-    expect(DENIVELE_ACCEPTE_M - SENTIER_S1.denivelePositifM).toBe(100);
-    expect(DENIVELE_ACCEPTE_M - SENTIER_S2.denivelePositifM).toBe(200);
+    expect(DENIVELE_ACCEPTE_M - SENTIER_S1.denivelePositifM!).toBe(100);
+    expect(DENIVELE_ACCEPTE_M - SENTIER_S2.denivelePositifM!).toBe(200);
 
     const graphe = construireGrapheTest();
 

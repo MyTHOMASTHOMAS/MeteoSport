@@ -48,11 +48,16 @@ export interface JetonsFaits {
 export function extraireJetonsFaits(
   faits: Readonly<FaitsExplication>,
 ): JetonsFaits {
-  const obligatoires: string[] = [];
-  const nomsFaits = new Set<string>();
-  collecterJetonsAplatis(faits, obligatoires, nomsFaits);
-  collecterJetonsStructures(faits, obligatoires, nomsFaits);
-  collecterMentionsObligatoires(faits, obligatoires);
+  const jetons = [...jetonsAplatis(faits), ...jetonsStructures(faits)].filter(
+    (j): j is Jeton => typeof j[0] === "string" && j[0].length > 0,
+  );
+  const obligatoires = [
+    ...jetons.map(([valeur]) => valeur),
+    ...mentionsObligatoires(faits),
+  ];
+  const nomsFaits = new Set(
+    jetons.filter(([, estNom]) => estNom).map(([valeur]) => valeur),
+  );
 
   const nombres = new Set<number>();
   const heures = new Set<string>();
@@ -68,110 +73,90 @@ export function extraireJetonsFaits(
   };
 }
 
+/** Jeton candidat : valeur et indicateur « nom présent dans les faits ». */
+type Jeton = readonly [string, boolean];
+
+/** Jeton candidat avant filtrage des valeurs absentes ou vides. */
+type JetonBrut = readonly [string | undefined, boolean];
+
 /**
- * @param faits - Faits.
- * @param obligatoires - Accumulateur.
- * @param nomsFaits - Accumulateur de noms.
+ * Valeur optionnelle des faits, retenue comme sous-chaîne obligatoire et nom.
+ *
+ * @param valeur - Chaîne optionnelle.
+ * @returns Jeton brut.
  */
-function collecterJetonsAplatis(
-  faits: Readonly<FaitsExplication>,
-  obligatoires: string[],
-  nomsFaits: Set<string>,
-): void {
-  ajouterOptionnel(faits.verdict, obligatoires, nomsFaits);
-  ajouterOptionnel(faits.zone, obligatoires, nomsFaits);
-  ajouterOptionnel(faits.nomZone, obligatoires, nomsFaits);
-  ajouterOptionnel(faits.critere, obligatoires, nomsFaits);
-  ajouterOptionnel(faits.heure, obligatoires, nomsFaits);
-  ajouterOptionnel(faits.passage, obligatoires, nomsFaits);
-  ajouterOptionnel(faits.sentier, obligatoires, nomsFaits);
-  ajouterOptionnel(faits.dateForcage, obligatoires, nomsFaits);
-  ajouterOptionnel(faits.secteurDemande, obligatoires, nomsFaits);
+function nom(valeur: string | undefined): JetonBrut {
+  return [valeur, true];
+}
+
+/**
+ * Jetons des champs aplatis des faits.
+ *
+ * @param faits - Faits.
+ * @returns Jetons bruts, dans l'ordre des champs.
+ */
+function jetonsAplatis(faits: Readonly<FaitsExplication>): readonly JetonBrut[] {
+  const base = [
+    faits.verdict,
+    faits.zone,
+    faits.nomZone,
+    faits.critere,
+    faits.heure,
+    faits.passage,
+    faits.sentier,
+    faits.dateForcage,
+    faits.secteurDemande,
+  ].map(nom);
   if (typeof faits.conseille === "string") {
-    ajouterOptionnel(faits.conseille, obligatoires, nomsFaits);
-    return;
+    return [...base, nom(faits.conseille)];
   }
   if (faits.conseille !== null && typeof faits.conseille === "object") {
-    ajouterOptionnel(faits.conseille.nom, obligatoires, nomsFaits);
-    ajouterOptionnel(faits.conseille.secteur, obligatoires, nomsFaits);
+    return [...base, nom(faits.conseille.nom), nom(faits.conseille.secteur)];
   }
+  return base;
 }
 
 /**
+ * Jetons des structures des faits (vigilances, critères, manquants, sentiers).
+ *
  * @param faits - Faits.
- * @param obligatoires - Accumulateur.
- * @param nomsFaits - Accumulateur de noms.
+ * @returns Jetons bruts ; « forçage » est obligatoire sans être un nom.
  */
-function collecterJetonsStructures(
+function jetonsStructures(
   faits: Readonly<FaitsExplication>,
-  obligatoires: string[],
-  nomsFaits: Set<string>,
-): void {
-  for (const v of faits.vigilances ?? []) {
-    ajouterOptionnel(v.commune, obligatoires, nomsFaits);
-    ajouterOptionnel(v.niveau, obligatoires, nomsFaits);
-  }
-  for (const c of faits.criteres ?? []) {
-    ajouterOptionnel(c.nom, obligatoires, nomsFaits);
-    ajouterOptionnel(c.zone, obligatoires, nomsFaits);
-    ajouterOptionnel(c.heure, obligatoires, nomsFaits);
-    ajouterOptionnel(c.passage, obligatoires, nomsFaits);
-    ajouterOptionnel(c.valeur, obligatoires, nomsFaits);
-    ajouterOptionnel(c.sentier, obligatoires, nomsFaits);
-    ajouterOptionnel(c.commune, obligatoires, nomsFaits);
-  }
-  for (const m of faits.donneesManquantes ?? []) {
-    ajouterOptionnel(m, obligatoires, nomsFaits);
-  }
-  for (const s of faits.sentiersNonPilotes ?? []) {
-    ajouterOptionnel(s, obligatoires, nomsFaits);
-  }
-  for (const s of faits.sentiersEvites ?? []) {
-    ajouterOptionnel(s.nom, obligatoires, nomsFaits);
-    ajouterOptionnel(s.dateForcage, obligatoires, nomsFaits);
-    ajouterOptionnel(s.dateFermeture, obligatoires, nomsFaits);
-    ajouterOptionnel(s.regle, obligatoires, nomsFaits);
-    ajouterOptionnel(s.heure, obligatoires, nomsFaits);
-    if (s.raison === "ferme_forcage") {
-      obligatoires.push("forçage");
-    }
-  }
+): readonly JetonBrut[] {
+  return [
+    ...(faits.vigilances ?? []).flatMap((v) => [v.commune, v.niveau].map(nom)),
+    ...(faits.criteres ?? []).flatMap((c) =>
+      [c.nom, c.zone, c.heure, c.passage, c.valeur, c.sentier, c.commune].map(
+        nom,
+      ),
+    ),
+    ...(faits.donneesManquantes ?? []).map(nom),
+    ...(faits.sentiersNonPilotes ?? []).map(nom),
+    ...(faits.sentiersEvites ?? []).flatMap((s): JetonBrut[] => [
+      ...[s.nom, s.dateForcage, s.dateFermeture, s.regle, s.heure].map(nom),
+      ...(s.raison === "ferme_forcage" ? [["forçage", false] as const] : []),
+    ]),
+  ];
 }
 
 /**
+ * Mentions obligatoires (verdict incomplet, indicatif non calibré).
+ *
  * @param faits - Faits.
- * @param obligatoires - Accumulateur.
+ * @returns Gabarits à retrouver dans le texte.
  */
-function collecterMentionsObligatoires(
+function mentionsObligatoires(
   faits: Readonly<FaitsExplication>,
-  obligatoires: string[],
-): void {
-  if (faits.incomplet === true) {
-    obligatoires.push(GABARIT_VERDICT_INCOMPLET);
-  }
-  if (
+): readonly string[] {
+  const nonCalibre =
     faits.mentionNonCalibre === true ||
-    (faits.sentiersNonPilotes ?? []).length > 0
-  ) {
-    obligatoires.push(GABARIT_INDICATIF_NON_CALIBRE);
-  }
-}
-
-/**
- * @param valeur - Chaîne optionnelle.
- * @param obligatoires - Accumulateur.
- * @param nomsFaits - Accumulateur de noms.
- */
-function ajouterOptionnel(
-  valeur: string | undefined,
-  obligatoires: string[],
-  nomsFaits: Set<string>,
-): void {
-  if (typeof valeur !== "string" || valeur.length === 0) {
-    return;
-  }
-  obligatoires.push(valeur);
-  nomsFaits.add(valeur);
+    (faits.sentiersNonPilotes ?? []).length > 0;
+  return [
+    ...(faits.incomplet === true ? [GABARIT_VERDICT_INCOMPLET] : []),
+    ...(nonCalibre ? [GABARIT_INDICATIF_NON_CALIBRE] : []),
+  ];
 }
 
 /**

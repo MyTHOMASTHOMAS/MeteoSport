@@ -135,17 +135,17 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteVerdict(): ContexteCalcul {
   return gelerProfond({
-    trajet: {
-      type: "choisi",
-      passages: PASSAGES,
-    },
-    etatsSentiers: ETATS_SENTIERS,
-    vigilances: Object.freeze([]),
-    tablesRegles: {
-      grilleGenerale: GRILLE_GENERALE_VERDICT,
-      verdict: GRILLE_GENERALE_VERDICT,
-    },
-  }) as ContexteCalcul;
+trajet: {
+type: "choisi",
+passages: PASSAGES,
+},
+etatsSentiers: ETATS_SENTIERS,
+vigilances: Object.freeze([]),
+tablesRegles: {
+grilleGenerale: GRILLE_GENERALE_VERDICT,
+verdict: GRILLE_GENERALE_VERDICT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 type CritereLu = {

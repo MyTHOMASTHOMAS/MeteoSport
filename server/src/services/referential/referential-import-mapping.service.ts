@@ -60,10 +60,11 @@ function versPointZ(pos: SpotImportBrut["position"]): PointZ {
     typeof rec["altitude"] === "number" && Number.isFinite(rec["altitude"])
       ? rec["altitude"]
       : 0;
+  // Gel à l'exécution ; le type partagé (Zod) reste mutable.
   return Object.freeze({
     type: "Point" as const,
-    coordinates: Object.freeze([lon, lat, alt] as [number, number, number]),
-  });
+    coordinates: Object.freeze([lon, lat, alt]),
+  }) as PointZ;
 }
 
 /** Construit une `LigneZ` GeoJSON à partir d'un tracé brut admis. */
@@ -75,10 +76,11 @@ function versLigneZ(trace: SentierImportBrut["trace"]): LigneZ {
     const obj = p as { lon: number; lat: number; altitude?: number | null };
     return Object.freeze([obj.lon, obj.lat, Number(obj.altitude ?? 0)]);
   });
+  // Gel à l'exécution ; le type partagé (Zod) reste mutable.
   return Object.freeze({
     type: "LineString" as const,
     coordinates: Object.freeze(sommets),
-  });
+  }) as LigneZ;
 }
 
 /** Filtre les alias non refusés d'un élément. */

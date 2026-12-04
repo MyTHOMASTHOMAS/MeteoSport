@@ -47,6 +47,7 @@ import type { AppConfig } from "../../../src/types/app-config.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6, TZ=UTC). */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -89,12 +90,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   scenarioCPriseEffetPostCreerApplication: true,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<unknown>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -270,7 +265,7 @@ function avecDecoupageZones(
 async function demarrerApplicationSurPort(
   dependances: DependancesApplication,
 ): Promise<{ adresse: string; fermer: () => Promise<void>; serveur: Server }> {
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -301,8 +296,8 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
       maintenant: () => new Date(INSTANT_FIXE),
     };
     dependancesBase = (await creerDependancesTest({
-      horloge,
-    })) as DependancesApplication;
+horloge,
+})) as unknown as DependancesApplication;
     accesBdd = dependancesBase.accesBdd;
   });
 

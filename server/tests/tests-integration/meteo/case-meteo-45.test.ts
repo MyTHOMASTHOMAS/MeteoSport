@@ -316,7 +316,7 @@ async function repondrePourMeta(
     });
   }
 
-  return HttpResponse.json(corpsSelonMode(meta));
+  return HttpResponse.json((corpsSelonMode(meta)) as unknown as Parameters<typeof HttpResponse.json>[0]);
 }
 
 const gardeReseauMsw = setupServer(
@@ -563,11 +563,11 @@ async function collecter(
         };
 
   if (typeof source.collecter === "function") {
-    return source.collecter(secteur);
+    return source.collecter((secteur) as unknown as Parameters<typeof source.collecter>[0]);
   }
   if (typeof (source as { fetch?: unknown }).fetch === "function") {
     return (
-      source as { fetch: (s: unknown) => Promise<unknown> }
+      source as unknown as { fetch: (s: unknown) => Promise<unknown> }
     ).fetch(secteur);
   }
   throw new Error(`connecteur ${meta.idRegistre} : pas de méthode collecter`);

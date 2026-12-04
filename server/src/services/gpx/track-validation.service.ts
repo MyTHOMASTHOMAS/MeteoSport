@@ -30,23 +30,16 @@ import {
   formaterIsoReunion,
   reevaluerTraceGpx,
   type DependancesReevaluationGpx,
-} from "./gpx-revaluation.helper.js";
+} from "./gpx-revaluation.service.js";
 import {
   construireLibellesParcours,
   extraireAretesOrientees,
   mapperRappelContrat,
   selectionnerTrajetCandidat,
-} from "./track-validation.helper.js";
+} from "./track-validation-rules.service.js";
+import type { DerniereRechercheSession } from "../../types/gpx-session.types.js";
 
-/** Dernière recherche mémorisée en session pour la validation GPX. */
-export interface DerniereRechercheSession {
-  readonly criteres: CriteresRecherche | Readonly<Record<string, unknown>>;
-  readonly heureDepartIso: string;
-  readonly trajetChoisi: Trajet | null;
-  readonly trajetConseille: Trajet | null;
-  readonly parcoursProche: Trajet | null;
-  readonly profil?: Readonly<Record<string, unknown>> | null;
-}
+export type { DerniereRechercheSession } from "../../types/gpx-session.types.js";
 
 /** Contexte complémentaire associé en session au tracé validé. */
 export interface ContexteValidationSession {

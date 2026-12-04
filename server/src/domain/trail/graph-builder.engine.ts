@@ -6,6 +6,7 @@
  *
  * @packageDocumentation
  */
+import { comparerChaines } from "../../utils/stable-order.utils.js";
 import { decouperSentierEnAretes } from "./graph-builder-segments.helper.js";
 import type {
   AreteGraphe,
@@ -63,16 +64,16 @@ function normaliserPoint(point: unknown): Point3d {
 function normaliserEntree(
   entree: Readonly<EntreeConstructionGraphe>,
 ): EntreeConstructionGraphe {
-  const sentiers = entree.sentiers.map((s) => {
+  const sentiers = (entree.sentiers ?? []).map((s) => {
     const n = s as SentierReferentiel & SentierFormeNoeuds;
     return Object.freeze({
       ...n,
       jonctionDepartId: n.jonctionDepartId ?? (n.noeudDepartId as string),
       jonctionArriveeId: n.jonctionArriveeId ?? (n.noeudArriveeId as string),
-      geometrie: Object.freeze(n.geometrie.map(normaliserPoint)),
+      geometrie: Object.freeze((n.geometrie ?? []).map(normaliserPoint)),
     });
   });
-  const jonctions = entree.jonctions.map((j) => {
+  const jonctions = (entree.jonctions ?? []).map((j) => {
     const n = j as JonctionReferentiel & JonctionFormeNoeud;
     if (n.position === undefined) {
       return j;
@@ -84,7 +85,13 @@ function normaliserEntree(
       alt: n.position.altitude,
     });
   });
-  return { sentiers, jonctions };
+  // Ordre canonique par identifiant : le graphe ne dépend pas de l'ordre reçu.
+  const parId = (a: { readonly id?: string }, b: { readonly id?: string }): number =>
+    comparerChaines(a.id ?? "", b.id ?? "");
+  return {
+    sentiers: [...sentiers].sort(parId),
+    jonctions: [...jonctions].sort(parId),
+  };
 }
 
 /**

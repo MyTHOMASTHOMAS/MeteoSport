@@ -569,7 +569,7 @@ describe("CASE-METEO-16 — prévision de la zone à l'heure du passage", () => 
 
     for (const passage of PASSAGES) {
       const meteo = calculerMeteoAuPassage(
-        gelerProfond({
+        (gelerProfond({
           zoneId: passage.zoneId,
           previsionsParZone,
           heurePassageDebut: passage.debutIso,
@@ -577,7 +577,7 @@ describe("CASE-METEO-16 — prévision de la zone à l'heure du passage", () => 
           instant: INSTANT_ISO,
           ageMaxHeures: AGE_MAX_HEURES,
           fuseau: FUSEAU_REUNION,
-        }),
+        })) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
       );
       resultats.push(meteo);
     }

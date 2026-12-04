@@ -10,9 +10,11 @@ import type {
   Verdict,
 } from "@meteosport/shared/types/assessment.types.js";
 import { versFuseauReunion } from "@meteosport/shared/utils/datetime.utils.js";
+import type { NiveauVerdict } from "@meteosport/shared/constants/verdict.constants.js";
 import type { JSX } from "react";
 
 import {
+  normaliserVerdict,
   presenterVerdict,
   type TonVerdict,
 } from "../../../utils/verdict-display.utils.js";
@@ -24,7 +26,7 @@ import styles from "./calc-features.module.css";
 /** Propriétés du composant {@link VerdictCard}. */
 export interface VerdictCardProps {
   /** Verdict calculé par le serveur. */
-  readonly verdict: Verdict;
+  readonly verdict: Verdict | NiveauVerdict;
 }
 
 function tonBadge(ton: TonVerdict): BadgeTone {
@@ -96,7 +98,15 @@ function decrireCritere(critere: CritereVerdict): string {
  * @returns Élément carte JSX.
  */
 export function VerdictCard(props: VerdictCardProps): JSX.Element {
-  const { verdict } = props;
+  const verdict: Verdict = normaliserVerdict(props.verdict) ?? {
+    valeur: "defavorable",
+    criteres: [],
+    incomplet: false,
+    mentionIncomplet: null,
+    indicatifNonCalibre: false,
+    mentionIndicatif: null,
+    alertePrioritaire: null,
+  };
   const presentation = presenterVerdict(verdict);
   const criteresEnCause = verdict.criteres.filter(
     (critere) => critere.issue !== "non_declenchee",

@@ -103,14 +103,14 @@ export function idCondition(
  * @param id - Identifiant.
  * @param condition - Condition.
  * @param contexte - Contexte.
- * @param actif - Critère actif.
+ * @param isActif - Critère actif.
  * @returns La base d'issue.
  */
 export function baseIssue(
   id: string,
   condition: Readonly<ConditionRegle>,
   contexte: Readonly<ContexteEvaluationRegles>,
-  actif: boolean,
+  isActif: boolean,
 ): {
   readonly id: string;
   readonly active: boolean;
@@ -123,9 +123,9 @@ export function baseIssue(
 } {
   return {
     id,
-    active: actif,
-    ignoree: !actif,
-    evaluee: actif,
+    active: isActif,
+    ignoree: !isActif,
+    evaluee: isActif,
     zoneId: zoneEffective(condition, contexte),
     donnee: condition.donnee,
     sensibilite: condition.sensibilite,

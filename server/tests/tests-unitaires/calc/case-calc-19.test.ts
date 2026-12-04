@@ -66,25 +66,25 @@ function gelerProfond<T>(valeur: T): T {
  */
 function contexteAvecHistoriqueVu(): ContexteCalcul {
   return gelerProfond({
-    trajet: {
-      type: "choisi",
-      mode: "aller-retour",
-    },
-    pointsEau: POINTS_DANS_RAYON,
-    sourcePointsEau: Object.freeze({
-      etat: "disponible" as const,
-      fraiche: true,
-    }),
-    /** Cas limite 3 — consultation préalable / requête répétée. */
-    avertissementDejaVu: true,
-    session: Object.freeze({
-      avertissementDejaVu: true,
-    }),
-    parametres: {
-      distanceMaxPointEauMetres: 500,
-      rayonMaxM: 500,
-    },
-  }) as ContexteCalcul;
+trajet: {
+type: "choisi",
+mode: "aller-retour",
+},
+pointsEau: POINTS_DANS_RAYON,
+sourcePointsEau: Object.freeze({
+etat: "disponible" as const,
+fraiche: true,
+}),
+/** Cas limite 3 — consultation préalable / requête répétée. */
+avertissementDejaVu: true,
+session: Object.freeze({
+avertissementDejaVu: true,
+}),
+parametres: {
+distanceMaxPointEauMetres: 500,
+rayonMaxM: 500,
+},
+}) as unknown as ContexteCalcul;
 }
 
 function idsDuResultat(resultat: ResultatPointsEau): string[] {
@@ -96,7 +96,7 @@ function idsDuResultat(resultat: ResultatPointsEau): string[] {
   expect(brut, "liste de points d'eau absente du résultat").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
 
-  return (brut as readonly Record<string, unknown>[]).map((item) => {
+  return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
     const id = String(item.identifiant ?? item.id ?? item.code ?? "");
     expect(id.length, "point d'eau sans identifiant").toBeGreaterThan(0);
     return id;
@@ -115,7 +115,7 @@ type AvertissementR09Lu = {
  * avec `masquable` forcé à `false` (non masquable par construction).
  */
 function lireAvertissementR09(resultat: ResultatPointsEau): AvertissementR09Lu {
-  const brut =
+  const brut: unknown =
     resultat.avertissementObligatoireR09 ??
     resultat.avertissementR09 ??
     resultat.trace?.avertissementObligatoireR09;
@@ -134,7 +134,7 @@ function lireAvertissementR09(resultat: ResultatPointsEau): AvertissementR09Lu {
     };
   }
 
-  const obj = brut as Record<string, unknown>;
+  const obj = brut as unknown as Record<string, unknown>;
   const texte = String(
     obj.texte ??
       obj.message ??

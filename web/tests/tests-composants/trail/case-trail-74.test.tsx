@@ -30,8 +30,8 @@ import {
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ActiveAlerts } from "../../../src/components/features/alerts/active-alerts.js";
 import { TrailPage } from "../../../src/pages/trail-page.js";
+import { creerPageSentier } from "../../helpers/page-sentier.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const CHEMIN_API_SENTIER = "/api/sentiers/";
@@ -94,10 +94,6 @@ type CompteurFetch = {
   urls: string[];
 };
 
-function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
-}
-
 function sansAccents(texte: string): string {
   return texte
     .toLowerCase()
@@ -118,28 +114,12 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
+/** Corps `GET /api/sentiers/:id` conforme au contrat (`schemaPageSentier`). */
 function corpsPage(page: PageSentier): unknown {
-  return gelerProfond({
+  return creerPageSentier({
     id: page.id,
-    sentierId: page.id,
-    identifiant: page.id,
     nom: page.nom,
-    panelPilote: page.panelPilote,
-    alertes: page.alertes.map((a) =>
-      gelerProfond({
-        titre: a.titre,
-        texte: a.titre,
-        message: a.titre,
-        libelle: a.titre,
-      }),
-    ),
-    alertesEnCours: page.alertes.map((a) =>
-      gelerProfond({
-        titre: a.titre,
-        texte: a.titre,
-        message: a.titre,
-      }),
-    ),
+    alertes: page.alertes.map((a) => a.titre),
   });
 }
 
@@ -181,12 +161,7 @@ function creerRouteur(entree: string) {
     [
       {
         path: "/sentiers/:id",
-        element: (
-          <TrailPage
-            ActiveAlerts={ActiveAlerts as never}
-            activeAlerts={ActiveAlerts as never}
-          />
-        ),
+        element: <TrailPage />,
       },
     ],
     { initialEntries: [entree] },

@@ -14,6 +14,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+
+import {
+  creerConsentement,
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
 
 /** Données CASE-AUTH-36. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -67,25 +74,21 @@ const CHAMPS = Object.freeze([
   }),
 ] as const);
 
-function corpsProfilApi(etat: EtatProfilSimule): Record<string, unknown> {
-  return {
-    consentement: true,
-    age: etat.age,
-    poids: etat.poids,
-    taille: etat.taille,
-    vma: etat.vma,
-    // Origines fournies par le serveur (ne pas déduire côté écran)
-    origines: {
-      age: etat.origines.age,
-      poids: etat.origines.poids,
-      taille: etat.origines.taille,
-      vma: etat.origines.vma,
-    },
-    ageOrigine: etat.origines.age,
-    poidsOrigine: etat.origines.poids,
-    tailleOrigine: etat.origines.taille,
-    vmaOrigine: etat.origines.vma,
-  };
+/**
+ * Corps `GET /api/moi/profil` conforme au contrat : seules les valeurs saisies
+ * sont renvoyées ; les autres sont `null` et listées dans `defautsAppliques`
+ * (origine fournie par le serveur, pas déduite par l'écran).
+ */
+function corpsProfilApi(etat: EtatProfilSimule): unknown {
+  const saisie = (champ: ChampForme): number | null =>
+    etat.origines[champ] === "saisie" ? etat[champ] : null;
+  return creerProfil({
+    consentementActif: true,
+    age: saisie("age"),
+    poids: saisie("poids"),
+    taille: saisie("taille"),
+    vma: saisie("vma"),
+  });
 }
 
 function champParLibelle(libelle: RegExp): HTMLElement | null {
@@ -181,7 +184,7 @@ describe("CASE-AUTH-36 — profil indique saisie ou par défaut", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
@@ -202,27 +205,17 @@ describe("CASE-AUTH-36 — profil indique saisie ou par défaut", () => {
               : "";
 
         if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-          return new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: Object.freeze(["utilisateur"]),
-            }),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          );
+          return new Response(JSON.stringify(creerSessionOuverte(IDENTIFIANT)), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
         }
 
         if (url.includes(CHEMIN_CONSENTEMENT)) {
-          return new Response(
-            JSON.stringify({ consentement: true, accorde: true }),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          );
+          return new Response(JSON.stringify(creerConsentement("accorde")), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
         }
 
         if (url.includes(CHEMIN_PROFIL) && method === "GET") {

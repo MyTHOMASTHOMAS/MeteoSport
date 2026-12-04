@@ -25,12 +25,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import { creerReferentialImportRepository } from "../../../src/libs/db/referential-import.repository.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository,
+  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceImportReferentiels } from "../../../src/services/referential/referential-import.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -94,12 +95,6 @@ const GEO_S2 = Object.freeze([
   Object.freeze([55.46, -21.08, 720] as const),
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 /**
  * Compte rendu d'échec explicite — Résultat attendu CASE / ADR-007
@@ -315,7 +310,7 @@ function creerLecteurImport(
 describe("CASE-REF-18 — fichier illisible ou vide laisse référentiel inchangé", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let serviceImport: ServiceImportReferentiels;
   let fichiersTexte: Map<string, string>;
   let rapportsEcrits: { chemin: string; contenu: unknown }[];

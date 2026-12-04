@@ -25,23 +25,23 @@ interface ChampProfilDefaut {
   ) => number | null;
 }
 
-const CHAMPS: readonly ChampProfilDefaut[] = Object.freeze([
-  Object.freeze({
+const CHAMPS: readonly ChampProfilDefaut[] = Object.freeze<readonly ChampProfilDefaut[]>([
+  Object.freeze<ChampProfilDefaut>({
     id: "age" as const,
     lireSaisi: (p) => nombreOuNull(p.age),
     lireDefaut: (parametres) => nombreOuNull(parametres.ageDefaut),
   }),
-  Object.freeze({
+  Object.freeze<ChampProfilDefaut>({
     id: "poids" as const,
     lireSaisi: (p) => premierNombre(p.poids, p.poidsKg),
     lireDefaut: (parametres) => nombreOuNull(parametres.poidsDefaut),
   }),
-  Object.freeze({
+  Object.freeze<ChampProfilDefaut>({
     id: "taille" as const,
     lireSaisi: (p) => premierNombre(p.taille, p.tailleCm),
     lireDefaut: (parametres) => nombreOuNull(parametres.tailleDefaut),
   }),
-  Object.freeze({
+  Object.freeze<ChampProfilDefaut>({
     id: "vma" as const,
     lireSaisi: (p) => nombreOuNull(p.vma),
     lireDefaut: (parametres) => nombreOuNull(parametres.vmaDefaut),

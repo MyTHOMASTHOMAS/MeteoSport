@@ -420,7 +420,7 @@ function construirePrevisions(
   const zones = [ID_ZONE_RE, ID_ZONE_PN];
   const resultat: Record<
     string,
-    { debutIso: string; pluieMmH: number }[]
+    readonly { debutIso: string; pluieMmH: number }[]
   > = {};
 
   for (const zoneId of zones) {

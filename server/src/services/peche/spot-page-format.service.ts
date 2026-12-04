@@ -34,9 +34,9 @@ import {
 } from "../../domain/meteo/index.js";
 import { evaluerTendanceMaree } from "../../domain/peche/index.js";
 import type { CreneauMarinStocke } from "../../types/weather-repository.types.js";
-import { maxMajLe } from "../meteo/weather-read-format.helper.js";
-import { creerIndisponibilite } from "./fishing-data.helper.js";
-import { formaterIsoReunion } from "./fishing-geo.helper.js";
+import { maxMajLe } from "../meteo/weather-read-format.service.js";
+import { creerIndisponibilite } from "./fishing-data.service.js";
+import { formaterIsoReunion } from "./fishing-geo.service.js";
 
 function construireCreneauPrevision(
   jour: string,
@@ -63,7 +63,13 @@ function construireCreneauPrevision(
   };
 }
 
-/** Mappe un résultat domaine `ResultatPrevisionsZone` vers le contrat `PrevisionsZone`. */
+/**
+ * Mappe un résultat domaine `ResultatPrevisionsZone` vers le contrat `PrevisionsZone`.
+ *
+ * @param zoneId - Zone id.
+ * @param res - Res.
+ * @returns Valeur de type `PrevisionsZone`.
+ */
 export function mapperPrevisionsZoneSpot(
   zoneId: string,
   res: ResultatPrevisionsZone,
@@ -103,7 +109,12 @@ export function mapperPrevisionsZoneSpot(
   };
 }
 
-/** Construit le bloc `DonneesMarines` daté et la tendance de marée d'un spot. */
+/**
+ * Construit le bloc `DonneesMarines` daté et la tendance de marée d'un spot.
+ *
+ * @param args - Args.
+ * @returns Valeur de type `DonneesMarines`.
+ */
 export function construireDonneesMarinesSpot(args: {
   readonly spotId: string;
   readonly spotNom: string;

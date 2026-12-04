@@ -16,6 +16,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge injectée fixe — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_FIXE_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -45,12 +46,6 @@ const CLES_SEUIL = Object.freeze([
   "lockout.max_failures",
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -207,7 +202,7 @@ describe("CASE-AUTH-22 — réussite avant blocage compteur remis à zéro", () 
       maintenant: () => new Date(INSTANT_FIXE_ISO),
     };
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;

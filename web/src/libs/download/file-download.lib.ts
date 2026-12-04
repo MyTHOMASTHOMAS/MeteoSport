@@ -11,6 +11,7 @@
  *
  * @param contenu - Contenu binaire ou texte du fichier.
  * @param nomFichier - Nom de fichier proposé au navigateur.
+ * @returns Aucune valeur.
  */
 export function telechargerFichierBlob(
   contenu: Blob,

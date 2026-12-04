@@ -50,6 +50,7 @@ import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.type
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -166,12 +167,6 @@ type HorlogePilotable = Horloge & {
   lire: () => string;
 };
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type DependancesApplication = {
   horloge: Horloge;
@@ -313,7 +308,7 @@ function handlerPour(
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
 
-    return HttpResponse.json(corpsPour(meta));
+    return HttpResponse.json((corpsPour(meta)) as unknown as Parameters<typeof HttpResponse.json>[0]);
   });
 }
 
@@ -327,14 +322,14 @@ const gardeReseauMsw = setupServer(
     const meta = CONNECTEURS_PREVUS[0]!;
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
-    return HttpResponse.json(corpsPour(meta));
+    return HttpResponse.json((corpsPour(meta)) as unknown as Parameters<typeof HttpResponse.json>[0]);
   }),
   http.get(`${URL_MARINE}/*`, () => {
     controleMsw.horloge?.fixer(RECEPTION_ISO);
     const meta = CONNECTEURS_PREVUS[1]!;
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
-    return HttpResponse.json(corpsPour(meta));
+    return HttpResponse.json((corpsPour(meta)) as unknown as Parameters<typeof HttpResponse.json>[0]);
   }),
 );
 
@@ -439,18 +434,18 @@ async function demarrerApplication(options: {
 }): Promise<ContexteApp> {
   const lecteur = creerLecteur(decoupage());
   const dependances = (await creerDependancesTest({
-    horloge: options.horloge,
-    lecteurDonnees: lecteur,
-    adaptateursHttpReels: true,
-    cacheExterneVide: options.viderBase,
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_H,
-      "age_max.marines": AGE_MAX_H,
-      "age_max.vigilances": AGE_MAX_H,
-      "age_max.etat_sentiers": AGE_MAX_H,
-      "age_max.points_eau": AGE_MAX_H,
-    }),
-  })) as DependancesApplication;
+horloge: options.horloge,
+lecteurDonnees: lecteur,
+adaptateursHttpReels: true,
+cacheExterneVide: options.viderBase,
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_H,
+"age_max.marines": AGE_MAX_H,
+"age_max.vigilances": AGE_MAX_H,
+"age_max.etat_sentiers": AGE_MAX_H,
+"age_max.points_eau": AGE_MAX_H,
+}),
+})) as unknown as DependancesApplication;
 
   const accesBdd = options.accesBddExistant ?? dependances.accesBdd;
   dependances.accesBdd = accesBdd;
@@ -461,7 +456,7 @@ async function demarrerApplication(options: {
     await preparerReferentiel(accesBdd);
   }
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -491,9 +486,9 @@ async function declencherCollecte(
   const service = creerServiceCollecteMeteo({
     horloge: dependances.horloge,
     configValidee: dependances.configValidee,
-    registreSources: dependances.registreSources,
+    registreSources: (dependances.registreSources) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
     accesBdd: dependances.accesBdd,
-    journaliseur: dependances.journaliseur,
+    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
   });
 
   if (idSource && typeof service.collecterSource === "function") {
@@ -844,9 +839,9 @@ describe("CASE-METEO-44 — date de réception sans date de mise à jour", () =>
     // ── Registre applicatif : N ≥ 3, fixture obligatoire ───────────
     const horlogeRegistre = creerHorlogePilotable(ENVOI_ISO);
     const depsRegistre = (await creerDependancesTest({
-      horloge: horlogeRegistre,
-      adaptateursHttpReels: true,
-    })) as DependancesApplication;
+horloge: horlogeRegistre,
+adaptateursHttpReels: true,
+})) as unknown as DependancesApplication;
 
     const idsRegistre = idsDepuisRegistre(depsRegistre.registreSources);
     expect(

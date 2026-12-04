@@ -111,7 +111,7 @@ let methodeCapture: string | null = null;
 let urlCapture: string | null = null;
 let modelCapture: string | null = null;
 
-function capturerRequete(request: Request): Promise<HttpResponse> {
+function capturerRequete(request: Request): Promise<Response> {
   return request.text().then((corps) => {
     corpsRequeteCapture = corps;
     methodeCapture = request.method;

@@ -17,6 +17,7 @@ import type { HacheurMotDePasse } from "../../../src/types/password-hasher.types
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge injectée fixe — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -74,12 +75,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   comptesInconnuAvant: 0,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -298,8 +293,8 @@ describe("CASE-AUTH-26 — message neutre à chaque refus jusqu'au blocage", () 
       maintenant: () => new Date(INSTANT_FIXE),
     };
     const dependancesBrutes = (await creerDependancesTest({
-      horloge,
-    })) as Record<string, unknown>;
+horloge,
+})) as unknown as Record<string, unknown>;
     accesBdd = dependancesBrutes.accesBdd as AccesBdd;
     serviceParametres = dependancesBrutes.serviceParametres as
       | ServiceParametresTest
@@ -314,7 +309,7 @@ describe("CASE-AUTH-26 — message neutre à chaque refus jusqu'au blocage", () 
     dependancesBrutes.passwordHasher = espion.hacheur;
     dependancesBrutes.hacheur = espion.hacheur;
 
-    const application = creerApplication(dependancesBrutes);
+    const application = creerApplication((dependancesBrutes) as unknown as Parameters<typeof creerApplication>[0]);
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());

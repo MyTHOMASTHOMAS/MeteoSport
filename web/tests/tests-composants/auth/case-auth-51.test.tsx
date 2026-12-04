@@ -16,6 +16,7 @@ import { VERSION_CGU_EN_VIGUEUR } from "@meteosport/shared/constants/role.consta
 
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 /** Données CASE-AUTH-51. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -56,7 +57,7 @@ describe("CASE-AUTH-51 — CGU en vigueur depuis le compte", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
   });
 

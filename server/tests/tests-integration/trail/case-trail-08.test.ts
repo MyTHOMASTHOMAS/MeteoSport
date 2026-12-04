@@ -39,10 +39,13 @@ import {
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte, SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -110,15 +113,12 @@ const COMPTE = Object.freeze({
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
-type AccesBdd = {
-  query: (sql: string, params?: unknown[]) => Promise<unknown>;
-};
 
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
 type SourceSimulee = SourceExterne & {
   id: string;
-  typeDonnee: string;
+  typeDonnee: TypeDonneeSource;
   mode: "repondre" | "panne" | "arretee";
   payloads: Map<string, { payload: unknown; maj: string; rec: string }>;
   payloadDefaut: unknown;
@@ -131,7 +131,6 @@ type SourceSimulee = SourceExterne & {
     maj: string,
     rec: string,
   ) => void;
-  collecter: (secteur: Record<string, unknown>) => Promise<unknown>;
 };
 
 type Contexte = {
@@ -280,7 +279,7 @@ function payloadPrevisions(zoneId: string, pluiePassageMmH: number): unknown {
   return gelerProfond({ zoneId, previsionsHoraires: heures });
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -298,7 +297,10 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(secteur: Record<string, unknown>) {
+    async collecter(
+      secteur: SecteurCollecte &
+        Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
+    ) {
       const sid = String(
         secteur.zoneId ??
           secteur.sentierId ??
@@ -309,14 +311,14 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
         return gelerProfond({
-          payload: cible.payload,
+          donnees: cible.payload,
           dateMiseAJour: cible.maj,
           dateReception: cible.rec,
           natureDate: "producteur",
         });
       }
       return gelerProfond({
-        payload: source.payloadDefaut,
+        donnees: source.payloadDefaut,
         dateMiseAJour: source.majDefaut,
         dateReception: source.recDefaut,
         natureDate: "producteur",
@@ -451,28 +453,28 @@ async function demarrerContexte(): Promise<Contexte> {
   const sourceEtat = creerSource("src-etat-trail08", "etat_sentiers");
 
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: creerLecteur(),
-    registreSources: [sourcePrevisions, sourceEtat],
-    ordreCollecte: [sourcePrevisions.id, sourceEtat.id],
-    cacheExterneVide: true,
-    parametresMetier: Object.freeze({
-      "age_max.previsions": 24,
-      "age_max.etat_sentiers": 24,
-      "vma.defaut_kmh": 10,
-      "vitesse.facteur_vma": 0.5,
-    }),
-    catalogueSources: gelerProfond({
-      [sourcePrevisions.id]: {
-        sourceGratuite: true,
-        typesDonnees: ["previsions"],
-      },
-      [sourceEtat.id]: {
-        sourceGratuite: true,
-        typesDonnees: ["etat_sentiers"],
-      },
-    }),
-  }) as {
+horloge,
+lecteurDonnees: creerLecteur(),
+registreSources: [sourcePrevisions,sourceEtat],
+ordreCollecte: [sourcePrevisions.id,sourceEtat.id],
+cacheExterneVide: true,
+parametresMetier: Object.freeze({
+"age_max.previsions": 24,
+"age_max.etat_sentiers": 24,
+"vma.defaut_kmh": 10,
+"vitesse.facteur_vma": 0.5,
+}),
+catalogueSources: gelerProfond({
+[sourcePrevisions.id]: {
+sourceGratuite: true,
+typesDonnees: ["previsions"],
+},
+[sourceEtat.id]: {
+sourceGratuite: true,
+typesDonnees: ["etat_sentiers"],
+},
+}),
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -481,7 +483,7 @@ async function demarrerContexte(): Promise<Contexte> {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());

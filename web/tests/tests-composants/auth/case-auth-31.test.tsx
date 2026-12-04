@@ -18,6 +18,12 @@ import { VERSION_POLITIQUE_EN_VIGUEUR } from "@meteosport/shared/constants/role.
 import { RegistrationForm } from "../../../src/components/features/auth/registration-form.js";
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import {
+  creerConsentement,
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
 
 /** Données CASE-AUTH-31. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -181,34 +187,19 @@ function installerFetchCompteConnecte(): typeof fetch {
           ? entree.href
           : entree.url;
 
-    if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-      return new Response(
-        JSON.stringify({
-          connecte: true,
-          identifiant: IDENTIFIANT,
-          roles: Object.freeze(["utilisateur"]),
-        }),
-        {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        },
-      );
+    const json = (corps: unknown): Response =>
+      new Response(JSON.stringify(corps), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    if (url.includes("/api/session")) {
+      return json(creerSessionOuverte(IDENTIFIANT));
     }
-
-    if (url.includes("/api/moi/")) {
-      return new Response(
-        JSON.stringify({
-          consentement: false,
-          age: null,
-          poids: null,
-          taille: null,
-          vma: null,
-        }),
-        {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        },
-      );
+    if (url.includes("/api/moi/profil")) {
+      return json(creerProfil({ consentementActif: false }));
+    }
+    if (url.includes("/api/moi/consentement")) {
+      return json(creerConsentement("non_accorde"));
     }
 
     return new Response(JSON.stringify({}), {
@@ -322,7 +313,7 @@ describe("CASE-AUTH-31 — politique consultable inscription et compte", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
     render(<ProfilePage />);
 

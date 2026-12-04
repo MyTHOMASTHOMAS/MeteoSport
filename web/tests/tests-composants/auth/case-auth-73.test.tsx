@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfileForm } from "../../../src/components/features/profile/profile-form.js";
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 /** Données CASE-AUTH-73. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -87,7 +88,7 @@ describe("CASE-AUTH-73 — identifiant en lecture seule dans le compte", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
@@ -104,7 +105,7 @@ describe("CASE-AUTH-73 — identifiant en lecture seule dans le compte", () => {
           JSON.stringify({
             connecte: true,
             identifiant: IDENTIFIANT,
-            roles: ["utilisateur"],
+            roles: [ROLE_UTILISATEUR],
           }),
           {
             status: 200,

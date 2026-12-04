@@ -39,6 +39,8 @@ import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -150,12 +152,6 @@ const CLES_INFO = Object.freeze([
   "points_eau",
 ] as const satisfies readonly CleInfo[]);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -179,7 +175,7 @@ type FeatureCollection = {
 
 type SourceSimulee = SourceExterne & {
   readonly id: string;
-  readonly typeDonnee: string;
+  readonly typeDonnee: TypeDonneeSource;
   mode: "repondre" | "panne";
   payload: unknown;
   dateMaj: string;
@@ -379,7 +375,7 @@ function payloadPointsEau(): unknown {
 
 function creerSourceSimulee(
   id: string,
-  typeDonnee: string,
+  typeDonnee: TypeDonneeSource,
 ): SourceSimulee {
   const source: SourceSimulee = {
     id,
@@ -539,19 +535,19 @@ async function demarrerApplication(options: {
   }
 
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: lecteur,
-    registreSources: options.sources,
-    cacheExterneVide: options.cacheExterneVide,
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_PREV_H,
-      "age_max.marines": AGE_MARINES_H,
-      "age_max.vigilances": AGE_VIG_H,
-      "age_max.etat_sentiers": AGE_ETAT_H,
-      "age_max.points_eau": AGE_EAU_H,
-    }),
-    catalogueSources: gelerProfond(catalogue),
-  }) as {
+horloge,
+lecteurDonnees: lecteur,
+registreSources: options.sources,
+cacheExterneVide: options.cacheExterneVide,
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_PREV_H,
+"age_max.marines": AGE_MARINES_H,
+"age_max.vigilances": AGE_VIG_H,
+"age_max.etat_sentiers": AGE_ETAT_H,
+"age_max.points_eau": AGE_EAU_H,
+}),
+catalogueSources: gelerProfond(catalogue),
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -576,7 +572,7 @@ async function demarrerApplication(options: {
     );
   }
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());

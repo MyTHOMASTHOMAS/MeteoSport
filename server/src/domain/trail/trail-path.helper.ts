@@ -51,7 +51,12 @@ export function pointVersAltitude(pt: Readonly<Point3d>): PointAltitude {
   return { lat: pt.lat, lon: pt.lon, altitude: pt.alt };
 }
 
-/** Convertit un `PointAltitude` du module `geo/` en `Point3d` trail. */
+/**
+ * Convertit un `PointAltitude` du module `geo/` en `Point3d` trail.
+ *
+ * @param pt - Pt.
+ * @returns Valeur de type `Point3d`.
+ */
 export function altitudeVersPoint(pt: Readonly<PointAltitude>): Point3d {
   return Object.freeze({ lon: pt.lon, lat: pt.lat, alt: pt.altitude });
 }
@@ -60,7 +65,13 @@ function normaliserCotation(valeur: string): string {
   return valeur.trim().toLowerCase();
 }
 
-/** Indique si deux points 3D ont exactement les mêmes coordonnées. */
+/**
+ * Indique si deux points 3D ont exactement les mêmes coordonnées.
+ *
+ * @param a - A.
+ * @param b - B.
+ * @returns Valeur de type `boolean`.
+ */
 export function pointsEgaux3d(
   a: Readonly<Point3d>,
   b: Readonly<Point3d>,
@@ -68,12 +79,18 @@ export function pointsEgaux3d(
   return a.lon === b.lon && a.lat === b.lat && a.alt === b.alt;
 }
 
-/** Détermine si la sortie demandée est un aller-retour. */
+/**
+ * Détermine si la sortie demandée est un aller-retour.
+ *
+ * @param typeSortie - Type sortie.
+ * @param isAllerRetour - Aller retour.
+ * @returns Valeur de type `boolean`.
+ */
 export function estSortieAllerRetour(
   typeSortie?: TypeSortie,
-  allerRetour?: boolean,
+  isAllerRetour?: boolean,
 ): boolean {
-  return allerRetour === true || typeSortie === TYPE_SORTIE_ALLER_RETOUR;
+  return isAllerRetour === true || typeSortie === TYPE_SORTIE_ALLER_RETOUR;
 }
 
 /**
@@ -262,12 +279,12 @@ export function assemblerTrajetDepuisPassages(
   let longueurM = 0;
   let denivelePositifM = 0;
   let deniveleNegatifM = 0;
-  let horsPanelPilote = false;
+  let isHorsPanelPilote = false;
   for (const p of tousPassages) {
     longueurM += p.longueurM;
     denivelePositifM += p.denivelePositifM;
     deniveleNegatifM += p.deniveleNegatifM;
-    if (!p.dansPanelPilote) horsPanelPilote = true;
+    if (!p.dansPanelPilote) isHorsPanelPilote = true;
   }
   return Object.freeze({
     type: params.type ?? TYPE_TRAJET_CHOISI,
@@ -282,7 +299,7 @@ export function assemblerTrajetDepuisPassages(
     denivelePositifM: sansBruitFlottant(denivelePositifM),
     deniveleNegatifM: sansBruitFlottant(deniveleNegatifM),
     geometrie: concatenerGeometries(tousPassages.map((p) => p.geometrie)),
-    horsPanelPilote,
+    horsPanelPilote: isHorsPanelPilote,
   });
 }
 

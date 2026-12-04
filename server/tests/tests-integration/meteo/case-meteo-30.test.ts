@@ -37,6 +37,8 @@ import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -134,7 +136,7 @@ type AttenduMessage = {
   readonly donneeIndispo: string;
   readonly nomsPresents: readonly string[];
   readonly horsZones: boolean;
-  readonly typeDonnee: string;
+  readonly typeDonnee: string; // libellé affiché (« prévisions »), pas le code source
 };
 
 const SITUATIONS: readonly AttenduMessage[] = Object.freeze([
@@ -225,19 +227,13 @@ const COMPTE = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type SourceSimulee = SourceExterne & {
   readonly id: string;
-  readonly typeDonnee: string;
+  readonly typeDonnee: TypeDonneeSource;
   mode: "repondre" | "panne";
   secteursEnPanne: Set<string>;
   payloads: Map<string, unknown>;
@@ -395,7 +391,7 @@ function payloadEau(): unknown {
   });
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -463,21 +459,21 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
 }
 
 function configurerSourcesCompletes(sources: Record<string, SourceSimulee>): void {
-  sources.previsions.repondreSecteur(ID_ZONE_OUEST, payloadPrev(ID_ZONE_OUEST));
-  sources.previsions.repondreSecteur(ID_ZONE_MAFATE, payloadPrev(ID_ZONE_MAFATE));
-  sources.previsions.repondreSecteur(ID_ZONE_PLAINE, payloadPrev(ID_ZONE_PLAINE));
+  sources.previsions!.repondreSecteur(ID_ZONE_OUEST, payloadPrev(ID_ZONE_OUEST));
+  sources.previsions!.repondreSecteur(ID_ZONE_MAFATE, payloadPrev(ID_ZONE_MAFATE));
+  sources.previsions!.repondreSecteur(ID_ZONE_PLAINE, payloadPrev(ID_ZONE_PLAINE));
 
-  sources.vigilances.repondreSecteur(ID_ZONE_OUEST, payloadVig(ID_ZONE_OUEST));
-  sources.vigilances.repondreSecteur(ID_ZONE_MAFATE, payloadVig(ID_ZONE_MAFATE));
-  sources.vigilances.repondreSecteur(ID_ZONE_PLAINE, payloadVig(ID_ZONE_PLAINE));
+  sources.vigilances!.repondreSecteur(ID_ZONE_OUEST, payloadVig(ID_ZONE_OUEST));
+  sources.vigilances!.repondreSecteur(ID_ZONE_MAFATE, payloadVig(ID_ZONE_MAFATE));
+  sources.vigilances!.repondreSecteur(ID_ZONE_PLAINE, payloadVig(ID_ZONE_PLAINE));
 
-  sources.marines.repondreSecteur(ID_SPOT_TEMOIN, payloadMarines(ID_SPOT_TEMOIN));
+  sources.marines!.repondreSecteur(ID_SPOT_TEMOIN, payloadMarines(ID_SPOT_TEMOIN));
 
-  sources.etat.repondreSecteur(ID_S_BORD, payloadEtat(ID_S_BORD));
-  sources.etat.repondreSecteur(ID_S_HAUT, payloadEtat(ID_S_HAUT));
-  sources.etat.repondreSecteur(ID_S_CRETES, payloadEtat(ID_S_CRETES));
+  sources.etat!.repondreSecteur(ID_S_BORD, payloadEtat(ID_S_BORD));
+  sources.etat!.repondreSecteur(ID_S_HAUT, payloadEtat(ID_S_HAUT));
+  sources.etat!.repondreSecteur(ID_S_CRETES, payloadEtat(ID_S_CRETES));
 
-  sources.points_eau.repondreSecteur("*", payloadEau());
+  sources.points_eau!.repondreSecteur("*", payloadEau());
 }
 
 /**
@@ -491,25 +487,25 @@ function appliquerIndisponibilite(
   configurerSourcesCompletes(sources);
 
   if (n === 1) {
-    sources.previsions.panneSecteur(ID_ZONE_MAFATE);
+    sources.previsions!.panneSecteur(ID_ZONE_MAFATE);
   } else if (n === 2) {
-    sources.previsions.panneSecteur(ID_ZONE_OUEST);
+    sources.previsions!.panneSecteur(ID_ZONE_OUEST);
   } else if (n === 3) {
-    sources.vigilances.panneSecteur(ID_ZONE_MAFATE);
+    sources.vigilances!.panneSecteur(ID_ZONE_MAFATE);
   } else if (n === 4) {
-    sources.vigilances.panneSecteur(ID_ZONE_OUEST);
+    sources.vigilances!.panneSecteur(ID_ZONE_OUEST);
   } else if (n === 5 || n === 6) {
     // Aucune panne — hors découpage
   } else if (n === 7) {
-    sources.marines.panneGlobale();
+    sources.marines!.panneGlobale();
   } else if (n === 8) {
-    sources.etat.panneSecteur(ID_S_HAUT);
+    sources.etat!.panneSecteur(ID_S_HAUT);
   } else if (n === 9) {
-    sources.points_eau.panneGlobale();
+    sources.points_eau!.panneGlobale();
   } else {
     // Deux zones : prévisions Mafate + Côte Ouest
-    sources.previsions.panneSecteur(ID_ZONE_MAFATE);
-    sources.previsions.panneSecteur(ID_ZONE_OUEST);
+    sources.previsions!.panneSecteur(ID_ZONE_MAFATE);
+    sources.previsions!.panneSecteur(ID_ZONE_OUEST);
   }
 }
 
@@ -642,26 +638,26 @@ async function demarrer(n: Situation | "deux-zones"): Promise<ContexteApp> {
 
   const registre = Object.values(sources);
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: creerLecteur(),
-    registreSources: registre,
-    cacheExterneVide: true,
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_H,
-      "age_max.marines": AGE_MAX_H,
-      "age_max.vigilances": AGE_MAX_H,
-      "age_max.etat_sentiers": AGE_MAX_H,
-      "age_max.points_eau": AGE_MAX_H,
-    }),
-    catalogueSources: gelerProfond(
-      Object.fromEntries(
-        registre.map((s) => [
-          s.id,
-          { sourceGratuite: true, typesDonnees: [s.typeDonnee] },
-        ]),
-      ),
-    ),
-  }) as {
+horloge,
+lecteurDonnees: creerLecteur(),
+registreSources: registre,
+cacheExterneVide: true,
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_H,
+"age_max.marines": AGE_MAX_H,
+"age_max.vigilances": AGE_MAX_H,
+"age_max.etat_sentiers": AGE_MAX_H,
+"age_max.points_eau": AGE_MAX_H,
+}),
+catalogueSources: gelerProfond(
+Object.fromEntries(
+registre.map((s) => [
+s.id,
+{ sourceGratuite: true,typesDonnees: [s.typeDonnee] },
+])
+)
+),
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -670,7 +666,7 @@ async function demarrer(n: Situation | "deux-zones"): Promise<ContexteApp> {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());

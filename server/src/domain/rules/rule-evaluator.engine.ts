@@ -50,7 +50,42 @@ const MOTIF_PREVISION_ABSENTE = "prevision_absente";
 const MOTIF_CONDITION_INCOMPLETE = "condition_incomplete";
 
 /**
- * Évalue une condition active et renvoie son issue.
+ * Motif rendant la condition non évaluable avant toute lecture de mesure
+ * (zone absente `R-07`, condition incomplète, prévision absente, heure non
+ * estimable), ou `undefined` si l'évaluation peut se poursuivre.
+ *
+ * @param condition - Condition active.
+ * @param contexte - Contexte d'évaluation.
+ * @param zoneId - Zone effective.
+ * @returns Le motif, ou `undefined`.
+ */
+function motifPrealableNonEvaluable(
+  condition: Readonly<ConditionRegle>,
+  contexte: Readonly<ContexteEvaluationRegles>,
+  zoneId: string | undefined,
+): string | undefined {
+  // R-07 : zone absente du découpage prioritaire sur les autres motifs.
+  if (estZoneAbsenteDuDecoupage(zoneId, contexte)) return MOTIF_ZONE_ABSENTE;
+  if (
+    condition.donnee === undefined ||
+    condition.operateur === undefined ||
+    typeof condition.seuil !== "number"
+  ) {
+    return MOTIF_CONDITION_INCOMPLETE;
+  }
+  if (contexte.previsionAbsente === true) return MOTIF_PREVISION_ABSENTE;
+  if (!heureEstimablePour(condition, contexte)) {
+    // Le motif reste « heure non estimable » ; la cause du passage (ex.
+    // tronçon sans altitude) est jointe, jamais substituée.
+    return contexte.motifHeureNonEstimable === undefined
+      ? MOTIF_HEURE_NON_ESTIMABLE
+      : `${MOTIF_HEURE_NON_ESTIMABLE} (${contexte.motifHeureNonEstimable})`;
+  }
+  return undefined;
+}
+
+/**
+ * Évalue une condition active (non ignorée) contre les observations.
  *
  * @param condition - Condition active.
  * @param id - Identifiant stable.
@@ -64,66 +99,36 @@ function evaluerConditionActive(
 ): IssueRegle {
   const base = baseIssue(id, condition, contexte, true);
   const zoneId = base.zoneId;
-  const donnee = condition.donnee;
-  const operateur = condition.operateur;
-  const seuil = condition.seuil;
-
-  // R-07 : zone absente du découpage prioritaire sur les autres motifs.
-  if (estZoneAbsenteDuDecoupage(zoneId, contexte)) {
-    return creerIssue(base, ISSUE_REGLE_NON_EVALUABLE, {
-      motif: MOTIF_ZONE_ABSENTE,
-      seuil,
-    });
+  const motif = motifPrealableNonEvaluable(condition, contexte, zoneId);
+  if (motif !== undefined) {
+    return creerIssue(
+      base,
+      ISSUE_REGLE_NON_EVALUABLE,
+      motif === MOTIF_CONDITION_INCOMPLETE
+        ? { motif }
+        : { motif, seuil: condition.seuil },
+    );
   }
-  if (
-    donnee === undefined ||
-    operateur === undefined ||
-    typeof seuil !== "number"
-  ) {
-    return creerIssue(base, ISSUE_REGLE_NON_EVALUABLE, {
-      motif: MOTIF_CONDITION_INCOMPLETE,
-    });
-  }
-  if (contexte.previsionAbsente === true) {
-    return creerIssue(base, ISSUE_REGLE_NON_EVALUABLE, {
-      motif: MOTIF_PREVISION_ABSENTE,
-      seuil,
-    });
-  }
-  if (!heureEstimablePour(condition, contexte)) {
-    return creerIssue(base, ISSUE_REGLE_NON_EVALUABLE, {
-      // Le motif reste « heure non estimable » ; la cause du passage (ex.
-      // tronçon sans altitude) est jointe, jamais substituée.
-      motif:
-        contexte.motifHeureNonEstimable === undefined
-          ? MOTIF_HEURE_NON_ESTIMABLE
-          : `${MOTIF_HEURE_NON_ESTIMABLE} (${contexte.motifHeureNonEstimable})`,
-      seuil,
-    });
-  }
-
+  const donnee = condition.donnee as string;
   const observations = observationsPourZone(contexte.observations, zoneId);
   const valeur = lireMesure(observations, donnee);
-  if (
-    valeur === undefined &&
-    condition.agregation === "valeur_a_heure_passage"
-  ) {
-    const lecture = lireCreneauxPassage(observations, donnee, contexte);
-    if (lecture !== undefined) {
-      return conclureParCreneaux(base, condition, lecture, contexte);
-    }
-  }
   if (valeur === undefined) {
-    return creerIssue(base, ISSUE_REGLE_NON_EVALUABLE, {
-      motif: MOTIF_DONNEE_MANQUANTE,
-      seuil,
-    });
+    const lecture =
+      condition.agregation === "valeur_a_heure_passage"
+        ? lireCreneauxPassage(observations, donnee, contexte)
+        : undefined;
+    return lecture === undefined
+      ? creerIssue(base, ISSUE_REGLE_NON_EVALUABLE, {
+          motif: MOTIF_DONNEE_MANQUANTE,
+          seuil: condition.seuil,
+        })
+      : conclureParCreneaux(base, condition, lecture, contexte);
   }
   return conclureParSeuil({
     base,
     valeur,
-    operateur,
-    seuil,
+    operateur: condition.operateur as NonNullable<ConditionRegle["operateur"]>,
+    seuil: condition.seuil as number,
     dateMesure: lireDateMesure(observations, donnee),
     contexte,
     donnee,

@@ -15,6 +15,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+
+import {
+  creerConsentement,
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
 
 /** Données CASE-AUTH-76. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -138,7 +145,7 @@ describe("CASE-AUTH-76 — suppression annulée sans demande envoyée", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
@@ -156,11 +163,7 @@ describe("CASE-AUTH-76 — suppression annulée sans demande envoyée", () => {
 
         if (url.includes("/api/session") || url.includes("/api/auth/session")) {
           return new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: ["utilisateur"],
-            }),
+            JSON.stringify(creerSessionOuverte(IDENTIFIANT)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -169,11 +172,9 @@ describe("CASE-AUTH-76 — suppression annulée sans demande envoyée", () => {
         }
 
         if (url.includes("/api/moi/profil") && method === "GET") {
-          // Profil minimal : CASE-AUTH-76 ne fixe que l'identifiant connecté
+          // CASE-AUTH-76 ne fixe que l'identifiant connecté : profil sans donnée
           return new Response(
-            JSON.stringify({
-              identifiant: IDENTIFIANT,
-            }),
+            JSON.stringify(creerProfil({ consentementActif: false })),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -181,8 +182,8 @@ describe("CASE-AUTH-76 — suppression annulée sans demande envoyée", () => {
           );
         }
 
-        if (url.includes("/api/moi/") && method === "GET") {
-          return new Response(JSON.stringify({}), {
+        if (url.includes("/api/moi/consentement") && method === "GET") {
+          return new Response(JSON.stringify(creerConsentement("non_accorde")), {
             status: 200,
             headers: { "content-type": "application/json" },
           });
@@ -191,7 +192,7 @@ describe("CASE-AUTH-76 — suppression annulée sans demande envoyée", () => {
         // Serveur simulé : une demande de suppression serait acceptée
         // (revue CASE — seule l'annulation empêche l'envoi)
         if (url.includes(CHEMIN_SUPPRESSION) && method === "POST") {
-          return new Response(JSON.stringify({ ok: true, supprime: true }), {
+          return new Response(JSON.stringify({ message: "Compte supprimé." }), {
             status: 200,
             headers: { "content-type": "application/json" },
           });

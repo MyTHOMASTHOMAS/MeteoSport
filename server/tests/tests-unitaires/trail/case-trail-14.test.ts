@@ -239,12 +239,12 @@ function normaliserSens(sens: unknown): "aller" | "retour" | null {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDeLaTrace(trace: TraceSuggeree): PassageTrajet[] {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "liste de passages / tronçons").toBe(true);
   return passages;
@@ -255,8 +255,8 @@ function resumePassages(
 ): ReadonlyArray<{ sentier: string; sens: "aller" | "retour" }> {
   return passagesDeLaTrace(trace).map((p) => {
     const sens = normaliserSens(
-      (p as Record<string, unknown>).sens ??
-        (p as Record<string, unknown>).sensPassage,
+      (p as unknown as Record<string, unknown>).sens ??
+        (p as unknown as Record<string, unknown>).sensPassage,
     );
     // Aller simple : sens peut être omis → traité comme aller
     const sensEffectif = sens ?? "aller";
@@ -265,7 +265,7 @@ function resumePassages(
 }
 
 function longueurPassageM(passage: PassageTrajet): number {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM;
   if (typeof o.distanceM === "number") return o.distanceM;
   if (typeof o.longueurKm === "number") return o.longueurKm * 1000;
@@ -289,7 +289,7 @@ function longueurTotaleKmDepuisTroncons(trace: TraceSuggeree): number {
 }
 
 function longueurExposeeKm(trace: TraceSuggeree): number | null {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM / 1000;
   if (typeof o.longueurKm === "number") return o.longueurKm;
   if (typeof o.distanceM === "number") return o.distanceM / 1000;
@@ -297,14 +297,14 @@ function longueurExposeeKm(trace: TraceSuggeree): number | null {
 }
 
 function pointsDuPassage(passage: PassageTrajet): Point3d[] {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   const g = o.geometrie ?? o.points;
   if (!Array.isArray(g)) return [];
   return g as Point3d[];
 }
 
 function pointsDeLaTrace(trace: TraceSuggeree): Point3d[] {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (Array.isArray(o.geometrie)) return o.geometrie as Point3d[];
   if (Array.isArray(o.points)) return o.points as Point3d[];
   const points: Point3d[] = [];
@@ -391,8 +391,8 @@ function suggererParDistance(
 describe("CASE-TRAIL-14 — suggestion par distance, longueur totale", () => {
   it("test_CASE_TRAIL_14_suggestion_par_distance_totale", () => {
     // Préconditions réseau (Résultat attendu, calculé à la main)
-    expect(SENTIER_S1.longueurM + SENTIER_S2.longueurM).toBe(42_000);
-    expect(SENTIER_S1.longueurM * 2).toBe(40_000);
+    expect(SENTIER_S1.longueurM! + SENTIER_S2.longueurM!).toBe(42_000);
+    expect(SENTIER_S1.longueurM! * 2).toBe(40_000);
     expect(SENTIER_S5.jonctionsDeclarees).not.toContain(ID_A);
     expect(SENTIER_S5.jonctionsDeclarees).not.toContain(ID_B);
     for (const s of [SENTIER_S1, SENTIER_S3, SENTIER_S4]) {

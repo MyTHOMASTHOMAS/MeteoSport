@@ -486,7 +486,7 @@ describe("CASE-METEO-18 — passage hors de la période couverte", () => {
     for (const passage of PASSAGES) {
       resultats.push(
         calculerMeteoAuPassage(
-          gelerProfond({
+          (gelerProfond({
             zoneId: passage.zoneId,
             previsionsParZone,
             heurePassageDebut: passage.debutIso,
@@ -494,7 +494,7 @@ describe("CASE-METEO-18 — passage hors de la période couverte", () => {
             instant: INSTANT_ISO,
             ageMaxHeures: AGE_MAX_HEURES,
             fuseau: FUSEAU_REUNION,
-          }),
+          })) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
         ),
       );
     }

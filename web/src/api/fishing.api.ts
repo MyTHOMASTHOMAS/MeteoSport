@@ -8,13 +8,15 @@ import {
   API_SPOT,
   PARAM_ID,
 } from "@meteosport/shared/constants/api-paths.constants.js";
-import { schemaRecommandationPeche } from "@meteosport/shared/schemas/fishing.schema.js";
-import { schemaPageSpot } from "@meteosport/shared/schemas/referential.schema.js";
+import {
+  schemaPageSpotComplete,
+  schemaRecommandationPeche,
+} from "@meteosport/shared/schemas/fishing.schema.js";
 import type {
   DemandeRecommandation,
+  PageSpotComplete,
   RecommandationPeche,
 } from "@meteosport/shared/types/fishing.types.js";
-import type { PageSpot } from "@meteosport/shared/types/referential.types.js";
 import type { z } from "zod";
 
 import { requeteJson } from "../services/api-client.service.js";
@@ -43,11 +45,13 @@ export function recommanderSpotsPeche(
  * @param spotId - Identifiant du spot.
  * @returns Prévisions, données marines, alertes et invitation réglementaire.
  */
-export function lirePageSpot(spotId: string): Promise<ResultatHttp<PageSpot>> {
+export function lirePageSpot(
+  spotId: string,
+): Promise<ResultatHttp<PageSpotComplete>> {
   const chemin = API_SPOT.replace(`:${PARAM_ID}`, encodeURIComponent(spotId));
   return requeteJson({
     chemin,
     methode: "GET",
-    schema: schemaPageSpot as z.ZodType<PageSpot>,
+    schema: schemaPageSpotComplete as z.ZodType<PageSpotComplete>,
   });
 }

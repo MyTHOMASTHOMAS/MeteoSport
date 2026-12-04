@@ -33,6 +33,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RouteSuggestionForm } from "../../../src/components/features/trail/route-suggestion-form.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 /** Données CASE — fuseau métier La Réunion (UTC+4), tests en UTC. */
 const FUSEAU_PROCESSUS = "UTC";
@@ -406,7 +407,7 @@ describe("CASE-TRAIL-16 — niveau par défaut signalé et modifiable", () => {
               Object.freeze({
                 connecte: true,
                 identifiant: "utilisateur-test@exemple.re",
-                roles: Object.freeze(["utilisateur"]),
+                roles: [ROLE_UTILISATEUR],
               }),
             );
           }

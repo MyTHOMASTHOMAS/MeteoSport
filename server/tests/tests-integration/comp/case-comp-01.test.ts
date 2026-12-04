@@ -20,6 +20,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge CASE : 2026-06-15T09:00:00+04:00 (Indian/Reunion), TZ=UTC. */
 const INSTANT_FIXE_ISO = "2026-06-15T09:00:00.000+04:00";
@@ -211,12 +212,6 @@ const IDS_CANDIDATS = Object.freeze([
   ID_SP4,
 ]);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -926,28 +921,28 @@ describe("CASE-COMP-01 — score comparatif candidats proches, sources et accès
     configurerSourcesNominales();
 
     const dependances = (await creerDependancesTest({
-      horloge,
-      registreSources: {
-        meteo: sourceMeteo,
-        marines: sourceMarines,
-        vigilances: sourceVigilances,
-      },
-      tablesRegles: {
-        comparateur: TABLE_COMPARATEUR_TEST,
-      },
-      parametresMetier: Object.freeze({
-        "comparateur.rayon_proches_km": RAYON_PROCHES_KM,
-        "comparateur.seuil_equivalence_r12": SEUIL_EQUIVALENCE_R12,
-        "comparateur.peche_defavorable_sous": SEUIL_PECHE_DEFAVORABLE,
-        "trail.seuil_vent_inconfort_kmh": SEUIL_VENT_INCONFORT_KMH,
-        fuseau: FUSEAU_REUNION,
-      }),
-    })) as DependancesComp & Record<string, unknown>;
+horloge,
+registreSources: {
+meteo: sourceMeteo,
+marines: sourceMarines,
+vigilances: sourceVigilances,
+},
+tablesRegles: {
+comparateur: TABLE_COMPARATEUR_TEST,
+},
+parametresMetier: Object.freeze({
+"comparateur.rayon_proches_km": RAYON_PROCHES_KM,
+"comparateur.seuil_equivalence_r12": SEUIL_EQUIVALENCE_R12,
+"comparateur.peche_defavorable_sous": SEUIL_PECHE_DEFAVORABLE,
+"trail.seuil_vent_inconfort_kmh": SEUIL_VENT_INCONFORT_KMH,
+fuseau: FUSEAU_REUNION,
+}),
+})) as unknown as DependancesComp & Record<string, unknown>;
 
     dependancesCourantes = dependances;
     accesBdd = dependances.accesBdd;
 
-    const application = creerApplication(dependances);
+    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -1126,8 +1121,8 @@ describe("CASE-COMP-01 — score comparatif candidats proches, sources et accès
 
     // Variante D catalogue AC-9 : houle sans source gratuite
     dependancesCourantes.catalogueSources = Object.freeze({
+      // CRITERE_HOULE vaut "houle" : une seule clé.
       [CRITERE_HOULE]: Object.freeze({ sourceGratuite: false }),
-      houle: Object.freeze({ sourceGratuite: false }),
     });
 
     const client = creerClientTest(adresse);

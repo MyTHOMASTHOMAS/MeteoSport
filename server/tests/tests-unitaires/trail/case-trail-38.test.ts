@@ -282,7 +282,7 @@ function criteresAb(options?: { pointsHors?: boolean }) {
 
 function tenterTrajetAb(graphe: GrapheSentiers): TrajetChoisi | null | undefined {
   return construireTrajetChoisi(
-    gelerProfond({ graphe, ...criteresAb() }),
+    (gelerProfond({ graphe, ...criteresAb() })) as unknown as Parameters<typeof construireTrajetChoisi>[0],
   ) as TrajetChoisi | null | undefined;
 }
 
@@ -291,7 +291,7 @@ function diagnostiquerAb(
   options?: { pointsHors?: boolean },
 ): ResultatContraintesBloquantes {
   const resultat = identifierContraintesBloquantes(
-    gelerProfond({ graphe, ...criteresAb(options) }),
+    (gelerProfond({ graphe, ...criteresAb(options) })) as unknown as Parameters<typeof identifierContraintesBloquantes>[0],
   );
   expect(resultat, "diagnostic contraintes").toBeTruthy();
   return resultat;
@@ -300,7 +300,7 @@ function diagnostiquerAb(
 function codesContraintes(
   resultat: ResultatContraintesBloquantes,
 ): string[] {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
     o.blockingConstraints ??
@@ -323,7 +323,7 @@ function codesContraintes(
 function deniveleMinimalNecessaireM(
   resultat: ResultatContraintesBloquantes,
 ): number | null | undefined {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if ("deniveleMinimalNecessaireM" in o) {
     return o.deniveleMinimalNecessaireM as number | null | undefined;
   }
@@ -353,7 +353,7 @@ function deniveleMinimalNecessaireM(
 function parcoursProcheDuResultat(
   resultat: ResultatContraintesBloquantes,
 ): TrajetChoisi | null {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const proche =
     o.parcoursProche ??
     o.parcours_proche ??
@@ -365,24 +365,24 @@ function parcoursProcheDuResultat(
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "passages").toBe(true);
   return passages.map(idSentier);
 }
 
 function finParcoursId(parcours: TrajetChoisi): string {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const direct = o.arriveeId ?? o.finId ?? o.jonctionArriveeId;
   if (direct != null && String(direct) !== "") return String(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
-  const dernier = passages[passages.length - 1] as Record<string, unknown>;
+  const dernier = passages[passages.length-1] as unknown as Record<string, unknown>;
   return String(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
@@ -393,20 +393,20 @@ function finParcoursId(parcours: TrajetChoisi): string {
 }
 
 function denivelePositifM(parcours: TrajetChoisi): number | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   if (typeof o.denivelePositifM === "number") return o.denivelePositifM;
   if (typeof o.denivelePositif === "number") return o.denivelePositif;
   return null;
 }
 
 function cotationParcours(parcours: TrajetChoisi): string | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const c = o.cotation ?? o.difficulte ?? o.difficulteMaximale;
   return c == null ? null : String(c);
 }
 
 function typeParcours(parcours: TrajetChoisi): string | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const t = o.type ?? o.typeTrajet ?? o.typeTrace;
   return t == null ? null : String(t);
 }

@@ -34,11 +34,6 @@ import {
 import { creerEcrivainXmlGpx } from "../../../src/libs/gpx/gpx-xml-writer.lib.js";
 import { creerValidateurXsdGpx } from "../../../src/libs/gpx/gpx-xsd-validator.lib.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type {
-  EcrivainXmlGpx,
-  ResultatValidationXsdGpx,
-  ValidateurXsdGpx,
-} from "../../../src/types/gpx-tools.types.js";
 
 const RACINE_PROJET = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -155,7 +150,30 @@ function documentDe(
   return production as DocumentGpx;
 }
 
-function xmlProduit(ecrivain: EcrivainXmlGpx, document: DocumentGpx): string {
+/**
+ * Vues permissives des outils GPX : le CASE n'impose pas les noms de méthode
+ * ni de champ de résultat, l'adaptateur essaie donc les variantes usuelles.
+ */
+type EcrivainXmlInspecte = {
+  readonly ecrire?: (document: DocumentGpx) => string;
+  readonly ecrireXml?: (document: DocumentGpx) => string;
+};
+type ResultatValidationInspecte = {
+  readonly isConforme?: boolean;
+  readonly conforme?: boolean;
+  readonly valide?: boolean;
+  readonly ecarts?: readonly unknown[];
+  readonly erreurs?: readonly unknown[];
+};
+type ValidateurXsdInspecte = {
+  readonly valider?: (xml: string) => Promise<ResultatValidationInspecte>;
+  readonly validerXml?: (xml: string) => Promise<ResultatValidationInspecte>;
+};
+
+function xmlProduit(
+  ecrivain: EcrivainXmlInspecte,
+  document: DocumentGpx,
+): string {
   if (typeof ecrivain.ecrire === "function") {
     return ecrivain.ecrire(document);
   }
@@ -165,20 +183,24 @@ function xmlProduit(ecrivain: EcrivainXmlGpx, document: DocumentGpx): string {
   throw new Error("EcrivainXmlGpx : méthode d'écriture introuvable");
 }
 
-function resultatValidation(
-  validateur: ValidateurXsdGpx,
+async function resultatValidation(
+  validateur: ValidateurXsdInspecte,
   xml: string,
-): ResultatValidationXsdGpx {
+): Promise<ResultatValidationInspecte> {
+  // Validation XSD asynchrone (`ValidateurXsdGpx.valider`) : attendue.
   if (typeof validateur.valider === "function") {
-    return validateur.valider(xml);
+    return await validateur.valider(xml);
   }
   if (typeof validateur.validerXml === "function") {
-    return validateur.validerXml(xml);
+    return await validateur.validerXml(xml);
   }
   throw new Error("ValidateurXsdGpx : méthode de validation introuvable");
 }
 
-function estConforme(resultat: ResultatValidationXsdGpx): boolean {
+function estConforme(resultat: ResultatValidationInspecte): boolean {
+  if (typeof resultat.isConforme === "boolean") {
+    return resultat.isConforme;
+  }
   if (typeof resultat.conforme === "boolean") {
     return resultat.conforme;
   }
@@ -189,7 +211,7 @@ function estConforme(resultat: ResultatValidationXsdGpx): boolean {
   return Array.isArray(ecarts) && ecarts.length === 0;
 }
 
-function texteEcarts(resultat: ResultatValidationXsdGpx): string {
+function texteEcarts(resultat: ResultatValidationInspecte): string {
   const ecarts = resultat.ecarts ?? resultat.erreurs ?? [];
   if (!Array.isArray(ecarts) || ecarts.length === 0) {
     return "(aucun écart listé)";
@@ -264,7 +286,7 @@ function inferieursNonEchappesDansTextes(xml: string): number {
 function produireXml(
   contexte: ContexteDocumentGpx,
   horloge: Horloge,
-  ecrivain: EcrivainXmlGpx,
+  ecrivain: EcrivainXmlInspecte,
 ): string {
   const contexteFige = gelerProfond({
     ...contexte,
@@ -278,7 +300,7 @@ function produireXml(
 }
 
 describe("CASE-GPX-17 — noms accentués et caractères spéciaux", () => {
-  it("test_CASE_GPX_17_noms_accentues_et_caracteres_speciaux_restitues", () => {
+  it("test_CASE_GPX_17_noms_accentues_et_caracteres_speciaux_restitues", async () => {
     expect(fs.existsSync(CHEMIN_SCHEMA_GPX_1_1)).toBe(true);
     expect(CARACTERES_RESERVES).toEqual(
       Object.freeze(["&", "<", ">", "'", '"'] as const),
@@ -308,7 +330,7 @@ describe("CASE-GPX-17 — noms accentués et caractères spéciaux", () => {
         "encodage UTF-8 déclaré",
       ).toBe(true);
 
-      const validation = resultatValidation(validateur, xmlUtf8);
+      const validation = await resultatValidation(validateur, xmlUtf8);
       expect(
         estConforme(validation),
         `écarts XSD (${p.id ?? "?"}) :\n${texteEcarts(validation)}`,

@@ -246,7 +246,7 @@ export function classerSpots(
   const heureRef = resoudreHeureReference(contexte);
   const retiresSet = new Set<CriterePeche>(retires);
 
-  const evalues = contexte.spots
+  const evalues = (contexte.spots ?? [])
     .map((spot) => evaluerUnSpot(spot, bareme, retiresSet, heureRef))
     .sort(comparerSpots);
 

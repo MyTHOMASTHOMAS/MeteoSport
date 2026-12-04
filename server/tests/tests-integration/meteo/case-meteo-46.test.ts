@@ -31,10 +31,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -120,12 +125,6 @@ const COMPTE = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -144,7 +143,12 @@ type PayloadVigZone = {
   readonly absenceConfirmee: boolean;
 };
 
-type SourceVigilances = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceVigilances = Omit<SourceExterne, "collecter"> & {
+  collecter(secteur?: SecteurCollecte): Promise<unknown>;
   readonly id: string;
   readonly typeDonnee: "vigilances";
   mode: ModeSource;
@@ -165,7 +169,7 @@ type SourceVigilances = SourceExterne & {
 
 type SourceAutre = SourceExterne & {
   readonly id: string;
-  readonly typeDonnee: string;
+  readonly typeDonnee: TypeDonneeSource;
   compteurAppels: number;
 };
 
@@ -364,7 +368,7 @@ function creerSourceVigilances(): SourceVigilances {
   return source;
 }
 
-function creerSourceAutre(id: string, typeDonnee: string): SourceAutre {
+function creerSourceAutre(id: string, typeDonnee: TypeDonneeSource): SourceAutre {
   const source: SourceAutre = {
     id,
     typeDonnee,
@@ -470,31 +474,31 @@ async function demarrerApplication(options: {
   const plafondVig = options.situation === "C" ? 1 : 100;
 
   const dependances = creerDependancesTest({
-    horloge: options.horloge,
-    lecteurDonnees: creerLecteur(decoupage()),
-    registreSources: sources,
-    cacheExterneVide: true,
-    parametresMetier: Object.freeze({
-      "age_max.vigilances": AGE_VIG_H,
-      "age_max.previsions": AGE_AUTRES_H,
-      "age_max.marines": AGE_AUTRES_H,
-      "age_max.etat_sentiers": AGE_AUTRES_H,
-      "age_max.points_eau": AGE_AUTRES_H,
-    }),
-    catalogueSources: gelerProfond({
-      [options.vigilances.id]: {
-        sourceGratuite: true,
-        typesDonnees: ["vigilances"],
-        plafondAppelsJour: plafondVig,
-      },
-    }),
-    quotas: Object.freeze({
-      [options.vigilances.id]: Object.freeze({
-        quotaMax: plafondVig,
-        plafond_jour: plafondVig,
-      }),
-    }),
-  }) as {
+horloge: options.horloge,
+lecteurDonnees: creerLecteur(decoupage()),
+registreSources: sources,
+cacheExterneVide: true,
+parametresMetier: Object.freeze({
+"age_max.vigilances": AGE_VIG_H,
+"age_max.previsions": AGE_AUTRES_H,
+"age_max.marines": AGE_AUTRES_H,
+"age_max.etat_sentiers": AGE_AUTRES_H,
+"age_max.points_eau": AGE_AUTRES_H,
+}),
+catalogueSources: gelerProfond({
+[options.vigilances.id]: {
+sourceGratuite: true,
+typesDonnees: ["vigilances"],
+plafondAppelsJour: plafondVig,
+},
+}),
+quotas: (Object.freeze({
+[options.vigilances.id]: Object.freeze({
+quotaMax: plafondVig,
+plafond_jour: plafondVig,
+}),
+})) as unknown as NonNullable<Parameters<typeof creerDependancesTest>[0]>["quotas"],
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -503,7 +507,7 @@ async function demarrerApplication(options: {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -524,7 +528,7 @@ async function demarrerApplication(options: {
       }
       for (const s of autres) {
         try {
-          await s.collecter();
+          await (s.collecter as () => Promise<unknown>)(); // double : secteur ignoré
         } catch {
           /* ignore */
         }

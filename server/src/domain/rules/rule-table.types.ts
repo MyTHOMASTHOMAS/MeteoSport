@@ -113,12 +113,16 @@ export interface TableRegles extends EnTeteTableRegles {
  * Peut être plat (`{ pluiePassage: 6 }`) ou indexé par zone
  * (`{ Z_A: { pluiePassage: 6 } }`).
  */
-export type ObservationsRegle = Readonly<
-  Record<
-    string,
-    number | string | boolean | null | ObservationsRegle | undefined
-  >
->;
+export interface ObservationsRegle {
+  readonly [cle: string]:
+    | number
+    | string
+    | boolean
+    | null
+    | ObservationsRegle
+    | readonly unknown[]
+    | undefined;
+}
 
 /** Contexte d'évaluation passé à l'évaluateur commun. */
 export interface ContexteEvaluationRegles {

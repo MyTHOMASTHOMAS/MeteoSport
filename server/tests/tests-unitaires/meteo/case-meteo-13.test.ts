@@ -471,7 +471,7 @@ function assertJourCompletNonPartiel(
 
 function assertChangement(ch: Changement): void {
   const horaires = ch.construire();
-  const resultat = preparerPrevisions(contexte(horaires));
+  const resultat = preparerPrevisions((contexte(horaires)) as unknown as Parameters<typeof preparerPrevisions>[0]);
 
   const jours = listeJours(resultat);
   expect(jours, `ch.${ch.n} : 3 jours`).toHaveLength(3);

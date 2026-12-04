@@ -27,6 +27,8 @@ export default defineConfig({
         test: {
           name: "unit-node",
           environment: "node",
+          // Audits d'architecture : analyse AST de tout le dépôt sous charge parallèle.
+          testTimeout: 30000,
           include: [
             "shared/tests/tests-unitaires/**/*.test.ts",
             "server/tests/tests-unitaires/**/*.test.ts",
@@ -39,6 +41,8 @@ export default defineConfig({
         test: {
           name: "components-web",
           environment: "jsdom",
+          // Parcours utilisateur longs (saisies successives) sous charge parallèle.
+          testTimeout: 15000,
           setupFiles: ["./tests/setup/composants-web.setup.ts"],
           include: ["web/tests/tests-composants/**/*.test.tsx"],
         },

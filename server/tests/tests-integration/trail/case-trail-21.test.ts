@@ -45,10 +45,13 @@ import {
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte, SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
 
 const FUSEAU = "+04:00";
 const JOUR = "2027-01-15";
@@ -147,18 +150,12 @@ const COMPTE_ADMIN = Object.freeze({
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
-type AccesBdd = {
-  query: (
-    sql: string,
-    params?: unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
 type SourceSimulee = SourceExterne & {
   id: string;
-  typeDonnee: string;
+  typeDonnee: TypeDonneeSource;
   mode: "repondre" | "panne" | "arretee";
   payloads: Map<string, { payload: unknown; maj: string; rec: string }>;
   payloadDefaut: unknown;
@@ -172,7 +169,6 @@ type SourceSimulee = SourceExterne & {
     rec: string,
   ) => void;
   etreEnPanne: () => void;
-  collecter: (secteur: Record<string, unknown>) => Promise<unknown>;
 };
 
 type Contexte = {
@@ -468,7 +464,7 @@ function creerLecteur(): LecteurDonneesDemarrage {
   } as LecteurDonneesDemarrage;
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -490,7 +486,10 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
     etreEnPanne() {
       source.mode = "panne";
     },
-    async collecter(secteur: Record<string, unknown>) {
+    async collecter(
+      secteur: SecteurCollecte &
+        Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
+    ) {
       if (source.mode === "panne") {
         throw Object.assign(new Error("source en panne"), {
           code: "SOURCE_INDISPONIBLE",
@@ -502,14 +501,14 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
         return gelerProfond({
-          payload: cible.payload,
+          donnees: cible.payload,
           dateMiseAJour: cible.maj,
           dateReception: cible.rec,
           natureDate: "producteur",
         });
       }
       return gelerProfond({
-        payload: source.payloadDefaut,
+        donnees: source.payloadDefaut,
         dateMiseAJour: source.majDefaut,
         dateReception: source.recDefaut,
         natureDate: "producteur",
@@ -667,27 +666,27 @@ async function demarrerContexte(): Promise<Contexte> {
   ];
 
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: creerLecteur(),
-    registreSources: registre,
-    ordreCollecte: registre.map((s) => s.id),
-    cacheExterneVide: true,
-    parametresMetier: Object.freeze({
-      "age_max.etat_sentiers": AGE_MAX_ETAT_H,
-      "age_max.previsions": AGE_MAX_PLUIE_H,
-      "age_max.pluie": AGE_MAX_PLUIE_H,
-      "vma.defaut_kmh": 10,
-      "vitesse.facteur_vma": 0.5,
-    }),
-    catalogueSources: gelerProfond(
-      Object.fromEntries(
-        registre.map((s) => [
-          s.id,
-          { sourceGratuite: true, typesDonnees: [s.typeDonnee] },
-        ]),
-      ),
-    ),
-  }) as {
+horloge,
+lecteurDonnees: creerLecteur(),
+registreSources: registre,
+ordreCollecte: registre.map((s) => s.id),
+cacheExterneVide: true,
+parametresMetier: Object.freeze({
+"age_max.etat_sentiers": AGE_MAX_ETAT_H,
+"age_max.previsions": AGE_MAX_PLUIE_H,
+"age_max.pluie": AGE_MAX_PLUIE_H,
+"vma.defaut_kmh": 10,
+"vitesse.facteur_vma": 0.5,
+}),
+catalogueSources: gelerProfond(
+Object.fromEntries(
+registre.map((s) => [
+s.id,
+{ sourceGratuite: true,typesDonnees: [s.typeDonnee] },
+])
+)
+),
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -696,7 +695,7 @@ async function demarrerContexte(): Promise<Contexte> {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());

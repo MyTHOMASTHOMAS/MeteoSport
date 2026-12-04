@@ -161,14 +161,15 @@ export function creerServiceReglagesPublics(
     const detail = analyse.error.issues.map((i) => i.message).join(" ; ");
     throw new Error(`Réglages publics invalides : ${detail}.`);
   }
-  const reglages: ReglagesAffichage = Object.freeze({
+  // Gel à l'exécution ; le type partagé (Zod) reste mutable.
+  const reglages = Object.freeze({
     fondsCarte: Object.freeze(
       analyse.data.fondsCarte.map((fond) => Object.freeze({ ...fond })),
     ),
     mentionsSources: Object.freeze(
       analyse.data.mentionsSources.map((m) => Object.freeze({ ...m })),
     ),
-  });
+  }) as ReglagesAffichage;
 
   return Object.freeze({
     lire: (): ReglagesAffichage => reglages,

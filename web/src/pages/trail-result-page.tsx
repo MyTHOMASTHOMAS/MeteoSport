@@ -35,6 +35,7 @@ import {
 } from "../constants/routes.constants.js";
 import { useTrailSearch } from "../hooks/use-trail-search.hook.js";
 import { useZoneForecast } from "../hooks/use-zone-forecast.hook.js";
+import { normaliserVerdict } from "../utils/verdict-display.utils.js";
 import styles from "./pages.module.css";
 import {
   type TrailResultPageProps,
@@ -123,98 +124,114 @@ function BlocDetailsTrajet(props: {
   readonly isAjustement: boolean;
   readonly onAjuster: (remplaceId: string, remplacantId: string) => void;
 }): JSX.Element {
-  const inRouter = useInRouterContext();
   const { trajet } = props;
   const resultats = trajet.resultats;
   const pointsEauCarte = resultats?.pointsEau
     ? versPointsEauCarte(resultats.pointsEau.points)
     : [];
   const alertes = extraireAlertesTrajet(trajet);
+  const verdict = normaliserVerdict(
+    resultats?.verdict ?? (trajet as { verdict?: unknown }).verdict,
+  );
   const zones = Array.isArray(trajet.zones) ? trajet.zones : [];
   const sentiers = Array.isArray(trajet.sentiers) ? trajet.sentiers : [];
 
   return (
-    <div className={styles.stack}>
-      {Array.isArray(trajet.troncons) && trajet.troncons.length > 0 ? (
-        <TrailMap trajet={trajet} pointsEau={pointsEauCarte} />
-      ) : null}
+    <>
+      <section
+        className={styles.stack}
+        aria-labelledby="titre-trajet-choisi"
+        data-testid="trajet-choisi"
+      >
+        <h2 id="titre-trajet-choisi" className={styles.sectionTitle}>
+          Trajet choisi
+        </h2>
+        {Array.isArray(trajet.troncons) && trajet.troncons.length > 0 ? (
+          <TrailMap trajet={trajet} pointsEau={pointsEauCarte} />
+        ) : null}
 
-      <ItinerarySummary
-        trajet={trajet}
-        onAjuster={props.onAjuster}
-        isAjustement={props.isAjustement}
-      />
-
-      <BlocHorairesArrivee trajet={trajet} />
-
-      {resultats?.verdict ? <VerdictCard verdict={resultats.verdict} /> : null}
-
-      {resultats?.explicationVerdict ? (
-        <ExplanationText
-          explicationVerdict={resultats.explicationVerdict}
-          explicationTrajetConseille={
-            resultats.explicationTrajetConseille ??
-            props.trajetConseille?.resultats?.explicationVerdict ??
-            null
-          }
+        <ItinerarySummary
+          trajet={trajet}
+          isListeSentiersMasquee
+          onAjuster={props.onAjuster}
+          isAjustement={props.isAjustement}
         />
-      ) : null}
 
-      <TrailStatusList trajetChoisi={trajet} sentiers={sentiers} />
+        <BlocHorairesArrivee trajet={trajet} />
 
-      <WeatherTimeline
-        passagesMeteo={props.passagesMeteo}
-        instant={props.instant}
-        allerRetour={trajet.typeSortie === "aller_retour"}
-      />
+        {verdict ? <VerdictCard verdict={verdict} /> : null}
 
-      {zones.map((zone) => (
-        <BlocPrevisionsZone
-          key={zone.zoneId}
-          zoneId={zone.zoneId}
-          nomZone={zone.nomZone}
+        {resultats?.explicationVerdict ? (
+          <ExplanationText
+            explicationVerdict={resultats.explicationVerdict}
+            explicationTrajetConseille={
+              resultats.explicationTrajetConseille ??
+              props.trajetConseille?.resultats?.explicationVerdict ??
+              null
+            }
+          />
+        ) : null}
+
+        <TrailStatusList
+          trajetChoisi={trajet}
+          construireLienFiche={construireRouteSentier}
+          sentiers={sentiers.length > 0 ? sentiers : undefined}
         />
-      ))}
 
-      {resultats?.indisponibilites && resultats.indisponibilites.length > 0 ? (
-        <FreshnessNotice indisponibilites={resultats.indisponibilites} />
-      ) : null}
+        <ActiveAlerts alertes={alertes} titre="Alertes sur les sentiers" />
 
-      {resultats?.quantites ? (
-        <SuppliesPanel
-          quantites={resultats.quantites}
-          valeursParDefaut={resultats.valeursParDefaut}
+        <GpxExportPanel typeTrajet={trajet.type ?? "choisi"} />
+      </section>
+
+      <section className={styles.stack} aria-label="Météo et préparation">
+        <WeatherTimeline
+          passagesMeteo={props.passagesMeteo}
+          instant={props.instant}
+          allerRetour={trajet.typeSortie === "aller_retour"}
         />
-      ) : null}
 
-      {resultats?.equipement ? (
-        <EquipmentList equipement={resultats.equipement} />
-      ) : null}
+        {zones.map((zone) => (
+          <BlocPrevisionsZone
+            key={zone.zoneId}
+            zoneId={zone.zoneId}
+            nomZone={zone.nomZone}
+          />
+        ))}
 
-      {resultats?.pointsEau ? (
-        <WaterPointsList pointsEau={resultats.pointsEau} />
-      ) : null}
+        {resultats?.indisponibilites &&
+        resultats.indisponibilites.length > 0 ? (
+          <FreshnessNotice indisponibilites={resultats.indisponibilites} />
+        ) : null}
 
-      <ActiveAlerts alertes={alertes} titre="Alertes sur les sentiers" />
+        {resultats?.quantites ? (
+          <SuppliesPanel
+            quantites={resultats.quantites}
+            valeursParDefaut={resultats.valeursParDefaut}
+          />
+        ) : null}
 
-      {sentiers.length > 0 ? (
-        <Card title="Fiches sentiers">
-          <div className={styles.actionsRow}>
-            {sentiers.map((sentier) => (
-              <LienNavigation
-                key={sentier.id}
-                chemin={construireRouteSentier(sentier.id)}
-                libelle={sentier.nom}
-                inRouter={inRouter}
-              />
-            ))}
-          </div>
-        </Card>
-      ) : null}
+        {resultats?.equipement ? (
+          <EquipmentList equipement={resultats.equipement} />
+        ) : null}
 
-      <GpxExportPanel typeTrajet={trajet.type ?? "choisi"} />
-    </div>
+        {resultats?.pointsEau ? (
+          <WaterPointsList pointsEau={resultats.pointsEau} />
+        ) : null}
+      </section>
+    </>
   );
+}
+
+/**
+ * Nature de l'alternative proche : une suggestion de trace (critères avec
+ * `mode`) propose une trace, une recherche propose un parcours.
+ *
+ * @param criteres - Critères de la dernière demande, s'ils sont connus.
+ * @returns `"trace"` ou `"parcours"`.
+ */
+function natureProche(criteres: unknown): "trace" | "parcours" {
+  const mode = (criteres as { readonly mode?: unknown } | null)?.mode;
+  return typeof mode === "string" ? "trace" : "parcours";
 }
 
 /**
@@ -275,6 +292,7 @@ export function TrailResultPage(props: TrailResultPageProps = {}): JSX.Element {
           contraintes={donnees.contraintes}
           parcoursProche={donnees.parcoursProche}
           onUtiliserParcoursProche={() => setUtiliserProche(true)}
+          nature={natureProche(criteres)}
         />
       ) : null}
 

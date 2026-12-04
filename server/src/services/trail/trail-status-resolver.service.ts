@@ -28,9 +28,17 @@ import type { DepotMeteo } from "../../types/weather-repository.types.js";
 import type { ServiceAlertes } from "../admin/alert.service.js";
 import type { PassageMeteoEvalue } from "../calc/itinerary-assessment.service.js";
 import type { GrapheSentiersEnMemoire } from "../referential/trail-graph.service.js";
-import { evaluerCriteresSentierSurPassages } from "./trail-itinerary-mapper.helper.js";
+import { evaluerCriteresSentierSurPassages } from "./trail-itinerary-mapper.service.js";
 
-/** Résout la zone principale de chaque sentier traversé et le nom des zones. */
+/**
+ * Résout la zone principale de chaque sentier traversé et le nom des zones.
+ *
+ * @param passages - Passages.
+ * @param sentiersParId - Sentiers par id.
+ * @param zonesMeteo - Zones meteo.
+ * @param obtenirGrapheEnMemoire - Obtenir graphe en memoire.
+ * @returns Valeur de type `{ readonly zoneParSentier: ReadonlyMap<string, string>; readonly nomsZone: ReadonlyMap<string, string>; }`.
+ */
 export function resoudreZonesParSentier(
   passages: readonly PassageTrajet[],
   sentiersParId: ReadonlyMap<string, SentierStocke>,
@@ -92,6 +100,9 @@ function mapperRegleEtat(libelle: string, dateDonnee: DateDonnee | null) {
 
 /**
  * Évalue l'état et les alertes de chaque sentier emprunté (`SPEC-TRAIL-05`).
+ *
+ * @param params - Params.
+ * @returns Valeur de type `Promise<readonly SentierItineraire[]>`.
  */
 export async function construireSentiersItineraire(params: {
   readonly passages: readonly PassageTrajet[];

@@ -80,6 +80,10 @@ const LICENCES_LIBRES = Object.freeze(
     "BlueOak-1.0.0",
     "Python-2.0",
     "WTFPL",
+    // Gratuites, sans redevance (REQ-102 coût nul) :
+    // caniuse-lite (données, CC-BY-4.0), react-leaflet (Hippocratic-2.1).
+    "CC-BY-4.0",
+    "Hippocratic-2.1",
   ]),
 );
 

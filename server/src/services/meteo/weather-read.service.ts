@@ -45,9 +45,9 @@ import {
   maxMajLe,
   messageSelonFraicheur,
   type SourceParametresLecture,
-} from "./weather-read-format.helper.js";
+} from "./weather-read-format.service.js";
 
-export type { SourceParametresLecture } from "./weather-read-format.helper.js";
+export type { SourceParametresLecture } from "./weather-read-format.service.js";
 
 /** Dépendances injectées du service de lecture météo. */
 export interface DependancesLectureMeteo {

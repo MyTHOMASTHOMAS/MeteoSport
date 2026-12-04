@@ -147,15 +147,12 @@ function creerFixtureEntree(permutationCollections: boolean): Record<string, unk
         Object.freeze({ id: "c1", issue: "declenchee" }),
         Object.freeze({ id: "c2", issue: "non_declenchee" }),
       ];
-  const points = permutationCollections
-    ? [
-        Object.freeze({ lat: -21.01, lon: 55.27, alt: 800 }),
-        Object.freeze({ lat: -20.882, lon: 55.45, alt: 50 }),
-      ]
-    : [
-        Object.freeze({ lat: -20.882, lon: 55.45, alt: 50 }),
-        Object.freeze({ lat: -21.01, lon: 55.27, alt: 800 }),
-      ];
+  // Les points d'une trace forment une séquence ordonnée : les permuter
+  // décrirait une autre trace. Permutation « non applicable » (Données CASE).
+  const points = [
+    Object.freeze({ lat: -20.882, lon: 55.45, alt: 50 }),
+    Object.freeze({ lat: -21.01, lon: 55.27, alt: 800 }),
+  ];
   const spots = permutationCollections
     ? [
         Object.freeze({ id: "s2", distanceM: 2000 }),

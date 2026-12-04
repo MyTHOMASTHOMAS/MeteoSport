@@ -91,6 +91,7 @@ export function useAuthForms(): EtatHookAuthForms {
       try {
         const resultat = await inscrireCompte(corps);
         if (resultat.ok) {
+          profileStore.reinitialiser();
           sessionStore.definirSession({
             connecte: true,
             identifiant: resultat.donnees.identifiant,

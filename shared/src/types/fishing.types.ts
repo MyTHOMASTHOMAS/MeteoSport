@@ -12,6 +12,7 @@ import type {
   schemaDemandeRecommandation,
   schemaDonneesMarines,
   schemaEvaluationCritere,
+  schemaPageSpotComplete,
   schemaPrevisionsSpot,
   schemaRecommandationPeche,
   schemaSpotRecommande,
@@ -47,3 +48,6 @@ export type DonneesMarines = z.infer<typeof schemaDonneesMarines>;
 
 /** Prévisions d'un spot. */
 export type PrevisionsSpot = z.infer<typeof schemaPrevisionsSpot>;
+
+/** Page complète d'un spot de pêche (`GET /api/spots/:id`). */
+export type PageSpotComplete = z.infer<typeof schemaPageSpotComplete>;

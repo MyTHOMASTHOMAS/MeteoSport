@@ -64,10 +64,8 @@ type Verdict =
   | typeof VERDICT_DEFAVORABLE
   | typeof VERDICT_A_RISQUE;
 
-type ParcoursId =
-  | typeof ID_PILOTE_1
-  | typeof ID_PILOTE_2
-  | typeof ID_PILOTE_3;
+/** ID_PILOTE_1, ID_PILOTE_2 ou ID_PILOTE_3 (élargi par `gelerProfond`). */
+type ParcoursId = string;
 
 /** Positions — le moteur calcule les distances (revue CASE). */
 type Position = { readonly lat: number; readonly lon: number };
@@ -126,7 +124,7 @@ type CandidatSpec = {
 type Essai = {
   readonly n: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   /** Sentier désactivé du trajet choisi — écarte son parcours. */
-  readonly sentierDesactive: typeof ID_M1 | typeof ID_P1;
+  readonly sentierDesactive: string; // ID_M1 ou ID_P1
   readonly candidats: readonly CandidatSpec[];
   readonly parcoursAttendu: ParcoursId;
   readonly avertissementARisque: boolean;
@@ -146,7 +144,7 @@ const ALERTE_MAFATE = gelerProfond({
   desactiveSentier: false,
 });
 
-const ESSAIS: readonly Essai[] = Object.freeze([
+const ESSAIS = Object.freeze<readonly Essai[]>([
   // 1 — favorable > à risque malgré 30 km vs 5 km
   gelerProfond({
     n: 1 as const,

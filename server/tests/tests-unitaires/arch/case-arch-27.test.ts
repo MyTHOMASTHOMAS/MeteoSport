@@ -135,14 +135,17 @@ const ECHANTILLONS_DOMAIN = Object.freeze([
     moteur: "constrained-path.engine",
     sousDomaine: "trail",
     module: trailDomaine as Record<string, unknown>,
-    candidats: Object.freeze(["trouverCheminContraint"]),
+    // Export réel du moteur (utilisé par CASE-TRAIL-*) + nom imaginé.
+    candidats: Object.freeze(["construireTrajetChoisi", "trouverCheminContraint"]),
   }),
   Object.freeze({
     id: "SRV-DOM-048",
     moteur: "advised-route.engine",
     sousDomaine: "trail",
     module: trailDomaine as Record<string, unknown>,
+    // Export réel du moteur (utilisé par CASE-TRAIL-*) + noms imaginés.
     candidats: Object.freeze([
+      "choisirTrajetConseille",
       "evaluerTrajetConseille",
       "classerTrajetConseille",
       "filtrerTrajetConseille",
@@ -304,7 +307,9 @@ function nomsParametres(
  */
 function typeParametreSansReadonly(typeNode: ts.TypeNode): boolean {
   if (ts.isArrayTypeNode(typeNode)) {
-    return typeNode.readonlyToken === undefined;
+    // `readonly T[]` est un `TypeOperatorNode` enveloppant le tableau : un
+    // `ArrayTypeNode` nu est donc toujours mutable.
+    return true;
   }
   if (ts.isTypeReferenceNode(typeNode)) {
     const nom = typeNode.typeName.getText();

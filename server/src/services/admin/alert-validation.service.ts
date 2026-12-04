@@ -127,7 +127,8 @@ export function versAlerteAdmin(
     expireLe: alerte.expireLe === null ? null : alerte.expireLe.toISOString(),
     retireLe: alerte.retireLe === null ? null : alerte.retireLe.toISOString(),
     contenu: alerte.contenu,
-    activiteIds: alerte.activiteIds,
+    // Copie mutable attendue par le type partagé (Zod) ; l'objet reste figé.
+    activiteIds: [...alerte.activiteIds],
     enCours: estAlerteEnCours(alerte, maintenant),
   });
 }

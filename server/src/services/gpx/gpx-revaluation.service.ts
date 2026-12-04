@@ -41,7 +41,7 @@ import type { GrapheSentiersEnMemoire } from "../referential/trail-graph.service
 import {
   assemblerTrajetComplet,
   normaliserHeureDepartJourMeme,
-} from "../trail/trail-itinerary-builder.helper.js";
+} from "../trail/trail-itinerary-builder.service.js";
 
 /** Dépendances communes pour réévaluer un tracé GPX. */
 export interface DependancesReevaluationGpx {
@@ -180,7 +180,12 @@ async function detecterVigilanceMajeure(
   return null;
 }
 
-/** Formate un instant en ISO 8601 avec décalage `+04:00` (La Réunion). */
+/**
+ * Formate un instant en ISO 8601 avec décalage `+04:00` (La Réunion).
+ *
+ * @param instant - Instant.
+ * @returns Valeur de type `string`.
+ */
 export function formaterIsoReunion(instant: Readonly<Date>): string {
   const c = versFuseauReunion(instant);
   const pad2 = (n: number): string => String(n).padStart(2, "0");

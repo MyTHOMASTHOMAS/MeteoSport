@@ -296,7 +296,7 @@ function retirerBruitFlottant(valeur: number): number {
  *
  * @param distanceKm - Distance d'effort.
  * @param allureKmH - Allure > 0.
- * @param garantitPlancher - Garantit un temps > 0.
+ * @param isPlancherGaranti - Garantit un temps > 0.
  * Le bruit flottant (ex. `62.00000000000001`) est retiré à 1e-9 près ; ce
  * n'est pas l'arrondi d'affichage (`SPEC-CALC-01`, somme exacte non arrondie).
  *
@@ -305,9 +305,9 @@ function retirerBruitFlottant(valeur: number): number {
 export function minutesDepuisEffort(
   distanceKm: number,
   allureKmH: number,
-  garantitPlancher: boolean,
+  isPlancherGaranti: boolean,
 ): number {
   const brut = retirerBruitFlottant((distanceKm * 60) / allureKmH);
   if (brut > 0) return brut;
-  return garantitPlancher ? Number.MIN_VALUE : brut;
+  return isPlancherGaranti ? Number.MIN_VALUE : brut;
 }

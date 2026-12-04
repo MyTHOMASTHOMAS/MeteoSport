@@ -26,6 +26,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Départ de la recherche validée — Données CASE : 16/01/2027 à 06h00. */
 const HEURE_DEPART_06H_ISO = "2027-01-16T06:00:00.000+04:00";
@@ -43,7 +44,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -106,12 +107,6 @@ const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550, alt: 250 });
 const PT_S6_M = Object.freeze({ lon: 55.3400, lat: -20.9280, alt: 150 });
 const PT_ALT = Object.freeze({ lon: 55.3450, lat: -20.9250, alt: 200 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 

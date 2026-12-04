@@ -116,14 +116,14 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteEquipement(): ContexteCalcul {
   return gelerProfond({
-    trajet: {
-      type: "choisi",
-      passages: PASSAGES,
-    },
-    tablesRegles: {
-      equipement: GRILLE_EQUIPEMENT,
-    },
-  }) as ContexteCalcul;
+trajet: {
+type: "choisi",
+passages: PASSAGES,
+},
+tablesRegles: {
+equipement: GRILLE_EQUIPEMENT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -140,7 +140,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
   expect(brut, "liste d'équipement absente du résultat").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
 
-  return (brut as readonly Record<string, unknown>[]).map((item) => {
+  return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
     const nom = String(
       item.nom ?? item.libelle ?? item.article ?? item.designation ?? "",
     );

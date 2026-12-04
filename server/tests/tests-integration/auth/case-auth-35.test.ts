@@ -22,6 +22,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2026-06-15T09:00:00.000+04:00";
@@ -77,12 +78,6 @@ const CLES_VMA_DEFAUT = Object.freeze([
   "profil.vmaDefaut",
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -229,7 +224,7 @@ async function fixerParametreNumerique(
   if (serviceParametres) {
     const ecrivain = serviceParametres.ecrire ?? serviceParametres.definir;
     if (ecrivain) {
-      await ecrivain.call(serviceParametres, cles[0], valeur);
+      await ecrivain.call(serviceParametres, cles[0]!, valeur);
       return;
     }
   }
@@ -319,7 +314,7 @@ function preparerProfilCalcul(
   parametres: ParametresDefautProfil,
 ): ProfilEffectif {
   return appliquerDefautsProfil(
-    gelerProfond({
+    (gelerProfond({
       profil: {
         age: stocke.age,
         poids: stocke.poids,
@@ -329,7 +324,7 @@ function preparerProfilCalcul(
         vma: stocke.vma,
       },
       parametres,
-    }),
+    })) as unknown as Parameters<typeof appliquerDefautsProfil>[0],
   );
 }
 
@@ -356,7 +351,7 @@ function valeurEffective(
   profil: ProfilEffectif,
   champ: (typeof CHAMPS_FORME)[number],
 ): number | undefined {
-  const enregistre = profil as Record<string, unknown>;
+  const enregistre = profil as unknown as Record<string, unknown>;
   if (champ === "poids") {
     return nombre(enregistre.poids ?? enregistre.poidsKg);
   }
@@ -414,7 +409,7 @@ describe("CASE-AUTH-35 — données absentes remplacées et signalées", () => {
       maintenant: () => new Date(INSTANT_FIXE),
     };
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;

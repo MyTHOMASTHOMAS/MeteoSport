@@ -33,12 +33,12 @@ import type {
 import {
   chargerGrapheTrail,
   resoudrePointSurGraphe,
-} from "./trail-graph-adapter.helper.js";
+} from "./trail-graph-adapter.service.js";
 import {
   assemblerTrajetComplet,
   normaliserHeureDepartJourMeme,
   type DependancesAssemblageTrajet,
-} from "./trail-itinerary-builder.helper.js";
+} from "./trail-itinerary-builder.service.js";
 
 /** Résultat d'évaluation d'un trajet conseillé. */
 export interface ResultatServiceTrajetConseille {

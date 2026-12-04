@@ -9,6 +9,7 @@
  * Hors portée : admin (40), contenu export (41), GPX (GPX-15), sans session (11),
  * codes/messages exacts (seule l'identité façons 1 et 2 est exigée).
  */
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
@@ -29,6 +30,7 @@ import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge CASE : Julien 15/01/2027 10h00 Réunion ; Sarah 16/01/2027 10h00. */
 const INSTANT_JULIEN_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -95,12 +97,6 @@ const ENTETES_VARIABLES = Object.freeze(
 const MOTIF_PARAM_COMPTE =
   /:?(compteId|compte_id|idCompte|userId|user_id|accountId|account_id)\b/i;
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -462,7 +458,7 @@ function routesMonCompteAvecParamCompte(
   registre: readonly DefinitionRoute[],
 ): DefinitionRoute[] {
   return registre.filter((route) => {
-    const chemin = String(route.chemin ?? route.path ?? "");
+    const chemin = String(route.chemin ?? (route as { readonly path?: unknown }).path ?? "");
     if (!chemin.startsWith("/api/moi")) {
       return false;
     }
@@ -807,7 +803,7 @@ function construireEssai(params: {
     };
   } else if (
     operation.methode !== "GET" &&
-    operation.methode !== "HEAD" &&
+    (operation.methode as unknown) !== "HEAD" &&
     operation.methode !== "DELETE"
   ) {
     corps = {
@@ -920,7 +916,7 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_JULIEN_UTC);
 
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);

@@ -171,12 +171,12 @@ function construireGrapheReseau(
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDeLaTrace(trace: TraceSuggeree): PassageTrajet[] {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "liste de passages").toBe(true);
   return passages;
@@ -187,12 +187,12 @@ function idsSentiers(trace: TraceSuggeree): string[] {
 }
 
 function longueurKm(trace: TraceSuggeree): number | null {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM / 1000;
   if (typeof o.longueurKm === "number") return o.longueurKm;
   if (typeof o.distanceM === "number") return o.distanceM / 1000;
   const totalM = passagesDeLaTrace(trace).reduce((acc, p) => {
-    const po = p as Record<string, unknown>;
+    const po = p as unknown as Record<string, unknown>;
     if (typeof po.longueurM === "number") return acc + po.longueurM;
     if (typeof po.longueurKm === "number") return acc + po.longueurKm * 1000;
     return acc;
@@ -271,21 +271,21 @@ describe("CASE-TRAIL-42 — distance la plus proche du milieu", () => {
     expect(Math.abs(47 - MILIEU_PLAGE_KM)).toBe(2);
     expect(Math.abs(43 - MILIEU_PLAGE_KM)).toBe(2);
     // S5 plus court que S4 ; écarts égaux
-    expect(SENTIER_S5.longueurM).toBeLessThan(SENTIER_S4.longueurM);
+    expect(SENTIER_S5.longueurM).toBeLessThan(SENTIER_S4.longueurM!);
     // S2 ni plus courte, ni plus longue, ni première de la liste
-    expect(SENTIER_S2.longueurM).toBeGreaterThan(SENTIER_S1.longueurM);
-    expect(SENTIER_S2.longueurM).toBeLessThan(SENTIER_S3.longueurM);
+    expect(SENTIER_S2.longueurM).toBeGreaterThan(SENTIER_S1.longueurM!);
+    expect(SENTIER_S2.longueurM).toBeLessThan(SENTIER_S3.longueurM!);
     expect([ID_S1, ID_S2, ID_S3][0]).toBe(ID_S1);
     expect([ID_S1, ID_S2, ID_S3][0]).not.toBe(ID_S2);
 
     // Toutes les longueurs du réseau 1 sont dans la plage (avant filtre)
     for (const s of [SENTIER_S1, SENTIER_S2, SENTIER_S3]) {
-      const km = s.longueurM / 1000;
+      const km = s.longueurM! / 1000;
       expect(km).toBeGreaterThanOrEqual(DISTANCE_MIN_KM);
       expect(km).toBeLessThanOrEqual(DISTANCE_MAX_KM);
     }
     for (const s of [SENTIER_S4, SENTIER_S5]) {
-      const km = s.longueurM / 1000;
+      const km = s.longueurM! / 1000;
       expect(km).toBeGreaterThanOrEqual(DISTANCE_MIN_KM);
       expect(km).toBeLessThanOrEqual(DISTANCE_MAX_KM);
     }

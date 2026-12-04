@@ -22,10 +22,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository,
+  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -91,12 +92,6 @@ const GEO_S2 = Object.freeze([
   Object.freeze([55.51, -21.11, 420] as const),
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 /** Forme lue attendue (Résultat attendu CASE — dépôt référentiel / SHD-SCH-012). */
 type PointEauLu = {
@@ -164,7 +159,7 @@ function lireSentierIds(point: PointEauLu): readonly string[] {
  * (`listerPointsEau(sentierId)`).
  */
 async function listerPointsEauDuSentier(
-  depot: DepotReferentiel,
+  depot: DepotReferentielLecture,
   sentierId: string,
 ): Promise<readonly PointEauLu[]> {
   const liste = await depot.listerPointsEau(sentierId);
@@ -245,7 +240,7 @@ async function chargerSentiersEtPointsEau(accesBdd: AccesBdd): Promise<void> {
 describe("CASE-REF-10 — points d'eau rattachés au moins un sentier et sentier sans point", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {

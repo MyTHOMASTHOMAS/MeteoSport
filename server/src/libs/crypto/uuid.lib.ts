@@ -13,6 +13,7 @@ import { randomBytes } from "node:crypto";
  * Produit un UUID v4 (RFC 4122) à partir d'octets aléatoires sûrs.
  *
  * @returns L'identifiant au format canonique `8-4-4-4-12`.
+ * @throws {Error} Si le générateur aléatoire renvoie un tampon incomplet.
  */
 export function genererUuidV4(): string {
   const octets = randomBytes(16);

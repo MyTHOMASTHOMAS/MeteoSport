@@ -131,7 +131,7 @@ type ErreurCopie = {
 };
 
 const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 1,
     element: "pluie" as const,
     libelle: "l'élément est absent",
@@ -140,7 +140,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       origines: structuredClone(c).origines.filter((o) => o.element !== "pluie"),
     }),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 2,
     element: "vent" as const,
     libelle: "l'élément figure deux fois",
@@ -154,7 +154,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 3,
     element: "houle" as const,
     libelle: "l'origine est vide",
@@ -166,7 +166,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 4,
     element: "houle" as const,
     libelle: "l'origine vaut « à définir »",
@@ -178,7 +178,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 5,
     element: "houle" as const,
     libelle: "« source T2 » et « sans source » sont indiqués ensemble",
@@ -191,7 +191,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 6,
     element: "houle" as const,
     libelle: "la source citée, « T4 », n'a pas de fiche",
@@ -202,7 +202,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 7,
     element: "solunaire" as const,
     libelle: "la méthode n'est pas décrite",
@@ -213,7 +213,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 8,
     element: "solunaire" as const,
     libelle: "la méthode ne cite aucune référence publique",
@@ -224,7 +224,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 9,
     element: "houle" as const,
     libelle: "« sans source », alors que l'application utilise « T2 »",
@@ -236,7 +236,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 10,
     element: "vent" as const,
     libelle: "source « T2 », alors que l'application utilise « T1 »",
@@ -247,7 +247,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 11,
     element: "cotation officielle" as const,
     libelle: "l'élément est absent",
@@ -258,7 +258,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       ),
     }),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 12,
     element: "points d'eau" as const,
     libelle: "la source citée, « T4 », n'a pas de fiche",

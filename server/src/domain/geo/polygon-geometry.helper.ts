@@ -95,10 +95,23 @@ export function pointDansAnneauStrict(
   anneau: readonly (readonly number[])[],
 ): boolean {
   // Frontière exclue : un point posé sur une arête n'est pas intérieur.
-  if (pointDansAnneauFrontiere(point, anneau)) {
-    return false;
-  }
-  let interior = false;
+  return (
+    !pointDansAnneauFrontiere(point, anneau) && rayonCroiseImpair(point, anneau)
+  );
+}
+
+/**
+ * Ray-casting : le rayon issu du point croise l'anneau un nombre impair de fois.
+ *
+ * @param point - Point testé.
+ * @param anneau - Anneau fermé.
+ * @returns `true` si le nombre de croisements est impair.
+ */
+function rayonCroiseImpair(
+  point: Readonly<{ lon: number; lat: number }>,
+  anneau: readonly (readonly number[])[],
+): boolean {
+  let isInterior = false;
   for (let i = 0, j = anneau.length - 1; i < anneau.length; j = i, i += 1) {
     const pi = anneau[i];
     const pj = anneau[j];
@@ -122,10 +135,10 @@ export function pointDansAnneauStrict(
       point.lon <
         ((xj - xi) * (point.lat - yi)) / (yj - yi + Number.EPSILON) + xi;
     if (intersect) {
-      interior = !interior;
+      isInterior = !isInterior;
     }
   }
-  return interior;
+  return isInterior;
 }
 
 /**
@@ -230,22 +243,17 @@ export function segmentsSeCroisent(
 }
 
 /**
- * Ajoute les segments d'un anneau dans le tableau cible.
+ * Segments consécutifs d'un anneau.
  *
  * @param anneau - Anneau de positions.
- * @param segments - Accumulateur.
+ * @returns Les segments `[A, B]`.
  */
-function ajouterSegmentsAnneau(
+function segmentsAnneau(
   anneau: readonly (readonly number[])[],
-  segments: Array<readonly [Position2d, Position2d]>,
-): void {
-  for (let i = 1; i < anneau.length; i += 1) {
-    const a = anneau[i - 1];
-    const b = anneau[i];
-    if (a !== undefined && b !== undefined) {
-      segments.push(Object.freeze([xyDe(a), xyDe(b)]));
-    }
-  }
+): readonly (readonly [Position2d, Position2d])[] {
+  return anneau.slice(1).map((b, i) =>
+    Object.freeze([xyDe(anneau[i]!), xyDe(b)] as const),
+  );
 }
 
 /**
@@ -257,11 +265,7 @@ function ajouterSegmentsAnneau(
 export function segmentsEmprise(
   emprise: Readonly<Emprise2d>,
 ): readonly (readonly [Position2d, Position2d])[] {
-  const segments: Array<readonly [Position2d, Position2d]> = [];
-  for (const polygone of polygonesDe(emprise)) {
-    for (const anneau of polygone) {
-      ajouterSegmentsAnneau(anneau, segments);
-    }
-  }
-  return Object.freeze(segments);
+  return Object.freeze(
+    polygonesDe(emprise).flatMap((polygone) => polygone.flatMap(segmentsAnneau)),
+  );
 }

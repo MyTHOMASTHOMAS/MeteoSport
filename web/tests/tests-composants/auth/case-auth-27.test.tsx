@@ -17,6 +17,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RegistrationForm } from "../../../src/components/features/auth/registration-form.js";
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+
+import {
+  creerConsentement,
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
 
 /** Données CASE-AUTH-27. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -143,39 +150,22 @@ describe("CASE-AUTH-27 — consentement jamais pré-coché", () => {
         const method = (init?.method ?? "GET").toUpperCase();
         demandes.push({ url, method });
 
-        if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-          return new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: Object.freeze(["utilisateur"]),
-            }),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          );
+        const json = (corps: unknown): Response =>
+          new Response(JSON.stringify(corps), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+
+        if (url.includes("/api/session")) {
+          return json(creerSessionOuverte(IDENTIFIANT));
         }
 
         // Consentement de Julien au départ : refusé à l'inscription
-        if (
-          url.includes("/api/moi/profil") ||
-          url.includes("/api/moi/consentement") ||
-          url.includes("/api/moi/")
-        ) {
-          return new Response(
-            JSON.stringify({
-              consentement: false,
-              age: null,
-              poids: null,
-              taille: null,
-              vma: null,
-            }),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          );
+        if (url.includes("/api/moi/profil")) {
+          return json(creerProfil({ consentementActif: false }));
+        }
+        if (url.includes(CHEMIN_CONSENTEMENT)) {
+          return json(creerConsentement("non_accorde"));
         }
 
         return new Response(JSON.stringify({}), {
@@ -229,7 +219,7 @@ describe("CASE-AUTH-27 — consentement jamais pré-coché", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     // Étant donné — utilisateur connecté ayant refusé à l'inscription

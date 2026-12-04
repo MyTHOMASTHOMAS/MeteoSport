@@ -147,82 +147,82 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteS3(): ContexteCalcul {
   return gelerProfond({
-    horloge: HORLOGE,
-    instantReference: INSTANT_ISO,
-    trajet: {
-      type: "choisi",
-      passages: Object.freeze([
-        Object.freeze({
-          identifiant: "S3-P1",
-          zone: "Zone S3",
-          sentier: "S3",
-          sens: "aller" as const,
-          heurePassage: "09:00",
-          ...METEO_JOUR_SEC,
-        }),
-      ]),
-    },
-    etatsSentiers: Object.freeze([
-      Object.freeze({
-        sentier: "S3",
-        etat: "ouvert" as const,
-        estPilote: true,
-      }),
-    ]),
-    reglesPropresSentiers: Object.freeze([REGLE_BOUE_S3]),
-    criteresSentiersPilotes: Object.freeze([REGLE_BOUE_S3]),
-    historiquePluieParZone: Object.freeze({
-      "Zone S3": HISTORIQUE_ZONE_S3,
-    }),
-    vigilances: Object.freeze([]),
-    parametres: {
-      fenetrePluieRecenteHeures: FENETRE_PLUIE_RECENTE_HEURES,
-    },
-    tablesRegles: {
-      grilleGenerale: GRILLE_GENERALE_VERDICT,
-      verdict: GRILLE_GENERALE_VERDICT,
-    },
-  }) as ContexteCalcul;
+horloge: HORLOGE,
+instantReference: INSTANT_ISO,
+trajet: {
+type: "choisi",
+passages: Object.freeze([
+Object.freeze({
+identifiant: "S3-P1",
+zone: "Zone S3",
+sentier: "S3",
+sens: "aller" as const,
+heurePassage: "09:00",
+...METEO_JOUR_SEC,
+}),
+]),
+},
+etatsSentiers: Object.freeze([
+Object.freeze({
+sentier: "S3",
+etat: "ouvert" as const,
+estPilote: true,
+}),
+]),
+reglesPropresSentiers: Object.freeze([REGLE_BOUE_S3]),
+criteresSentiersPilotes: Object.freeze([REGLE_BOUE_S3]),
+historiquePluieParZone: Object.freeze({
+"Zone S3": HISTORIQUE_ZONE_S3,
+}),
+vigilances: Object.freeze([]),
+parametres: {
+fenetrePluieRecenteHeures: FENETRE_PLUIE_RECENTE_HEURES,
+},
+tablesRegles: {
+grilleGenerale: GRILLE_GENERALE_VERDICT,
+verdict: GRILLE_GENERALE_VERDICT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 function contexteNp2(): ContexteCalcul {
   return gelerProfond({
-    horloge: HORLOGE,
-    instantReference: INSTANT_ISO,
-    trajet: {
-      type: "choisi",
-      passages: Object.freeze([
-        Object.freeze({
-          identifiant: "NP2-P1",
-          zone: "Zone NP2",
-          sentier: "NP2",
-          sens: "aller" as const,
-          heurePassage: "09:00",
-          ...METEO_JOUR_SEC,
-        }),
-      ]),
-    },
-    etatsSentiers: Object.freeze([
-      Object.freeze({
-        sentier: "NP2",
-        etat: "ouvert" as const,
-        estPilote: false,
-      }),
-    ]),
-    reglesPropresSentiers: Object.freeze([]),
-    criteresSentiersPilotes: Object.freeze([]),
-    historiquePluieParZone: Object.freeze({
-      "Zone NP2": HISTORIQUE_ZONE_NP2,
-    }),
-    vigilances: Object.freeze([]),
-    parametres: {
-      fenetrePluieRecenteHeures: FENETRE_PLUIE_RECENTE_HEURES,
-    },
-    tablesRegles: {
-      grilleGenerale: GRILLE_GENERALE_VERDICT,
-      verdict: GRILLE_GENERALE_VERDICT,
-    },
-  }) as ContexteCalcul;
+horloge: HORLOGE,
+instantReference: INSTANT_ISO,
+trajet: {
+type: "choisi",
+passages: Object.freeze([
+Object.freeze({
+identifiant: "NP2-P1",
+zone: "Zone NP2",
+sentier: "NP2",
+sens: "aller" as const,
+heurePassage: "09:00",
+...METEO_JOUR_SEC,
+}),
+]),
+},
+etatsSentiers: Object.freeze([
+Object.freeze({
+sentier: "NP2",
+etat: "ouvert" as const,
+estPilote: false,
+}),
+]),
+reglesPropresSentiers: Object.freeze([]),
+criteresSentiersPilotes: Object.freeze([]),
+historiquePluieParZone: Object.freeze({
+"Zone NP2": HISTORIQUE_ZONE_NP2,
+}),
+vigilances: Object.freeze([]),
+parametres: {
+fenetrePluieRecenteHeures: FENETRE_PLUIE_RECENTE_HEURES,
+},
+tablesRegles: {
+grilleGenerale: GRILLE_GENERALE_VERDICT,
+verdict: GRILLE_GENERALE_VERDICT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 function normaliserNiveau(brut: unknown): string {
@@ -258,7 +258,7 @@ function criteresDuResultat(resultat: ResultatVerdict): Record<string, unknown>[
     resultat.trace?.criteres;
   expect(brut, "liste des critères déclenchés absente").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
-  return brut as Record<string, unknown>[];
+  return brut as unknown as Record<string, unknown>[];
 }
 
 function texteUsager(resultat: ResultatVerdict): string {

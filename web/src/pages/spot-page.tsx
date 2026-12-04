@@ -5,20 +5,11 @@
  *
  * @packageDocumentation
  */
-import type { PrevisionsSpot } from "@meteosport/shared/types/fishing.types.js";
-import type {
-  AlerteAffichee,
-  PageSpot,
-} from "@meteosport/shared/types/referential.types.js";
 import type { JSX } from "react";
 import { Link, useInRouterContext, useParams } from "react-router-dom";
 
 import { ActiveAlerts } from "../components/features/alerts/active-alerts.js";
 import { CoastalRegulationNotice } from "../components/features/alerts/coastal-regulation-notice.js";
-import {
-  FreshnessNotice,
-  type InfoFraicheurSecteur,
-} from "../components/features/meteo/freshness-notice.js";
 import { SpotForecast } from "../components/features/peche/spot-forecast.js";
 import { AlertBanner } from "../components/ui/alert-banner.js";
 import { Button } from "../components/ui/button.js";
@@ -32,65 +23,6 @@ import styles from "./pages.module.css";
 export interface SpotPageProps {
   /** Identifiant de spot explicite (utile hors routeur). */
   readonly spotId?: string;
-}
-
-function asRecord(val: unknown): Readonly<Record<string, unknown>> | null {
-  return typeof val === "object" && val !== null
-    ? (val as Readonly<Record<string, unknown>>)
-    : null;
-}
-
-/** @complexityExemption Extraction des champs de fraîcheur depuis les différents formats de secteur */
-function extraireInfoSecteur(
-  brut: unknown,
-  elementDefaut: string,
-): InfoFraicheurSecteur | null {
-  const obj = asRecord(brut);
-  if (!obj) {
-    return null;
-  }
-  const element =
-    (typeof obj.element === "string" && obj.element) ||
-    (typeof obj.zone === "string" && obj.zone) ||
-    elementDefaut;
-  return {
-    element,
-    dateMiseAJour:
-      typeof obj.dateMiseAJour === "string" ? obj.dateMiseAJour : null,
-    dateReception:
-      typeof obj.dateReception === "string" ? obj.dateReception : null,
-    panne: Boolean(obj.panne),
-    indisponible: Boolean(obj.indisponible),
-    messagePanne:
-      typeof obj.message === "string" && (obj.panne || obj.indisponible)
-        ? obj.message
-        : null,
-  };
-}
-
-function extraireInfosFraicheur(
-  donnees: PageSpot,
-): readonly InfoFraicheurSecteur[] {
-  const brut = donnees as unknown as Readonly<Record<string, unknown>>;
-  const nomZone = typeof brut.nomZone === "string" ? brut.nomZone : donnees.nom;
-  const candidats = [
-    extraireInfoSecteur(brut.previsions, nomZone),
-    extraireInfoSecteur(brut.donneesMarines, donnees.nom),
-    extraireInfoSecteur(brut.vigilances, nomZone),
-  ];
-  return candidats.filter((c): c is InfoFraicheurSecteur => c !== null);
-}
-
-function extrairePrevisionsSpot(donnees: PageSpot): PrevisionsSpot | null {
-  const brut = donnees as unknown as Readonly<Record<string, unknown>>;
-  if (brut.marines && (brut.meteo || brut.indisponibiliteMeteo)) {
-    return brut as unknown as PrevisionsSpot;
-  }
-  return null;
-}
-
-function extraireAlertesSpot(donnees: PageSpot): readonly AlerteAffichee[] {
-  return Array.isArray(donnees.alertes) ? donnees.alertes : [];
 }
 
 function SpotPageContenu(props: { readonly spotId?: string }): JSX.Element {
@@ -121,9 +53,6 @@ function SpotPageContenu(props: { readonly spotId?: string }): JSX.Element {
   }
 
   const donnees = etat.donnees;
-  const previsionsSpot = extrairePrevisionsSpot(donnees);
-  const infosFraicheur = extraireInfosFraicheur(donnees);
-  const alertes = extraireAlertesSpot(donnees);
 
   return (
     <section
@@ -146,24 +75,25 @@ function SpotPageContenu(props: { readonly spotId?: string }): JSX.Element {
         <CoastalRegulationNotice />
       )}
 
-      <ActiveAlerts alertes={alertes} titre="Alertes en cours" />
+      <ActiveAlerts alertes={donnees.alertes} titre="Alertes en cours" />
 
-      {previsionsSpot ? <SpotForecast previsions={previsionsSpot} /> : null}
+      <Card title="Localisation du spot">
+        <p className={styles.statusMessage}>
+          Position : {donnees.position.lat}, {donnees.position.lon}
+        </p>
+      </Card>
 
-      {infosFraicheur.length > 0 ? (
-        <FreshnessNotice infos={infosFraicheur} />
-      ) : null}
-
-      {!previsionsSpot && infosFraicheur.length === 0 ? (
-        <Card title="Localisation du spot">
-          <p className={styles.statusMessage}>
-            Position : {donnees.position?.lat ?? "—"},{" "}
-            {donnees.position?.lon ?? "—"}
-          </p>
-        </Card>
-      ) : null}
+      <SpotForecast previsions={donnees.previsions} />
 
       <div className={styles.actionsRow}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void recharger();
+          }}
+        >
+          Actualiser les prévisions
+        </Button>
         {inRouter ? (
           <Link to={ROUTE_PECHE} className={styles.inlineLink}>
             Retour aux recommandations pêche

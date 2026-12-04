@@ -15,6 +15,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge CASE : 15/01/2027 à 10h00 heure de La Réunion (UTC+4), fixe. */
 const INSTANT_REUNION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -46,12 +47,6 @@ const CHEMIN_CONNEXION = "/api/auth/connexion";
 const CHEMIN_SESSION = "/api/session";
 const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -161,7 +156,7 @@ describe("CASE-AUTH-68 — nouveau mot de passe identique accepté", () => {
       maintenant: () => new Date(INSTANT_REUNION_ISO),
     };
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);

@@ -41,12 +41,12 @@ function libelleRegleAvecPassage(libelle: string, sens: string | null): string {
 function construireMessagesIndisponibilite(
   nomSentier: string,
   secteur: string | undefined,
-  sourceIndisponible: boolean,
+  isSourceIndisponible: boolean,
   reglesNonEvaluables: readonly string[],
 ): readonly string[] {
   const msgs: string[] = [];
   const ctx = secteur ? `${nomSentier} (secteur ${secteur})` : nomSentier;
-  if (sourceIndisponible) {
+  if (isSourceIndisponible) {
     msgs.push(
       `${ctx} : source d'état indisponible — veuillez vérifier l'état du sentier avant de partir`,
     );
@@ -162,34 +162,34 @@ export function evaluerEtatSentier(
 
   let etat: EtatSentier = ETAT_SENTIER_OUVERT;
   let libelleEtat = "ouvert";
-  let estDesactive = false;
-  let etatConnu = true;
-  let invitationVerifierEtat = false;
+  let isDesactive = false;
+  let isEtatConnu = true;
+  let shouldInviterVerifierEtat = false;
 
   if (etatSource.etatEffectif === ETAT_SENTIER_FERME) {
     etat = ETAT_SENTIER_FERME;
     libelleEtat = "fermé";
-    estDesactive = true;
+    isDesactive = true;
   } else if (aRegleDeclenchee) {
     etat = ETAT_SENTIER_DESACTIVE;
     libelleEtat = "désactivé par une règle de sécurité";
-    estDesactive = true;
+    isDesactive = true;
   } else if (etatSource.disponibleParDefaut) {
     etat = ETAT_SENTIER_OUVERT;
     libelleEtat = "aucune information d'état — disponible par défaut";
   } else if (etatSource.sourceIndisponible) {
     etat = ETAT_SENTIER_INCONNU;
     libelleEtat = "inconnu — source indisponible";
-    etatConnu = false;
-    invitationVerifierEtat = true;
+    isEtatConnu = false;
+    shouldInviterVerifierEtat = true;
   } else if (aRegleNonEvaluable) {
     etat = ETAT_SENTIER_OUVERT;
     libelleEtat = "ouvert (règle non évaluable)";
-    etatConnu = false;
-    invitationVerifierEtat = true;
+    isEtatConnu = false;
+    shouldInviterVerifierEtat = true;
   }
 
-  const messages = estDesactive
+  const messages = isDesactive
     ? alertes
     : construireMessagesIndisponibilite(
         nomSentier,
@@ -210,14 +210,14 @@ export function evaluerEtatSentier(
     etat,
     etatSentier: etat,
     libelleEtat,
-    estDesactive,
-    desactive: estDesactive,
-    etatConnu,
+    estDesactive: isDesactive,
+    desactive: isDesactive,
+    etatConnu: isEtatConnu,
     disponibleParDefaut: etatSource.disponibleParDefaut,
     sourceIndisponible: etatSource.sourceIndisponible,
     regleNonEvaluable: aRegleNonEvaluable,
-    invitationVerifierEtat,
-    invitationVerifier: invitationVerifierEtat,
+    invitationVerifierEtat: shouldInviterVerifierEtat,
+    invitationVerifier: shouldInviterVerifierEtat,
     estForcageAdmin: etatSource.viaForcage === true,
     dateInfoEtat,
     dates,

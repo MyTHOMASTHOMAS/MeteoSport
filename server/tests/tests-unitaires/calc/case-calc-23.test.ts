@@ -118,26 +118,26 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteVerdict(): ContexteCalcul {
   return gelerProfond({
-    trajet: {
-      type: "choisi",
-      passages: Object.freeze([PASSAGE_S2]),
-    },
-    etatsSentiers: Object.freeze([
-      Object.freeze({
-        sentier: "S2",
-        etat: "ouvert" as const,
-        estPilote: true,
-      }),
-    ]),
-    /** Critères / règles propres du panel pilote injectés (R-06). */
-    reglesPropresSentiers: Object.freeze([REGLE_PROPRE_S2_RADIER]),
-    criteresSentiersPilotes: Object.freeze([REGLE_PROPRE_S2_RADIER]),
-    vigilances: Object.freeze([]),
-    tablesRegles: {
-      grilleGenerale: GRILLE_GENERALE_VERDICT,
-      verdict: GRILLE_GENERALE_VERDICT,
-    },
-  }) as ContexteCalcul;
+trajet: {
+type: "choisi",
+passages: Object.freeze([PASSAGE_S2]),
+},
+etatsSentiers: Object.freeze([
+Object.freeze({
+sentier: "S2",
+etat: "ouvert" as const,
+estPilote: true,
+}),
+]),
+/** Critères / règles propres du panel pilote injectés (R-06). */
+reglesPropresSentiers: Object.freeze([REGLE_PROPRE_S2_RADIER]),
+criteresSentiersPilotes: Object.freeze([REGLE_PROPRE_S2_RADIER]),
+vigilances: Object.freeze([]),
+tablesRegles: {
+grilleGenerale: GRILLE_GENERALE_VERDICT,
+verdict: GRILLE_GENERALE_VERDICT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 function normaliserNiveau(brut: unknown): string {

@@ -38,7 +38,9 @@ const SEUIL_LIGNES_FICHIER = 300;
 /**
  * Motif @fileExemption <motif> : balise + raison non vide (SPEC cas limite 3).
  */
-const MOTIF_FILE_EXEMPTION = /@fileExemption\s+\S+/u;
+// Raison non vide sur la même ligne que la balise : `\s+` ne doit pas
+// franchir la fin de ligne et prendre la fermeture `*/` pour une raison.
+const MOTIF_FILE_EXEMPTION = /@fileExemption[^\S\r\n]+[^\s*]/u;
 
 /** Résultat attendu calculé à la main (CASE-ARCH-23). */
 const RESULTAT_ATTENDU = Object.freeze({

@@ -90,12 +90,12 @@ function resoudrePointSaisi(
  * Isole les contraintes bloquantes lorsque le départ et l'arrivée sont dans le graphe.
  *
  * @param entree - Critères de recherche.
- * @param allerRetour - Indique si la sortie est en aller-retour.
+ * @param isAllerRetour - Indique si la sortie est en aller-retour.
  * @returns Contraintes et dénivelé minimal nécessaire.
  */
 function diagnostiquerContraintesConnectees(
   entree: Readonly<EntreeTrajetChoisi>,
-  allerRetour: boolean,
+  isAllerRetour: boolean,
 ): {
   readonly contraintes: readonly ContrainteBloquante[];
   readonly deniveleMinimalNecessaireM: number | null;
@@ -104,7 +104,7 @@ function diagnostiquerContraintesConnectees(
     graphe: entree.graphe,
     departId: entree.departId,
     arriveeId: entree.arriveeId,
-    allerRetour,
+    allerRetour: isAllerRetour,
     deniveleAccepteM: null,
     difficulteMaximale: null,
     echelleCotation: entree.echelleCotation,
@@ -120,7 +120,7 @@ function diagnostiquerContraintesConnectees(
     graphe: entree.graphe,
     departId: entree.departId,
     arriveeId: entree.arriveeId,
-    allerRetour,
+    allerRetour: isAllerRetour,
     echelleCotation: entree.echelleCotation,
   };
   // Dénivelé relâché, difficulté saisie conservée.
@@ -169,6 +169,47 @@ function diagnostiquerContraintesConnectees(
 }
 
 /**
+ * Résultat lorsqu'un point saisi est hors référentiel (`P-5`) : sans départ
+ * utilisable, aucun parcours proche ; arrivée seule hors référentiel →
+ * parcours proche vers le nœud le plus proche de l'arrivée.
+ *
+ * @param entree - Critères de recherche.
+ * @param dep - Départ résolu.
+ * @param arr - Arrivée résolue.
+ * @returns Diagnostic figé.
+ */
+function resultatHorsReferentiel(
+  entree: Readonly<EntreeTrajetChoisi>,
+  dep: PointSaisiResolu,
+  arr: PointSaisiResolu,
+): ResultatContraintesBloquantes {
+  const contraintes: ContrainteBloquante[] = [];
+  if (dep.horsReferentiel) contraintes.push(CONTRAINTE_DEPART_HORS_REFERENTIEL);
+  if (arr.horsReferentiel) contraintes.push(CONTRAINTE_ARRIVEE_HORS_REFERENTIEL);
+  const cible = arr.idPlusProche;
+  const parcoursProche =
+    dep.horsReferentiel || dep.id === null || cible === null
+      ? null
+      : rechercherParcoursProche({
+          graphe: entree.graphe,
+          departId: dep.id,
+          arriveeId: cible,
+          allerRetour: estSortieAllerRetour(entree.typeSortie, entree.allerRetour),
+          deniveleAccepteM: entree.deniveleAccepteM ?? null,
+          difficulteMaximale: entree.difficulteMaximale ?? null,
+          echelleCotation: entree.echelleCotation,
+          idsPanelPilote: entree.idsPanelPilote,
+        });
+  return Object.freeze({
+    contraintes: Object.freeze(contraintes),
+    deniveleMinimalNecessaireM: null,
+    parcoursProche,
+    aucunParcoursProche: parcoursProche === null,
+    trajetChoisi: null,
+  });
+}
+
+/**
  * Diagnostique les contraintes bloquantes d'une recherche départ → arrivée
  * lorsqu'aucun itinéraire valide n'a pu être construit (`SPEC-TRAIL-03`).
  *
@@ -193,35 +234,7 @@ export function identifierContraintesBloquantes(
     dmax,
   );
   if (dep.horsReferentiel || arr.horsReferentiel) {
-    const contraintes: ContrainteBloquante[] = [];
-    if (dep.horsReferentiel) contraintes.push(CONTRAINTE_DEPART_HORS_REFERENTIEL);
-    if (arr.horsReferentiel) contraintes.push(CONTRAINTE_ARRIVEE_HORS_REFERENTIEL);
-    // P-5 : sans départ utilisable, aucun parcours proche ; arrivée seule hors
-    // référentiel → parcours proche vers le nœud le plus proche de l'arrivée.
-    const cible = arr.idPlusProche;
-    const parcoursProche =
-      dep.horsReferentiel || dep.id === null || cible === null
-        ? null
-        : rechercherParcoursProche({
-            graphe: entree.graphe,
-            departId: dep.id,
-            arriveeId: cible,
-            allerRetour: estSortieAllerRetour(
-              entree.typeSortie,
-              entree.allerRetour,
-            ),
-            deniveleAccepteM: entree.deniveleAccepteM ?? null,
-            difficulteMaximale: entree.difficulteMaximale ?? null,
-            echelleCotation: entree.echelleCotation,
-            idsPanelPilote: entree.idsPanelPilote,
-          });
-    return Object.freeze({
-      contraintes: Object.freeze(contraintes),
-      deniveleMinimalNecessaireM: null,
-      parcoursProche,
-      aucunParcoursProche: parcoursProche === null,
-      trajetChoisi: null,
-    });
+    return resultatHorsReferentiel(entree, dep, arr);
   }
   if (entree.departId === undefined || entree.arriveeId === undefined) {
     return identifierContraintesBloquantes({

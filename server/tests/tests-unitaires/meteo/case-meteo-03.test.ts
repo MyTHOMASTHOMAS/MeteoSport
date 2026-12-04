@@ -15,7 +15,7 @@
  * fiches catalogue → CASE-METEO-01.
  *
  * Imports imaginés (tdd/docs/signature/) :
- * - `estimerAppelsQuotas`, `configurationEstimationReelle`
+ * - `estimerAppelsQuotas`, `CONFIGURATION_ESTIMATION_REELLE`
  *   ← `server/src/config/index.js` (SRV-CFG-008 → SRV-CFG-006
  *   `source-catalog.config.ts` ; limites / partage P-4 ; `signature-server-config.md`)
  * - décompte zones réel : schéma découpage SRV-CFG-003 `weather-zones.config`
@@ -24,7 +24,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  configurationEstimationReelle,
+  CONFIGURATION_ESTIMATION_REELLE,
   estimerAppelsQuotas,
   type ConfigurationEstimationAppels,
   type ResultatEstimationAppels,
@@ -457,7 +457,7 @@ describe("CASE-METEO-03 — appels estimés sous chaque quota", () => {
     // (jamais recopiés) ; le contrôle encapsule strict < chaque limite,
     // plafonds d'équipe et totaux des quotas partagés (P-4, P-15).
     const configReelle =
-      configurationEstimationReelle as ConfigurationEstimationAppels;
+      CONFIGURATION_ESTIMATION_REELLE as ConfigurationEstimationAppels;
     expect(
       configReelle.nombreZones,
       "découpage réel : au moins une zone",

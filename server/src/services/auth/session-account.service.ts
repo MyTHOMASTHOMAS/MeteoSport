@@ -56,10 +56,11 @@ export interface ServiceCompteSession {
 }
 
 /** Etat de session anonyme figé. */
+// Gel à l'exécution ; le type partagé (Zod) reste mutable.
 const ETAT_SESSION_ABSENTE: EtatSession = Object.freeze({
   connecte: false,
   identifiant: null,
-  roles: Object.freeze([]),
+  roles: Object.freeze([] as EtatSession["roles"]) as EtatSession["roles"],
 });
 
 /**

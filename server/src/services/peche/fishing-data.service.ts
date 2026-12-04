@@ -39,8 +39,8 @@ import type {
   DepotMeteo,
   VigilanceStockee,
 } from "../../types/weather-repository.types.js";
-import { maxMajLe } from "../meteo/weather-read-format.helper.js";
-import { formaterIsoReunion } from "./fishing-geo.helper.js";
+import { maxMajLe } from "../meteo/weather-read-format.service.js";
+import { formaterIsoReunion } from "./fishing-geo.service.js";
 
 const MS_PAR_HEURE = 3_600_000;
 
@@ -57,7 +57,15 @@ function estVigilanceMajeure(niveau: string): boolean {
   return niveau === VIGILANCE_ORANGE || niveau === VIGILANCE_ROUGE;
 }
 
-/** Évalue les vigilances stockées d'une zone donnée à l'instant courant. */
+/**
+ * Évalue les vigilances stockées d'une zone donnée à l'instant courant.
+ *
+ * @param depotMeteo - Depot meteo.
+ * @param zoneId - Zone id.
+ * @param maintenant - Maintenant.
+ * @param ageMaxVigilancesH - Age max vigilances h.
+ * @returns Valeur de type `Promise<VigilancesZoneResolvees>`.
+ */
 export async function lireVigilancesSecteur(
   depotMeteo: Pick<DepotMeteo, "lireVigilances">,
   zoneId: string | null,
@@ -139,7 +147,12 @@ export async function lireVigilancesSecteur(
   };
 }
 
-/** Construit un objet `EtatVigilances` conforme à `SHD-SCH-008`. */
+/**
+ * Construit un objet `EtatVigilances` conforme à `SHD-SCH-008`.
+ *
+ * @param res - Res.
+ * @returns Valeur de type `EtatVigilances`.
+ */
 export function construireEtatVigilances(
   res: VigilancesZoneResolvees,
 ): EtatVigilances {
@@ -160,7 +173,15 @@ export function construireEtatVigilances(
   };
 }
 
-/** Calcule le cumul de pluie récent sur une zone, sans inventer de donnée absente. */
+/**
+ * Calcule le cumul de pluie récent sur une zone, sans inventer de donnée absente.
+ *
+ * @param depotMeteo - Depot meteo.
+ * @param zoneId - Zone id.
+ * @param maintenant - Maintenant.
+ * @param options - Options.
+ * @returns Valeur de type `Promise<{ readonly cumulMm: number | null; readonly dateMaj: string | null; }>`.
+ */
 export async function lireCumulPluieZone(
   depotMeteo: Pick<DepotMeteo, "lireHistoriquePluies">,
   zoneId: string | null,
@@ -203,7 +224,13 @@ export async function lireCumulPluieZone(
   };
 }
 
-/** Extrait la tendance de marée sur un créneau à partir des données marines. */
+/**
+ * Extrait la tendance de marée sur un créneau à partir des données marines.
+ *
+ * @param creneaux - Creneaux.
+ * @param debutIso - Debut iso.
+ * @returns Valeur de type `string | null`.
+ */
 export function extraireTendanceMareeCreneau(
   creneaux: readonly {
     readonly creneau: Date;
@@ -227,7 +254,15 @@ export function extraireTendanceMareeCreneau(
   return res.disponible ? res.tendance : null;
 }
 
-/** Construit l'indisponibilité de prévisions ou de houle sur un secteur. */
+/**
+ * Construit l'indisponibilité de prévisions ou de houle sur un secteur.
+ *
+ * @param typeDonnee - Type donnee.
+ * @param secteurId - Secteur id.
+ * @param secteurNom - Secteur nom.
+ * @param fraicheur - Fraicheur.
+ * @returns Valeur de type `IndisponibiliteSecteur`.
+ */
 export function creerIndisponibilite(
   typeDonnee: typeof TYPE_DONNEE_PLUIE | typeof TYPE_DONNEE_HOULE,
   secteurId: string,
@@ -258,7 +293,12 @@ export function creerIndisponibilite(
   };
 }
 
-/** Dédoublonne la liste des indisponibilités par type et secteur. */
+/**
+ * Dédoublonne la liste des indisponibilités par type et secteur.
+ *
+ * @param liste - Liste.
+ * @returns Valeur de type `readonly IndisponibiliteSecteur[]`.
+ */
 export function dedoublonnerIndisponibilites(
   liste: readonly IndisponibiliteSecteur[],
 ): readonly IndisponibiliteSecteur[] {

@@ -228,7 +228,7 @@ function diagnostiquer(
 function codesContraintes(
   resultat: ResultatContraintesBloquantes,
 ): string[] {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
     o.blockingConstraints ??
@@ -251,7 +251,7 @@ function codesContraintes(
 function deniveleMinimalNecessaireM(
   resultat: ResultatContraintesBloquantes,
 ): number | null | undefined {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if ("deniveleMinimalNecessaireM" in o) {
     return o.deniveleMinimalNecessaireM as number | null | undefined;
   }
@@ -282,7 +282,7 @@ function deniveleMinimalNecessaireM(
 function parcoursProcheDuResultat(
   resultat: ResultatContraintesBloquantes,
 ): TrajetChoisi {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const proche =
     o.parcoursProche ??
     o.parcours_proche ??
@@ -298,17 +298,17 @@ function parcoursProcheDuResultat(
 function trajetChoisiDuResultat(
   resultat: ResultatContraintesBloquantes,
 ): unknown {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   return o.trajetChoisi ?? o.trajet_choisi ?? o.itineraireChoisi ?? null;
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDuParcours(parcours: TrajetChoisi): PassageTrajet[] {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "passages du parcours proche").toBe(true);
   return passages;
@@ -319,13 +319,13 @@ function idsSentiersOrdre(parcours: TrajetChoisi): string[] {
 }
 
 function debutParcoursId(parcours: TrajetChoisi): string {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const direct = o.departId ?? o.debutId ?? o.jonctionDepartId;
   if (direct != null && String(direct) !== "") return String(direct);
 
   const passages = passagesDuParcours(parcours);
   expect(passages.length, "au moins un passage").toBeGreaterThan(0);
-  const premier = passages[0] as Record<string, unknown>;
+  const premier = passages[0] as unknown as Record<string, unknown>;
   return String(
     premier.departId ??
       premier.jonctionDepartId ??
@@ -336,13 +336,13 @@ function debutParcoursId(parcours: TrajetChoisi): string {
 }
 
 function finParcoursId(parcours: TrajetChoisi): string {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const direct = o.arriveeId ?? o.finId ?? o.jonctionArriveeId ?? o.extremiteId;
   if (direct != null && String(direct) !== "") return String(direct);
 
   const passages = passagesDuParcours(parcours);
   expect(passages.length, "au moins un passage").toBeGreaterThan(0);
-  const dernier = passages[passages.length - 1] as Record<string, unknown>;
+  const dernier = passages[passages.length-1] as unknown as Record<string, unknown>;
   return String(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
@@ -353,7 +353,7 @@ function finParcoursId(parcours: TrajetChoisi): string {
 }
 
 function typeParcours(parcours: TrajetChoisi): string | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const t = o.type ?? o.typeTrajet ?? o.typeTrace;
   return t == null ? null : String(t);
 }
@@ -378,9 +378,9 @@ describe("CASE-TRAIL-12 — points non reliés avec parcours proche", () => {
     expect(SENTIER_S1.denivelePositifM).toBe(400);
     expect(ID_S1 < ID_S2).toBe(true);
     // S3 : dénivelé plus éloigné de la limite (écart 200 > 100)
-    expect(DENIVELE_ACCEPTE_M - SENTIER_S3.denivelePositifM).toBe(200);
-    expect(DENIVELE_ACCEPTE_M - SENTIER_S1.denivelePositifM).toBe(100);
-    expect(DENIVELE_ACCEPTE_M - SENTIER_S2.denivelePositifM).toBe(100);
+    expect(DENIVELE_ACCEPTE_M - SENTIER_S3.denivelePositifM!).toBe(200);
+    expect(DENIVELE_ACCEPTE_M - SENTIER_S1.denivelePositifM!).toBe(100);
+    expect(DENIVELE_ACCEPTE_M - SENTIER_S2.denivelePositifM!).toBe(100);
 
     // A et C sur des sentiers (pas hors référentiel)
     expect(SENTIER_S1.jonctionsDeclarees).toContain(ID_A);

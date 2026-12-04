@@ -40,13 +40,13 @@ import {
   resoudrePassagesItineraire,
   type EntreeEvaluationItineraire,
   type PassageMeteoEvalue,
-} from "./itinerary-assessment-passage.helper.js";
+} from "./itinerary-assessment-passage.service.js";
 
 export type {
   EntreeEvaluationItineraire,
   PassageItineraireEntree,
   PassageMeteoEvalue,
-} from "./itinerary-assessment-passage.helper.js";
+} from "./itinerary-assessment-passage.service.js";
 
 /** Résultat complet de l'évaluation d'un itinéraire (`SHD-SCH-006`/`007`). */
 export interface ResultatEvaluationItineraire {

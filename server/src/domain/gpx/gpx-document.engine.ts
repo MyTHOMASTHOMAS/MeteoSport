@@ -174,39 +174,55 @@ function estSourcePointsEauIndisponible(
   );
 }
 
+/**
+ * Ajoute les points d'un sentier à la trace (sans doubler un point commun
+ * avec le précédent, qui est alors noté comme jonction).
+ *
+ * @param trace - Trace accumulée jusqu'ici.
+ * @param sentier - Sentier à ajouter.
+ * @param sIdx - Rang du sentier.
+ * @returns Nouvelle trace.
+ */
 function ajouterPointsSentier(
+  trace: TraceAller,
   sentier: Readonly<SentierDocumentGpx>,
   sIdx: number,
-  pointsBruts: PointTraceSimplifiable[],
-  jonctionsIds: string[],
-): void {
+): TraceAller {
   const inverse =
     sentier.sensParcours === "inverse" || sentier.sens === "inverse";
   const suite = inverse ? [...sentier.points].reverse() : [...sentier.points];
-  for (let pIdx = 0; pIdx < suite.length; pIdx += 1) {
-    const pt = suite[pIdx]!;
-    const precedent = pointsBruts[pointsBruts.length - 1];
+  // Copies locales (une par sentier) : les entrées ne sont jamais modifiées.
+  const points = [...trace.points];
+  const jonctionsIds = [...trace.jonctionsIds];
+  suite.forEach((pt, pIdx) => {
+    const precedent = points[points.length - 1];
     if (precedent && sontMemesPoints(precedent, pt)) {
       if (sIdx > 0 && pIdx === 0 && pt.id) jonctionsIds.push(pt.id);
-      continue;
+      return;
     }
-    pointsBruts.push(pt);
-  }
+    points.push(pt);
+  });
+  return { points, jonctionsIds };
 }
+
+/** Trace aller en cours d'assemblage. */
+type TraceAller = Readonly<{
+  points: readonly PointTraceSimplifiable[];
+  jonctionsIds: readonly string[];
+}>;
 
 function assemblerTraceAller(contexte: Readonly<ContexteDocumentGpx>): {
   readonly points: readonly PointTraceSimplifiable[];
   readonly jonctionsIds: readonly string[];
 } {
   const sentiers = contexte.traceValide?.sentiers ?? [];
-  const pointsBruts: PointTraceSimplifiable[] = [];
-  const jonctionsIds: string[] = [];
-  for (let sIdx = 0; sIdx < sentiers.length; sIdx += 1) {
-    ajouterPointsSentier(sentiers[sIdx]!, sIdx, pointsBruts, jonctionsIds);
-  }
+  const trace = sentiers.reduce<TraceAller>(
+    (acc, sentier, sIdx) => ajouterPointsSentier(acc, sentier, sIdx),
+    { points: [], jonctionsIds: [] },
+  );
   return {
-    points: appliquerDepartProjete(pointsBruts, contexte.departProjete),
-    jonctionsIds,
+    points: appliquerDepartProjete(trace.points, contexte.departProjete),
+    jonctionsIds: trace.jonctionsIds,
   };
 }
 

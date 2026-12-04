@@ -40,8 +40,8 @@ export function creerMagasinSessions(
     throw new Error("URL de connexion PostgreSQL manquante.");
   }
 
-  const PgStore = connectPgSimple(session);
-  const magasin = new PgStore({
+  const constructeurPgStore = connectPgSimple(session);
+  const magasin = new constructeurPgStore({
     conString: options.urlConnexion,
     tableName: "session",
     createTableIfMissing: false,

@@ -26,6 +26,12 @@ import { AuthGuardLayout } from "../../../src/layouts/auth-guard-layout.js";
 import { LoginPage } from "../../../src/pages/login-page.js";
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+
+import {
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
 
 /** Données CASE. */
 const IDENTIFIANT_JULIEN = "julien@exemple.re";
@@ -86,31 +92,23 @@ function reponseJson(corps: unknown, statut = 200): Response {
 
 function reponseSession(mode: ModeSession): Response {
   if (mode === "anonyme") {
-    return reponseJson({
-      connecte: false,
-      identifiant: null,
-      roles: [],
-    });
+    return reponseJson({ connecte: false, identifiant: null, roles: [] });
   }
-  if (mode === "sarah") {
-    return reponseJson({
-      connecte: true,
-      identifiant: IDENTIFIANT_SARAH,
-      roles: ["utilisateur"],
-    });
-  }
-  return reponseJson({
-    connecte: true,
-    identifiant: IDENTIFIANT_JULIEN,
-    roles: ["utilisateur"],
-  });
+  return reponseJson(
+    creerSessionOuverte(
+      mode === "sarah" ? IDENTIFIANT_SARAH : IDENTIFIANT_JULIEN,
+    ),
+  );
 }
 
+/** Corps `GET /api/moi/profil` conforme au contrat (consentement actif). */
 function reponseProfil(mode: ModeSession): Response {
-  if (mode === "sarah") {
-    return reponseJson({ vma: VMA_SARAH, profil: { vma: VMA_SARAH } });
-  }
-  return reponseJson({ vma: VMA_JULIEN, profil: { vma: VMA_JULIEN } });
+  return reponseJson(
+    creerProfil({
+      consentementActif: true,
+      vma: mode === "sarah" ? VMA_SARAH : VMA_JULIEN,
+    }),
+  );
 }
 
 function monterApplication(entreeInitiale: string): void {
@@ -171,7 +169,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     sessionStore.definirSession?.({
       connecte: false,
       identifiant: null,
-      roles: Object.freeze([]),
+      roles: [],
     });
 
     assignSpy = vi.fn((cible: string) => {
@@ -207,25 +205,17 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
             sessionStore.definirSession?.({
               connecte: true,
               identifiant: IDENTIFIANT_SARAH,
-              roles: Object.freeze(["utilisateur"]),
+              roles: [ROLE_UTILISATEUR],
             });
-            return reponseJson({
-              connecte: true,
-              identifiant: IDENTIFIANT_SARAH,
-              roles: ["utilisateur"],
-            });
+            return reponseJson(creerSessionOuverte(IDENTIFIANT_SARAH));
           }
           controle.modeSession = "julien";
           sessionStore.definirSession?.({
             connecte: true,
             identifiant: IDENTIFIANT_JULIEN,
-            roles: Object.freeze(["utilisateur"]),
+            roles: [ROLE_UTILISATEUR],
           });
-          return reponseJson({
-            connecte: true,
-            identifiant: IDENTIFIANT_JULIEN,
-            roles: ["utilisateur"],
-          });
+          return reponseJson(creerSessionOuverte(IDENTIFIANT_JULIEN));
         }
 
         if (url.includes("/api/auth/deconnexion") && method === "POST") {
@@ -233,9 +223,9 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
           sessionStore.definirSession?.({
             connecte: false,
             identifiant: null,
-            roles: Object.freeze([]),
+            roles: [],
           });
-          return reponseJson({ ok: true });
+          return reponseJson({ message: "Vous êtes déconnecté." });
         }
 
         if (url.includes("/api/moi/profil") && method === "GET") {
@@ -302,7 +292,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     sessionStore.definirSession?.({
       connecte: true,
       identifiant: IDENTIFIANT_JULIEN,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
     monterApplication(CHEMIN_PROFIL_UI);
 
@@ -328,7 +318,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     sessionStore.definirSession?.({
       connecte: false,
       identifiant: null,
-      roles: Object.freeze([]),
+      roles: [],
     });
     monterApplication(CHEMIN_PROFIL_UI);
 
@@ -353,7 +343,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     sessionStore.definirSession?.({
       connecte: true,
       identifiant: IDENTIFIANT_JULIEN,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
     monterApplication(CHEMIN_PROFIL_UI);
 
@@ -380,7 +370,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
       sessionStore.definirSession?.({
         connecte: true,
         identifiant: IDENTIFIANT_JULIEN,
-        roles: Object.freeze(["utilisateur"]),
+        roles: [ROLE_UTILISATEUR],
       });
       monterApplication(CHEMIN_PROFIL_UI);
     }
@@ -410,11 +400,13 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     sessionStore.definirSession?.({
       connecte: false,
       identifiant: null,
-      roles: Object.freeze([]),
+      roles: [],
     });
+    // Affectée par les espions `location` : le contrôle de flux ne le voit pas.
+    const urlLue = urlRechargement as string | null;
     const cibleBrute =
-      urlRechargement && /connexion/i.test(urlRechargement)
-        ? urlRechargement.replace(/^https?:\/\/[^/]+/, "")
+      urlLue && /connexion/i.test(urlLue)
+        ? urlLue.replace(/^https?:\/\/[^/]+/, "")
         : CHEMIN_CONNEXION_UI;
     const cible = cibleBrute.startsWith("/") ? cibleBrute : CHEMIN_CONNEXION_UI;
     monterApplication(cible);

@@ -27,6 +27,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** 15/01/2027 à 10h00 Réunion (UTC+4) → 06h00 UTC. */
 const INSTANT_INSCRIPTION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -54,12 +55,6 @@ const CHEMIN_CONNEXION = "/api/auth/connexion";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CONSENTEMENT = "/api/moi/consentement";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -292,7 +287,7 @@ describe("CASE-AUTH-32 — consentement depuis le profil et date", () => {
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_INSCRIPTION_UTC);
 
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);

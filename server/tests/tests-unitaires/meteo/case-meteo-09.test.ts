@@ -116,13 +116,13 @@ function zoneMeteo(options: {
   altitudeMax: number | null;
 }): ZoneMeteo {
   return gelerProfond({
-    identifiant: options.identifiant,
-    nom: options.identifiant,
-    type: options.type,
-    emprise: options.emprise,
-    altitudeMin: options.altitudeMin,
-    altitudeMax: options.altitudeMax,
-  }) as ZoneMeteo;
+identifiant: options.identifiant,
+nom: options.identifiant,
+type: options.type,
+emprise: options.emprise,
+altitudeMin: options.altitudeMin,
+altitudeMax: options.altitudeMax,
+}) as unknown as ZoneMeteo;
 }
 
 /** Zone X — Gherkin (secteur 55,40–55,50 / −21,10–−21,00 ; [500, 1500[). */

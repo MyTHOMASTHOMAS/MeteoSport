@@ -19,7 +19,7 @@ import { creerJournaliseurStructure } from "./libs/logging/structured-logger.lib
 import { creerServiceParametres } from "./services/config/parameters.service.js";
 import { chargerTablesRegles } from "./services/config/rule-tables.service.js";
 import { chargerConfigurationDemarrage } from "./services/config/startup-config.service.js";
-import { zonesDepuisDecoupage } from "./services/config/startup-config-zones.helper.js";
+import { zonesDepuisDecoupage } from "./services/config/startup-config-zones.service.js";
 import { creerServiceGrapheSentiers } from "./services/referential/trail-graph.service.js";
 
 const HOTE_ECOUTE_PRODUCTION = "0.0.0.0";

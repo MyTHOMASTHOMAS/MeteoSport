@@ -21,8 +21,8 @@ import {
   type SentierImportBrut,
 } from "./import-check.types.js";
 
-/** Ensemble figé des identifiants de parcours autorisés. */
-const PANEL_IDS = new Set<string>(IDS_PARCOURS_PANEL_PILOTE);
+/** Liste figée des identifiants de parcours autorisés (aucune collection mutable). */
+const PANEL_IDS: readonly string[] = Object.freeze([...IDS_PARCOURS_PANEL_PILOTE]);
 
 /**
  * Lit les identifiants de sentiers d'un parcours (formes `sentierIds` / `sentiers`).
@@ -43,7 +43,7 @@ export function lireSentierIdsParcours(
  * @returns `true` s'il est l'un des 3 parcours autorisés.
  */
 export function estIdParcoursPanel(id: string): boolean {
-  return PANEL_IDS.has(id);
+  return PANEL_IDS.includes(id);
 }
 
 /**

@@ -94,14 +94,14 @@ function validerArrivee(
 
 function validerHeure(
   heure: string,
-  heureModifiee: boolean,
+  isHeureModifiee: boolean,
   maintenant: Readonly<Date>,
 ): string | undefined {
   const normalisee = normaliserHeureSaisie(heure);
   if (normalisee === null) {
     return "L'heure de départ est obligatoire (format HH:MM).";
   }
-  if (heureModifiee && normalisee < heureReunion(maintenant)) {
+  if (isHeureModifiee && normalisee < heureReunion(maintenant)) {
     return "L'heure de départ ne peut pas être antérieure à l'heure actuelle.";
   }
   return undefined;
@@ -265,7 +265,7 @@ export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
 
       <div className={styles.actions}>
         <Button type="submit" isDisabled={isChargement}>
-          Construire l&apos;itinéraire
+          Rechercher l&apos;itinéraire
         </Button>
       </div>
     </form>

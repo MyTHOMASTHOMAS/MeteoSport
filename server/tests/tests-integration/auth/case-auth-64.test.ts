@@ -25,6 +25,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Création des deux liens — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_CREATION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -53,12 +54,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -253,7 +248,7 @@ async function fixerParametreNumerique(
   if (serviceParametres) {
     const ecrivain = serviceParametres.ecrire ?? serviceParametres.definir;
     if (ecrivain) {
-      await ecrivain.call(serviceParametres, cles[0], valeur);
+      await ecrivain.call(serviceParametres, cles[0]!, valeur);
       return;
     }
   }
@@ -265,7 +260,7 @@ async function fixerParametreNumerique(
     );
     if (
       (maj as { rowCount?: number }).rowCount &&
-      (maj as { rowCount: number }).rowCount > 0
+      (maj as unknown as { rowCount: number }).rowCount > 0
     ) {
       return;
     }
@@ -302,7 +297,7 @@ describe("CASE-AUTH-64 — lien valable après refus jusqu'à expiration", () =>
       maintenant: () => new Date(instantCourant.getTime()),
     };
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -310,7 +305,7 @@ describe("CASE-AUTH-64 — lien valable après refus jusqu'à expiration", () =>
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;

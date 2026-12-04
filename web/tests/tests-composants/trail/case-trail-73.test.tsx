@@ -42,6 +42,10 @@ import {
 } from "@meteosport/shared/constants/trail.constants.js";
 
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
 import { trailSearchStore } from "../../../src/stores/trail-search.store.js";
 
 const FUSEAU_PROCESSUS = "UTC";
@@ -201,116 +205,54 @@ function messageIndicatif(motif: MotifAbsence): string | null {
   return null;
 }
 
-/** Corps recherche simulé — Données / Gherkin (une réponse). */
-function corpsReponse(r: Reponse): unknown {
-  const trajetChoisi = gelerProfond({
-    id: `trajet-choisi-${r.sentierId.toLowerCase()}-n${r.n}`,
+/** Trajet choisi de la réponse — conforme à `schemaTrajet`. */
+function trajetChoisiReponse(r: Reponse) {
+  return creerTrajet({
     type: TYPE_TRAJET_CHOISI,
-    nom: r.nomChoisi,
-    passages: gelerProfond([
-      gelerProfond({
-        sentierId: r.sentierId,
-        nom: r.nomChoisi,
-        etat: r.ferme ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
-        etatAffiche: r.ferme ? "fermé" : "ouvert",
-        desactive: r.ferme,
-        panelPilote: r.dansPanel,
-        horsPanel: !r.dansPanel,
-        alerteFermeture: r.ferme
-          ? gelerProfond({
-              type: "fermeture",
-              message: `sentier ${r.nomChoisi} fermé`,
-            })
-          : null,
-      }),
-    ]),
-    sentiers: gelerProfond([
-      gelerProfond({
+    sentiers: [
+      {
         id: r.sentierId,
         nom: r.nomChoisi,
+        estPilote: r.dansPanel,
         etat: r.ferme ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
-        desactive: r.ferme,
-        panelPilote: r.dansPanel,
-      }),
-    ]),
-    geometrie: r.geometrieChoisi,
-    alertes: r.ferme
-      ? gelerProfond([
-          gelerProfond({
-            sentierId: r.sentierId,
-            type: "fermeture",
-            message: `sentier ${r.nomChoisi} fermé`,
-          }),
-        ])
-      : gelerProfond([]),
+        libelleEtat: r.ferme ? "fermé" : "ouvert",
+        alerteEtat: r.ferme ? "Sentier fermé par arrêté" : null,
+      },
+    ],
   });
+}
 
-  const trajetConseille =
-    r.nomConseille == null
-      ? null
-      : gelerProfond({
-          id: "trajet-conseille-roche",
-          type: TYPE_TRAJET_CONSEILLE,
-          nom: NOM_ROCHE,
-          parcoursId: "roche-ecrite",
-          passages: gelerProfond([
-            gelerProfond({
-              sentierId: ID_S4,
-              nom: ID_S4,
-              etat: ETAT_SENTIER_OUVERT,
-              etatAffiche: "ouvert",
-              desactive: false,
-              panelPilote: true,
-            }),
-          ]),
-          sentiers: gelerProfond([
-            gelerProfond({ id: ID_S4, nom: ID_S4 }),
-          ]),
-          geometrie: r.geometrieConseille,
-        });
+/** Trajet conseillé « Roche Écrite » (sentier S4 du panel pilote). */
+function trajetConseilleRoche() {
+  return creerTrajet({
+    type: TYPE_TRAJET_CONSEILLE,
+    sentiers: [
+      {
+        id: ID_S4,
+        nom: NOM_ROCHE,
+        estPilote: true,
+        etat: ETAT_SENTIER_OUVERT,
+        libelleEtat: "ouvert",
+      },
+    ],
+  });
+}
 
-  const message =
-    r.messageAbsence ?? messageIndicatif(r.motifAbsence);
-
-  return gelerProfond({
-    trajetChoisi,
-    trajetConseille,
-    messageAbsenceTrajetConseille: message,
-    motifAbsenceTrajetConseille: r.motifAbsence,
-    // Aucune autre alerte / vigilance — Données CASE
-    alertes: trajetChoisi.alertes,
-    vigilances: gelerProfond([]),
+/** Corps recherche simulé — Données / Gherkin (une réponse). */
+function corpsReponse(r: Reponse): unknown {
+  return creerReponseItineraire({
+    trajetChoisi: trajetChoisiReponse(r),
+    trajetConseille: r.nomConseille == null ? null : trajetConseilleRoche(),
+    messageTrajetConseille:
+      r.nomConseille == null
+        ? (r.messageAbsence ?? messageIndicatif(r.motifAbsence))
+        : null,
   });
 }
 
 /** Second appel éventuel trajet-conseillé — même issue. */
 function corpsDetailConseille(r: Reponse): unknown {
-  if (r.nomConseille != null) {
-    return gelerProfond({
-      trajetConseille: gelerProfond({
-        id: "trajet-conseille-roche-detail",
-        type: TYPE_TRAJET_CONSEILLE,
-        nom: NOM_ROCHE,
-        parcoursId: "roche-ecrite",
-        passages: gelerProfond([
-          gelerProfond({
-            sentierId: ID_S4,
-            nom: ID_S4,
-            etat: ETAT_SENTIER_OUVERT,
-          }),
-        ]),
-        geometrie: r.geometrieConseille,
-      }),
-      messageAbsenceTrajetConseille: null,
-      motifAbsenceTrajetConseille: null,
-    });
-  }
-  return gelerProfond({
-    trajetConseille: null,
-    messageAbsenceTrajetConseille:
-      r.messageAbsence ?? messageIndicatif(r.motifAbsence),
-    motifAbsenceTrajetConseille: r.motifAbsence,
-  });
+  return corpsReponse(r);
 }
 
 let reponseCourante: Reponse = REPONSES[0]!;
@@ -338,26 +280,7 @@ function appliquerResultat(corps: unknown): void {
 }
 
 function elementPage(corps: unknown): ReactElement {
-  return (
-    <TrailResultPage
-      resultat={corps as never}
-      reponse={corps as never}
-      trajetChoisi={
-        (corps as { trajetChoisi?: unknown }).trajetChoisi as never
-      }
-      trajetConseille={
-        (corps as { trajetConseille?: unknown }).trajetConseille as never
-      }
-      messageAbsenceTrajetConseille={
-        (corps as { messageAbsenceTrajetConseille?: unknown })
-          .messageAbsenceTrajetConseille as never
-      }
-      motifAbsenceTrajetConseille={
-        (corps as { motifAbsenceTrajetConseille?: unknown })
-          .motifAbsenceTrajetConseille as never
-      }
-    />
-  );
+  return <TrailResultPage resultat={corps as never} />;
 }
 
 function sansAccents(texte: string): string {

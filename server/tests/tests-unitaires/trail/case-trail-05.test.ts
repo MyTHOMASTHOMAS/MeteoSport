@@ -145,7 +145,7 @@ function normaliserSens(sens: unknown): "aller" | "retour" | null {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
@@ -158,8 +158,8 @@ function resumePassages(
   expect(Array.isArray(passages), "liste de passages").toBe(true);
   return passages.map((p) => {
     const sens = normaliserSens(
-      (p as Record<string, unknown>).sens ??
-        (p as Record<string, unknown>).sensPassage,
+      (p as unknown as Record<string, unknown>).sens ??
+        (p as unknown as Record<string, unknown>).sensPassage,
     );
     expect(sens, `sens du passage ${idSentier(p)}`).toBeTruthy();
     return { sentier: idSentier(p), sens: sens! };
@@ -167,7 +167,7 @@ function resumePassages(
 }
 
 function pointsDuTrajet(trajet: TrajetChoisi): Point3d[] {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (Array.isArray(o.geometrie)) {
     return o.geometrie as Point3d[];
   }
@@ -179,8 +179,8 @@ function pointsDuTrajet(trajet: TrajetChoisi): Point3d[] {
   const points: Point3d[] = [];
   for (const p of passages) {
     const g =
-      (p as Record<string, unknown>).geometrie ??
-      (p as Record<string, unknown>).points;
+      (p as unknown as Record<string, unknown>).geometrie ??
+      (p as unknown as Record<string, unknown>).points;
     if (Array.isArray(g)) {
       for (const pt of g as Point3d[]) {
         const dernier = points[points.length - 1];
@@ -204,7 +204,7 @@ function pointsEgaux(a: Point3d, b: Point3d): boolean {
 }
 
 function longueurKm(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM / 1000;
   if (typeof o.longueurKm === "number") return o.longueurKm;
   if (typeof o.distanceM === "number") return o.distanceM / 1000;
@@ -212,7 +212,7 @@ function longueurKm(trajet: TrajetChoisi): number | null {
 }
 
 function denivelePositifM(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.denivelePositifM === "number") return o.denivelePositifM;
   if (typeof o.denivelePositif === "number") return o.denivelePositif;
   return null;
@@ -239,7 +239,7 @@ describe("CASE-TRAIL-05 — deux passages par sentier en aller-retour", () => {
 
     expect(allerRetour, "trajet aller-retour construit").toBeTruthy();
 
-    const passagesAR = resumePassages(allerRetour);
+    const passagesAR = resumePassages(allerRetour!);
     expect(
       passagesAR,
       "passages ordonnés : S1 aller, S2 aller, S2 retour, S1 retour",
@@ -265,18 +265,18 @@ describe("CASE-TRAIL-05 — deux passages par sentier en aller-retour", () => {
     expect(passagesAR).toHaveLength(4);
 
     // Longueurs / dénivelé (Résultat attendu) — ne bloquent pas
-    const longAR = longueurKm(allerRetour);
+    const longAR = longueurKm(allerRetour!);
     if (longAR != null) {
       expect(longAR).toBe(14);
     }
-    const dPlus = denivelePositifM(allerRetour);
+    const dPlus = denivelePositifM(allerRetour!);
     if (dPlus != null) {
       expect(dPlus).toBe(650);
       expect(dPlus).toBeLessThanOrEqual(DENIVELE_ACCEPTE_M);
     }
 
     // Tracé retour = aller en sens inverse
-    const points = pointsDuTrajet(allerRetour);
+    const points = pointsDuTrajet(allerRetour!);
     expect(points.length, "géométrie du trajet non vide").toBeGreaterThan(1);
 
     // Séparer aller (jusqu'à C) et retour (après C)
@@ -326,7 +326,7 @@ describe("CASE-TRAIL-05 — deux passages par sentier en aller-retour", () => {
       }),
     );
 
-    const passagesAS = resumePassages(allerSimple);
+    const passagesAS = resumePassages(allerSimple!);
     expect(passagesAS).toEqual([
       { sentier: ID_S1, sens: "aller" },
       { sentier: ID_S2, sens: "aller" },
@@ -337,7 +337,7 @@ describe("CASE-TRAIL-05 — deux passages par sentier en aller-retour", () => {
     ).toHaveLength(0);
     expect(passagesAS).toHaveLength(2);
 
-    const longAS = longueurKm(allerSimple);
+    const longAS = longueurKm(allerSimple!);
     if (longAS != null) {
       expect(longAS).toBe(7);
     }

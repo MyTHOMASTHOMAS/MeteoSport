@@ -182,8 +182,8 @@ function listerCreneauxHistorique(): readonly {
   debutUtc: string;
 }[] {
   const creneaux: { jour: string; heure: number; debutUtc: string }[] = [];
-  let jour = HISTO_DEBUT.jour;
-  let heure = HISTO_DEBUT.heure;
+  let jour: string = HISTO_DEBUT.jour;
+  let heure: number = HISTO_DEBUT.heure;
 
   while (true) {
     creneaux.push({
@@ -367,7 +367,7 @@ function executerSerie(
 ): void {
   for (const attente of attentes) {
     const contexte = contexteCumul(attente, histoZ1, histoZ2);
-    const resultat = calculerCumulPluies(contexte);
+    const resultat = calculerCumulPluies((contexte) as unknown as Parameters<typeof calculerCumulPluies>[0]);
     verifierCumul(
       resultat,
       attente,

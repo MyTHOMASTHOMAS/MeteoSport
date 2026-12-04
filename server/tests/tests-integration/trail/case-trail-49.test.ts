@@ -40,6 +40,7 @@ import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.type
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU = "+04:00";
 const J14 = "2027-01-14";
@@ -124,12 +125,6 @@ const COMPTE_ADMIN = Object.freeze({
 const SENTIERS = Object.freeze([ID_S1, ID_S2, ID_S3, ID_S4]);
 
 type ClientTest = ReturnType<typeof creerClientTest>;
-type AccesBdd = {
-  query: (
-    sql: string,
-    params?: unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
 type Contexte = {
@@ -333,15 +328,15 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
 async function demarrerContexte(): Promise<Contexte> {
   const horloge = creerHorloge(H_14_10);
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: creerLecteur(),
-    cacheExterneVide: true,
-  }) as { accesBdd: AccesBdd } & Record<string, unknown>;
+horloge,
+lecteurDonnees: creerLecteur(),
+cacheExterneVide: true,
+}) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());

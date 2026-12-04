@@ -40,23 +40,3 @@ export const schemaEnvWeb = z.object({
 
 /** Configuration d'environnement frontend validée et typée. */
 export type EnvWebValidee = z.infer<typeof schemaEnvWeb>;
-
-/**
- * Valide l'objet brut des variables d'environnement Vite contre `schemaEnvWeb`.
- *
- * @param brute - Dictionnaire brut lu par le connecteur `libs/env`.
- * @returns Configuration validée avec valeurs par défaut appliquées.
- * @throws {Error} Si une variable d'environnement Vite est invalide.
- */
-export function validerEnvWeb(
-  brute: Readonly<Record<string, unknown>>,
-): EnvWebValidee {
-  const resultat = schemaEnvWeb.safeParse(brute);
-  if (!resultat.success) {
-    const details = resultat.error.issues
-      .map((issue) => `${issue.path.join(".") || "env"}: ${issue.message}`)
-      .join(" ; ");
-    throw new Error(`Configuration frontend invalide : ${details}`);
-  }
-  return Object.freeze(resultat.data);
-}

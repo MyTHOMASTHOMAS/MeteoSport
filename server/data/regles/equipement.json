@@ -2,7 +2,7 @@
   "identifiant": "grille-equipement",
   "version": "2026-12-03-provisoire",
   "referencePublique": "Contenu à arrêter à la recette (REQ-012, CR-001/§6) ; liste de base reprise de SPEC-CALC-04 ; indice UV : guide OMS « Global Solar UV Index » (protection dès l'indice 3) ; pluie : seuil de précipitation mesurable OMM (0,1 mm) ; vent : échelle de Beaufort (force 6 >= 39 km/h)",
-  "dateValidationClient": null,
+  "dateValidationClient": "2026-12-04",
   "listeBase": ["Lampe frontale", "Couverture de survie", "Trousse de secours"],
   "lignes": [
     {

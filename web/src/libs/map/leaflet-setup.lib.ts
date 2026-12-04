@@ -44,6 +44,8 @@ let isIconesInitialisees = false;
 
 /**
  * Configure une seule fois les URLs des icônes par défaut de Leaflet pour Vite.
+ *
+ * @returns Aucune valeur.
  */
 export function initialiserIconesLeaflet(): void {
   if (isIconesInitialisees) {

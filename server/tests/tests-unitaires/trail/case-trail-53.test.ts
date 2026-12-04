@@ -353,8 +353,8 @@ function construireForcage(
   const enVigueur = forcageEnVigueur(
     Object.freeze({ forcage: candidat, instant }),
   );
-  if (enVigueur === false || enVigueur === null) return null;
-  if (enVigueur === true) return candidat;
+  if ((enVigueur as unknown) === false || enVigueur === null) return null;
+  if ((enVigueur as unknown) === true) return candidat;
   return enVigueur ?? candidat;
 }
 
@@ -414,7 +414,7 @@ function evaluerUnSentier(
     : null;
 
   const evaluation = evaluerRegles(
-    Object.freeze({
+    (Object.freeze({
       criteres,
       contexte: Object.freeze({
         sentierId: sentier.id,
@@ -438,7 +438,7 @@ function evaluerUnSentier(
         // Aucun clientIa — les moteurs ne doivent pas en dépendre.
         instant,
       }),
-    }),
+    })) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   const issues = extraireIssues(evaluation);

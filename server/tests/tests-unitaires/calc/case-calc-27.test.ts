@@ -126,30 +126,30 @@ function contexteCommun(options: {
   readonly sourcesPrevisions?: Record<string, unknown>;
 }): ContexteCalcul {
   return gelerProfond({
-    horloge: HORLOGE,
-    instantReference: INSTANT_ISO,
-    trajet: {
-      type: "choisi",
-      passages: options.passages,
-    },
-    etatsSentiers: options.etatsSentiers,
-    pluieRecenteParZone: options.pluieRecenteParZone,
-    sourcesPrevisions: options.sourcesPrevisions,
-    vigilances: Object.freeze([]),
-    sourceVigilances: Object.freeze({
-      etat: "disponible" as const,
-      fraiche: true,
-      dateMiseAJour: DATE_MAJ_PREVISION_FRAICHE,
-    }),
-    parametres: {
-      ageMaxPrevisionMinutes: AGE_MAX_PREVISION_MIN,
-      fenetrePluieRecenteHeures: 48,
-    },
-    tablesRegles: {
-      grilleGenerale: GRILLE_GENERALE_VERDICT,
-      verdict: GRILLE_GENERALE_VERDICT,
-    },
-  }) as ContexteCalcul;
+horloge: HORLOGE,
+instantReference: INSTANT_ISO,
+trajet: {
+type: "choisi",
+passages: options.passages,
+},
+etatsSentiers: options.etatsSentiers,
+pluieRecenteParZone: options.pluieRecenteParZone,
+sourcesPrevisions: options.sourcesPrevisions,
+vigilances: Object.freeze([]),
+sourceVigilances: Object.freeze({
+etat: "disponible" as const,
+fraiche: true,
+dateMiseAJour: DATE_MAJ_PREVISION_FRAICHE,
+}),
+parametres: {
+ageMaxPrevisionMinutes: AGE_MAX_PREVISION_MIN,
+fenetrePluieRecenteHeures: 48,
+},
+tablesRegles: {
+grilleGenerale: GRILLE_GENERALE_VERDICT,
+verdict: GRILLE_GENERALE_VERDICT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 /** C1 — prévision Zone B périmée (cas limite 3). */
@@ -374,7 +374,7 @@ function criteresDuResultat(resultat: ResultatVerdict): Record<string, unknown>[
     resultat.trace?.criteres;
   expect(brut, "liste des critères absente").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
-  return brut as Record<string, unknown>[];
+  return brut as unknown as Record<string, unknown>[];
 }
 
 function estNonEvaluable(critere: Record<string, unknown>): boolean {

@@ -22,7 +22,7 @@ import {
   trouverZoneDuPoint,
   type ZoneMeteo,
 } from "../../domain/meteo/index.js";
-import { lireSeuilHeures } from "../meteo/weather-read-format.helper.js";
+import { lireSeuilHeures } from "../meteo/weather-read-format.service.js";
 
 const RAYON_TERRE_KM = 6371;
 const DEG_TO_RAD = Math.PI / 180;
@@ -48,14 +48,25 @@ export interface SeuilsFraicheurPeche {
   readonly fenetrePluieH: number;
 }
 
-/** Formate un instant en ISO 8601 avec décalage `+04:00` (La Réunion). */
+/**
+ * Formate un instant en ISO 8601 avec décalage `+04:00` (La Réunion).
+ *
+ * @param date - Date.
+ * @returns Valeur de type `string`.
+ */
 export function formaterIsoReunion(date: Readonly<Date>): string {
   const c = versFuseauReunion(date);
   const pad2 = (n: number): string => String(n).padStart(2, "0");
   return `${c.annee}-${pad2(c.mois)}-${pad2(c.jour)}T${pad2(c.heure)}:${pad2(c.minute)}:${pad2(c.seconde)}.000+04:00`;
 }
 
-/** Vérifie qu'une position WGS 84 appartient à l'emprise de La Réunion. */
+/**
+ * Vérifie qu'une position WGS 84 appartient à l'emprise de La Réunion.
+ *
+ * @param longitude - Longitude.
+ * @param latitude - Latitude.
+ * @returns Valeur de type `boolean`.
+ */
 export function estDansEmpriseReunion(
   longitude: number,
   latitude: number,
@@ -68,7 +79,13 @@ export function estDansEmpriseReunion(
   );
 }
 
-/** Calcule la distance orthodromique (Haversine) en kilomètres. */
+/**
+ * Calcule la distance orthodromique (Haversine) en kilomètres.
+ *
+ * @param a - A.
+ * @param b - B.
+ * @returns Valeur de type `number`.
+ */
 export function calculerDistanceKm(
   a: Readonly<{ readonly latitude: number; readonly longitude: number }>,
   b: Readonly<{ readonly latitude: number; readonly longitude: number }>,
@@ -84,7 +101,14 @@ export function calculerDistanceKm(
   return 2 * RAYON_TERRE_KM * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-/** Résout le créneau effectif du jour même (sans amputer le temps de trajet). */
+/**
+ * Résout le créneau effectif du jour même (sans amputer le temps de trajet).
+ *
+ * @param maintenant - Maintenant.
+ * @param heureDebut - Heure debut.
+ * @param dureeMinutes - Duree minutes.
+ * @returns Valeur de type `CreneauJourMemeResolu`.
+ */
 export function resoudreCreneauJourMeme(
   maintenant: Readonly<Date>,
   heureDebut: string | null | undefined,
@@ -105,7 +129,14 @@ export function resoudreCreneauJourMeme(
   };
 }
 
-/** Résout la zone météo d'un point (découpage puis repli `secteurPluieZoneId`). */
+/**
+ * Résout la zone météo d'un point (découpage puis repli `secteurPluieZoneId`).
+ *
+ * @param position - Position.
+ * @param secteurPluieZoneId - Secteur pluie zone id.
+ * @param zonesMeteo - Zones meteo.
+ * @returns Valeur de type `string | null`.
+ */
 export function resoudreZoneSpot(
   position: Readonly<{
     readonly longitude: number;
@@ -131,7 +162,13 @@ export function resoudreZoneSpot(
   return secteurPluieZoneId;
 }
 
-/** Extrait la liste des critères retirés faute de source gratuite. */
+/**
+ * Extrait la liste des critères retirés faute de source gratuite.
+ *
+ * @param catalogueSources - Catalogue sources.
+ * @param criteresSansSource - Criteres sans source.
+ * @returns Valeur de type `readonly CriterePeche[]`.
+ */
 export function extraireCriteresRetires(
   catalogueSources: Readonly<Record<string, unknown>> | undefined,
   criteresSansSource: readonly string[] | undefined,
@@ -158,7 +195,12 @@ export function extraireCriteresRetires(
   return Object.freeze(CRITERES_PECHE.filter((c) => set.has(c)));
 }
 
-/** Indique si la source marine est retirée du catalogue (sans source gratuite). */
+/**
+ * Indique si la source marine est retirée du catalogue (sans source gratuite).
+ *
+ * @param catalogueSources - Catalogue sources.
+ * @returns Valeur de type `boolean`.
+ */
 export function estSourceMarineRetiree(
   catalogueSources: Readonly<Record<string, unknown>> | undefined,
 ): boolean {
@@ -175,7 +217,12 @@ export function estSourceMarineRetiree(
   });
 }
 
-/** Résout les seuils de fraîcheur depuis le jeu de paramètres injecté. */
+/**
+ * Résout les seuils de fraîcheur depuis le jeu de paramètres injecté.
+ *
+ * @param params - Params.
+ * @returns Valeur de type `SeuilsFraicheurPeche`.
+ */
 export function resoudreSeuilsFraicheur(
   params: Readonly<Record<string, unknown>> | undefined,
 ): SeuilsFraicheurPeche {

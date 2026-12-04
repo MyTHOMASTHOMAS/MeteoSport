@@ -36,11 +36,6 @@ import {
 import { creerEcrivainXmlGpx } from "../../../src/libs/gpx/gpx-xml-writer.lib.js";
 import { creerValidateurXsdGpx } from "../../../src/libs/gpx/gpx-xsd-validator.lib.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type {
-  EcrivainXmlGpx,
-  ResultatValidationXsdGpx,
-  ValidateurXsdGpx,
-} from "../../../src/types/gpx-tools.types.js";
 
 const RACINE_PROJET = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -174,8 +169,28 @@ function documentDe(
   return production as DocumentGpx;
 }
 
+/**
+ * Vues permissives des outils GPX : le CASE n'impose pas les noms de méthode
+ * ni de champ de résultat, l'adaptateur essaie donc les variantes usuelles.
+ */
+type EcrivainXmlInspecte = {
+  readonly ecrire?: (document: DocumentGpx) => string;
+  readonly ecrireXml?: (document: DocumentGpx) => string;
+};
+type ResultatValidationInspecte = {
+  readonly isConforme?: boolean;
+  readonly conforme?: boolean;
+  readonly valide?: boolean;
+  readonly ecarts?: readonly unknown[];
+  readonly erreurs?: readonly unknown[];
+};
+type ValidateurXsdInspecte = {
+  readonly valider?: (xml: string) => Promise<ResultatValidationInspecte>;
+  readonly validerXml?: (xml: string) => Promise<ResultatValidationInspecte>;
+};
+
 function xmlProduit(
-  ecrivain: EcrivainXmlGpx,
+  ecrivain: EcrivainXmlInspecte,
   document: DocumentGpx,
 ): string {
   if (typeof ecrivain.ecrire === "function") {
@@ -187,20 +202,24 @@ function xmlProduit(
   throw new Error("EcrivainXmlGpx : méthode d'écriture introuvable");
 }
 
-function resultatValidation(
-  validateur: ValidateurXsdGpx,
+async function resultatValidation(
+  validateur: ValidateurXsdInspecte,
   xml: string,
-): ResultatValidationXsdGpx {
+): Promise<ResultatValidationInspecte> {
+  // Validation XSD asynchrone (`ValidateurXsdGpx.valider`) : attendue.
   if (typeof validateur.valider === "function") {
-    return validateur.valider(xml);
+    return await validateur.valider(xml);
   }
   if (typeof validateur.validerXml === "function") {
-    return validateur.validerXml(xml);
+    return await validateur.validerXml(xml);
   }
   throw new Error("ValidateurXsdGpx : méthode de validation introuvable");
 }
 
-function estConforme(resultat: ResultatValidationXsdGpx): boolean {
+function estConforme(resultat: ResultatValidationInspecte): boolean {
+  if (typeof resultat.isConforme === "boolean") {
+    return resultat.isConforme;
+  }
   if (typeof resultat.conforme === "boolean") {
     return resultat.conforme;
   }
@@ -211,7 +230,7 @@ function estConforme(resultat: ResultatValidationXsdGpx): boolean {
   return Array.isArray(ecarts) && ecarts.length === 0;
 }
 
-function texteEcarts(resultat: ResultatValidationXsdGpx): string {
+function texteEcarts(resultat: ResultatValidationInspecte): string {
   const ecarts = resultat.ecarts ?? resultat.erreurs ?? [];
   if (!Array.isArray(ecarts) || ecarts.length === 0) {
     return "(aucun écart listé)";
@@ -260,7 +279,7 @@ describe("CASE-GPX-16 — conformité schéma GPX 1.1 des jeux de référence", 
 
   it.each(JEUX_REFERENCE)(
     "test_CASE_GPX_16_fichiers_conformes_schema_gpx_1_1 — jeu $n : $libelle",
-    (jeu) => {
+    async (jeu) => {
       const horloge = creerHorloge(INSTANT_UTC);
       const ecrivain = creerEcrivainXmlGpx();
       const validateur = creerValidateurXsdGpx({
@@ -292,7 +311,7 @@ describe("CASE-GPX-16 — conformité schéma GPX 1.1 des jeux de référence", 
       const production = construireDocumentGpx(contexte);
       const document = documentDe(production);
       const xml = xmlProduit(ecrivain, document);
-      const validation = resultatValidation(validateur, xml);
+      const validation = await resultatValidation(validateur, xml);
 
       expect(
         estConforme(validation),

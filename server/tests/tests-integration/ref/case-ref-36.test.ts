@@ -31,8 +31,8 @@ import {
 } from "@meteosport/shared/constants/trail.constants.js";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository,
+  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
 import { creerTrailForcingRepository } from "../../../src/libs/db/trail-forcing.repository.js";
 import { forcageEnVigueur } from "../../../src/domain/admin/index.js";
 import {
@@ -42,6 +42,14 @@ import {
 import { creerServiceForcageSentier } from "../../../src/services/admin/trail-forcing.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+
+/** Vue d'inspection permissive de `DepotReferentiel` : variantes de noms de champs tolérées par le CASE. */
+type DepotReferentielInspecte = DepotReferentielLecture & {
+  readonly lireForcageActif?: (id: string) => Promise<unknown>;
+  readonly lireInformationsEtatSentier?: (id: string) => Promise<unknown>;
+  readonly listerEtatsSourcesSentier?: (id: string) => Promise<unknown>;
+};
 
 /** Instants Horloge — Données CASE (TZ=UTC). */
 const INSTANT_ACTIF = "2026-06-15T10:00:00.000+04:00";
@@ -96,12 +104,6 @@ const GEO_S1 = Object.freeze([
   Object.freeze([55.44, -21.06, 820] as const),
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;
@@ -300,7 +302,7 @@ async function lireEtatSourceEnBase(
 }
 
 async function lireInfosEtat(
-  depot: DepotReferentiel,
+  depot: DepotReferentielInspecte,
 ): Promise<readonly unknown[]> {
   const infos =
     (await depot.lireInformationsEtatSentier?.(ID_S1)) ??
@@ -311,7 +313,7 @@ async function lireInfosEtat(
 
 async function lireForcagePourEvaluation(
   depotForcage: DepotForcage,
-  depotReferentiel: DepotReferentiel,
+  depotReferentiel: DepotReferentielInspecte,
 ): Promise<unknown> {
   return (
     (await depotForcage.lireForcageActif?.(ID_S1)) ??
@@ -326,10 +328,10 @@ function resoudreEtat(entree: {
   readonly instant: Date;
 }): ResultatEtatEtendu {
   const forcageActif = forcageEnVigueur(
-    Object.freeze({
+    (Object.freeze({
       forcage: entree.forcage,
       instant: entree.instant,
-    }),
+    })) as unknown as Parameters<typeof forcageEnVigueur>[0],
   );
 
   return evaluerEtatSentier(
@@ -349,7 +351,7 @@ function resoudreEtat(entree: {
 describe("CASE-REF-36 — priorité forçage R-08 et retour à l'échéance", () => {
   let accesBdd: AccesBdd;
   let horloge: HorlogePilotable;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let depotForcage: DepotForcage;
   let serviceForcage: ServiceForcage;
   let fermerDependances: (() => Promise<void>) | undefined;
@@ -365,7 +367,10 @@ describe("CASE-REF-36 — priorité forçage R-08 et retour à l'échéance", ()
       accesBdd,
     }) as DepotForcage;
     serviceForcage = creerServiceForcageSentier({
-      depotForcage,
+      // Contrat du service : le dépôt des forçages s'injecte sous `depotAdministration`.
+      depotAdministration: depotForcage as unknown as Parameters<
+        typeof creerServiceForcageSentier
+      >[0]["depotAdministration"],
       depotReferentiel,
       horloge,
     }) as ServiceForcage;

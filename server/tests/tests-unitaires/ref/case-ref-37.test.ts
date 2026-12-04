@@ -122,10 +122,10 @@ function evaluer(
     forcage === null
       ? null
       : forcageEnVigueur(
-          Object.freeze({
+          (Object.freeze({
             forcage,
             instant,
-          }),
+          })) as unknown as Parameters<typeof forcageEnVigueur>[0],
         );
 
   return evaluerEtatSentier(

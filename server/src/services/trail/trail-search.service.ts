@@ -29,16 +29,16 @@ import {
 import type { Horloge } from "../../types/clock.types.js";
 import type { DepotReferentiel } from "../../types/referential-repository.types.js";
 import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
-import { libelleContrainteRecherche } from "./trail-constraints.helper.js";
+import { libelleContrainteRecherche } from "./trail-constraints.service.js";
 import {
   chargerGrapheTrail,
   resoudrePointSurGraphe,
-} from "./trail-graph-adapter.helper.js";
+} from "./trail-graph-adapter.service.js";
 import {
   assemblerTrajetComplet,
   normaliserHeureDepartJourMeme,
   type DependancesAssemblageTrajet,
-} from "./trail-itinerary-builder.helper.js";
+} from "./trail-itinerary-builder.service.js";
 
 /** Options facultatives d'exécution d'une recherche ou d'un ajustement. */
 export interface OptionsRechercheTrail {

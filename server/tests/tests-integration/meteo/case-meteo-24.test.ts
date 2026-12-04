@@ -36,6 +36,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import type { DepotMeteo } from "../../../src/types/weather-repository.types.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -90,12 +91,6 @@ const HEURES_INITIALES = Object.freeze([
   Object.freeze({ jour: JOUR_15, heure: 9, majJour: JOUR_15, majHeure: 9 }),
 ]);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
@@ -293,15 +288,15 @@ async function demarrerContexte(options: {
   };
 
   const dependances = creerDependancesTest({
-    horloge,
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_HEURES,
-      "pluies.duree_conservation": options.conservationHeures,
-      "verdict.periode_pluie_heures": periodes.verdict,
-      "clarte.periode_heures": periodes.clarte,
-      "critere_sentier.periode_pluie_max_heures": periodes.critereSentier,
-    }),
-  }) as Record<string, unknown> & { accesBdd: AccesBdd };
+horloge,
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_HEURES,
+"pluies.duree_conservation": options.conservationHeures,
+"verdict.periode_pluie_heures": periodes.verdict,
+"clarte.periode_heures": periodes.clarte,
+"critere_sentier.periode_pluie_max_heures": periodes.critereSentier,
+}),
+}) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerZones(dependances.accesBdd);
@@ -311,15 +306,15 @@ async function demarrerContexte(options: {
     horloge,
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: dependances.journaliseur,
-    parametres: dependances.parametres ?? dependances.serviceParametres,
+    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServicePurgeHistoriquePluies>[0]["journaliseur"],
+    parametres: (dependances.parametres ?? dependances.serviceParametres) as unknown as Parameters<typeof creerServicePurgeHistoriquePluies>[0]["parametres"],
   });
   const serviceParametres =
     (dependances.serviceParametres as ReturnType<typeof creerServiceParametres>) ??
     creerServiceParametres({
       accesBdd: dependances.accesBdd,
       horloge,
-      journaliseur: dependances.journaliseur,
+      journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceParametres>[0]["journaliseur"],
     });
 
   const purger = async (): Promise<{ supprimees: number }> => {
@@ -344,7 +339,7 @@ async function demarrerContexte(options: {
   const modifierConservation = async (
     heures: number,
   ): Promise<{ accepte: boolean; motif?: string }> => {
-    const svc = serviceParametres as {
+    const svc = serviceParametres as unknown as {
       modifier?: (
         cle: string,
         valeur: unknown,
@@ -421,7 +416,7 @@ async function demarrerContexte(options: {
 
   let fermer: (() => Promise<void>) | undefined;
   if (options.avecHttp) {
-    const application = creerApplication(dependances);
+    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -726,7 +721,7 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
       (creerServiceImportReferentiel({
         accesBdd: ctxP21.accesBdd,
         horloge: ctxP21.horloge,
-        journaliseur: ctxP21.dependances.journaliseur,
+        journaliseur: (ctxP21.dependances.journaliseur) as unknown as Parameters<typeof creerServiceImportReferentiel>[0]["journaliseur"],
       }) as {
         importer: (d: unknown) => Promise<{
           accepte?: boolean;

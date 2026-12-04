@@ -32,6 +32,11 @@ import {
   type PointTraceGpx,
 } from "../../../src/domain/gpx/index.js";
 
+/** Vue d'inspection permissive de `DocumentGpx` : variantes de noms de champs tolérées par le CASE. */
+type DocumentGpxInspecte = DocumentGpx & {
+  readonly trk?: unknown;
+};
+
 const RACINE_PROJET = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../../..",
@@ -104,7 +109,7 @@ function lonDe(point: PointTraceGpx): number {
   return (point.lon ?? point.longitude ?? point.lng) as number;
 }
 
-function tracesEtSegments(document: DocumentGpx): {
+function tracesEtSegments(document: DocumentGpxInspecte): {
   readonly traces: readonly unknown[];
   readonly segments: readonly unknown[];
   readonly points: readonly PointTraceGpx[];
@@ -138,7 +143,7 @@ describe("CASE-GPX-08 — aller-retour un segment fin au départ", () => {
     expect(Object.isFrozen(contexte)).toBe(true);
 
     const document = construireDocumentGpx(contexte);
-    const { traces, segments, points } = tracesEtSegments(document);
+    const { traces, segments, points } = tracesEtSegments((document) as unknown as Parameters<typeof tracesEtSegments>[0]);
 
     // Une seule trace, un seul segment (pas un segment/trace par sens).
     expect(jeu.attendu.nombreTraces).toBe(1);

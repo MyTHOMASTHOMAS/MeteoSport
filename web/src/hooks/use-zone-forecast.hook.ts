@@ -66,10 +66,10 @@ export function useZoneForecast(
       setEtat({ statut: "erreur", message: "Zone météo non précisée." });
       return;
     }
-    let actif = true;
-    void charger(zoneId, () => actif);
+    let isActif = true;
+    void charger(zoneId, () => isActif);
     return () => {
-      actif = false;
+      isActif = false;
     };
   }, [zoneId, charger]);
 

@@ -43,7 +43,7 @@ const schemaFichierGraineParametres = z.object({
 });
 
 /** Options d'amorçage des paramètres. */
-export interface OptionsCliAmorçageParametres {
+export interface OptionsCliAmorcageParametres {
   /** Chemin du fichier JSON (défaut : `server/data/parametres-initiaux.json`). */
   readonly cheminFichier?: string;
   /** Accès BDD optionnel (sinon créé depuis `DATABASE_URL` puis fermé). */
@@ -51,7 +51,7 @@ export interface OptionsCliAmorçageParametres {
 }
 
 /** Résultat de l'amorçage des paramètres. */
-export interface ResultatAmorçageParametres {
+export interface ResultatAmorcageParametres {
   /** Nombre total de paramètres validés dans le fichier. */
   readonly totalFichier: number;
   /** Nombre de paramètres effectivement insérés (hors conflits existants). */
@@ -121,7 +121,9 @@ function validerGraineParametres(brut: unknown): readonly ParametreStocke[] {
   }
 
   return Object.freeze(
-    fichier.data.parametres.map((p) => Object.freeze({ ...p })),
+    fichier.data.parametres.map((p) =>
+      Object.freeze({ ...p, valeur: p.valeur }),
+    ),
   );
 }
 
@@ -134,7 +136,7 @@ function validerGraineParametres(brut: unknown): readonly ParametreStocke[] {
  */
 export function analyserArgumentsSeedParametres(
   args: readonly string[],
-): OptionsCliAmorçageParametres {
+): OptionsCliAmorcageParametres {
   let cheminFichier: string | undefined;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
@@ -161,8 +163,8 @@ export function analyserArgumentsSeedParametres(
  * @throws {Error} Si la lecture, la validation ou l'écriture échoue.
  */
 export async function amorcerParametresInitiaux(
-  options: OptionsCliAmorçageParametres = {},
-): Promise<ResultatAmorçageParametres> {
+  options: OptionsCliAmorcageParametres = {},
+): Promise<ResultatAmorcageParametres> {
   const chemin = resoudreCheminFichier(options.cheminFichier);
   const lecteur = creerLecteurFichiersDonnees();
   const brut = await lecteur.lireFichierJson(chemin);

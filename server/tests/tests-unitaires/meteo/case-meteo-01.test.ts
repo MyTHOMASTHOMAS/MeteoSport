@@ -156,7 +156,7 @@ type ErreurCopie = {
  * Gardées seulement dans le test.
  */
 const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 1,
     source: ID_T1,
     libelle: "le producteur est vide",
@@ -167,7 +167,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 2,
     source: ID_T1,
     libelle: "les données fournies sont vides",
@@ -178,7 +178,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 3,
     source: ID_T1,
     libelle: "la fréquence de mise à jour est vide",
@@ -189,7 +189,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 4,
     source: ID_T1,
     libelle: "les quotas sont vides",
@@ -200,7 +200,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 5,
     source: ID_T1,
     libelle: "les conditions d'utilisation sont vides",
@@ -211,7 +211,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 6,
     source: ID_T1,
     libelle: "la mention à afficher est vide",
@@ -222,7 +222,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 7,
     source: ID_T1,
     libelle: "la justification de la fiabilité est vide",
@@ -233,7 +233,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 8,
     source: ID_T1,
     libelle: "la couverture de La Réunion est vide",
@@ -244,7 +244,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 9,
     source: ID_T1,
     libelle: "la justification de la fiabilité vaut « à définir »",
@@ -255,7 +255,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 10,
     source: ID_T1,
     libelle: "la fiche indique que La Réunion n'est pas couverte",
@@ -269,7 +269,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 11,
     source: ID_T1,
     libelle: "La Réunion est indiquée comme couverte, sans dire comment",
@@ -280,7 +280,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 12,
     source: ID_T1,
     libelle: "la mention de la fiche est « Données T2 »",
@@ -291,7 +291,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 13,
     source: ID_T1,
     libelle: "la source a deux fiches",
@@ -301,13 +301,13 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 14,
     source: ID_T2,
     libelle: "la source n'a pas de fiche",
     appliquer: (fiches) => fiches.filter((f) => f.id !== ID_T2),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 15,
     source: ID_T2,
     libelle:

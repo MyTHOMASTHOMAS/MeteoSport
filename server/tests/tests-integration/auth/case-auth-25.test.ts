@@ -19,6 +19,7 @@ import { masquerChampsSensibles } from "../../../src/utils/log-redaction.utils.j
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -62,12 +63,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   lignesJournalMin: 1,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest> & {
   cookies?: Map<string, string> | Record<string, string>;
@@ -362,7 +357,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
     // Garantit le journaliseur mémoire au niveau le plus détaillé
     (dependances as { journaliseur: Journaliseur }).journaliseur = journaliseur;
 
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -370,7 +365,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);

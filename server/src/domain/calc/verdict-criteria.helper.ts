@@ -91,14 +91,14 @@ export function isPrevisionPassageAbsente(
  * @param ligne - Ligne de grille.
  * @param donnee - Nom de la donnée.
  * @param passage - Passage.
- * @param estReglePropre - Indique une règle propre au sentier.
+ * @param isReglePropre - Indique une règle propre au sentier.
  * @returns Critère de base.
  */
 function creerBaseCritereHoraire(
   ligne: Readonly<LigneVerdict>,
   donnee: string,
   passage: Readonly<PassageVerdict>,
-  estReglePropre: boolean,
+  isReglePropre: boolean,
 ): CritereVerdict {
   const libelle = String(
     ligne.libelle ?? ligne.libelleCondition ?? ligne.identifiant ?? donnee,
@@ -117,8 +117,8 @@ function creerBaseCritereHoraire(
     sens,
     passage: sens,
     severite: ligne.severite,
-    estReglePropreSentier: estReglePropre,
-    reglePropre: estReglePropre,
+    estReglePropreSentier: isReglePropre,
+    reglePropre: isReglePropre,
     motif: ligne.motif !== undefined ? String(ligne.motif) : undefined,
   };
 }

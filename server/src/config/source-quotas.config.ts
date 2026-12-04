@@ -80,7 +80,7 @@ const SOURCES_ESTIMATION: readonly SourceEstimationAppels[] = [
  * limites publiées d'Open-Meteo (partagées par Forecast et Marine) et plafond
  * de l'équipe, pour l'enveloppe de dimensionnement du découpage.
  */
-export const configurationEstimationReelle: ConfigurationEstimationAppels =
+export const CONFIGURATION_ESTIMATION_REELLE: ConfigurationEstimationAppels =
   Object.freeze({
     nombreZones: DIMENSIONNEMENT_ESTIMATION.zonesMax,
     nombreSpots: DIMENSIONNEMENT_ESTIMATION.spotsMax,

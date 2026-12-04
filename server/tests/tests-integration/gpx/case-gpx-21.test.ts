@@ -43,6 +43,7 @@ import { alignerExpirationSessions } from "../../helpers/aligner-expiration-sess
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Dernière activité A et B — validation (Données CASE, La Réunion). */
 const INSTANT_VALIDATION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -65,7 +66,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -116,12 +117,6 @@ const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
 const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -267,12 +262,12 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
     };
 
     dependances = (await creerDependancesTest({
-      horloge,
-      dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
-      configSession: Object.freeze({
-        dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
-      }),
-    })) as Record<string, unknown>;
+horloge,
+dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
+configSession: Object.freeze({
+dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
+}),
+})) as unknown as Record<string, unknown>;
 
     accesBdd = dependances.accesBdd as AccesBdd;
     serviceParametres = dependances.serviceParametres as
@@ -288,7 +283,7 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
       );
     }
 
-    const application = creerApplication(dependances);
+    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());

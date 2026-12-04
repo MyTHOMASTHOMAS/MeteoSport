@@ -30,6 +30,12 @@ import {
   type ResultatQuantites,
 } from "../../../src/domain/calc/index.js";
 
+/** Vue d'inspection permissive de `ResultatQuantites` : variantes de noms de champs tolérées par le CASE. */
+type ResultatQuantitesInspecte = ResultatQuantites & {
+  readonly quantiteCaloriesKcal?: unknown;
+  readonly quantiteEauLitres?: unknown;
+};
+
 /** Données CASE — Horloge.maintenant() figée (TZ processus UTC). */
 const INSTANT_ISO = "2026-06-15T06:00:00.000+04:00";
 const INSTANT = Object.freeze(new Date(INSTANT_ISO));
@@ -157,7 +163,7 @@ function contextePourZone2(zone2: {
   }) as ContexteCalcul;
 }
 
-function eauDuResultat(resultat: ResultatQuantites): number {
+function eauDuResultat(resultat: ResultatQuantitesInspecte): number {
   const eau =
     resultat.eauLitres ??
     resultat.eau ??
@@ -168,7 +174,7 @@ function eauDuResultat(resultat: ResultatQuantites): number {
   return eau as number;
 }
 
-function caloriesDuResultat(resultat: ResultatQuantites): number {
+function caloriesDuResultat(resultat: ResultatQuantitesInspecte): number {
   const calories =
     resultat.caloriesKcal ??
     resultat.calories ??
@@ -197,7 +203,7 @@ function texteMessages(resultat: ResultatQuantites): string {
     ...(resultat.messages ?? []),
     ...(resultat.trace?.avertissements ?? []),
     ...(resultat.trace?.manques ?? []),
-    ...(resultat.trace?.messages ?? []),
+    ...((resultat.trace?.messages as readonly unknown[] | undefined) ?? []),
   ];
   return JSON.stringify(parties).toLowerCase();
 }

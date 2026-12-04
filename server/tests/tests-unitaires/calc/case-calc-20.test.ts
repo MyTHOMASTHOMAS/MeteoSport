@@ -44,23 +44,23 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteSansPointDansRayon(): ContexteCalcul {
   return gelerProfond({
-    trajet: {
-      type: "choisi",
-      mode: "aller-retour",
-    },
-    /** Aucun point d'eau dans le rayon 500 m (Données : 0). */
-    pointsEau: Object.freeze([]),
-    sourcePointsEau: Object.freeze({
-      etat: "disponible" as const,
-      fraiche: true,
-      dateMiseAJour: DATE_MAJ_SOURCE,
-    }),
-    parametres: {
-      distanceMaxPointEauMetres: RAYON_MAX_M,
-      rayonMaxM: RAYON_MAX_M,
-      ageMaxPointsEauJours: SEUIL_FRAICHEUR_JOURS,
-    },
-  }) as ContexteCalcul;
+trajet: {
+type: "choisi",
+mode: "aller-retour",
+},
+/** Aucun point d'eau dans le rayon 500 m (Données : 0). */
+pointsEau: Object.freeze([]),
+sourcePointsEau: Object.freeze({
+etat: "disponible" as const,
+fraiche: true,
+dateMiseAJour: DATE_MAJ_SOURCE,
+}),
+parametres: {
+distanceMaxPointEauMetres: RAYON_MAX_M,
+rayonMaxM: RAYON_MAX_M,
+ageMaxPointsEauJours: SEUIL_FRAICHEUR_JOURS,
+},
+}) as unknown as ContexteCalcul;
 }
 
 function pointsDuResultat(resultat: ResultatPointsEau): unknown[] {
@@ -113,7 +113,7 @@ function texteAvertissementR09(resultat: ResultatPointsEau): string {
     return avis;
   }
 
-  const o = avis as Record<string, unknown>;
+  const o = avis as unknown as Record<string, unknown>;
   return String(
     o.texte ?? o.message ?? o.libelle ?? o.contenu ?? o.valeur ?? "",
   );

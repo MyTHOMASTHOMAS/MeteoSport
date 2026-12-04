@@ -40,6 +40,7 @@ import type { Journaliseur } from "../../../src/types/logger.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6, TZ=UTC). */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -81,12 +82,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   elementsSignalesDansJournal: 2,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<unknown>;
-};
 
 type EntreeJournal = {
   niveau: string;
@@ -465,13 +460,13 @@ describe("CASE-ARCH-18 — signalement non bloquant zone météo retirée", () =
 
     // Serveur prêt et sain (Résultat attendu : non bloquant)
     const dependances = (await creerDependancesTest({
-      horloge,
-      journaliseur,
-    })) as Record<string, unknown>;
+horloge,
+journaliseur,
+})) as unknown as Record<string, unknown>;
     dependances.accesBdd = accesBdd;
     dependances.journaliseur = journaliseur;
 
-    const application = creerApplication(dependances);
+    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());

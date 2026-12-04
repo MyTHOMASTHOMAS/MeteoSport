@@ -16,6 +16,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /**
  * Horloge CASE : 15/01/2027 à 10h00 heure de La Réunion (UTC+4), fixe.
@@ -48,12 +49,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -255,7 +250,7 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
       maintenant: () => new Date(INSTANT_REUNION_ISO),
     };
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -263,9 +258,9 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
-      dependances as { serviceParametres?: ServiceParametresTest }
+      dependances as unknown as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
 
     const application = creerApplication(dependances);

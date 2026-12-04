@@ -31,7 +31,7 @@ const ID_S1 = "S1";
 const ID_C1 = "C1";
 const ZONE_DISPARUE = "Z_DISPARUE";
 const ZONE_ACTUELLE = "Z_ACTUELLE";
-const ZONES_ACTIVES = Object.freeze([ZONE_ACTUELLE] as const);
+const ZONES_ACTIVES: readonly string[] = Object.freeze([ZONE_ACTUELLE]);
 
 /** Issue attendue — Résultat attendu CASE. */
 const ISSUE_NON_EVALUABLE = "non_evaluable" as const;

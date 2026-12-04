@@ -2,7 +2,7 @@
   "identifiant": "bareme-peche",
   "version": "2026-12-03-provisoire",
   "referencePublique": "Pondérations et seuils à arrêter à la recette (REQ-024, SPEC-PECHE-02) ; vent : échelle de Beaufort (force 3 <= 19 km/h, force 6 >= 39 km/h) ; houle : échelle de Douglas (mer peu agitée <= 1,25 m, forte >= 2,5 m) ; pluie : classes d'intensité OMM/AMS ; marée : tendance horaire estimée (ADR-005) ; solunaire : calcul astronomique interne (SPEC-METEO-01)",
-  "dateValidationClient": null,
+  "dateValidationClient": "2026-12-04",
   "vent": {
     "favorableMaxKmH": 19,
     "defavorableMinKmH": 39

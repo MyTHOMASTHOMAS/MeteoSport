@@ -35,6 +35,19 @@ export interface DenivelesTrace {
 export type SensParcoursTrace = "aller" | "retour";
 
 /**
+ * Garde de type : la valeur est une coordonnée GeoJSON `[lon, lat, alt]`
+ * (`Array.isArray` ne restreint pas une union contenant un tuple `readonly`).
+ *
+ * @param valeur - Coordonnée ou point nommé.
+ * @returns `true` si c'est un tableau de coordonnées.
+ */
+export function estCoordonnee3d(
+  valeur: unknown,
+): valeur is Readonly<Coordonnee3d> {
+  return Array.isArray(valeur);
+}
+
+/**
  * Convertit une coordonnée GeoJSON `[lon, lat, alt]` en point nommé.
  *
  * @param coordonnee - Triplet GeoJSON 3D.

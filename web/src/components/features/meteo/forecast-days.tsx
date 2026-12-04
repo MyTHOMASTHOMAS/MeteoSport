@@ -203,93 +203,102 @@ export function ForecastDays(props: ForecastDaysProps): JSX.Element {
   const jourActif = zoneActive.jours[jourIndex] ?? zoneActive.jours[0];
 
   return (
-    <div
-      role="region"
-      aria-label="Prévisions météo sur 3 jours"
-      data-testid="forecast-days"
-    >
-      <Card title={`Prévisions — ${nomZone}`}>
-        <div className={styles.section}>
-          {props.zones.length > 1 ? (
-            <div className={styles.controlsRow} role="group" aria-label="Zones">
-              {props.zones.map((z, idx) => {
-                const label = z.nomZone ?? z.nom ?? z.zoneId;
-                const active = idx === zoneIndex;
-                return (
-                  <button
-                    key={z.zoneId}
-                    type="button"
-                    aria-pressed={active}
-                    className={`${styles.toggleButton} ${active ? styles.toggleButtonActive : ""}`}
-                    onClick={() => {
-                      setZoneIndex(idx);
-                      setJourIndex(0);
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-
-          {dateMaj ? <p className={styles.metaText}>MAJ : {dateMaj}</p> : null}
-
-          {zoneActive.message ? (
-            <AlertBanner tone="warning">{zoneActive.message}</AlertBanner>
-          ) : null}
-
-          <div className={styles.controlsRow} role="group" aria-label="Vue">
-            <button
-              type="button"
-              aria-pressed={vue === "horaire"}
-              className={`${styles.toggleButton} ${vue === "horaire" ? styles.toggleButtonActive : ""}`}
-              onClick={() => setVue("horaire")}
-            >
-              Heure par heure
-            </button>
-            <button
-              type="button"
-              aria-pressed={vue === "jour"}
-              className={`${styles.toggleButton} ${vue === "jour" ? styles.toggleButtonActive : ""}`}
-              onClick={() => setVue("jour")}
-            >
-              Par jour
-            </button>
-          </div>
-
-          {zoneActive.jours.length > 0 ? (
-            <div
-              className={styles.controlsRow}
-              role="tablist"
-              aria-label="Jours"
-            >
-              {zoneActive.jours.map((j, idx) => {
-                const label = libelleJour(j, idx);
-                const active = idx === jourIndex;
-                return (
-                  <button
-                    key={j.date}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    className={`${styles.toggleButton} ${active ? styles.toggleButtonActive : ""}`}
-                    onClick={() => setJourIndex(idx)}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-
-          {jourActif
-            ? vue === "horaire"
-              ? renderVueHoraire(jourActif)
-              : renderVueJour(jourActif, jourIndex)
-            : null}
+    <div className={styles.section}>
+      {props.zones.length > 1 ? (
+        <div className={styles.controlsRow} role="group" aria-label="Zones">
+          {props.zones.map((z, idx) => {
+            const label = z.nomZone ?? z.nom ?? z.zoneId;
+            const active = idx === zoneIndex;
+            return (
+              <button
+                key={z.zoneId}
+                type="button"
+                aria-pressed={active}
+                className={`${styles.toggleButton} ${active ? styles.toggleButtonActive : ""}`}
+                onClick={() => {
+                  setZoneIndex(idx);
+                  setJourIndex(0);
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
-      </Card>
+      ) : null}
+      <div
+        role="region"
+        aria-label={`Prévisions météo sur 3 jours — ${nomZone}`}
+        data-testid="forecast-days"
+      >
+        <div data-testid="prevision-zone">
+          <Card title={`Prévisions — ${nomZone}`}>
+            <div className={styles.section}>
+              {dateMaj ? (
+                <p className={styles.metaText}>MAJ : {dateMaj}</p>
+              ) : null}
+
+              {zoneActive.message ? (
+                <AlertBanner tone="warning">
+                  <span data-testid="message-secteur-previsions">
+                    {zoneActive.message}
+                  </span>
+                </AlertBanner>
+              ) : null}
+
+              <div className={styles.controlsRow} role="group" aria-label="Vue">
+                <button
+                  type="button"
+                  aria-pressed={vue === "horaire"}
+                  className={`${styles.toggleButton} ${vue === "horaire" ? styles.toggleButtonActive : ""}`}
+                  onClick={() => setVue("horaire")}
+                >
+                  Heure par heure
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={vue === "jour"}
+                  className={`${styles.toggleButton} ${vue === "jour" ? styles.toggleButtonActive : ""}`}
+                  onClick={() => setVue("jour")}
+                >
+                  Par jour
+                </button>
+              </div>
+
+              {zoneActive.jours.length > 0 ? (
+                <div
+                  className={styles.controlsRow}
+                  role="tablist"
+                  aria-label="Jours"
+                >
+                  {zoneActive.jours.map((j, idx) => {
+                    const label = libelleJour(j, idx);
+                    const active = idx === jourIndex;
+                    return (
+                      <button
+                        key={j.date}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        className={`${styles.toggleButton} ${active ? styles.toggleButtonActive : ""}`}
+                        onClick={() => setJourIndex(idx)}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {jourActif
+                ? vue === "horaire"
+                  ? renderVueHoraire(jourActif)
+                  : renderVueJour(jourActif, jourIndex)
+                : null}
+            </div>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }

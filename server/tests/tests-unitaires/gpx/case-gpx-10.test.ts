@@ -142,7 +142,20 @@ function nomFichierDe(production: ProductionDocumentGpx): string {
   );
 }
 
-function nomParcoursDe(document: DocumentGpx): string {
+/**
+ * Vue d'inspection permissive : le CASE n'impose pas où le document porte
+ * nom, mention et date (champs à plat, `metadata` GPX ou `metadonnees`).
+ */
+type DocumentInspecte = DocumentGpx & {
+  readonly metadata?: unknown;
+  readonly nomParcours?: string;
+  readonly mention?: string;
+  readonly datePreparation?: string;
+  readonly heurePreparation?: string;
+  readonly creator?: string;
+};
+
+function nomParcoursDe(document: DocumentInspecte): string {
   const meta = document.metadata ?? document.metadonnees ?? {};
   return String(
     document.nomParcours ??
@@ -152,7 +165,7 @@ function nomParcoursDe(document: DocumentGpx): string {
   );
 }
 
-function mentionDe(document: DocumentGpx): string {
+function mentionDe(document: DocumentInspecte): string {
   const meta = document.metadata ?? document.metadonnees ?? {};
   return String(
     document.mention ??
@@ -162,7 +175,7 @@ function mentionDe(document: DocumentGpx): string {
   );
 }
 
-function dateHeurePreparationDe(document: DocumentGpx): string {
+function dateHeurePreparationDe(document: DocumentInspecte): string {
   const meta = document.metadata ?? document.metadonnees ?? {};
   const morceaux = [
     document.datePreparation,
@@ -176,7 +189,7 @@ function dateHeurePreparationDe(document: DocumentGpx): string {
   return morceaux.filter((m) => m != null && m !== "").join(" ");
 }
 
-function creatorDe(document: DocumentGpx): string {
+function creatorDe(document: DocumentInspecte): string {
   return String(document.creator ?? document.createur ?? "");
 }
 

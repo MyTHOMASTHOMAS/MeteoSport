@@ -14,8 +14,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 /** Données CASE-AUTH-80. */
+import {
+  creerConsentement,
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
+
 const IDENTIFIANT = "julien@exemple.re";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CONSENTEMENT = "/api/moi/consentement";
@@ -128,7 +135,7 @@ describe("CASE-AUTH-80 — décimales virgule ou point", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
@@ -150,11 +157,7 @@ describe("CASE-AUTH-80 — décimales virgule ou point", () => {
 
         if (url.includes("/api/session") || url.includes("/api/auth/session")) {
           return new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: Object.freeze(["utilisateur"]),
-            }),
+            JSON.stringify(creerSessionOuverte(IDENTIFIANT)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -164,7 +167,7 @@ describe("CASE-AUTH-80 — décimales virgule ou point", () => {
 
         if (url.includes(CHEMIN_CONSENTEMENT)) {
           return new Response(
-            JSON.stringify({ consentement: true, accorde: true }),
+            JSON.stringify(creerConsentement("accorde")),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -174,13 +177,7 @@ describe("CASE-AUTH-80 — décimales virgule ou point", () => {
 
         if (url.includes(CHEMIN_PROFIL) && method === "GET") {
           return new Response(
-            JSON.stringify({
-              consentement: true,
-              age: etat.age,
-              poids: etat.poids,
-              taille: etat.taille,
-              vma: etat.vma,
-            }),
+            JSON.stringify(creerProfil({ consentementActif: true, ...etat })),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -204,13 +201,7 @@ describe("CASE-AUTH-80 — décimales virgule ou point", () => {
           }
 
           return new Response(
-            JSON.stringify({
-              consentement: true,
-              age: etat.age,
-              poids: etat.poids,
-              taille: etat.taille,
-              vma: etat.vma,
-            }),
+            JSON.stringify(creerProfil({ consentementActif: true, ...etat })),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -220,13 +211,7 @@ describe("CASE-AUTH-80 — décimales virgule ou point", () => {
 
         if (url.includes("/api/moi/")) {
           return new Response(
-            JSON.stringify({
-              consentement: true,
-              age: etat.age,
-              poids: etat.poids,
-              taille: etat.taille,
-              vma: etat.vma,
-            }),
+            JSON.stringify(creerProfil({ consentementActif: true, ...etat })),
             {
               status: 200,
               headers: { "content-type": "application/json" },

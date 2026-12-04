@@ -32,7 +32,7 @@ import {
   OPTIONS_TYPE_SORTIE_SUGGESTION,
   formaterJourSuggestion,
   preparerRequeteSuggestion,
-} from "./route-suggestion-form.helpers.js";
+} from "./route-suggestion-form.helper.js";
 import styles from "./trail-features.module.css";
 
 /** Profil minimal lu par le formulaire de suggestion (lecture seule). */
@@ -142,52 +142,64 @@ export function RouteSuggestionForm(
         {formaterJourSuggestion(instantOuverture)}
       </p>
 
-      <RadioGroup
-        legend="Mode de suggestion"
-        name="modeSuggestion"
-        options={OPTIONS_MODE_SUGGESTION}
-        value={mode}
-        onChange={(val) => {
-          setMode(val as ModeRecherche);
-          setErreurs({});
-        }}
-      />
+      <div
+        role="tablist"
+        aria-label="Mode de suggestion"
+        className={styles.actions}
+      >
+        {OPTIONS_MODE_SUGGESTION.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="tab"
+            aria-selected={mode === option.value}
+            className={styles.modeTab}
+            onClick={() => {
+              setMode(option.value as ModeRecherche);
+              setErreurs({});
+            }}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
 
-      {mode === MODE_RECHERCHE_DISTANCE ? (
-        <fieldset
-          className={styles.fieldGroup}
-          aria-invalid={Boolean(erreurs.plageDistance)}
-        >
-          <legend className={styles.groupLegend}>Plage de distance</legend>
-          <div className={styles.row}>
-            <TextField
-              label="Distance minimale (km)"
-              name="distanceMinKm"
-              type="number"
-              min={0.1}
-              step="0.5"
-              value={distanceMinKm}
-              onChange={setDistanceMinKm}
-              error={erreurs.distanceMin}
-            />
-            <TextField
-              label="Distance maximale (km)"
-              name="distanceMaxKm"
-              type="number"
-              min={0.1}
-              step="0.5"
-              value={distanceMaxKm}
-              onChange={setDistanceMaxKm}
-              error={erreurs.distanceMax}
-            />
-          </div>
-          {erreurs.plageDistance ? (
-            <p className={styles.errorText} role="alert">
-              {erreurs.plageDistance}
-            </p>
-          ) : null}
-        </fieldset>
-      ) : (
+      <fieldset
+        className={styles.fieldGroup}
+        aria-invalid={Boolean(erreurs.plageDistance)}
+        hidden={mode !== MODE_RECHERCHE_DISTANCE}
+      >
+        <legend className={styles.groupLegend}>Plage de distance</legend>
+        <div className={styles.row}>
+          <TextField
+            label="Distance minimale (km)"
+            name="distanceMinKm"
+            type="number"
+            min={0.1}
+            step="0.5"
+            value={distanceMinKm}
+            onChange={setDistanceMinKm}
+            error={erreurs.distanceMin}
+          />
+          <TextField
+            label="Distance maximale (km)"
+            name="distanceMaxKm"
+            type="number"
+            min={0.1}
+            step="0.5"
+            value={distanceMaxKm}
+            onChange={setDistanceMaxKm}
+            error={erreurs.distanceMax}
+          />
+        </div>
+        {erreurs.plageDistance ? (
+          <p className={styles.errorText} role="alert">
+            {erreurs.plageDistance}
+          </p>
+        ) : null}
+      </fieldset>
+
+      {mode === MODE_RECHERCHE_DISTANCE ? null : (
         <div className={styles.form}>
           {isVmaAbsente ? (
             <AlertBanner tone="warning">
@@ -240,8 +252,7 @@ export function RouteSuggestionForm(
       <TextField
         label="Dénivelé accepté (m)"
         name="deniveleAccepte"
-        type="number"
-        min={1}
+        inputMode="numeric"
         value={denivele}
         onChange={setDenivele}
         error={erreurs.denivele}

@@ -14,8 +14,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 /** Données CASE-AUTH-75. */
+import {
+  creerConsentement,
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
+
 const IDENTIFIANT = "julien@exemple.re";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CONSENTEMENT = "/api/moi/consentement";
@@ -47,6 +54,22 @@ type EtatSimule = {
   taille: number | null;
   vma: number | null;
 };
+
+/** Corps `GET /api/moi/profil` conforme au contrat, d'après l'état simulé. */
+function corpsProfil(etat: EtatSimule): unknown {
+  return creerProfil({
+    consentementActif: etat.consentement,
+    age: etat.age,
+    poids: etat.poids,
+    taille: etat.taille,
+    vma: etat.vma,
+  });
+}
+
+/** Corps `GET /api/moi/consentement` conforme au contrat. */
+function corpsConsentement(etat: EtatSimule): unknown {
+  return creerConsentement(etat.consentement ? "accorde" : "non_accorde");
+}
 
 function champParLibelle(libelle: RegExp): HTMLElement | null {
   return (
@@ -122,7 +145,7 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
@@ -145,11 +168,7 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
 
         if (url.includes("/api/session") || url.includes("/api/auth/session")) {
           return new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: Object.freeze(["utilisateur"]),
-            }),
+            JSON.stringify(creerSessionOuverte(IDENTIFIANT)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -159,10 +178,7 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
 
         if (url.includes(CHEMIN_CONSENTEMENT) && method === "GET") {
           return new Response(
-            JSON.stringify({
-              consentement: etat.consentement,
-              accorde: etat.consentement,
-            }),
+            JSON.stringify(corpsConsentement(etat)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -174,10 +190,7 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
           // Réponse simulée : accord accepté
           etat.consentement = true;
           return new Response(
-            JSON.stringify({
-              consentement: true,
-              accorde: true,
-            }),
+            JSON.stringify(creerConsentement("accorde")),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -191,7 +204,7 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
           etat.poids = null;
           etat.taille = null;
           etat.vma = null;
-          return new Response(JSON.stringify({ consentement: false }), {
+          return new Response(JSON.stringify(creerConsentement("retire")), {
             status: 200,
             headers: { "content-type": "application/json" },
           });
@@ -199,13 +212,7 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
 
         if (url.includes(CHEMIN_PROFIL) && method === "GET") {
           return new Response(
-            JSON.stringify({
-              consentement: etat.consentement,
-              age: etat.age,
-              poids: etat.poids,
-              taille: etat.taille,
-              vma: etat.vma,
-            }),
+            JSON.stringify(corpsProfil(etat)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -231,13 +238,7 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
             }
           }
           return new Response(
-            JSON.stringify({
-              consentement: etat.consentement,
-              age: etat.age,
-              poids: etat.poids,
-              taille: etat.taille,
-              vma: etat.vma,
-            }),
+            JSON.stringify(corpsProfil(etat)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
@@ -247,13 +248,7 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
 
         if (url.includes("/api/moi/")) {
           return new Response(
-            JSON.stringify({
-              consentement: etat.consentement,
-              age: etat.age,
-              poids: etat.poids,
-              taille: etat.taille,
-              vma: etat.vma,
-            }),
+            JSON.stringify(corpsProfil(etat)),
             {
               status: 200,
               headers: { "content-type": "application/json" },

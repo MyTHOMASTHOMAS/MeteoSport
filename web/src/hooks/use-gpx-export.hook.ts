@@ -49,11 +49,11 @@ export interface EtatHookExportGpx {
   /** Valide le tracé affiché auprès du serveur avant téléchargement. */
   readonly valider: (
     type: TypeTrajet,
-    confirmation?: boolean,
+    isConfirmation?: boolean,
   ) => Promise<ResultatHttp<IssueValidation>>;
   /** Télécharge le fichier `.gpx` du tracé validé via `WEB-LIB-005`. */
   readonly telecharger: (
-    confirmation?: boolean,
+    isConfirmation?: boolean,
   ) => Promise<ResultatFichierHttp>;
   /** Annule manuellement la validation et efface les messages d'export. */
   readonly annulerValidation: () => void;
@@ -123,7 +123,7 @@ export function useGpxExport(): EtatHookExportGpx {
   const valider = useCallback(
     async (
       type: TypeTrajet,
-      confirmation = false,
+      isConfirmation = false,
     ): Promise<ResultatHttp<IssueValidation>> => {
       setIsValidationEnCours(true);
       setErreur(null);
@@ -131,7 +131,7 @@ export function useGpxExport(): EtatHookExportGpx {
       setAvertissements([]);
       setTrajetConseilleRecalcule(null);
       try {
-        const reponse = await validerTraceGpx({ type, confirmation });
+        const reponse = await validerTraceGpx({ type, confirmation: isConfirmation });
         if (reponse.ok) {
           appliquerIssueValidation(reponse.donnees);
           return reponse;
@@ -146,11 +146,11 @@ export function useGpxExport(): EtatHookExportGpx {
   );
 
   const telecharger = useCallback(
-    async (confirmation?: boolean): Promise<ResultatFichierHttp> => {
+    async (isConfirmation?: boolean): Promise<ResultatFichierHttp> => {
       setIsTelechargementEnCours(true);
       setErreur(null);
       try {
-        const reponse = await telechargerFichierGpx(confirmation);
+        const reponse = await telechargerFichierGpx(isConfirmation);
         if (reponse.ok) {
           telechargerFichierBlob(reponse.contenu, reponse.nomFichier);
           return reponse;

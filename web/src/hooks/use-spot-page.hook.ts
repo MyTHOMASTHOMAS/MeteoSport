@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import type { PageSpot } from "@meteosport/shared/types/referential.types.js";
+import type { PageSpotComplete } from "@meteosport/shared/types/fishing.types.js";
 import { useCallback, useEffect, useState } from "react";
 
 import { lirePageSpot } from "../api/fishing.api.js";
@@ -18,7 +18,7 @@ import type { EtatVue } from "../types/view-state.types.js";
 /** Interface publique retournée par `useSpotPage`. */
 export interface EtatHookPageSpot {
   /** État de la vue (`chargement`, `pret`, `erreur`). */
-  readonly etat: EtatVue<PageSpot>;
+  readonly etat: EtatVue<PageSpotComplete>;
   /** Relance manuellement le chargement de la fiche spot. */
   readonly recharger: () => Promise<void>;
 }
@@ -45,7 +45,7 @@ function messageEchecSpot(echec: EchecHttp): string {
 export function useSpotPage(
   spotId: string | null | undefined,
 ): EtatHookPageSpot {
-  const [etat, setEtat] = useState<EtatVue<PageSpot>>({
+  const [etat, setEtat] = useState<EtatVue<PageSpotComplete>>({
     statut: "chargement",
   });
 
@@ -70,10 +70,10 @@ export function useSpotPage(
       setEtat({ statut: "erreur", message: "Spot de pêche non précisé." });
       return;
     }
-    let actif = true;
-    void charger(spotId, () => actif);
+    let isActif = true;
+    void charger(spotId, () => isActif);
     return () => {
-      actif = false;
+      isActif = false;
     };
   }, [spotId, charger]);
 

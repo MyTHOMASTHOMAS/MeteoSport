@@ -41,8 +41,10 @@ const LIGNE_INVENTAIRE =
   /^\|\s*([A-Z]+-[A-Z]+-\d+)\s*\|\s*([^|\s]+)\s*\|/u;
 
 /** Balises tolérées avec motif non vide (Données CASE). */
-const MOTIF_PENDING_AUDIT = /@pendingAudit\s+(\S+)/u;
-const MOTIF_DEPRECATED = /@deprecated\s+(\S+)/u;
+// Motif non vide sur la même ligne que la balise : `\s+` ne doit pas franchir
+// la fin de ligne et prendre la fermeture du bloc pour un motif.
+const MOTIF_PENDING_AUDIT = /@pendingAudit[^\S\r\n]+([^\s*]\S*)/u;
+const MOTIF_DEPRECATED = /@deprecated[^\S\r\n]+([^\s*]\S*)/u;
 const TAG_PENDING_AUDIT = /@pendingAudit\b/u;
 const TAG_DEPRECATED = /@deprecated\b/u;
 

@@ -166,6 +166,9 @@ function deciderComparaison(args: {
 /**
  * Calcule le résultat comparatif trail / pêche pour le jour même
  * (`SPEC-COMP-01`..`03`, `R-12`, `R-19`, `R-07`).
+ *
+ * @param entree - Entree.
+ * @returns Valeur de type `ResultatComparateurDomaine`.
  */
 export function comparerActivites(
   entree: EntreeComparateur,

@@ -10,6 +10,7 @@ import type {
   Trajet,
 } from "@meteosport/shared/types/itinerary.types.js";
 import type { JSX } from "react";
+import { Link, useInRouterContext } from "react-router-dom";
 
 import { AlertBanner } from "../../ui/alert-banner.js";
 import { Badge, type BadgeTone } from "../../ui/badge.js";
@@ -18,10 +19,12 @@ import styles from "./trail-features.module.css";
 import {
   formaterDateReunion,
   normaliserSentier,
-} from "./trail-status-list.helpers.js";
+} from "./trail-status-list.helper.js";
 
 /** Propriétés du composant {@link TrailStatusList}. */
 export interface TrailStatusListProps {
+  /** Chemin de la fiche d'un sentier : le nom devient un lien quand fourni. */
+  readonly construireLienFiche?: (sentierId: string) => string;
   /** Liste canonique des sentiers d'un trajet. */
   readonly sentiers?: readonly (
     SentierItineraire | Readonly<Record<string, unknown>>
@@ -32,6 +35,25 @@ export interface TrailStatusListProps {
   readonly passages?: readonly Readonly<Record<string, unknown>>[];
   /** Alias compatible pour les états de sentiers. */
   readonly etatsSentiers?: readonly Readonly<Record<string, unknown>>[];
+}
+
+function NomSentier(props: {
+  readonly nom: string;
+  readonly chemin?: string;
+}): JSX.Element {
+  const inRouter = useInRouterContext();
+  if (!props.chemin) {
+    return <span className={styles.itemTitle}>{props.nom}</span>;
+  }
+  return inRouter ? (
+    <Link to={props.chemin} className={styles.itemTitle}>
+      {props.nom}
+    </Link>
+  ) : (
+    <a href={props.chemin} className={styles.itemTitle}>
+      {props.nom}
+    </a>
+  );
 }
 
 function tonBadgeEtat(etatCode: string): BadgeTone {
@@ -91,11 +113,18 @@ export function TrailStatusList(
               data-sentier-id={item.id}
             >
               <div className={styles.itemHeader}>
-                <span className={styles.itemTitle}>{item.nom}</span>
+                <NomSentier
+                  nom={item.nom}
+                  chemin={props.construireLienFiche?.(item.id)}
+                />
                 <Badge tone={tonBadgeEtat(item.etatCode)}>
                   {item.libelleEtat}
                 </Badge>
               </div>
+
+              {item.cotation ? (
+                <p className={styles.metaText}>Cotation : {item.cotation}</p>
+              ) : null}
 
               {dateFormatee ? (
                 <p className={styles.metaText}>

@@ -30,7 +30,7 @@ import {
 import {
   persisterReponseCollecte,
   resoudreMajLe,
-} from "./weather-collection-persist.helper.js";
+} from "./weather-collection-persist.service.js";
 import {
   aQuotaDisponible,
   estCollecteDue,
@@ -38,7 +38,7 @@ import {
   listerSecteurs,
   listerSourcesPartagees,
   resoudrePlafondQuotidien,
-} from "./weather-collection-quota.helper.js";
+} from "./weather-collection-quota.service.js";
 
 /** Dépendances injectées du service de collecte météo. */
 export interface DependancesCollecteMeteo {

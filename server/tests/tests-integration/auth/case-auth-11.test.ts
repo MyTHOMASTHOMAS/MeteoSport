@@ -20,6 +20,13 @@ import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+
+/** Vue d'inspection permissive de `DefinitionRoute` : variantes de noms de champs tolérées par le CASE. */
+type DefinitionRouteInspecte = DefinitionRoute & {
+  readonly method?: unknown;
+  readonly path?: unknown;
+};
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -59,12 +66,6 @@ const MARQUEURS_TEMOINS = Object.freeze([
   String(VMA_TEMOIN),
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -80,7 +81,7 @@ function cleRoute(methode: string, chemin: string): string {
   return `${methode.toUpperCase()} ${chemin}`;
 }
 
-function estAccesPublic(route: DefinitionRoute): boolean {
+function estAccesPublic(route: DefinitionRouteInspecte): boolean {
   const methode = String(route.methode ?? route.method ?? "").toUpperCase();
   const chemin = String(route.chemin ?? route.path ?? "");
   return ACCES_PUBLICS.some(
@@ -281,7 +282,7 @@ describe("CASE-AUTH-11 — aucune fonction accessible sans session", () => {
       maintenant: () => new Date(INSTANT_FIXE),
     };
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -314,8 +315,8 @@ describe("CASE-AUTH-11 — aucune fonction accessible sans session", () => {
       .filter((route) => route.niveauAcces === NIVEAU_ACCES_PUBLIC)
       .map((route) =>
         cleRoute(
-          String(route.methode ?? route.method ?? ""),
-          String(route.chemin ?? route.path ?? ""),
+          String(route.methode ?? (route as { readonly method?: unknown }).method ?? ""),
+          String(route.chemin ?? (route as { readonly path?: unknown }).path ?? ""),
         ),
       )
       .sort();
@@ -358,8 +359,8 @@ describe("CASE-AUTH-11 — aucune fonction accessible sans session", () => {
     expect(routesProtegees.length).toBe(registre.length - 6);
 
     for (const route of routesProtegees) {
-      const methode = String(route.methode ?? route.method ?? "").toUpperCase();
-      const cheminModele = String(route.chemin ?? route.path ?? "");
+      const methode = String(route.methode ?? (route as { readonly method?: unknown }).method ?? "").toUpperCase();
+      const cheminModele = String(route.chemin ?? (route as { readonly path?: unknown }).path ?? "");
       const chemin = materialiserChemin(cheminModele);
       const reponse = await appeler(clientAnonyme, methode, chemin);
 

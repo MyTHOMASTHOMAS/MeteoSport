@@ -30,6 +30,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { trailSearchStore } from "../../../src/stores/trail-search.store.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const CHEMIN_AJUSTEMENT = "/api/trail/ajustement";
@@ -48,10 +52,6 @@ type ControleFetch = {
   sequence: ReadonlyArray<"hors_ref" | "discontinu" | "accepte">;
 };
 
-function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
-}
-
 function urlDepuisEntree(entree: RequestInfo | URL): string {
   if (typeof entree === "string") return entree;
   if (entree instanceof URL) return entree.href;
@@ -65,81 +65,41 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
-/** Trajet de départ — Données CASE. */
+/** Trajet de départ — Données CASE, conforme au contrat. */
 function corpsDepart(): unknown {
-  return gelerProfond({
-    trajetChoisi: gelerProfond({
-      id: "trajet-depart",
-      type: "choisi",
-      longueurM: 5000,
-      longueurKm: 5,
-      denivelePositifM: 500,
-      difficulte: "moyen",
-      passages: gelerProfond([
-        gelerProfond({ sentierId: ID_S1, nom: "S1" }),
-        gelerProfond({ sentierId: ID_S2, nom: "S2" }),
-      ]),
-      sentiers: gelerProfond([
-        gelerProfond({ id: ID_S1, nom: "S1" }),
-        gelerProfond({ id: ID_S2, nom: "S2" }),
-      ]),
-      heureArrivee: "2027-01-15T06:00:00.000Z",
-      arriveeEstimee: "2027-01-15T06:00:00.000Z",
-    }),
-    resultats: gelerProfond({
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
+      sentiers: [
+        { id: ID_S1, nom: "S1", cotation: "moyen" },
+        { id: ID_S2, nom: "S2", cotation: "moyen" },
+      ],
+      longueurTotaleM: 5000,
+      denivelePositifTotalM: 500,
+      cotationGlobale: "moyen",
       verdict: "favorable",
-      heureArrivee: "2027-01-15T06:00:00.000Z",
-      denivelePositifM: 500,
-      difficulte: "moyen",
+      heureArriveeEstimee: "2027-01-15T06:00:00.000Z",
     }),
-    trajetConseille: null,
-    avertissements: gelerProfond([]),
-    message: null,
   });
 }
 
 /** Réponse acceptée S1+S5 avec deux dépassements — Données CASE. */
 function corpsAccepte(): unknown {
-  return gelerProfond({
-    accepte: true,
-    trajetChoisi: gelerProfond({
-      id: "trajet-apres",
-      type: "choisi",
-      longueurM: 6000,
-      longueurKm: 6,
-      denivelePositifM: 900,
-      difficulte: "difficile",
-      passages: gelerProfond([
-        gelerProfond({ sentierId: ID_S1, nom: "S1" }),
-        gelerProfond({ sentierId: ID_S5, nom: "S5" }),
-      ]),
-      sentiers: gelerProfond([
-        gelerProfond({ id: ID_S1, nom: "S1" }),
-        gelerProfond({ id: ID_S5, nom: "S5" }),
-      ]),
-      heureArrivee: "2027-01-15T07:00:00.000Z",
-      arriveeEstimee: "2027-01-15T07:00:00.000Z",
-    }),
-    resultats: gelerProfond({
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
+      sentiers: [
+        { id: ID_S1, nom: "S1", cotation: "moyen" },
+        { id: ID_S5, nom: "S5", cotation: "difficile" },
+      ],
+      longueurTotaleM: 6000,
+      denivelePositifTotalM: 900,
+      cotationGlobale: "difficile",
       verdict: "defavorable",
-      heureArrivee: "2027-01-15T07:00:00.000Z",
-      denivelePositifM: 900,
-      difficulte: "difficile",
+      heureArriveeEstimee: "2027-01-15T07:00:00.000Z",
+      avertissements: [
+        "Dénivelé accepté dépassé de 200 m.",
+        "Difficulté maximale dépassée.",
+      ],
     }),
-    trajetConseille: null,
-    avertissements: gelerProfond([
-      gelerProfond({
-        type: "depassement_denivele",
-        code: "DEPASSEMENT_DENIVELE",
-        message: "Dénivelé accepté dépassé",
-      }),
-      gelerProfond({
-        type: "depassement_difficulte",
-        code: "DEPASSEMENT_DIFFICULTE",
-        message: "Difficulté maximale dépassée",
-      }),
-    ]),
-    message: null,
   });
 }
 
@@ -155,26 +115,10 @@ function installerFetch(ctrl: ControleFetch): void {
         const etape = ctrl.sequence[ctrl.appels] ?? "accepte";
         ctrl.appels += 1;
         if (etape === "hors_ref") {
-          return reponseJson(
-            gelerProfond({
-              accepte: false,
-              refuse: true,
-              motif: "hors_referentiel",
-              message: MSG_HORS_REFERENTIEL,
-            }),
-            400,
-          );
+          return reponseJson({ message: MSG_HORS_REFERENTIEL }, 422);
         }
         if (etape === "discontinu") {
-          return reponseJson(
-            gelerProfond({
-              accepte: false,
-              refuse: true,
-              motif: "trajet_discontinu",
-              message: MSG_DISCONTINU,
-            }),
-            400,
-          );
+          return reponseJson({ message: MSG_DISCONTINU }, 422);
         }
         return reponseJson(corpsAccepte(), 200);
       }
@@ -188,13 +132,7 @@ function monterEcran(corps: unknown): void {
   trailSearchStore.mettreAJour?.({ resultat: corps });
   trailSearchStore.reinitialiser?.();
   trailSearchStore.definirResultat?.(corps);
-  render(
-    <TrailResultPage
-      resultat={corps as never}
-      reponse={corps as never}
-      trajetChoisi={(corps as { trajetChoisi: unknown }).trajetChoisi as never}
-    />,
-  );
+  render(<TrailResultPage resultat={corps as never} />);
 }
 
 function texteEcran(): string {
@@ -224,6 +162,19 @@ async function declencherAjustement(
     screen.queryByLabelText(/ajuster/i);
   expect(bouton, "action d'ajustement à l'écran").toBeTruthy();
   await user.click(bouton!);
+
+  // Formulaire d'ajustement (choix laissé ouvert par la spec) : S2 → S5
+  const champRemplace = screen.queryByLabelText(/sentier à remplacer/i);
+  if (champRemplace) {
+    await user.selectOptions(champRemplace, ID_S2);
+  }
+  const champRemplacant = screen.queryByRole("textbox", {
+    name: /sentier de remplacement/i,
+  });
+  if (champRemplacant) {
+    await user.clear(champRemplacant);
+    await user.type(champRemplacant, ID_S5);
+  }
 
   // Choix éventuel du remplacant (S5) si l'UI le propose
   const optionS5 =

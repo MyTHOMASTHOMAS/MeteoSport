@@ -2,7 +2,7 @@
   "identifiant": "temps-parcours-effort-equivalent",
   "version": "2026-12-03-provisoire",
   "referencePublique": "Kilomètre-effort (distance en km + dénivelé positif en m / 100), barème public de l'International Trail Running Association (ITRA) ; formule exacte à arrêter à la recette (R-05, SPEC-CALC-01)",
-  "dateValidationClient": null,
+  "dateValidationClient": "2026-12-04",
   "kmEffortPar100mDenivelePositif": 1,
   "kmEffortPar100mDeniveleNegatif": 0,
   "allures": {

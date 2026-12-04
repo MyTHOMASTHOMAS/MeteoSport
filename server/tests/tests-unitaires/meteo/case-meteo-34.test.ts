@@ -372,7 +372,7 @@ function calculer(
   previsionsParZone: unknown,
 ): unknown {
   return calculerMeteoAuPassage(
-    gelerProfond({
+    (gelerProfond({
       zoneId: entree.zoneId,
       previsionsParZone,
       heurePassageDebut: entree.debutIso,
@@ -382,7 +382,7 @@ function calculer(
       instant: INSTANT_ISO,
       ageMaxHeures: AGE_MAX_HEURES,
       fuseau: FUSEAU_REUNION,
-    }),
+    })) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
   );
 }
 
@@ -560,7 +560,7 @@ describe("CASE-METEO-34 — une prévision par heure parcourue", () => {
       ),
     ).toBe(false);
 
-    const sommeLongueurs = partiesTraversee.reduce((acc, p) => {
+    const sommeLongueurs = partiesTraversee.reduce((acc: number, p) => {
       const l = longueurKm(p);
       return acc + (l ?? 0);
     }, 0);

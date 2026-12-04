@@ -7,7 +7,7 @@
  * Cinq écrans / six champs 👁 (ECR-CPT-01, 02, 03, 05) :
  * WEB-FT-001/002/004/005 + WEB-FT-009.
  */
-import { cleanup, render, within } from "@testing-library/react";
+import { act, cleanup, render, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -165,7 +165,9 @@ const ECRANS: readonly DefinitionEcran[] = Object.freeze([
           name: /supprimer|suppression/i,
         });
       if (boutonOuvrirConfirmation) {
-        boutonOuvrirConfirmation.click();
+        act(() => {
+          boutonOuvrirConfirmation.click();
+        });
       }
       return { unmount: rendu.unmount, conteneur: rendu.container };
     },

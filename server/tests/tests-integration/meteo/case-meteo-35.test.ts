@@ -26,10 +26,14 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU = "+04:00";
 const AGE_MAX_HEURES = 6;
@@ -78,16 +82,15 @@ const COMPTE_UTILISATEUR = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
-type SourceComptee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceComptee = Omit<SourceExterne, "collecter" | "typeDonnee"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
   appels: number;
   appelsParPassage: number[];
@@ -241,31 +244,31 @@ async function demarrerApplication(options: {
   const autre = creerSourceComptee(ID_AUTRE, horloge);
 
   const dependances = creerDependancesTest({
-    horloge,
-    registreSources: [previsions, marine, autre],
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_HEURES,
-      "age_max.marines": AGE_MAX_HEURES,
-      [CLE_PLAFOND_COMMUN]: options.plafondCommun,
-      [CLE_PLAFOND_AUTRE]: PLAFOND_AUTRE,
-    }),
-    catalogueSources: Object.freeze({
-      [ID_PREVISIONS]: Object.freeze({
-        frequenceMiseAJourHeures: 1,
-        partageQuotaAvec: Object.freeze([ID_MARINE]),
-        clePlafond: CLE_PLAFOND_COMMUN,
-      }),
-      [ID_MARINE]: Object.freeze({
-        frequenceMiseAJourHeures: 1,
-        partageQuotaAvec: Object.freeze([ID_PREVISIONS]),
-        clePlafond: CLE_PLAFOND_COMMUN,
-      }),
-      [ID_AUTRE]: Object.freeze({
-        frequenceMiseAJourHeures: 1,
-        clePlafond: CLE_PLAFOND_AUTRE,
-      }),
-    }),
-  }) as {
+horloge,
+registreSources: [previsions,marine,autre],
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_HEURES,
+"age_max.marines": AGE_MAX_HEURES,
+[CLE_PLAFOND_COMMUN]: options.plafondCommun,
+[CLE_PLAFOND_AUTRE]: PLAFOND_AUTRE,
+}),
+catalogueSources: Object.freeze({
+[ID_PREVISIONS]: Object.freeze({
+frequenceMiseAJourHeures: 1,
+partageQuotaAvec: Object.freeze([ID_MARINE]),
+clePlafond: CLE_PLAFOND_COMMUN,
+}),
+[ID_MARINE]: Object.freeze({
+frequenceMiseAJourHeures: 1,
+partageQuotaAvec: Object.freeze([ID_PREVISIONS]),
+clePlafond: CLE_PLAFOND_COMMUN,
+}),
+[ID_AUTRE]: Object.freeze({
+frequenceMiseAJourHeures: 1,
+clePlafond: CLE_PLAFOND_AUTRE,
+}),
+}),
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -280,7 +283,7 @@ async function demarrerApplication(options: {
       options.plafondCommun,
   );
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());

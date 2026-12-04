@@ -14,6 +14,7 @@ import type { PointGeographique } from "@meteosport/shared/utils/geo-distance.ut
 import {
   calculerLongueur3d,
   interpolerPointSurTrace,
+  estCoordonnee3d,
   pointDepuisCoordonnee3d,
   type PointAltitude,
 } from "./line-geometry.helper.js";
@@ -50,7 +51,7 @@ function point2d(
     | Readonly<PointAltitude>
     | Readonly<PointGeographique>,
 ): { readonly lon: number; readonly lat: number } {
-  if (Array.isArray(point)) {
+  if (estCoordonnee3d(point)) {
     const p = pointDepuisCoordonnee3d(point);
     return { lon: p.lon, lat: p.lat };
   }
@@ -97,15 +98,15 @@ function pointStrictementDansEmprise(
     if (exterieur === undefined || !pointDansAnneauStrict(point, exterieur)) {
       continue;
     }
-    let dansTrou = false;
+    let isDansTrou = false;
     for (let i = 1; i < polygone.length; i += 1) {
       const trou = polygone[i];
       if (trou !== undefined && pointDansAnneau(point, trou)) {
-        dansTrou = true;
+        isDansTrou = true;
         break;
       }
     }
-    if (!dansTrou) {
+    if (!isDansTrou) {
       return true;
     }
   }

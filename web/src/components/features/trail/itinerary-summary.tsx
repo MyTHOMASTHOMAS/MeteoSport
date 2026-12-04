@@ -6,17 +6,18 @@
  * @packageDocumentation
  */
 import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
-import { type JSX, useState } from "react";
+import type { JSX } from "react";
 
 import { AlertBanner } from "../../ui/alert-banner.js";
 import { Badge } from "../../ui/badge.js";
-import { Button } from "../../ui/button.js";
 import { Card } from "../../ui/card.js";
-import { SelectField, type SelectOption } from "../../ui/select-field.js";
+import type { SelectOption } from "../../ui/select-field.js";
+import { formaterDistanceKm } from "../../../utils/distance-format.utils.js";
 import {
   formaterHeurePassage,
   normaliserResume,
-} from "./itinerary-summary.helpers.js";
+} from "./itinerary-summary.helper.js";
+import { RouteAdjustForm } from "./route-adjust-form.js";
 import styles from "./trail-features.module.css";
 
 /** Propriétés du composant {@link ItinerarySummary}. */
@@ -40,6 +41,8 @@ export interface ItinerarySummaryProps {
   ) => void;
   /** Indique si un ajustement est en cours. */
   readonly isAjustement?: boolean;
+  /** Masque la liste des sentiers quand l'écran l'affiche déjà avec leur état. */
+  readonly isListeSentiersMasquee?: boolean;
   /** Sentiers alternatifs proposés pour le remplacement. */
   readonly sentiersAlternatifs?: readonly SelectOption[];
 }
@@ -55,8 +58,6 @@ export function ItinerarySummary(
   props: ItinerarySummaryProps,
 ): JSX.Element | null {
   const resume = normaliserResume(props);
-  const [sentierRemplaceId, setSentierRemplaceId] = useState("");
-  const [sentierRemplacantId, setSentierRemplacantId] = useState("");
 
   if (resume === null) {
     return null;
@@ -75,7 +76,7 @@ export function ItinerarySummary(
             <div className={styles.summaryStat}>
               <span className={styles.summaryLabel}>Distance totale</span>
               <span className={styles.summaryValue}>
-                {(resume.longueurM / 1000).toFixed(1)} km
+                {formaterDistanceKm(resume.longueurM)}
               </span>
             </div>
           ) : null}
@@ -124,23 +125,25 @@ export function ItinerarySummary(
           ) : null}
         </section>
 
-        <ul className={styles.list} aria-label="Sentiers empruntés">
-          {resume.sentiers.map((sentier) => (
-            <li
-              key={sentier.id}
-              className={styles.itemCard}
-              data-testid={`sentier-${sentier.id}`}
-              data-sentier-id={sentier.id}
-            >
-              <div className={styles.itemHeader}>
-                <span className={styles.itemTitle}>{sentier.nom}</span>
-                <Badge tone={sentier.cotation ? "neutral" : "warning"}>
-                  {sentier.cotation ?? "cotation non renseignée"}
-                </Badge>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {props.isListeSentiersMasquee ? null : (
+          <ul className={styles.list} aria-label="Sentiers empruntés">
+            {resume.sentiers.map((sentier) => (
+              <li
+                key={sentier.id}
+                className={styles.itemCard}
+                data-testid={`sentier-${sentier.id}`}
+                data-sentier-id={sentier.id}
+              >
+                <div className={styles.itemHeader}>
+                  <span className={styles.itemTitle}>{sentier.nom}</span>
+                  <Badge tone={sentier.cotation ? "neutral" : "warning"}>
+                    {sentier.cotation ?? "cotation non renseignée"}
+                  </Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {troncons.length > 0 ? (
           <ul className={styles.list} aria-label="Tronçons et passages">
@@ -151,8 +154,8 @@ export function ItinerarySummary(
                   key={`${troncon.ordre}-${troncon.sentierId}-${troncon.sens}`}
                   className={styles.metaText}
                 >
-                  {troncon.sentierId} ({troncon.sens}) —{" "}
-                  {(troncon.longueurM / 1000).toFixed(2)} km
+                  Tronçon {troncon.ordre + 1} ({troncon.sens}) —{" "}
+                  {formaterDistanceKm(troncon.longueurM, 2)}
                   {troncon.dureeMinutes !== null
                     ? ` · ${Math.round(troncon.dureeMinutes)} min`
                     : ""}
@@ -169,43 +172,13 @@ export function ItinerarySummary(
           </AlertBanner>
         ))}
 
-        {props.onAjuster &&
-        props.sentiersAlternatifs &&
-        props.sentiersAlternatifs.length > 0 ? (
-          <div className={styles.fieldGroup}>
-            <SelectField
-              label="Sentier à remplacer"
-              value={sentierRemplaceId}
-              options={resume.sentiers.map((s) => ({
-                value: s.id,
-                label: s.nom,
-              }))}
-              placeholder="Choisir un sentier"
-              onChange={setSentierRemplaceId}
-            />
-            <SelectField
-              label="Sentier de remplacement"
-              value={sentierRemplacantId}
-              options={props.sentiersAlternatifs}
-              placeholder="Choisir une alternative"
-              onChange={setSentierRemplacantId}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              isDisabled={
-                props.isAjustement ||
-                !sentierRemplaceId ||
-                !sentierRemplacantId ||
-                sentierRemplaceId === sentierRemplacantId
-              }
-              onClick={() =>
-                props.onAjuster?.(sentierRemplaceId, sentierRemplacantId)
-              }
-            >
-              Ajuster le trajet
-            </Button>
-          </div>
+        {props.onAjuster ? (
+          <RouteAdjustForm
+            sentiers={resume.sentiers}
+            sentiersAlternatifs={props.sentiersAlternatifs}
+            isAjustement={props.isAjustement}
+            onAjuster={props.onAjuster}
+          />
         ) : null}
       </div>
     </Card>

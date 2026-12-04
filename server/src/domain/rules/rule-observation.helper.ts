@@ -236,6 +236,13 @@ export interface LectureCreneauxPassage {
   readonly dateMesure: number | undefined;
 }
 
+/**
+ * Valeur numérique d'une donnée dans un créneau (alias compris).
+ *
+ * @param creneau - Créneau de prévision.
+ * @param donnee - Donnée recherchée.
+ * @returns La valeur, ou `undefined`.
+ */
 function valeurCreneau(
   creneau: Readonly<Record<string, unknown>>,
   donnee: string,
@@ -245,6 +252,43 @@ function valeurCreneau(
     if (typeof v === "number" && Number.isFinite(v)) return v;
   }
   return undefined;
+}
+
+/** Créneau de prévision daté. */
+type CreneauDate = Readonly<{ c: Readonly<Record<string, unknown>>; t: number }>;
+
+/**
+ * Fenêtre de passage `[debut ; fin[` en epoch ms (fin ≥ début + 1 ms).
+ *
+ * @param contexte - Contexte portant début / fin / heure de passage.
+ * @returns La fenêtre, ou `undefined` si le début est inconnu.
+ */
+function fenetrePassage(
+  contexte: Readonly<ContexteEvaluationRegles>,
+): { readonly debut: number; readonly fin: number } | undefined {
+  const debut = epochDe(contexte.debutPassage ?? contexte.heurePassage ?? undefined);
+  if (debut === undefined) return undefined;
+  const finBrute = epochDe(contexte.finPassage ?? undefined);
+  return {
+    debut,
+    fin: finBrute !== undefined && finBrute > debut ? finBrute : debut + 1,
+  };
+}
+
+/**
+ * Créneaux exploitables (objets avec `debutIso` valide).
+ *
+ * @param brut - Liste brute `previsionsHoraires`.
+ * @returns Créneaux datés.
+ */
+function creneauxDates(brut: readonly unknown[]): readonly CreneauDate[] {
+  return brut
+    .filter(
+      (c): c is Readonly<Record<string, unknown>> =>
+        c !== null && typeof c === "object",
+    )
+    .map((c) => ({ c, t: epochDe(c.debutIso as string | undefined) }))
+    .filter((x): x is CreneauDate => x.t !== undefined);
 }
 
 /**
@@ -264,38 +308,25 @@ export function lireCreneauxPassage(
   contexte: Readonly<ContexteEvaluationRegles>,
 ): LectureCreneauxPassage | undefined {
   const brut = observations.previsionsHoraires;
-  if (!Array.isArray(brut)) return undefined;
-  const debut = epochDe(contexte.debutPassage ?? contexte.heurePassage ?? undefined);
-  if (debut === undefined) return undefined;
-  const finBrute = epochDe(contexte.finPassage ?? undefined);
-  const fin = finBrute !== undefined && finBrute > debut ? finBrute : debut + 1;
-  const creneaux = (brut as readonly unknown[])
-    .filter(
-      (c): c is Readonly<Record<string, unknown>> =>
-        c !== null && typeof c === "object",
-    )
-    .map((c) => ({ c, t: epochDe(c.debutIso as string | undefined) }))
-    .filter((x): x is { c: Readonly<Record<string, unknown>>; t: number } =>
-      x.t !== undefined,
-    );
+  const fenetre = fenetrePassage(contexte);
+  if (!Array.isArray(brut) || fenetre === undefined) return undefined;
+  const creneaux = creneauxDates(brut as readonly unknown[]);
   const valeurs: number[] = [];
-  let manquant = false;
-  let dateMesure: number | undefined;
-  const premiereHeure = Math.floor(debut / DUREE_CRENEAU_MS) * DUREE_CRENEAU_MS;
-  for (let h = premiereHeure; h < fin; h += DUREE_CRENEAU_MS) {
+  const dates: number[] = [];
+  let isManquant = false;
+  const premiere = Math.floor(fenetre.debut / DUREE_CRENEAU_MS) * DUREE_CRENEAU_MS;
+  for (let h = premiere; h < fenetre.fin; h += DUREE_CRENEAU_MS) {
     const trouve = creneaux.find((x) => x.t === h);
     const valeur = trouve ? valeurCreneau(trouve.c, donnee) : undefined;
     if (trouve === undefined || valeur === undefined) {
-      manquant = true;
+      isManquant = true;
       continue;
     }
     valeurs.push(valeur);
-    const date = epochDe(
-      (trouve.c.dateMiseAJour as string | undefined) ?? undefined,
-    );
-    if (date !== undefined && (dateMesure === undefined || date < dateMesure)) {
-      dateMesure = date;
-    }
+    const date = epochDe(trouve.c.dateMiseAJour as string | undefined);
+    if (date !== undefined) dates.push(date);
   }
-  return { valeurs, manquant, dateMesure };
+  // Date la plus ancienne des créneaux lus.
+  const dateMesure = dates.length > 0 ? Math.min(...dates) : undefined;
+  return { valeurs, manquant: isManquant, dateMesure };
 }

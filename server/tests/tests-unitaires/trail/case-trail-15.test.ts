@@ -199,7 +199,7 @@ const SENTIERS = Object.freeze([
   SENTIER_S4,
 ]);
 
-const COTATION_PAR_SENTIER = Object.freeze({
+const COTATION_PAR_SENTIER: Readonly<Record<string, string>> = Object.freeze({
   [ID_S1]: COTATION_DIFFICILE,
   [ID_S2]: COTATION_MOYEN,
   [ID_S3]: COTATION_FACILE,
@@ -291,12 +291,12 @@ function construireGrapheTest(): GrapheSentiers {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDeLaTrace(trace: TraceSuggeree): PassageTrajet[] {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "liste de passages / tronçons").toBe(true);
   return passages;
@@ -306,8 +306,8 @@ function idsSentiersAller(trace: TraceSuggeree): string[] {
   return passagesDeLaTrace(trace)
     .filter((p) => {
       const sens =
-        (p as Record<string, unknown>).sens ??
-        (p as Record<string, unknown>).sensPassage;
+        (p as unknown as Record<string, unknown>).sens ??
+        (p as unknown as Record<string, unknown>).sensPassage;
       if (sens == null) return true;
       if (sens === SENS_PASSAGE_RETOUR || sens === "retour") return false;
       const t = String(sens).toLowerCase();
@@ -317,14 +317,14 @@ function idsSentiersAller(trace: TraceSuggeree): string[] {
 }
 
 function cotationDuPassage(passage: PassageTrajet): string | null {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   if (typeof o.cotation === "string") return o.cotation;
   if (typeof o.difficulte === "string") return o.difficulte;
   return null;
 }
 
 function cotationDeLaTrace(trace: TraceSuggeree): string | null {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (typeof o.cotation === "string") return o.cotation;
   if (typeof o.difficulte === "string") return o.difficulte;
   if (typeof o.difficulteGlobale === "string") return o.difficulteGlobale;
@@ -342,7 +342,7 @@ function cotationDeLaTrace(trace: TraceSuggeree): string | null {
  * Ne pas inventer la durée : lire le résultat du moteur.
  */
 function dureeEstimeeMinutes(trace: TraceSuggeree): number {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (typeof o.dureeEstimeeMinutes === "number") return o.dureeEstimeeMinutes;
   if (typeof o.dureeMinutes === "number") return o.dureeMinutes;
   if (typeof o.tempsTotalBrutMin === "number") return o.tempsTotalBrutMin;
@@ -498,8 +498,8 @@ describe("CASE-TRAIL-15 — suggestion par niveau selon la durée", () => {
     const passages5 = passagesDeLaTrace(t5);
     const aUnRetour = passages5.some((p) => {
       const sens =
-        (p as Record<string, unknown>).sens ??
-        (p as Record<string, unknown>).sensPassage;
+        (p as unknown as Record<string, unknown>).sens ??
+        (p as unknown as Record<string, unknown>).sensPassage;
       return (
         sens === SENS_PASSAGE_RETOUR ||
         sens === "retour" ||

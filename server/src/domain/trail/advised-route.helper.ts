@@ -103,9 +103,9 @@ export function analyserDeclenchement(entree: EntreeTrajetConseille): {
   }
 
   const desactives = new Set<string>();
-  let dansPanel = false;
+  let isDansPanel = false;
 
-  for (const raw of entree.trajetChoisi.passages ?? []) {
+  for (const raw of entree.trajetChoisi?.passages ?? []) {
     const passage = commePassage(raw);
     if (!passage) continue;
     const sid = passage.sentierId ?? "";
@@ -129,12 +129,12 @@ export function analyserDeclenchement(entree: EntreeTrajetConseille): {
       sMeta?.estPanelPilote ??
       sMeta?.panelPilote ??
       (sid ? sentiersPilotes.has(sid) : false);
-    if (estPilote) dansPanel = true;
+    if (estPilote) isDansPanel = true;
   }
 
   return {
     aSentierDesactive: desactives.size > 0,
-    dansPanelPilote: dansPanel,
+    dansPanelPilote: isDansPanel,
     sentiersDesactives: desactives,
   };
 }

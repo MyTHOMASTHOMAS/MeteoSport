@@ -123,7 +123,7 @@ function construireGrapheReseau(
 ): GrapheSentiers {
   const idsJonctions = new Set<string>([ID_A]);
   for (const s of sentiers) {
-    for (const j of s.jonctionsDeclarees) idsJonctions.add(j);
+    for (const j of s.jonctionsDeclarees!) idsJonctions.add(j);
   }
   const pts: Record<string, Point3d> = {
     [ID_A]: PT_A,
@@ -144,7 +144,7 @@ function construireGrapheReseau(
 }
 
 function codesContraintes(resultat: ResultatSuggestion): string[] {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
     o.blockingConstraints ??
@@ -177,7 +177,7 @@ function expectContraintesEgalesSansOrdre(
 }
 
 function champTraceProche(resultat: ResultatSuggestion): unknown {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if ("traceProche" in o) return o.traceProche;
   if ("trace_proche" in o) return o.trace_proche;
   if ("parcoursProche" in o) return o.parcoursProche;
@@ -186,7 +186,7 @@ function champTraceProche(resultat: ResultatSuggestion): unknown {
 }
 
 function indiqueAucuneTraceProche(resultat: ResultatSuggestion): boolean {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if (o.aucuneTraceProche === true) return true;
   if (o.traceProcheTrouvee === false) return true;
   if (o.traceProcheAbsente === true) return true;
@@ -210,12 +210,12 @@ function indiqueAucuneTraceProche(resultat: ResultatSuggestion): boolean {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDeLaTrace(trace: TraceSuggeree): PassageTrajet[] {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "passages de la trace").toBe(true);
   return passages;
@@ -226,12 +226,12 @@ function idsSentiers(trace: TraceSuggeree): string[] {
 }
 
 function longueurKm(trace: TraceSuggeree): number | null {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM / 1000;
   if (typeof o.longueurKm === "number") return o.longueurKm;
   if (typeof o.distanceM === "number") return o.distanceM / 1000;
   const totalM = passagesDeLaTrace(trace).reduce((acc, p) => {
-    const po = p as Record<string, unknown>;
+    const po = p as unknown as Record<string, unknown>;
     if (typeof po.longueurM === "number") return acc + po.longueurM;
     if (typeof po.longueurKm === "number") return acc + po.longueurKm * 1000;
     return acc;
@@ -240,7 +240,7 @@ function longueurKm(trace: TraceSuggeree): number | null {
 }
 
 function dureeEstimeeMinutes(trace: TraceSuggeree): number {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (typeof o.dureeEstimeeMinutes === "number") return o.dureeEstimeeMinutes;
   if (typeof o.dureeMinutes === "number") return o.dureeMinutes;
   if (typeof o.tempsTotalBrutMin === "number") return o.tempsTotalBrutMin;
@@ -256,14 +256,14 @@ function dureeEstimeeMinutes(trace: TraceSuggeree): number {
 }
 
 function pointsDeLaTrace(trace: TraceSuggeree): Point3d[] {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (Array.isArray(o.geometrie)) return o.geometrie as Point3d[];
   if (Array.isArray(o.points)) return o.points as Point3d[];
   const points: Point3d[] = [];
   for (const p of passagesDeLaTrace(trace)) {
     const g =
-      (p as Record<string, unknown>).geometrie ??
-      (p as Record<string, unknown>).points;
+      (p as unknown as Record<string, unknown>).geometrie ??
+      (p as unknown as Record<string, unknown>).points;
     if (Array.isArray(g)) {
       for (const pt of g as Point3d[]) points.push(pt);
     }
@@ -272,7 +272,7 @@ function pointsDeLaTrace(trace: TraceSuggeree): Point3d[] {
 }
 
 function estPresenteeCommeDansLaPlage(trace: TraceSuggeree): boolean {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (o.dansLaPlage === true || o.dansPlage === true) return true;
   if (o.suggestionValide === true) return true;
   const type = String(o.type ?? o.typeTrajet ?? o.kind ?? "").toLowerCase();
@@ -298,7 +298,7 @@ function extraireTraceProche(
   ).toBe(false);
   const o = proche as Record<string, unknown>;
   // Ne doit pas être exposée aussi comme suggestion valide unique
-  const parent = resultat as Record<string, unknown>;
+  const parent = resultat as unknown as Record<string, unknown>;
   if (parent.trace != null && parent.trace === proche) {
     expect(
       parent.dansLaPlage === true || parent.suggestionValide === true,
@@ -324,7 +324,7 @@ function assertAucunTracet(resultat: ResultatSuggestion, libelle: string): void 
     `${libelle} : aucune trace proche`,
   ).toBe(true);
   expect(champTraceProche(resultat), `${libelle} : pas de tracé`).toBeFalsy();
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if (o.trace != null && o.suggestionValide !== false && o.dansLaPlage !== false) {
     // Si un champ trace existe, il ne doit pas porter de géométrie de parcours
     const t = o.trace as TraceSuggeree;

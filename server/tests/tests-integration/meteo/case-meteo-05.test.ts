@@ -28,10 +28,14 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Jour du test — Données CASE (La Réunion UTC+4). */
 const JOUR = "2027-01-15";
@@ -49,12 +53,6 @@ const COMPTE_UTILISATEUR = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
@@ -63,7 +61,12 @@ type ReponseSource =
   | { readonly type: "erreur" }
   | { readonly type: "aucune" };
 
-type SourcePrevisionsSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourcePrevisionsSimulee = Omit<SourceExterne, "collecter" | "typeDonnee"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
   appels: number;
   zonesDemandeesDernierPassage: string[];
@@ -258,21 +261,21 @@ async function demarrerApplication(options: {
   const { horloge, source } = options;
 
   const dependances = creerDependancesTest({
-    horloge,
-    accesBdd: options.accesBddExistant,
-    registreSources: [source],
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_HEURES,
-      [`quotas.${ID_SOURCE}.plafond_jour`]: PLAFOND_QUOTIDIEN,
-    }),
-    catalogueSources: Object.freeze({
-      [ID_SOURCE]: Object.freeze({
-        sourceGratuite: true,
-        frequenceMiseAJourHeures: FREQUENCE_HEURES,
-        typesDonnees: Object.freeze(["previsions"]),
-      }),
-    }),
-  }) as {
+horloge,
+accesBdd: options.accesBddExistant,
+registreSources: [source],
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_HEURES,
+[`quotas.${ID_SOURCE}.plafond_jour`]: PLAFOND_QUOTIDIEN,
+}),
+catalogueSources: Object.freeze({
+[ID_SOURCE]: Object.freeze({
+sourceGratuite: true,
+frequenceMiseAJourHeures: FREQUENCE_HEURES,
+typesDonnees: Object.freeze(["previsions"]),
+}),
+}),
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -283,7 +286,7 @@ async function demarrerApplication(options: {
     await preparerZones(dependances.accesBdd);
   }
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());

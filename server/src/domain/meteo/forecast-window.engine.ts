@@ -237,7 +237,7 @@ function resultatSpotHorsZone(spotId: string): ResultatSpotHorsZone {
  * @returns Jour figé.
  */
 function construireJour(
-  index: ReadonlyMap<string, PrevisionHoraireBrute>,
+  index: Parameters<typeof construireCreneau>[0],
   date: string,
   heureDebut: number,
 ): JourPrevisionsAffiche {

@@ -104,13 +104,13 @@ function empriseRectangulaire(
 /** Unique zone « Voisine » — Gherkin (altitudes < 1 500 m). */
 function zoneVoisine(): ZoneMeteo {
   return gelerProfond({
-    identifiant: ID_VOISINE,
-    nom: ID_VOISINE,
-    type: TYPE_ZONE_SECTEUR_ALTITUDE,
-    emprise: empriseRectangulaire(55.4, -21.1, 55.5, -21.0),
-    altitudeMin: null,
-    altitudeMax: 1500,
-  }) as ZoneMeteo;
+identifiant: ID_VOISINE,
+nom: ID_VOISINE,
+type: TYPE_ZONE_SECTEUR_ALTITUDE,
+emprise: empriseRectangulaire(55.4,-21.1,55.5,-21.0),
+altitudeMin: null,
+altitudeMax: 1500,
+}) as unknown as ZoneMeteo;
 }
 
 /** Prévisions à jour de Voisine — Données / Gherkin (fournies à tous les calculs). */
@@ -343,14 +343,14 @@ describe("CASE-METEO-10 — pas de météo d'une zone voisine", () => {
       expect(zoneId, `portion ${portion.n} zone`).toBe(portion.zoneIdAttendu);
 
       const meteo = calculerMeteoAuPassage(
-        gelerProfond({
+        (gelerProfond({
           zoneId,
           previsionsParZone: Object.freeze({ [ID_VOISINE]: previsions }),
           heurePassageDebut: HEURE_PASSAGE_DEBUT,
           heurePassageFin: HEURE_PASSAGE_FIN,
           instant,
           ageMaxHeures: AGE_MAX_HEURES,
-        }),
+        })) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
       );
       resultatsPortions.push({ n: portion.n, zoneId, meteo });
     }
@@ -377,13 +377,13 @@ describe("CASE-METEO-10 — pas de météo d'une zone voisine", () => {
 
     // --- Spots : zone fournie au calcul (recherche → METEO-38) ---
     const spotP1 = preparerPrevisionsSpot(
-      gelerProfond({
+      (gelerProfond({
         spotId: "P1",
         zoneId: ID_VOISINE,
         previsionsParZone: Object.freeze({ [ID_VOISINE]: previsions }),
         instant,
         ageMaxHeures: AGE_MAX_HEURES,
-      }),
+      })) as unknown as Parameters<typeof preparerPrevisionsSpot>[0],
     );
     expect(compteJours(spotP1)).toBe(3);
     const valsP1 = extraireTempEtPluie09h(spotP1);
@@ -391,13 +391,13 @@ describe("CASE-METEO-10 — pas de météo d'une zone voisine", () => {
     expect(valsP1.pluieMm).toBe(PLUIE_09H_MM);
 
     const spotP2 = preparerPrevisionsSpot(
-      gelerProfond({
+      (gelerProfond({
         spotId: "P2",
         zoneId: null,
         previsionsParZone: Object.freeze({ [ID_VOISINE]: previsions }),
         instant,
         ageMaxHeures: AGE_MAX_HEURES,
-      }),
+      })) as unknown as Parameters<typeof preparerPrevisionsSpot>[0],
     );
     expect(mentionHorsZones(spotP2), "P2 signalé hors zones").toBe(true);
     assertSansEmpruntVoisine(spotP2, "P2");

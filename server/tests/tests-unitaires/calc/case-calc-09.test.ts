@@ -28,6 +28,13 @@ import {
   type ResultatQuantites,
 } from "../../../src/domain/calc/index.js";
 
+/** Vue d'inspection permissive de `ResultatQuantites` : variantes de noms de champs tolérées par le CASE. */
+type ResultatQuantitesInspecte = ResultatQuantites & {
+  readonly estimable?: unknown;
+  readonly quantiteCaloriesKcal?: unknown;
+  readonly quantiteEauLitres?: unknown;
+};
+
 /**
  * Paramètres de règles R-05 injectés (Données CASE — provisoire avant
  * validation client dans tdd/docs/regles-calcul.md).
@@ -175,7 +182,7 @@ function contexteAvecTroncons(
   }) as ContexteCalcul;
 }
 
-function eauDuResultat(resultat: ResultatQuantites): number | null {
+function eauDuResultat(resultat: ResultatQuantitesInspecte): number | null {
   const eau =
     resultat.eauLitres ??
     resultat.eau ??
@@ -187,7 +194,7 @@ function eauDuResultat(resultat: ResultatQuantites): number | null {
   return eau as number | null;
 }
 
-function caloriesDuResultat(resultat: ResultatQuantites): number | null {
+function caloriesDuResultat(resultat: ResultatQuantitesInspecte): number | null {
   const calories =
     resultat.caloriesKcal ??
     resultat.calories ??
@@ -200,7 +207,7 @@ function caloriesDuResultat(resultat: ResultatQuantites): number | null {
   return calories as number | null;
 }
 
-function estNonEstimable(resultat: ResultatQuantites): boolean {
+function estNonEstimable(resultat: ResultatQuantitesInspecte): boolean {
   if (resultat.nonEstimable === true) {
     return true;
   }

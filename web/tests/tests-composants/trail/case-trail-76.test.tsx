@@ -45,6 +45,10 @@ import {
 
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { trailSearchStore } from "../../../src/stores/trail-search.store.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const LARGEUR_MOBILE_PX = 360;
@@ -163,115 +167,50 @@ function libelleVerdict(verdict: Verdict): string {
   return "favorable";
 }
 
-/** Corps recherche simulé — Données / Gherkin (une réponse). */
+/**
+ * Corps recherche simulé — Données / Gherkin (une réponse), conforme au
+ * contrat. L'avertissement « dernier recours » découle du verdict « à risque »
+ * du trajet conseillé (réponse 1).
+ */
 function corpsReponse(r: Reponse): unknown {
-  const trajetChoisi = gelerProfond({
-    id: `trajet-choisi-n${r.n}`,
-    type: TYPE_TRAJET_CHOISI,
-    nom: r.nomChoisi,
-    passages: gelerProfond([
-      gelerProfond({
-        sentierId: r.sentierChoisiId,
-        nom: r.sentierChoisiId,
-        etat: r.fermeChoisi ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
-        etatAffiche: r.fermeChoisi ? "fermé" : "ouvert",
-        desactive: r.fermeChoisi,
-        panelPilote: true,
-      }),
-    ]),
-    // Verdict choisi toujours « à risque » — Gherkin
-    verdict: VERDICT_A_RISQUE,
-    resultats: gelerProfond({
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
+      type: TYPE_TRAJET_CHOISI,
+      sentiers: [
+        {
+          id: r.sentierChoisiId,
+          nom: r.nomChoisi,
+          estPilote: true,
+          etat: r.fermeChoisi ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
+          libelleEtat: r.fermeChoisi ? "fermé" : "ouvert",
+        },
+      ],
+      // Verdict choisi toujours « à risque » — Gherkin
       verdict: VERDICT_A_RISQUE,
-      motif: r.motifChoisi,
-      alertePrioritaire: null,
     }),
-  });
-
-  const trajetConseille =
-    r.nomConseille == null
-      ? null
-      : gelerProfond({
-          id: `trajet-conseille-n${r.n}`,
-          type: TYPE_TRAJET_CONSEILLE,
-          nom: r.nomConseille,
-          parcoursId:
-            r.nomConseille === NOM_PITON
-              ? "piton-des-neiges"
-              : "roche-ecrite",
-          passages: gelerProfond([
-            gelerProfond({
-              sentierId: r.sentierConseilleId!,
-              nom: r.sentierConseilleId!,
-              etat: ETAT_SENTIER_OUVERT,
-              etatAffiche: "ouvert",
-              desactive: false,
-              panelPilote: true,
-            }),
-          ]),
-          verdict: r.verdictConseille,
-          resultats: gelerProfond({
-            verdict: r.verdictConseille,
-            alertePrioritaire: null,
-            // Avertissement dernier recours — Données CASE (réponse 1)
-            avertissementARisque: r.avertissementConseille,
+    trajetConseille:
+      r.nomConseille == null
+        ? null
+        : creerTrajet({
+            type: TYPE_TRAJET_CONSEILLE,
+            sentiers: [
+              {
+                id: r.sentierConseilleId!,
+                nom: r.nomConseille,
+                estPilote: true,
+                etat: ETAT_SENTIER_OUVERT,
+                libelleEtat: "ouvert",
+              },
+            ],
+            verdict: r.verdictConseille!,
           }),
-          avertissementARisque: r.avertissementConseille,
-          // Texte indicatif (formulation exacte hors portée)
-          avertissement: r.avertissementConseille
-            ? gelerProfond({
-                type: "trajet_conseille_a_risque",
-                message:
-                  "Avertissement : trajet conseillé Piton des Neiges à risque (dernier recours)",
-              })
-            : null,
-        });
-
-  return gelerProfond({
-    trajetChoisi,
-    trajetConseille,
-    resultats: gelerProfond({
-      verdict: VERDICT_A_RISQUE,
-      alertePrioritaire: null,
-    }),
-    // Aucune vigilance ni alerte admin — Données CASE
-    alertes: gelerProfond([]),
-    vigilances: gelerProfond([]),
   });
 }
 
 /** Second appel éventuel trajet-conseillé — même issue. */
 function corpsDetailConseille(r: Reponse): unknown {
   expect(r.nomConseille).not.toBeNull();
-  return gelerProfond({
-    trajetConseille: gelerProfond({
-      id: `trajet-conseille-detail-n${r.n}`,
-      type: TYPE_TRAJET_CONSEILLE,
-      nom: r.nomConseille,
-      parcoursId:
-        r.nomConseille === NOM_PITON ? "piton-des-neiges" : "roche-ecrite",
-      passages: gelerProfond([
-        gelerProfond({
-          sentierId: r.sentierConseilleId!,
-          nom: r.sentierConseilleId!,
-          etat: ETAT_SENTIER_OUVERT,
-        }),
-      ]),
-      verdict: r.verdictConseille,
-      resultats: gelerProfond({
-        verdict: r.verdictConseille,
-        avertissementARisque: r.avertissementConseille,
-      }),
-      avertissementARisque: r.avertissementConseille,
-      avertissement: r.avertissementConseille
-        ? gelerProfond({
-            type: "trajet_conseille_a_risque",
-            message:
-              "Avertissement : trajet conseillé Piton des Neiges à risque (dernier recours)",
-          })
-        : null,
-    }),
-  });
+  return corpsReponse(r);
 }
 
 let reponseCourante: Reponse = REPONSES[0]!;
@@ -315,18 +254,7 @@ function appliquerResultat(corps: unknown): void {
 }
 
 function elementPage(corps: unknown): ReactElement {
-  return (
-    <TrailResultPage
-      resultat={corps as never}
-      reponse={corps as never}
-      trajetChoisi={
-        (corps as { trajetChoisi?: unknown }).trajetChoisi as never
-      }
-      trajetConseille={
-        (corps as { trajetConseille?: unknown }).trajetConseille as never
-      }
-    />
-  );
+  return <TrailResultPage resultat={corps as never} />;
 }
 
 function sansAccents(texte: string): string {
@@ -508,8 +436,8 @@ async function ouvrirDetailConseille(
 
   await waitFor(() => {
     expect(
-      screen.getByText(new RegExp(nomConseille, "i")),
-    ).toBeTruthy();
+      screen.queryAllByText(new RegExp(nomConseille, "i")).length,
+    ).toBeGreaterThan(0);
   });
 
   const detail =
@@ -667,9 +595,9 @@ describe("CASE-TRAIL-76 — avertissement trajet conseillé à risque", () => {
       if (r.nomConseille != null) {
         expect(bloc, `réponse ${r.n} : bloc trajet conseillé`).toBeTruthy();
         expect(
-          screen.getByText(new RegExp(r.nomConseille, "i")),
+          screen.queryAllByText(new RegExp(r.nomConseille, "i")).length,
           `réponse ${r.n} : « ${r.nomConseille} » affichée`,
-        ).toBeTruthy();
+        ).toBeGreaterThan(0);
         expect(
           contientVerdictARisque(bloc!.textContent ?? "") ||
             r.verdictConseille !== VERDICT_A_RISQUE,

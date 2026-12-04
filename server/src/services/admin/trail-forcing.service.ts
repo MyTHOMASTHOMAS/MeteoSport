@@ -28,7 +28,7 @@ import {
   validerUuidForcage,
   verifierSentierExiste,
   versForcageAdmin,
-} from "./trail-forcing-validation.helper.js";
+} from "./trail-forcing-validation.service.js";
 
 /** Dépendances injectées du service de forçage de l'état d'un sentier. */
 export interface DependancesServiceForcageSentier {

@@ -112,6 +112,8 @@ export function useSession(): EtatHookSession {
       try {
         const resultat = await connecterCompte(corps);
         if (resultat.ok) {
+          // Nouvelle session : aucune donnée d'un compte précédent ne reste affichée.
+          profileStore.reinitialiser();
           sessionStore.definirSession({
             connecte: true,
             identifiant: resultat.donnees.identifiant,

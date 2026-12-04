@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RegistrationPage } from "../../../src/pages/registration-page.js";
 import { ProfilePage } from "../../../src/pages/profile-page.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 /** Données CASE-AUTH-71. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -173,7 +174,7 @@ describe("CASE-AUTH-71 — profil facultatif après inscription", () => {
             JSON.stringify({
               connecte: true,
               identifiant: IDENTIFIANT,
-              roles: ["utilisateur"],
+              roles: [ROLE_UTILISATEUR],
             }),
             {
               status: 200,
@@ -187,7 +188,7 @@ describe("CASE-AUTH-71 — profil facultatif après inscription", () => {
             JSON.stringify({
               connecte: true,
               identifiant: IDENTIFIANT,
-              roles: ["utilisateur"],
+              roles: [ROLE_UTILISATEUR],
             }),
             {
               status: 200,

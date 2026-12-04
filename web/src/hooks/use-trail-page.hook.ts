@@ -70,10 +70,10 @@ export function useTrailPage(
       setEtat({ statut: "erreur", message: "Sentier non précisé." });
       return;
     }
-    let actif = true;
-    void charger(sentierId, () => actif);
+    let isActif = true;
+    void charger(sentierId, () => isActif);
     return () => {
-      actif = false;
+      isActif = false;
     };
   }, [sentierId, charger]);
 

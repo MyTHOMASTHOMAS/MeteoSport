@@ -28,7 +28,6 @@ import { TYPE_SORTIE_ALLER_SIMPLE } from "@meteosport/shared/constants/trail.con
 import {
   construireDocumentGpx,
   type ContexteDocumentGpx,
-  type DocumentGpx,
   type PointTraceGpx,
 } from "../../../src/domain/gpx/index.js";
 
@@ -124,7 +123,25 @@ function chargerJeu(): JeuGpx07 {
   return gelerProfond(brut) as JeuGpx07;
 }
 
-function pointsDeLaTrace(document: DocumentGpx): readonly PointTraceGpx[] {
+/**
+ * Vue d'inspection permissive de la production GPX : traces / segments /
+ * points sous leurs noms GPX (`trk`, `trkseg`, `trkpt`) ou applicatifs.
+ */
+type SegmentInspecte = {
+  readonly points?: readonly PointTraceGpx[];
+  readonly trkpt?: readonly PointTraceGpx[];
+};
+type TraceInspectee = {
+  readonly segments?: readonly SegmentInspecte[];
+  readonly trkseg?: readonly SegmentInspecte[];
+};
+type DocumentInspecte = {
+  readonly traces?: readonly TraceInspectee[];
+  readonly trk?: readonly TraceInspectee[];
+};
+
+function pointsDeLaTrace(production: unknown): readonly PointTraceGpx[] {
+  const document = production as DocumentInspecte;
   const traces = document.traces ?? document.trk ?? [];
   expect(traces.length, "nombre de traces (trk)").toBe(1);
   const segments = traces[0]!.segments ?? traces[0]!.trkseg ?? [];

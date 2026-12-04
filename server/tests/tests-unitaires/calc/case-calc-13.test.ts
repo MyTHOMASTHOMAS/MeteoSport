@@ -22,6 +22,12 @@ import {
   type ResultatQuantites,
 } from "../../../src/domain/calc/index.js";
 
+/** Vue d'inspection permissive de `ResultatQuantites` : variantes de noms de champs tolérées par le CASE. */
+type ResultatQuantitesInspecte = ResultatQuantites & {
+  readonly quantiteEauLitres?: unknown;
+  readonly volumeDeduitPointsEauLitres?: unknown;
+};
+
 /**
  * Règles R-05 identiques au parcours nominal CASE-CALC-09 (Données).
  */
@@ -153,7 +159,7 @@ function contexteRavitaillement(
   }) as ContexteCalcul;
 }
 
-function eauDuResultat(resultat: ResultatQuantites): number {
+function eauDuResultat(resultat: ResultatQuantitesInspecte): number {
   const eau =
     resultat.eauLitres ??
     resultat.eau ??
@@ -164,7 +170,7 @@ function eauDuResultat(resultat: ResultatQuantites): number {
   return eau as number;
 }
 
-function deductionDuResultat(resultat: ResultatQuantites): number {
+function deductionDuResultat(resultat: ResultatQuantitesInspecte): number {
   const deduction =
     resultat.deductionPointsEauLitres ??
     resultat.volumeDeduitPointsEauLitres ??

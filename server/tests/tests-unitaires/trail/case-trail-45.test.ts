@@ -408,7 +408,7 @@ function evaluerSentier(params: {
   for (const passage of listePassages(params.passages)) {
     // Grille complète fournie : le moteur choisit zone × heure (pas le test).
     const evaluation = evaluerRegles(
-      Object.freeze({
+      (Object.freeze({
         criteres,
         contexte: Object.freeze({
           sentierId: params.sentierId,
@@ -423,7 +423,7 @@ function evaluerSentier(params: {
           ageMaxPrevisionsHeures: AGE_MAX_PREV_H,
           instant,
         }),
-      }),
+      })) as unknown as Parameters<typeof evaluerRegles>[0],
     );
 
     for (const issue of extraireIssues(evaluation)) {

@@ -78,7 +78,7 @@ import {
   creerServiceReglagesPublics,
   type DependancesReglagesPublics,
 } from "./services/config/public-settings.service.js";
-import { zonesDepuisDecoupage } from "./services/config/startup-config-zones.helper.js";
+import { zonesDepuisDecoupage } from "./services/config/startup-config-zones.service.js";
 import { creerServiceExportGpx } from "./services/gpx/gpx-export.service.js";
 import { creerServiceValidationTrace } from "./services/gpx/track-validation.service.js";
 import type { ServiceRegistreSources } from "./services/meteo/source-registry.service.js";

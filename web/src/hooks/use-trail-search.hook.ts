@@ -11,6 +11,7 @@ import type {
   ReponseItineraire,
   Trajet,
 } from "@meteosport/shared/types/itinerary.types.js";
+import { flushSync } from "react-dom";
 import { useCallback, useState } from "react";
 
 import { ajusterItineraire, rechercherItineraire } from "../api/trail.api.js";
@@ -101,7 +102,7 @@ export function useTrailSearch(): EtatHookRechercheTrail {
           trailSearchStore.definirResultat(reponse.donnees);
           return reponse;
         }
-        setErreur(messageEchecTrail(reponse));
+        flushSync(() => setErreur(messageEchecTrail(reponse)));
         return reponse;
       } finally {
         setIsChargement(false);
@@ -122,7 +123,7 @@ export function useTrailSearch(): EtatHookRechercheTrail {
           trailSearchStore.definirResultat(reponse.donnees);
           return reponse;
         }
-        setErreur(messageEchecTrail(reponse));
+        flushSync(() => setErreur(messageEchecTrail(reponse)));
         return reponse;
       } finally {
         setIsAjustement(false);

@@ -21,7 +21,7 @@ import type {
   SpotStocke,
 } from "../../types/referential-repository.types.js";
 
-import { rapportReferencesOrphelines } from "./startup-config-zones.helper.js";
+import { rapportReferencesOrphelines } from "./startup-config-zones.service.js";
 
 /**
  * Charge spots / sentiers et liste les références orphelines.

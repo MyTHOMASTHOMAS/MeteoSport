@@ -52,6 +52,24 @@ import type { Journaliseur } from "../../../src/types/logger.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+
+/** Vue d'inspection permissive de `ValidateurXsdGpx` : variantes de noms de champs tolérées par le CASE. */
+type ValidateurXsdGpxInspecte = Partial<ValidateurXsdGpx> & {
+  readonly validerXml?: (xml: string) => Promise<ResultatValidationXsdGpxInspecte>;
+};
+
+/** Vue d'inspection permissive de `ResultatValidationXsdGpx` : variantes de noms de champs tolérées par le CASE. */
+type ResultatValidationXsdGpxInspecte = Partial<ResultatValidationXsdGpx> & {
+  readonly conforme?: unknown;
+  readonly erreurs?: unknown;
+  readonly valide?: unknown;
+};
+
+/** Vue d'inspection permissive de `EcrivainXmlGpx` : variantes de noms de champs tolérées par le CASE. */
+type EcrivainXmlGpxInspecte = EcrivainXmlGpx & {
+  readonly ecrireXml?: unknown;
+};
 
 const RACINE_PROJET = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -80,7 +98,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -154,12 +172,6 @@ const XML_SANS_LAT = Object.freeze(
   ),
 );
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -237,20 +249,24 @@ function creerJournaliseurMemoire(journal: EntreeJournal[]): Journaliseur {
   } as Journaliseur;
 }
 
-function resultatValidation(
-  validateur: ValidateurXsdGpx,
+async function resultatValidation(
+  validateur: ValidateurXsdGpxInspecte,
   xml: string,
-): ResultatValidationXsdGpx {
+): Promise<ResultatValidationXsdGpxInspecte> {
+  // Validation XSD asynchrone (`ValidateurXsdGpx.valider`) : attendue.
   if (typeof validateur.valider === "function") {
-    return validateur.valider(xml);
+    return await validateur.valider(xml);
   }
   if (typeof validateur.validerXml === "function") {
-    return validateur.validerXml(xml);
+    return await validateur.validerXml(xml);
   }
   throw new Error("ValidateurXsdGpx : méthode introuvable");
 }
 
-function nombreEcarts(resultat: ResultatValidationXsdGpx): number {
+function nombreEcarts(resultat: ResultatValidationXsdGpxInspecte): number {
+  if (typeof resultat.isConforme === "boolean" && resultat.isConforme) {
+    return 0;
+  }
   if (typeof resultat.conforme === "boolean" && resultat.conforme) {
     return 0;
   }
@@ -269,7 +285,7 @@ function nombreEcarts(resultat: ResultatValidationXsdGpx): number {
  * puis retire `lat` du premier `trkpt` (Données CASE).
  */
 function creerEcrivainRetirantLat(
-  ecrivainReel: EcrivainXmlGpx,
+  ecrivainReel: EcrivainXmlGpxInspecte,
 ): EcrivainXmlGpx {
   const ecrire = (document: unknown): string => {
     let xml: string;
@@ -343,10 +359,10 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     const validateur = creerValidateurXsdGpx({
       cheminSchema: CHEMIN_SCHEMA_GPX_1_1,
     });
-    const ok = resultatValidation(validateur, XML_CONFORME);
+    const ok = await resultatValidation(validateur, XML_CONFORME);
     expect(nombreEcarts(ok), "écarts document conforme").toBe(0);
 
-    const ko = resultatValidation(validateur, XML_SANS_LAT);
+    const ko = await resultatValidation(validateur, XML_SANS_LAT);
     expect(nombreEcarts(ko), "écarts document sans lat").toBeGreaterThanOrEqual(
       1,
     );
@@ -369,7 +385,7 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     dependancesFalsifiees.ecrivainXmlGpx = ecrivainTest;
     dependancesFalsifiees.ecrivainGpx = ecrivainTest;
 
-    const accesBdd = dependancesFalsifiees.accesBdd as AccesBdd;
+    const accesBdd = dependancesFalsifiees.accesBdd as unknown as AccesBdd;
     await reinitialiserBaseTest(accesBdd);
     await preparerReferentiel(accesBdd);
 
@@ -413,7 +429,7 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     delete dependancesReelles.ecrivainXmlGpx;
     delete dependancesReelles.ecrivainGpx;
 
-    const accesBdd2 = dependancesReelles.accesBdd as AccesBdd;
+    const accesBdd2 = dependancesReelles.accesBdd as unknown as AccesBdd;
     await reinitialiserBaseTest(accesBdd2);
     await preparerReferentiel(accesBdd2);
 

@@ -24,7 +24,7 @@ export interface CallbacksServiceWorker {
  */
 export function enregistrerServiceWorker(
   callbacks: CallbacksServiceWorker = {},
-): (reloadPage?: boolean) => Promise<void> {
+): (shouldReloadPage?: boolean) => Promise<void> {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
     return () => Promise.resolve();
   }

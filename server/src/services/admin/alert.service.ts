@@ -36,9 +36,9 @@ import {
   validerUuidAlerte,
   verifierActivitesExistent,
   versAlerteAdmin,
-} from "./alert-validation.helper.js";
+} from "./alert-validation.service.js";
 
-export type { AlerteAdminAvecEtat } from "./alert-validation.helper.js";
+export type { AlerteAdminAvecEtat } from "./alert-validation.service.js";
 
 /** Alertes en cours d'une activité et invitation littoral éventuelle (`REQ-027`). */
 export interface ResultatAlertesActivite {

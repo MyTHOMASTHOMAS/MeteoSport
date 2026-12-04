@@ -44,6 +44,7 @@ import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.type
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6, TZ=UTC). */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -91,12 +92,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   fauxPositifsFrontiereContigue: 0,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<unknown>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 

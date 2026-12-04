@@ -34,6 +34,7 @@ import type { DepotMeteo } from "../../../src/types/weather-repository.types.js"
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -54,12 +55,6 @@ const PLUIE_A1 = 0.5;
 const PLUIE_B = 0.25;
 const PLUIE_A2 = 1;
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
@@ -422,21 +417,21 @@ async function demarrerContexte(options: {
   const lecteur = creerLecteur(fichierDecoupage);
 
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: lecteur,
-    accesBdd: options.accesBddExistant,
-    registreSources: [source],
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_HEURES,
-      "pluies.duree_conservation": DUREE_CONSERVATION_HEURES,
-    }),
-    catalogueSources: Object.freeze({
-      [ID_SOURCE]: Object.freeze({
-        sourceGratuite: true,
-        typesDonnees: Object.freeze(["previsions"]),
-      }),
-    }),
-  }) as Record<string, unknown> & { accesBdd: AccesBdd };
+horloge,
+lecteurDonnees: lecteur,
+accesBdd: options.accesBddExistant,
+registreSources: [source],
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_HEURES,
+"pluies.duree_conservation": DUREE_CONSERVATION_HEURES,
+}),
+catalogueSources: Object.freeze({
+[ID_SOURCE]: Object.freeze({
+sourceGratuite: true,
+typesDonnees: Object.freeze(["previsions"]),
+}),
+}),
+}) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   if (options.reinitialiser !== false && !options.accesBddExistant) {
     await reinitialiserBaseTest(dependances.accesBdd);
@@ -445,21 +440,21 @@ async function demarrerContexte(options: {
   }
 
   // Recréation applicative (Composition Root) — Revue.
-  creerApplication(dependances);
+  creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
 
   const depot = resoudreDepot(dependances, dependances.accesBdd);
   const serviceCollecte = creerServiceCollecteMeteo({
-    horloge: dependances.horloge ?? horloge,
-    configValidee: dependances.configValidee,
-    registreSources: dependances.registreSources ?? [source],
+    horloge: (dependances.horloge ?? horloge) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["horloge"],
+    configValidee: (dependances.configValidee) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["configValidee"],
+    registreSources: (dependances.registreSources ?? [source]) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: dependances.journaliseur,
+    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
   });
 
   const collecterMaintenant = async (): Promise<void> => {
     source.resetZones();
-    const svc = serviceCollecte as {
+    const svc = serviceCollecte as unknown as {
       collecterMaintenant?: () => Promise<void>;
       collecter?: () => Promise<void>;
       executer?: () => Promise<void>;
@@ -545,7 +540,7 @@ async function demanderCumul(
   const histA2 = await ctx.lirePluies(ID_A2);
   const histB = await ctx.lirePluies(ID_B);
   const resultat = calculerCumulPluies(
-    gelerProfond({
+    (gelerProfond({
       zoneId,
       instantIso,
       dureeHeures: 24,
@@ -566,7 +561,7 @@ async function demanderCumul(
         [ID_A2]: histA2,
         [ID_B]: histB,
       }),
-    }),
+    })) as unknown as Parameters<typeof calculerCumulPluies>[0],
   );
   return extraireCumul(resultat);
 }

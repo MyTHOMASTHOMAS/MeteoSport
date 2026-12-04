@@ -24,6 +24,11 @@ import {
   type ResultatEquipement,
 } from "../../../src/domain/calc/index.js";
 
+/** Vue d'inspection permissive de `ResultatEquipement` : variantes de noms de champs tolérées par le CASE. */
+type ResultatEquipementInspecte = ResultatEquipement & {
+  readonly heuresPassees?: unknown;
+};
+
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
 
@@ -149,14 +154,14 @@ function contexteEquipement(
   passages: readonly Record<string, unknown>[],
 ): ContexteCalcul {
   return gelerProfond({
-    trajet: {
-      type: "choisi",
-      passages,
-    },
-    tablesRegles: {
-      equipement: GRILLE_EQUIPEMENT,
-    },
-  }) as ContexteCalcul;
+trajet: {
+type: "choisi",
+passages,
+},
+tablesRegles: {
+equipement: GRILLE_EQUIPEMENT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -174,7 +179,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
   expect(brut, "liste d'équipement absente du résultat").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
 
-  return (brut as readonly Record<string, unknown>[]).map((item) => {
+  return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
     const nom = String(
       item.nom ?? item.libelle ?? item.article ?? item.designation ?? "",
     );
@@ -280,7 +285,7 @@ function textesSignalement(resultat: ResultatEquipement): string {
   return morceaux.join(" | ");
 }
 
-function heuresInventeesZone2(resultat: ResultatEquipement): unknown[] {
+function heuresInventeesZone2(resultat: ResultatEquipementInspecte): unknown[] {
   const trace = resultat.trace as Record<string, unknown> | undefined;
   const passagesEvalues =
     resultat.passagesEvalues ??

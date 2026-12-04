@@ -293,8 +293,8 @@ function analyserFichier(
   absPath: string,
   relPath: string,
 ): {
-  readonly appelsNonDeterministes: ArchitectureViolation[];
-  readonly importsIa: ArchitectureViolation[];
+  readonly appelsNonDeterministes: readonly ArchitectureViolation[];
+  readonly importsIa: readonly ArchitectureViolation[];
 } {
   const texte = fs.readFileSync(absPath, "utf8");
   const sourceFile = ts.createSourceFile(
@@ -316,8 +316,8 @@ function analyserFichier(
 }
 
 function auditerDomain(): {
-  readonly appelsNonDeterministes: ArchitectureViolation[];
-  readonly importsIa: ArchitectureViolation[];
+  readonly appelsNonDeterministes: readonly ArchitectureViolation[];
+  readonly importsIa: readonly ArchitectureViolation[];
 } {
   const appelsNonDeterministes: ArchitectureViolation[] = [];
   const importsIa: ArchitectureViolation[] = [];

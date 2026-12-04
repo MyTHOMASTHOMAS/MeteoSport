@@ -95,6 +95,8 @@ export function obtenirEtatConnectivite(): EtatConnectivite {
 
 /**
  * Signale que le client HTTP a reçu une réponse valide du backend.
+ *
+ * @returns Aucune valeur.
  */
 export function signalerEnLigne(): void {
   mettreAJourStatut("en_ligne", true);
@@ -102,6 +104,8 @@ export function signalerEnLigne(): void {
 
 /**
  * Signale une coupure réseau avérée (échec de transport `fetch` sans réponse).
+ *
+ * @returns Aucune valeur.
  */
 export function signalerHorsConnexion(): void {
   mettreAJourStatut("hors_connexion", true);
@@ -109,6 +113,8 @@ export function signalerHorsConnexion(): void {
 
 /**
  * Signale une indisponibilité du backend (`502`, `504` ou délai dépassé).
+ *
+ * @returns Aucune valeur.
  */
 export function signalerServiceIndisponible(): void {
   mettreAJourStatut("service_indisponible", true);
@@ -118,6 +124,7 @@ export function signalerServiceIndisponible(): void {
  * Enregistre la dernière action réseau échouée pour permettre sa relance via `reessayer()`.
  *
  * @param action - Fonction asynchrone à réexécuter lors de la reprise.
+ * @returns Aucune valeur.
  */
 export function enregistrerActionReessai(action: () => Promise<unknown>): void {
   dernierAppelRetry = action;

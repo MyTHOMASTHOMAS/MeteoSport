@@ -20,6 +20,7 @@ import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -43,12 +44,6 @@ const MARQUEURS_VMA = Object.freeze([
   String(VMA_TEMOIN),
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -247,7 +242,7 @@ describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
       maintenant: () => new Date(INSTANT_FIXE),
     };
     const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -328,8 +323,8 @@ describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
 
     // Quand — ancien cookie de A présenté à chaque fonction niveau utilisateur
     for (const route of routesUtilisateur) {
-      const methode = String(route.methode ?? route.method ?? "").toUpperCase();
-      const cheminModele = String(route.chemin ?? route.path ?? "");
+      const methode = String(route.methode ?? (route as { readonly method?: unknown }).method ?? "").toUpperCase();
+      const cheminModele = String(route.chemin ?? (route as { readonly path?: unknown }).path ?? "");
       const chemin = materialiserChemin(cheminModele);
       const reponse = await fetchAvecAncienCookie(
         adresse,

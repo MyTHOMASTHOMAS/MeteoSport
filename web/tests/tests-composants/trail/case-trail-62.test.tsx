@@ -29,6 +29,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TrailSearchForm } from "../../../src/components/features/trail/trail-search-form.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 /** 15/01/2027 07h30 La Réunion = 03h30 UTC. */
@@ -237,7 +238,7 @@ describe("CASE-TRAIL-62 — erreurs signalées dans le formulaire", () => {
             Object.freeze({
               connecte: true,
               identifiant: "utilisateur-test@exemple.re",
-              roles: Object.freeze(["utilisateur"]),
+              roles: [ROLE_UTILISATEUR],
             }),
           );
         }

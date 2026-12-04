@@ -114,7 +114,9 @@ const SUFFIXES_PAR_COUCHE = Object.freeze([
     ] as const),
   }),
   Object.freeze({
-    motifChemin: /(?:^|\/)config\//u,
+    // Couche N0 `<workspace>/src/config/` (signature-server-config.md) ; le
+    // dossier `services/config/` porte des `.service.ts` (signature-server-services.md).
+    motifChemin: /(?:^|\/)src\/config\//u,
     suffixes: Object.freeze([".config.ts"] as const),
   }),
   Object.freeze({
@@ -152,12 +154,12 @@ const SUFFIXES_PAR_COUCHE = Object.freeze([
 ] as const);
 
 /** Couches UI React : uniquement kebab-case.tsx / App.tsx / main.tsx. */
-const MOTIF_COUCHE_TSX =
-  /(?:^|\/)(?:components|layouts|pages|app)\//u;
+const MOTIF_COUCHE_TSX = /(?:^|\/)(?:components|layouts|pages|app)\//u;
 
 const MOTIF_CAMEL = /^[a-z][a-zA-Z0-9]*$/u;
 const MOTIF_PASCAL = /^[A-Z][a-zA-Z0-9]*$/u;
 const MOTIF_UPPER_SNAKE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u;
+const MOTIF_INUTILISE = /^_[a-zA-Z0-9]*$/u;
 const MOTIF_HOOK = /^use[A-Z][a-zA-Z0-9]*$/u;
 const MOTIF_BOOL = /^(?:is|has|should|can)[A-Z][a-zA-Z0-9]*$/u;
 
@@ -182,7 +184,10 @@ function collecterFichiersTs(dirAbs: string): string[] {
     if (!entree.isFile()) {
       continue;
     }
-    if (entree.name.endsWith(".d.ts") || entree.name.endsWith(".generated.ts")) {
+    if (
+      entree.name.endsWith(".d.ts") ||
+      entree.name.endsWith(".generated.ts")
+    ) {
       continue;
     }
     if (entree.name.endsWith(".ts") || entree.name.endsWith(".tsx")) {
@@ -237,7 +242,10 @@ function estSuffixeCoucheConforme(relPath: string, fileName: string): boolean {
   if (fileName.endsWith(".tsx")) {
     if (!MOTIF_COUCHE_TSX.test(relPath) && !relPath.includes("/app/")) {
       // .tsx hors UI : non conforme à la nomenclature UI
-      return FICHIERS_TSX_SPECIAUX.has(fileName) || estNomFichierTsxConforme(fileName);
+      return (
+        FICHIERS_TSX_SPECIAUX.has(fileName) ||
+        estNomFichierTsxConforme(fileName)
+      );
     }
     return estNomFichierTsxConforme(fileName);
   }
@@ -332,37 +340,126 @@ function estConstanteGlobale(
   if (!ts.isVariableStatement(stmt) || stmt.parent !== sourceFile) {
     return false;
   }
-  // Constante globale typique : littéral / as const / objet figé — pas une fabrique fléchée.
+  // Constante globale : donnée statique (littéraux, calculs sur constantes,
+  // tableaux / objets de données, `Object.freeze`, `new Set` / `new Map`).
+  // Schémas Zod, fabriques, magasins à méthodes restent en camelCase.
   const init = decl.initializer;
   if (init === undefined) {
     return false;
   }
-  if (
-    ts.isArrowFunction(init) ||
-    ts.isFunctionExpression(init) ||
-    ts.isClassExpression(init)
-  ) {
-    return false;
+  // Une constante de module nommée UPPER_SNAKE reste admise (table de
+  // correspondance, onglets JSX…) ; une donnée statique doit l'être.
+  if (ts.isIdentifier(decl.name) && MOTIF_UPPER_SNAKE.test(decl.name.text)) {
+    return true;
   }
-  if (ts.isCallExpression(init)) {
-    return false;
-  }
-  // Schémas Zod et factories restent en camelCase (appel ou chaîne .object).
-  if (
-    ts.isPropertyAccessExpression(init) ||
-    ts.isElementAccessExpression(init)
-  ) {
-    return false;
+  return estDonneeStatique(init, true);
+}
+
+const CONSTRUCTEURS_COLLECTION = Object.freeze(["Set", "Map"]);
+
+const OBJETS_GLOBAUX_CONSTANTS = Object.freeze(["Math", "Number"]);
+
+/** Chaîne d'accès sur une constante (`Math.PI`, `ACTIVITES.length`). */
+function estChaineIdentifiants(expr: ts.Expression): boolean {
+  if (ts.isIdentifier(expr)) {
+    return (
+      MOTIF_UPPER_SNAKE.test(expr.text) ||
+      OBJETS_GLOBAUX_CONSTANTS.includes(expr.text)
+    );
   }
   return (
-    ts.isLiteralExpression(init) ||
-    ts.isObjectLiteralExpression(init) ||
-    ts.isArrayLiteralExpression(init) ||
-    ts.isAsExpression(init) ||
-    ts.isSatisfiesExpression(init) ||
-    init.kind === ts.SyntaxKind.TrueKeyword ||
-    init.kind === ts.SyntaxKind.FalseKeyword ||
-    init.kind === ts.SyntaxKind.NullKeyword
+    ts.isPropertyAccessExpression(expr) &&
+    estChaineIdentifiants(expr.expression)
+  );
+}
+
+function estElementDonnee(element: ts.Expression): boolean {
+  return ts.isSpreadElement(element)
+    ? estDonneeStatique(element.expression, false)
+    : estDonneeStatique(element, false);
+}
+
+function estProprieteDonnee(propriete: ts.ObjectLiteralElementLike): boolean {
+  if (ts.isPropertyAssignment(propriete)) {
+    return estDonneeStatique(propriete.initializer, false);
+  }
+  if (ts.isShorthandPropertyAssignment(propriete)) {
+    return MOTIF_UPPER_SNAKE.test(propriete.name.text);
+  }
+  if (ts.isSpreadAssignment(propriete)) {
+    return estDonneeStatique(propriete.expression, false);
+  }
+  return false;
+}
+
+/**
+ * Indique si une expression est une donnée statique. À la racine, un alias
+ * nu n'est une constante que s'il cible déjà une constante UPPER_SNAKE.
+ */
+function estDonneeStatique(expr: ts.Expression, racine: boolean): boolean {
+  if (
+    ts.isParenthesizedExpression(expr) ||
+    ts.isAsExpression(expr) ||
+    ts.isSatisfiesExpression(expr)
+  ) {
+    return estDonneeStatique(expr.expression, racine);
+  }
+  if (
+    ts.isLiteralExpression(expr) ||
+    expr.kind === ts.SyntaxKind.TrueKeyword ||
+    expr.kind === ts.SyntaxKind.FalseKeyword ||
+    expr.kind === ts.SyntaxKind.NullKeyword
+  ) {
+    return true;
+  }
+  if (ts.isTemplateExpression(expr)) {
+    return expr.templateSpans.every((span) =>
+      estDonneeStatique(span.expression, false),
+    );
+  }
+  if (ts.isPrefixUnaryExpression(expr)) {
+    return estDonneeStatique(expr.operand, false);
+  }
+  if (ts.isBinaryExpression(expr)) {
+    return (
+      estDonneeStatique(expr.left, false) &&
+      estDonneeStatique(expr.right, false)
+    );
+  }
+  if (ts.isIdentifier(expr)) {
+    return MOTIF_UPPER_SNAKE.test(expr.text);
+  }
+  if (ts.isPropertyAccessExpression(expr)) {
+    return !racine && estChaineIdentifiants(expr);
+  }
+  if (ts.isArrayLiteralExpression(expr)) {
+    return expr.elements.every(estElementDonnee);
+  }
+  if (ts.isObjectLiteralExpression(expr)) {
+    return expr.properties.every(estProprieteDonnee);
+  }
+  if (ts.isCallExpression(expr)) {
+    return estObjectFreeze(expr) && expr.arguments.every(estElementDonnee);
+  }
+  if (ts.isNewExpression(expr)) {
+    return (
+      ts.isIdentifier(expr.expression) &&
+      CONSTRUCTEURS_COLLECTION.includes(expr.expression.text) &&
+      // Collection vide : état mutable du module, pas une constante.
+      (expr.arguments ?? []).length > 0 &&
+      (expr.arguments ?? []).every(estElementDonnee)
+    );
+  }
+  return false;
+}
+
+function estObjectFreeze(appel: ts.CallExpression): boolean {
+  const cible = appel.expression;
+  return (
+    ts.isPropertyAccessExpression(cible) &&
+    ts.isIdentifier(cible.expression) &&
+    cible.expression.text === "Object" &&
+    cible.name.text === "freeze"
   );
 }
 
@@ -387,12 +484,7 @@ function verifierIdentifiant(
   name: string,
   contexte: {
     readonly genre:
-      | "fonction"
-      | "methode"
-      | "variable"
-      | "parametre"
-      | "type"
-      | "classe";
+      "fonction" | "methode" | "variable" | "parametre" | "type" | "classe";
     readonly relPath: string;
     readonly estHook: boolean;
     readonly estBool: boolean;
@@ -454,7 +546,10 @@ function verifierIdentifiant(
     return undefined;
   }
 
-  // variable / parametre
+  // variable / parametre — préfixe `_` : paramètre volontairement inutilisé.
+  if (MOTIF_INUTILISE.test(name)) {
+    return undefined;
+  }
   if (MOTIF_PASCAL.test(name) && relPathEndsWithTsx(contexte.relPath)) {
     return `Identifiant variable/paramètre en PascalCase (composant attendu en déclaration dédiée) : ${name}`;
   }
@@ -503,7 +598,10 @@ function auditerNommageIdentifiants(): ArchitectureViolation[] {
       );
 
       const visiter = (node: ts.Node): void => {
-        if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) {
+        if (
+          ts.isInterfaceDeclaration(node) ||
+          ts.isTypeAliasDeclaration(node)
+        ) {
           const name = node.name.text;
           const msg = verifierIdentifiant(name, {
             genre: "type",

@@ -28,6 +28,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WeatherTimeline } from "../../../src/components/features/meteo/weather-timeline.js";
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const LARGEUR_MOBILE = 360;
@@ -516,7 +517,7 @@ describe("CASE-METEO-41 — météo de chaque passage affichée", () => {
     sessionStore.definirSession?.({
       connecte: true,
       identifiant: "utilisateur.meteo41@exemple.re",
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
@@ -526,7 +527,7 @@ describe("CASE-METEO-41 — météo de chaque passage affichée", () => {
         return reponseJson({
           connecte: true,
           identifiant: "utilisateur.meteo41@exemple.re",
-          roles: ["utilisateur"],
+          roles: [ROLE_UTILISATEUR],
         });
       }
       if (/\/api\/trail\//.test(url)) {

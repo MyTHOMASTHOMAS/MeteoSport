@@ -33,10 +33,14 @@ import { creerApplication } from "../../../src/app.js";
 import { creerServiceRegistreSources } from "../../../src/services/meteo/source-registry.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -202,12 +206,6 @@ const ATTENDU_PREV_MARINES: Readonly<Record<Situation, Attendu>> =
     }),
   });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -217,7 +215,12 @@ type EntreeRegistre = {
   readonly typesDonnees: readonly string[];
 };
 
-type SourceSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceSimulee = Omit<SourceExterne, "collecter"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
   readonly typeDonnee: TypeDonnee;
   mode: "repondre" | "panne" | "arretee";
@@ -555,7 +558,7 @@ function lireRegistreDepuisService(
   sources: SourceSimulee[],
 ): readonly EntreeRegistre[] {
   const service = creerServiceRegistreSources({
-    sources,
+    sources: sources as unknown as readonly SourceExterne[],
   }) as {
     lister?: () => readonly EntreeRegistre[];
     sources?: () => readonly EntreeRegistre[];
@@ -644,17 +647,17 @@ async function demarrerApplication(
   }
 
   const dependances = creerDependancesTest({
-    horloge,
-    lecteurDonnees: creerLecteur(),
-    registreSources: sources,
-    cacheExterneVide: true,
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_H,
-      "age_max.marines": AGE_MAX_H,
-      "age_max.vigilances": AGE_MAX_H,
-    }),
-    catalogueSources: gelerProfond(catalogue),
-  }) as {
+horloge,
+lecteurDonnees: creerLecteur(),
+registreSources: sources,
+cacheExterneVide: true,
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_H,
+"age_max.marines": AGE_MAX_H,
+"age_max.vigilances": AGE_MAX_H,
+}),
+catalogueSources: (gelerProfond(catalogue)) as unknown as NonNullable<Parameters<typeof creerDependancesTest>[0]>["catalogueSources"],
+}) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -669,7 +672,7 @@ async function demarrerApplication(
       ? dependances.serviceRegistre.lister()
       : lireRegistreDepuisService(sources);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());

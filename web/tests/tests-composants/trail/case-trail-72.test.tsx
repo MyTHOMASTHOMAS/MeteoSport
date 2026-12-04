@@ -41,6 +41,10 @@ import {
 
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { trailSearchStore } from "../../../src/stores/trail-search.store.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 
@@ -83,89 +87,47 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
-/** Réponse simulée — Données CASE (deux trajets + remplacements). */
+/**
+ * Remplacements possibles de S2 et S4 — Données CASE : un autre sentier du
+ * référentiel pour chacun (l'action n'est pas absente faute de choix).
+ */
+const REMPLACEMENTS_POSSIBLES: Readonly<Record<string, readonly string[]>> =
+  Object.freeze({ [ID_S2]: [ID_S2_ALT], [ID_S4]: [ID_S4_ALT] });
+
+/** Réponse simulée — Données CASE (deux trajets), conforme au contrat. */
 function corpsPrincipal(): unknown {
-  return gelerProfond({
-    trajetChoisi: gelerProfond({
-      id: "trajet-choisi-lpm",
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
       type: TYPE_TRAJET_CHOISI,
-      nom: NOM_LPM,
-      parcoursId: "la-possession-mafate",
-      passages: gelerProfond([
-        gelerProfond({
-          sentierId: ID_S2,
-          nom: ID_S2,
+      sentiers: [
+        {
+          id: ID_S2,
+          nom: NOM_LPM,
+          estPilote: true,
           etat: ETAT_SENTIER_FERME,
-          etatAffiche: "fermé",
-          desactive: true,
-          remplacementsPossibles: gelerProfond([
-            gelerProfond({ sentierId: ID_S2_ALT, nom: ID_S2_ALT }),
-          ]),
-        }),
-      ]),
+          libelleEtat: "fermé",
+        },
+      ],
       verdict: VERDICT_A_RISQUE,
-      resultats: gelerProfond({ verdict: VERDICT_A_RISQUE }),
-      ajustable: true,
     }),
-    trajetConseille: gelerProfond({
-      id: "trajet-conseille-re",
+    trajetConseille: creerTrajet({
       type: TYPE_TRAJET_CONSEILLE,
-      nom: NOM_ROCHE,
-      parcoursId: "roche-ecrite",
-      passages: gelerProfond([
-        gelerProfond({
-          sentierId: ID_S4,
-          nom: ID_S4,
+      sentiers: [
+        {
+          id: ID_S4,
+          nom: NOM_ROCHE,
+          estPilote: true,
           etat: ETAT_SENTIER_OUVERT,
-          etatAffiche: "ouvert",
-          desactive: false,
-          remplacementsPossibles: gelerProfond([
-            gelerProfond({ sentierId: ID_S4_ALT, nom: ID_S4_ALT }),
-          ]),
-        }),
-      ]),
+          libelleEtat: "ouvert",
+        },
+      ],
       verdict: VERDICT_FAVORABLE,
-      resultats: gelerProfond({ verdict: VERDICT_FAVORABLE }),
-      // Pas ajustable en v1 — décision équipe
-      ajustable: false,
     }),
-    remplacementsPossibles: gelerProfond({
-      [ID_S2]: gelerProfond([ID_S2_ALT]),
-      [ID_S4]: gelerProfond([ID_S4_ALT]),
-    }),
-    resultats: gelerProfond({ verdict: VERDICT_A_RISQUE }),
-    // Aucune validation GPX avant le test — Données CASE
-    traceValide: null,
-    gpxValide: false,
   });
 }
 
 function corpsDetailConseille(): unknown {
-  return gelerProfond({
-    trajetConseille: gelerProfond({
-      id: "trajet-conseille-re-detail",
-      type: TYPE_TRAJET_CONSEILLE,
-      nom: NOM_ROCHE,
-      parcoursId: "roche-ecrite",
-      passages: gelerProfond([
-        gelerProfond({
-          sentierId: ID_S4,
-          nom: ID_S4,
-          etat: ETAT_SENTIER_OUVERT,
-          remplacementsPossibles: gelerProfond([
-            gelerProfond({ sentierId: ID_S4_ALT, nom: ID_S4_ALT }),
-          ]),
-        }),
-      ]),
-      verdict: VERDICT_FAVORABLE,
-      resultats: gelerProfond({ verdict: VERDICT_FAVORABLE }),
-      ajustable: false,
-    }),
-    remplacementsPossibles: gelerProfond({
-      [ID_S4]: gelerProfond([ID_S4_ALT]),
-    }),
-    resultats: gelerProfond({ verdict: VERDICT_FAVORABLE }),
-  });
+  return corpsPrincipal();
 }
 
 const appels: AppelHttp[] = [];
@@ -208,18 +170,7 @@ function appliquerResultat(corps: unknown): void {
 
 function monterEcranChoisi(corps: unknown = corpsPrincipal()): void {
   appliquerResultat(corps);
-  render(
-    <TrailResultPage
-      resultat={corps as never}
-      reponse={corps as never}
-      trajetChoisi={
-        (corps as { trajetChoisi?: unknown }).trajetChoisi as never
-      }
-      trajetConseille={
-        (corps as { trajetConseille?: unknown }).trajetConseille as never
-      }
-    />,
-  );
+  render(<TrailResultPage resultat={corps as never} />);
 }
 
 function sansAccents(texte: string): string {
@@ -326,9 +277,9 @@ async function ouvrirDetailConseille(
 
   await waitFor(() => {
     expect(
-      screen.getByText(new RegExp(NOM_ROCHE, "i")) ??
-        screen.getByText(new RegExp(ID_S4, "i")),
-    ).toBeTruthy();
+      screen.queryAllByText(new RegExp(NOM_ROCHE, "i")).length +
+        screen.queryAllByText(new RegExp(ID_S4, "i")).length,
+    ).toBeGreaterThan(0);
   });
 
   const detail =
@@ -363,9 +314,9 @@ async function revenirAuTrajetChoisi(
 
   await waitFor(() => {
     expect(
-      screen.getByText(new RegExp(NOM_LPM, "i")) ??
-        screen.getByText(new RegExp(ID_S2, "i")),
-    ).toBeTruthy();
+      screen.queryAllByText(new RegExp(NOM_LPM, "i")).length +
+        screen.queryAllByText(new RegExp(ID_S2, "i")).length,
+    ).toBeGreaterThan(0);
   });
 }
 
@@ -398,11 +349,8 @@ describe("CASE-TRAIL-72 — ajustement du trajet choisi seulement", () => {
     const corps = corpsPrincipal();
 
     // Remplacements possibles pour S2 et S4 (revue CASE)
-    const remplacements = (corps as {
-      remplacementsPossibles: Record<string, unknown>;
-    }).remplacementsPossibles;
-    expect(remplacements[ID_S2]).toBeTruthy();
-    expect(remplacements[ID_S4]).toBeTruthy();
+    expect(REMPLACEMENTS_POSSIBLES[ID_S2]).toBeTruthy();
+    expect(REMPLACEMENTS_POSSIBLES[ID_S4]).toBeTruthy();
 
     // ——— Écran 1 : trajet choisi ———
     monterEcranChoisi(corps);

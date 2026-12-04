@@ -67,19 +67,35 @@ export const OPTIONS_DIFFICULTE_SUGGESTION: readonly SelectOption[] =
 
 const MOTIF_HEURE = /^([01]\d|2[0-3]):([0-5]\d)$/u;
 
-/** Formate un instant en date calendaire de La Réunion (`JJ/MM/AAAA`). */
+/**
+ * Formate un instant en date calendaire de La Réunion (`JJ/MM/AAAA`).
+ *
+ * @param instant - Instant.
+ * @returns Valeur de type `string`.
+ */
 export function formaterJourSuggestion(instant: Readonly<Date>): string {
   const c = versFuseauReunion(instant);
   return `${String(c.jour).padStart(2, "0")}/${String(c.mois).padStart(2, "0")}/${c.annee}`;
 }
 
-/** Normalise une heure saisie vers `HH:MM`, ou `null` si invalide. */
+/**
+ * Normalise une heure saisie vers `HH:MM`, ou `null` si invalide.
+ *
+ * @param brute - Brute.
+ * @returns Valeur de type `string | null`.
+ */
 export function normaliserHeureSuggestion(brute: string): string | null {
   const match = MOTIF_HEURE.exec(brute.trim().replace("h", ":"));
   return match ? `${match[1]}:${match[2]}` : null;
 }
 
-/** Valide une plage de distance en kilomètres. */
+/**
+ * Valide une plage de distance en kilomètres.
+ *
+ * @param minBrut - Min brut.
+ * @param maxBrut - Max brut.
+ * @returns Valeur de type `Pick<ErreursSuggestion, "distanceMin" | "distanceMax" | "plageDistance">`.
+ */
 export function validerPlageDistance(
   minBrut: string,
   maxBrut: string,
@@ -106,7 +122,12 @@ export function validerPlageDistance(
   return {};
 }
 
-/** Valide un dénivelé optionnel (vide autorisé, sinon strictement positif). */
+/**
+ * Valide un dénivelé optionnel (vide autorisé, sinon strictement positif).
+ *
+ * @param brute - Brute.
+ * @returns Valeur de type `string | undefined`.
+ */
 export function validerDeniveleOptionnel(brute: string): string | undefined {
   const texte = brute.trim();
   if (texte.length === 0) {
@@ -138,6 +159,8 @@ export interface EntreesSuggestion {
  * Valide les entrées et construit le corps JSON de suggestion, ou les erreurs.
  *
  * @complexityExemption Validation multi-champs selon le mode de suggestion (distance ou niveau)
+ * @param entrees - Entrees.
+ * @returns Valeur de type `| { readonly ok: true; readonly corps: Readonly<Record<string, unknown>> } | { readonly ok: false; readonly erreurs: ErreursSuggestion }`.
  */
 export function preparerRequeteSuggestion(
   entrees: EntreesSuggestion,

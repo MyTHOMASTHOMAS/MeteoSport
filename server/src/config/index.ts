@@ -8,7 +8,6 @@
  */
 export * from "./env.config.js";
 export * from "./parameter-catalog.config.js";
-export * from "./parameter-set.config.js";
 export * from "./weather-zones.config.js";
 export * from "./referential-import.config.js";
 export * from "./rule-tables.config.js";

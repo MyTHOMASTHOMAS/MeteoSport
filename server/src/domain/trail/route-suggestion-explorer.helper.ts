@@ -238,18 +238,18 @@ export function choisirMeilleurCandidat(
  * Convertit un candidat en `TraceSuggeree` figée.
  *
  * @param candidat - Candidat retenu.
- * @param dansLaPlage - Indique si la trace respecte la plage cible.
+ * @param isDansLaPlage - Indique si la trace respecte la plage cible.
  * @returns Trace suggérée ou trace proche.
  */
 export function formaterTraceSuggeree(
   candidat: Readonly<CandidatSuggestion>,
-  dansLaPlage: boolean,
+  isDansLaPlage: boolean,
 ): TraceSuggeree {
   return Object.freeze({
     ...candidat.trajet,
-    type: dansLaPlage ? TYPE_TRAJET_CHOISI : TYPE_PARCOURS_PROCHE,
-    dansLaPlage,
-    estTraceProche: !dansLaPlage,
+    type: isDansLaPlage ? TYPE_TRAJET_CHOISI : TYPE_PARCOURS_PROCHE,
+    dansLaPlage: isDansLaPlage,
+    estTraceProche: !isDansLaPlage,
     dureeEstimeeMinutes: candidat.dureeEstimeeMinutes,
   });
 }

@@ -45,7 +45,12 @@ export interface CandidatScore {
   readonly criteresRetires: readonly CriterePeche[];
 }
 
-/** Trie et déduplique des textes de façon déterministe. */
+/**
+ * Trie et déduplique des textes de façon déterministe.
+ *
+ * @param valeurs - Valeurs.
+ * @returns Valeur de type `readonly string[]`.
+ */
 export function trierTextesUniques(
   valeurs: readonly string[],
 ): readonly string[] {
@@ -54,7 +59,12 @@ export function trierTextesUniques(
   );
 }
 
-/** Trie et déduplique des critères pêche de façon déterministe. */
+/**
+ * Trie et déduplique des critères pêche de façon déterministe.
+ *
+ * @param valeurs - Valeurs.
+ * @returns Valeur de type `readonly CriterePeche[]`.
+ */
 export function trierCriteresUniques(
   valeurs: readonly CriterePeche[],
 ): readonly CriterePeche[] {
@@ -63,7 +73,13 @@ export function trierCriteresUniques(
   );
 }
 
-/** Résout la distance en kilomètres depuis km ou mètres. */
+/**
+ * Résout la distance en kilomètres depuis km ou mètres.
+ *
+ * @param distanceKm - Distance km.
+ * @param metres - Metres.
+ * @returns Valeur de type `number`.
+ */
 export function resoudreDistanceKm(
   distanceKm: number | undefined,
   metres: number | undefined,
@@ -77,7 +93,14 @@ export function resoudreDistanceKm(
   return 0;
 }
 
-/** Calcule le score d'un candidat (0..100). */
+/**
+ * Calcule le score d'un candidat (0..100).
+ *
+ * @param scoreExplicite - Score explicite.
+ * @param verdict - Verdict.
+ * @param nbDefavorables - Nb defavorables.
+ * @returns Valeur de type `number`.
+ */
 export function calculerScoreCandidat(
   scoreExplicite: number | null | undefined,
   verdict: NiveauVerdict,
@@ -94,7 +117,13 @@ export function calculerScoreCandidat(
   return Math.max(0, SCORE_MAX - PENALITE_CRITERE * nb);
 }
 
-/** Comparateur déterministe de candidats (score desc, distance asc, id asc). */
+/**
+ * Comparateur déterministe de candidats (score desc, distance asc, id asc).
+ *
+ * @param a - A.
+ * @param b - B.
+ * @returns Valeur de type `number`.
+ */
 export function comparerCandidats(a: CandidatScore, b: CandidatScore): number {
   if (b.score !== a.score) {
     return b.score - a.score;
@@ -115,7 +144,12 @@ function estSentierDefavorableEtabli(c: CandidatScore): boolean {
   return c.critereDefavorableEtabli || !c.incomplet;
 }
 
-/** Résout le jour civil `YYYY-MM-DD` depuis l'entrée sans horloge système. */
+/**
+ * Résout le jour civil `YYYY-MM-DD` depuis l'entrée sans horloge système.
+ *
+ * @param entree - Entree.
+ * @returns Valeur de type `string`.
+ */
 export function resoudreJourComparateur(entree: EntreeComparateur): string {
   if (
     typeof entree.jour === "string" &&
@@ -132,7 +166,13 @@ export function resoudreJourComparateur(entree: EntreeComparateur): string {
   return "1970-01-01";
 }
 
-/** Résout le créneau évalué `[debut, fin]` du comparateur. */
+/**
+ * Résout le créneau évalué `[debut, fin]` du comparateur.
+ *
+ * @param entree - Entree.
+ * @param jour - Jour.
+ * @returns Valeur de type `{ readonly debut: string; readonly fin: string }`.
+ */
 export function resoudreCreneauComparateur(
   entree: EntreeComparateur,
   jour: string,
@@ -157,7 +197,12 @@ export function resoudreCreneauComparateur(
   });
 }
 
-/** Construit une évaluation non évaluable (sources indisponibles ou ensemble vide). */
+/**
+ * Construit une évaluation non évaluable (sources indisponibles ou ensemble vide).
+ *
+ * @param args - Args.
+ * @returns Valeur de type `EvaluationActiviteComparateur`.
+ */
 export function creerEvaluationNonEvaluable(args: {
   readonly activite: "trail" | "peche";
   readonly motif: string;
@@ -178,10 +223,16 @@ export function creerEvaluationNonEvaluable(args: {
   });
 }
 
-/** Évalue l'activité trail à partir des sentiers du panel pilote proches. */
+/**
+ * Évalue l'activité trail à partir des sentiers du panel pilote proches.
+ *
+ * @param sentiers - Sentiers.
+ * @param isVigilanceActive - Vigilance active.
+ * @returns Valeur de type `EvaluationActiviteComparateur`.
+ */
 export function evaluerActiviteTrail(
   sentiers: readonly CandidatSentierComparateur[],
-  vigilanceActive: boolean,
+  isVigilanceActive: boolean,
 ): EvaluationActiviteComparateur {
   const evaluables = sentiers
     .filter((s) => s.evaluable !== false)
@@ -230,7 +281,7 @@ export function evaluerActiviteTrail(
     verdict = VERDICT_A_RISQUE;
   } else if (tousDefOuRisque) {
     verdict = VERDICT_DEFAVORABLE;
-  } else if (vigilanceActive) {
+  } else if (isVigilanceActive) {
     verdict = VERDICT_A_RISQUE;
   }
 

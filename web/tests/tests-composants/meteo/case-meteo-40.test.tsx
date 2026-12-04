@@ -21,12 +21,7 @@
  *   (`signature-web-etat.md`)
  * - Schémas prévisions ← SHD-SCH-008 (`signature-shared.md`)
  */
-import {
-  cleanup,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,6 +31,16 @@ import { SpotForecast } from "../../../src/components/features/peche/spot-foreca
 import { SpotPage } from "../../../src/pages/spot-page.js";
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
+import {
+  creerPrevisionsSpot,
+  creerPrevisionsZone,
+} from "../../helpers/meteo.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const LARGEUR_MOBILE = 360;
@@ -163,17 +168,14 @@ function creneau(
   return gelerProfond({
     heure,
     temperatureC:
-      options?.temperatureC ??
-      valeurBase(zoneCode, jourIndex, heure, "temp"),
+      options?.temperatureC ?? valeurBase(zoneCode, jourIndex, heure, "temp"),
     pluieMm: options?.pluieAbsente
       ? null
       : (options?.pluieMm ?? valeurBase(zoneCode, jourIndex, heure, "pluie")),
     ventMoyenKmh:
-      options?.ventMoyenKmh ??
-      valeurBase(zoneCode, jourIndex, heure, "vent"),
+      options?.ventMoyenKmh ?? valeurBase(zoneCode, jourIndex, heure, "vent"),
     rafalesKmh:
-      options?.rafalesKmh ??
-      valeurBase(zoneCode, jourIndex, heure, "rafales"),
+      options?.rafalesKmh ?? valeurBase(zoneCode, jourIndex, heure, "rafales"),
     ensoleillement: valeurBase(zoneCode, jourIndex, heure, "soleil"),
     indisponible: false,
   });
@@ -331,6 +333,21 @@ const MAFATE = previsionsMafate();
 const POSSESSION = previsionsPossession();
 const ZONES_ITINERAIRE = Object.freeze([MAFATE, POSSESSION]);
 
+/** Prévisions de zone au format du contrat `shared` (SHD-SCH-008). */
+function versContrat(zone: ZonePrevisions): unknown {
+  return creerPrevisionsZone({
+    zoneId: zone.zoneId,
+    nomZone: zone.nom,
+    dateDonnee: zone.dateMiseAJour,
+    jours: zone.jours,
+  });
+}
+
+/** Prévisions du spot rattaché à la zone, au format du contrat. */
+function spotContrat(zone: ZonePrevisions): unknown {
+  return creerPrevisionsSpot({ spotId: ID_SPOT, meteo: versContrat(zone) });
+}
+
 function compterHeures(zone: ZonePrevisions): number {
   return zone.jours.reduce((n, j) => n + j.heures.length, 0);
 }
@@ -412,9 +429,7 @@ function assertNomEtDate(
   expect(formatMajAffichee(majIso).test(texte), `date MAJ ${nom}`).toBe(true);
   // Pas le nom/date de l'autre zone.
   expect(texte.includes(autreNom), `pas ${autreNom}`).toBe(false);
-  expect(formatMajAffichee(autreMaj).test(texte), `pas MAJ autre`).toBe(
-    false,
-  );
+  expect(formatMajAffichee(autreMaj).test(texte), `pas MAJ autre`).toBe(false);
 }
 
 function assertIndisponibleAffiche(contexte: string): void {
@@ -427,10 +442,7 @@ function assertIndisponibleAffiche(contexte: string): void {
 }
 
 function assertPluieZero(): void {
-  expect(
-    /0\s*mm/.test(texteZone()),
-    "pluie 0 mm affichée « 0 mm »",
-  ).toBe(true);
+  expect(/0\s*mm/.test(texteZone()), "pluie 0 mm affichée « 0 mm »").toBe(true);
 }
 
 function assertSynthese(zone: ZonePrevisions, jourIndex: number): void {
@@ -448,14 +460,9 @@ function assertSynthese(zone: ZonePrevisions, jourIndex: number): void {
   expect(texte.includes(String(syn.rafalesMaxKmh))).toBe(true);
 
   if (syn.partielle) {
-    expect(/partielle|incomplète/i.test(texte), "mention partielle").toBe(
-      true,
-    );
+    expect(/partielle|incomplète/i.test(texte), "mention partielle").toBe(true);
   } else {
-    expect(
-      /partielle|incomplète/i.test(texte),
-      "pas partielle",
-    ).toBe(false);
+    expect(/partielle|incomplète/i.test(texte), "pas partielle").toBe(false);
   }
 
   if (jour.libelle === "aujourd'hui") {
@@ -466,10 +473,7 @@ function assertSynthese(zone: ZonePrevisions, jourIndex: number): void {
   }
 }
 
-function assertCreneauHoraire(
-  c: Creneau,
-  etiquette: string,
-): void {
+function assertCreneauHoraire(c: Creneau, etiquette: string): void {
   const texte = texteZone();
   const hh = formatHeure(c.heure);
   expect(
@@ -507,7 +511,7 @@ function assertCreneauHoraire(
 function monterForecastDays(zones: readonly ZonePrevisions[]): void {
   render(
     <ForecastDays
-      zones={zones}
+      zones={zones.map(versContrat) as never}
       instant={INSTANT}
       vueInitiale="horaire"
     />,
@@ -517,11 +521,7 @@ function monterForecastDays(zones: readonly ZonePrevisions[]): void {
 function monterSpotForecast(zone: ZonePrevisions): void {
   render(
     <MemoryRouter>
-      <SpotForecast
-        spotId={ID_SPOT}
-        previsions={zone}
-        instant={INSTANT}
-      />
+      <SpotForecast previsions={spotContrat(zone) as never} />
     </MemoryRouter>,
   );
 }
@@ -544,7 +544,7 @@ describe("CASE-METEO-40 — écran des prévisions sur 3 jours", () => {
     sessionStore.definirSession?.({
       connecte: true,
       identifiant: "utilisateur.meteo40@exemple.re",
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
@@ -554,31 +554,27 @@ describe("CASE-METEO-40 — écran des prévisions sur 3 jours", () => {
         return reponseJson({
           connecte: true,
           identifiant: "utilisateur.meteo40@exemple.re",
-          roles: ["utilisateur"],
+          roles: [ROLE_UTILISATEUR],
         });
       }
       if (/\/api\/meteo\/zones\/.*mafate.*\/previsions/i.test(url)) {
-        return reponseJson(MAFATE);
+        return reponseJson(versContrat(MAFATE));
       }
       if (/\/api\/meteo\/zones\/.*possession.*\/previsions/i.test(url)) {
-        return reponseJson(POSSESSION);
+        return reponseJson(versContrat(POSSESSION));
       }
       if (/\/api\/spots\//.test(url)) {
-        return reponseJson({
-          id: ID_SPOT,
-          nom: "Spot Mafate",
-          zoneId: ID_MAFATE,
-          previsions: MAFATE,
-        });
+        return reponseJson(spotContrat(MAFATE));
       }
       if (/\/api\/trail\//.test(url)) {
-        return reponseJson({
-          zones: ZONES_ITINERAIRE,
-          previsionsParZone: {
-            [ID_MAFATE]: MAFATE,
-            [ID_POSSESSION]: POSSESSION,
-          },
-        });
+        return reponseJson(
+          creerReponseItineraire({
+            trajetChoisi: creerTrajet({
+              sentiers: [{ id: "s-mafate", nom: "Sentier Mafate" }],
+              zones: [{ zoneId: ID_MAFATE, nomZone: ZONE_MAFATE }],
+            }),
+          }),
+        );
       }
       return reponseJson({});
     });
@@ -602,8 +598,7 @@ describe("CASE-METEO-40 — écran des prévisions sur 3 jours", () => {
 
     for (const zone of ZONES_ITINERAIRE) {
       await selectionner(user, new RegExp(zone.nom, "i"));
-      const autre =
-        zone.zoneId === ID_MAFATE ? POSSESSION : MAFATE;
+      const autre = zone.zoneId === ID_MAFATE ? POSSESSION : MAFATE;
       assertNomEtDate(
         zone.nom,
         zone.dateMiseAJour,
@@ -615,7 +610,7 @@ describe("CASE-METEO-40 — écran des prévisions sur 3 jours", () => {
         const jour = zone.jours[j]!;
         await selectionner(
           user,
-          new RegExp(jour.libelle.replace("'", "['’]?"), "i"),
+          new RegExp(`^${jour.libelle.replace("'", "['’]?")}$`, "i"),
         );
 
         // Vue heure par heure
@@ -624,10 +619,7 @@ describe("CASE-METEO-40 — écran des prévisions sur 3 jours", () => {
         expect(jour.heures.length).toBeGreaterThan(0);
 
         for (const c of jour.heures) {
-          assertCreneauHoraire(
-            c,
-            `${zone.nom} ${jour.libelle}`,
-          );
+          assertCreneauHoraire(c, `${zone.nom} ${jour.libelle}`);
         }
 
         // Cas particulier : 10h demain Mafate — pluie absente, autres gardées.
@@ -670,7 +662,7 @@ describe("CASE-METEO-40 — écran des prévisions sur 3 jours", () => {
       const jour = MAFATE.jours[j]!;
       await selectionner(
         user,
-        new RegExp(jour.libelle.replace("'", "['’]?"), "i"),
+        new RegExp(`^${jour.libelle.replace("'", "['’]?")}$`, "i"),
       );
 
       await afficherVueHoraire(user);
@@ -697,7 +689,21 @@ describe("CASE-METEO-40 — écran des prévisions sur 3 jours", () => {
     render(
       <MemoryRouter initialEntries={["/trail/resultat"]}>
         <Routes>
-          <Route path="/trail/resultat" element={<TrailResultPage />} />
+          <Route
+            path="/trail/resultat"
+            element={
+              <TrailResultPage
+                resultat={
+                  creerReponseItineraire({
+                    trajetChoisi: creerTrajet({
+                      sentiers: [{ id: "s-mafate", nom: "Sentier Mafate" }],
+                      zones: [{ zoneId: ID_MAFATE, nomZone: ZONE_MAFATE }],
+                    }),
+                  }) as never
+                }
+              />
+            }
+          />
           <Route path="/spots/:id" element={<SpotPage />} />
         </Routes>
       </MemoryRouter>,

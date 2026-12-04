@@ -492,7 +492,7 @@ function etablirMeteoPassages(
   for (const passage of passages) {
     resultats.push(
       calculerMeteoAuPassage(
-        gelerProfond({
+        (gelerProfond({
           tronconId: passage.tronconId,
           sens: passage.sens,
           zoneId: passage.zoneId,
@@ -502,7 +502,7 @@ function etablirMeteoPassages(
           instant: INSTANT_ISO,
           ageMaxHeures: AGE_MAX_HEURES,
           fuseau: FUSEAU_REUNION,
-        }),
+        })) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
       ),
     );
   }

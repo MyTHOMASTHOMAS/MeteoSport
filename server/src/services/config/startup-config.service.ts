@@ -27,12 +27,12 @@ import type { Journaliseur, NiveauJournal } from "../../types/logger.types.js";
 import {
   detecterReferencesOrphelines,
   signalerOrphelines,
-} from "./startup-config-orphan.helper.js";
+} from "./startup-config-orphan.service.js";
 import {
   figerDecoupage,
   motifChevauchement,
   zonesDepuisDecoupage,
-} from "./startup-config-zones.helper.js";
+} from "./startup-config-zones.service.js";
 
 /** Dépendances injectées du chargement de configuration. */
 export interface DependancesConfigurationDemarrage {

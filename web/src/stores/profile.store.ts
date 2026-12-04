@@ -89,13 +89,13 @@ export const profileStore = Object.freeze({
   /**
    * Active ou désactive le mode « bienvenue » suite à une inscription réussie.
    *
-   * @param modeBienvenue - `true` juste après l'inscription.
+   * @param isModeBienvenue - `true` juste après l'inscription.
    */
-  definirModeBienvenue: (modeBienvenue: boolean): void => {
+  definirModeBienvenue: (isModeBienvenue: boolean): void => {
     magasin.mettreAJour((courant) =>
       Object.freeze({
         ...courant,
-        modeBienvenue,
+        modeBienvenue: isModeBienvenue,
       }),
     );
   },

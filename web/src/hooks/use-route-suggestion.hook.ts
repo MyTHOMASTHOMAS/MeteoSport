@@ -10,6 +10,7 @@ import type {
   ReponseItineraire,
   Trajet,
 } from "@meteosport/shared/types/itinerary.types.js";
+import { flushSync } from "react-dom";
 import { useCallback, useState } from "react";
 
 import { suggererItineraire } from "../api/trail.api.js";
@@ -83,7 +84,7 @@ export function useRouteSuggestion(): EtatHookSuggestionTrace {
           trailSearchStore.definirResultat(reponse.donnees);
           return reponse;
         }
-        setErreur(messageEchecSuggestion(reponse));
+        flushSync(() => setErreur(messageEchecSuggestion(reponse)));
         return reponse;
       } finally {
         setIsChargement(false);

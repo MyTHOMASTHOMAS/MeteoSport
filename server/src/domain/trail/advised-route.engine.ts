@@ -140,77 +140,82 @@ function motifDepartage(perdant: CandidatEvalue, retenu: CandidatEvalue): string
 }
 
 /**
- * Détermine si un trajet conseillé est déclenché et sélectionne le meilleur
- * candidat du panel pilote selon les règles fixes de `SPEC-TRAIL-07`.
+ * Résultat sans trajet conseillé (non déclenché, hors panel, aucun candidat).
  *
- * @param entree - Trajet choisi, filtres, états, alertes et candidats du panel.
- * @returns Trajet conseillé retenu ou message d'absence/indisponibilité.
+ * @param params - Déclenchement, issue, message et candidats écartés.
+ * @returns Résultat figé.
  */
-export function choisirTrajetConseille(
+function resultatSansTrajet(params: {
+  readonly declenche: boolean;
+  readonly issue: string;
+  readonly message: string | null;
+  readonly candidatsEcartes: readonly CandidatEcarte[];
+}): ResultatTrajetConseille {
+  return Object.freeze({
+    declenche: params.declenche,
+    issue: params.issue,
+    typeMessage: params.message === null ? null : params.issue,
+    message: params.message,
+    trajetConseille: null,
+    verdict: null,
+    avertissementARisque: false,
+    alertes: Object.freeze([]),
+    candidatsEcartes: params.candidatsEcartes,
+    trace: Object.freeze({ candidatsEcartes: params.candidatsEcartes }),
+  }) as ResultatTrajetConseille;
+}
+
+/**
+ * Écartement tracé d'un candidat non admissible (sentier et sens si connus).
+ *
+ * @param candidat - Candidat écarté.
+ * @param evaluation - Motif et localisation de l'indisponibilité.
+ * @returns Entrée figée.
+ */
+function ecartNonAdmissible(
+  candidat: CandidatTrajetConseille,
+  evaluation: Readonly<{ motif: string; sentierId?: string; sens?: string | null }>,
+): CandidatEcarte {
+  return Object.freeze({
+    parcoursId: candidat.parcoursId ?? candidat.id ?? "",
+    nom: candidat.nom ?? null,
+    motif: evaluation.motif,
+    ...(evaluation.sentierId === undefined
+      ? {}
+      : { sentierId: evaluation.sentierId, sens: evaluation.sens ?? null }),
+  });
+}
+
+/**
+ * Évalue les candidats du panel : admissibles classés selon les règles fixes,
+ * et candidats écartés (non admissibles ou battus) triés par identifiant.
+ *
+ * @param entree - Entrée du moteur.
+ * @param sentiersDesactives - Sentiers désactivés du trajet choisi.
+ * @returns Candidats classés et écartés.
+ */
+function classerCandidats(
   entree: EntreeTrajetConseille,
-): ResultatTrajetConseille {
-  const { aSentierDesactive, dansPanelPilote, sentiersDesactives } =
-    analyserDeclenchement(entree);
-
-  if (!aSentierDesactive) {
-    return Object.freeze({
-      declenche: false,
-      issue: "aucun_sentier_desactive",
-      typeMessage: null,
-      message: null,
-      trajetConseille: null,
-      verdict: null,
-      avertissementARisque: false,
-      alertes: Object.freeze([]),
-      candidatsEcartes: Object.freeze([]),
-      trace: Object.freeze({ candidatsEcartes: Object.freeze([]) }),
-    });
-  }
-
-  if (!dansPanelPilote) {
-    return Object.freeze({
-      declenche: true,
-      issue: "non_disponible_parcours",
-      typeMessage: "non_disponible_parcours",
-      message: MESSAGE_HORS_PANEL,
-      trajetConseille: null,
-      verdict: null,
-      avertissementARisque: false,
-      alertes: Object.freeze([]),
-      candidatsEcartes: Object.freeze([]),
-      trace: Object.freeze({ candidatsEcartes: Object.freeze([]) }),
-    });
-  }
-
-  const candidatsBruts = entree.candidats ?? [];
+  sentiersDesactives: ReturnType<typeof analyserDeclenchement>["sentiersDesactives"],
+): {
+  readonly meilleur: CandidatEvalue | undefined;
+  readonly candidatsEcartes: readonly CandidatEcarte[];
+} {
   const admissibles: CandidatEvalue[] = [];
   const ecartes: CandidatEcarte[] = [];
-
-  for (const candidat of candidatsBruts) {
+  for (const candidat of entree.candidats ?? []) {
     // R-06 / REQ-023 : un parcours hors panel pilote n'est jamais un candidat ;
     // il n'apparaît donc ni dans le résultat ni dans la trace.
     if (candidat.horsPanel === true || candidat.dansPanelPilote === false) {
       continue;
     }
-    const evalAdmissibilite = evaluerAdmissibiliteCandidat(
+    const evaluation = evaluerAdmissibiliteCandidat(
       candidat,
       entree,
       sentiersDesactives,
     );
-    if (!evalAdmissibilite.admissible) {
-      ecartes.push(
-        Object.freeze({
-          parcoursId: candidat.parcoursId ?? candidat.id ?? "",
-          nom: candidat.nom ?? null,
-          motif: evalAdmissibilite.motif,
-          ...(evalAdmissibilite.sentierId === undefined
-            ? {}
-            : {
-                sentierId: evalAdmissibilite.sentierId,
-                sens: evalAdmissibilite.sens ?? null,
-              }),
-        }),
-      );
+    if (!evaluation.admissible) {
+      ecartes.push(ecartNonAdmissible(candidat, evaluation));
       continue;
     }
     const ids =
@@ -225,10 +230,8 @@ export function choisirTrajetConseille(
       alertes,
     });
   }
-
-  const classes = [...admissibles].sort(comparerCandidats);
-  const meilleur = classes[0];
-  for (const perdant of classes.slice(1)) {
+  const [meilleur, ...perdants] = [...admissibles].sort(comparerCandidats);
+  for (const perdant of perdants) {
     ecartes.push(
       Object.freeze({
         parcoursId: perdant.candidat.parcoursId ?? perdant.candidat.id ?? "",
@@ -237,25 +240,56 @@ export function choisirTrajetConseille(
       }),
     );
   }
-  const candidatsEcartes = Object.freeze(
-    [...ecartes].sort((a, b) => a.parcoursId.localeCompare(b.parcoursId)),
-  );
-  const trace = Object.freeze({ candidatsEcartes });
+  return {
+    meilleur,
+    candidatsEcartes: Object.freeze(
+      [...ecartes].sort((a, b) => a.parcoursId.localeCompare(b.parcoursId)),
+    ),
+  };
+}
 
-  if (meilleur === undefined) {
-    return Object.freeze({
-      declenche: true,
-      issue: "aucun_trajet_conseille",
-      typeMessage: "aucun_trajet_conseille",
-      message: MESSAGE_AUCUN_CANDIDAT,
-      trajetConseille: null,
-      verdict: null,
-      avertissementARisque: false,
-      alertes: Object.freeze([]),
-      candidatsEcartes,
-      trace,
+/**
+ * Détermine si un trajet conseillé est déclenché et sélectionne le meilleur
+ * candidat du panel pilote selon les règles fixes de `SPEC-TRAIL-07`.
+ *
+ * @param entree - Trajet choisi, filtres, états, alertes et candidats du panel.
+ * @returns Trajet conseillé retenu ou message d'absence/indisponibilité.
+ */
+export function choisirTrajetConseille(
+  entree: EntreeTrajetConseille,
+): ResultatTrajetConseille {
+  const { aSentierDesactive, dansPanelPilote, sentiersDesactives } =
+    analyserDeclenchement(entree);
+  const aucun: readonly CandidatEcarte[] = Object.freeze([]);
+  if (!aSentierDesactive) {
+    return resultatSansTrajet({
+      declenche: false,
+      issue: "aucun_sentier_desactive",
+      message: null,
+      candidatsEcartes: aucun,
     });
   }
+  if (!dansPanelPilote) {
+    return resultatSansTrajet({
+      declenche: true,
+      issue: "non_disponible_parcours",
+      message: MESSAGE_HORS_PANEL,
+      candidatsEcartes: aucun,
+    });
+  }
+  const { meilleur, candidatsEcartes } = classerCandidats(
+    entree,
+    sentiersDesactives,
+  );
+  if (meilleur === undefined) {
+    return resultatSansTrajet({
+      declenche: true,
+      issue: "aucun_trajet_conseille",
+      message: MESSAGE_AUCUN_CANDIDAT,
+      candidatsEcartes,
+    });
+  }
+  const trace = Object.freeze({ candidatsEcartes });
 
   const verdict =
     typeof meilleur.candidat.verdict === "string"

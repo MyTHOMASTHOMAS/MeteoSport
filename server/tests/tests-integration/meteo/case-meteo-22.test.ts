@@ -39,6 +39,12 @@ import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+
+/** Vue d'inspection permissive de `DefinitionRoute` : variantes de noms de champs tolérées par le CASE. */
+type DefinitionRouteInspecte = DefinitionRoute & {
+  readonly path?: unknown;
+};
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -103,12 +109,6 @@ const COMPTE_ADMIN = Object.freeze({
   motDePasse: "Mafate-2027",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -422,21 +422,21 @@ async function demarrerApplication(): Promise<ContexteApp> {
   const source = creerSourceSimulee();
 
   const dependances = creerDependancesTest({
-    horloge,
-    registreSources: [source],
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_HEURES,
-      "pluies.duree_conservation": 72,
-      "clarte.seuil_mauvaise_mm": 30,
-      "clarte.periode_heures": DUREE_CUMUL_H,
-    }),
-    catalogueSources: Object.freeze({
-      [ID_SOURCE]: Object.freeze({
-        sourceGratuite: true,
-        typesDonnees: Object.freeze(["previsions"]),
-      }),
-    }),
-  }) as Record<string, unknown> & {
+horloge,
+registreSources: [source],
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_HEURES,
+"pluies.duree_conservation": 72,
+"clarte.seuil_mauvaise_mm": 30,
+"clarte.periode_heures": DUREE_CUMUL_H,
+}),
+catalogueSources: Object.freeze({
+[ID_SOURCE]: Object.freeze({
+sourceGratuite: true,
+typesDonnees: Object.freeze(["previsions"]),
+}),
+}),
+}) as unknown as Record<string, unknown> & {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -451,7 +451,7 @@ async function demarrerApplication(): Promise<ContexteApp> {
     INSTANT_ISO,
   );
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -853,7 +853,7 @@ function materialiserChemin(chemin: string): string {
   return chemin.replace(/:[A-Za-z_][A-Za-z0-9_]*/g, ID_SENTIER);
 }
 
-function routeLitHistoriqueOuCumul(route: DefinitionRoute): boolean {
+function routeLitHistoriqueOuCumul(route: DefinitionRouteInspecte): boolean {
   const chemin = String(route.chemin ?? route.path ?? "").toLowerCase();
   const desc = String(route.description ?? "").toLowerCase();
   return (
@@ -953,8 +953,8 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
     // --- Chaque route : demande valide + succès + aucune valeur interdite ---
     const demandes = catalogueDemandesValides();
     for (const route of registre) {
-      const methode = String(route.methode ?? route.method ?? "").toUpperCase();
-      const cheminModele = String(route.chemin ?? route.path ?? "");
+      const methode = String(route.methode ?? (route as { readonly method?: unknown }).method ?? "").toUpperCase();
+      const cheminModele = String(route.chemin ?? (route as { readonly path?: unknown }).path ?? "");
       const cle = cleRoute(methode, cheminModele);
       const demande = demandes.get(cle);
       expect(
@@ -1038,8 +1038,8 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
     // toute route registre sans entrée = déjà assertée ci-dessus).
     for (const cle of demandes.keys()) {
       const presente = registre.some((r) => {
-        const m = String(r.methode ?? r.method ?? "").toUpperCase();
-        const c = String(r.chemin ?? r.path ?? "");
+        const m = String(r.methode ?? (r as { readonly method?: unknown }).method ?? "").toUpperCase();
+        const c = String(r.chemin ?? (r as { readonly path?: unknown }).path ?? "");
         return cleRoute(m, c) === cle;
       });
       expect(presente, `entrée catalogue orpheline ${cle}`).toBe(true);
@@ -1047,7 +1047,7 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
 
     // Niveaux d'accès du registre couverts (public / utilisateur / admin).
     const niveaux = new Set(
-      registre.map((r) => r.niveauAcces ?? r.accessLevel),
+      registre.map((r) => r.niveauAcces ?? (r as { readonly accessLevel?: unknown }).accessLevel),
     );
     expect(niveaux.has(NIVEAU_ACCES_PUBLIC)).toBe(true);
     expect(niveaux.has(NIVEAU_ACCES_UTILISATEUR)).toBe(true);

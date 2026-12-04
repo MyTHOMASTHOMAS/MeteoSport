@@ -167,7 +167,7 @@ function gelerProfond<T>(valeur: T): T {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
@@ -182,7 +182,7 @@ function idsSentiers(trajet: TrajetChoisi): string[] {
 }
 
 function longueurKm(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM / 1000;
   if (typeof o.longueurKm === "number") return o.longueurKm;
   if (typeof o.distanceM === "number") return o.distanceM / 1000;
@@ -236,24 +236,24 @@ function construire(
   );
   expect(trajet, "un seul trajet choisi").toBeTruthy();
   expect(nombreTrajets(trajet)).toBe(1);
-  return trajet;
+  return trajet!;
 }
 
 describe("CASE-TRAIL-57 — itinéraire le plus court choisi", () => {
   it("test_CASE_TRAIL_57_itineraire_le_plus_court_choisi", () => {
     // Préconditions revue : S4 plus court mais pas plus plat ni plus facile
-    expect(SENTIER_S4.longueurM).toBeLessThan(SENTIER_S2.longueurM + SENTIER_S3.longueurM);
-    expect(SENTIER_S4.longueurM).toBeLessThan(SENTIER_S1.longueurM);
-    expect(SENTIER_S4.denivelePositifM).toBeGreaterThan(SENTIER_S1.denivelePositifM);
+    expect(SENTIER_S4.longueurM).toBeLessThan(SENTIER_S2.longueurM! + SENTIER_S3.longueurM!);
+    expect(SENTIER_S4.longueurM).toBeLessThan(SENTIER_S1.longueurM!);
+    expect(SENTIER_S4.denivelePositifM).toBeGreaterThan(SENTIER_S1.denivelePositifM!);
     expect(SENTIER_S4.denivelePositifM).toBeGreaterThan(
-      SENTIER_S2.denivelePositifM + SENTIER_S3.denivelePositifM,
+      SENTIER_S2.denivelePositifM! + SENTIER_S3.denivelePositifM!,
     );
     expect(SENTIER_S4.cotation).toBe(COTATION_DIFFICILE);
 
     // S5 / S6 : même longueur exacte ; S5 plus dur (id seul départage)
     expect(SENTIER_S5.longueurM).toBe(SENTIER_S6.longueurM);
     expect(SENTIER_S5.longueurM).toBe(5000);
-    expect(SENTIER_S5.denivelePositifM).toBeGreaterThan(SENTIER_S6.denivelePositifM);
+    expect(SENTIER_S5.denivelePositifM).toBeGreaterThan(SENTIER_S6.denivelePositifM!);
     expect(SENTIER_S5.cotation).toBe(COTATION_DIFFICILE);
     expect(SENTIER_S6.cotation).toBe(COTATION_FACILE);
     expect(ID_S5 < ID_S6).toBe(true);

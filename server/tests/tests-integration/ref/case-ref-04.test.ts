@@ -21,11 +21,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository,
+  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceGrapheSentiers } from "../../../src/services/referential/trail-graph.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -88,12 +89,6 @@ const EMPRISE_SECTEUR = Object.freeze({
   maxLatitude: -21.05,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type SentierLu = {
   readonly id: string;
@@ -185,7 +180,7 @@ async function chargerHomonymesPiton(accesBdd: AccesBdd): Promise<void> {
  * (convention FR dépôt SRV-LIB-011 / REF-01..02).
  */
 async function findTrailById(
-  depot: DepotReferentiel,
+  depot: DepotReferentielLecture,
   id: string,
 ): Promise<SentierLu | null> {
   const lu = await depot.lireSentier(id);
@@ -195,7 +190,7 @@ async function findTrailById(
 describe("CASE-REF-04 — sentier absent jamais proposé et homonymes distincts par id", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
@@ -242,8 +237,8 @@ describe("CASE-REF-04 — sentier absent jamais proposé et homonymes distincts 
 
     // Et — liste du secteur : cardinal 2, uniquement les deux pitons.
     const listeSecteur = (await depotReferentiel.rechercherSentiersParSecteur(
-      EMPRISE_SECTEUR,
-    )) as SentierLu[];
+EMPRISE_SECTEUR
+)) as unknown as SentierLu[];
 
     expect(Array.isArray(listeSecteur)).toBe(true);
     expect(listeSecteur.length).toBe(2);

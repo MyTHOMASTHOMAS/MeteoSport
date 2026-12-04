@@ -15,6 +15,7 @@ import type { Coordonnee3d } from "@meteosport/shared/types/common.types.js";
 
 import {
   calculerLongueur3d,
+  estCoordonnee3d,
   pointDepuisCoordonnee3d,
   type PointAltitude,
 } from "./line-geometry.helper.js";
@@ -44,7 +45,7 @@ function normaliserPoint(
     | Readonly<PointAltitude>
     | Readonly<PointGeographique & { readonly altitude?: number | null }>,
 ): PointAltitude {
-  if (Array.isArray(point)) {
+  if (estCoordonnee3d(point)) {
     return pointDepuisCoordonnee3d(point);
   }
   const lat = point.lat;

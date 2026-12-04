@@ -15,8 +15,10 @@ import {
   TYPE_DONNEE_PLUIE,
 } from "@meteosport/shared/constants/weather.constants.js";
 import { TEXTE_INVITATION_REGLEMENTATION_LOCALE } from "@meteosport/shared/schemas/referential.schema.js";
-import type { PrevisionsSpot } from "@meteosport/shared/types/fishing.types.js";
-import type { PageSpot } from "@meteosport/shared/types/referential.types.js";
+import type {
+  PageSpotComplete,
+  PrevisionsSpot,
+} from "@meteosport/shared/types/fishing.types.js";
 import type {
   IndisponibiliteSecteur,
   PrevisionsZone,
@@ -32,21 +34,21 @@ import type { DepotReferentiel } from "../../types/referential-repository.types.
 import type { DepotMeteo } from "../../types/weather-repository.types.js";
 import { ErreurIntrouvable } from "../../utils/app-error.utils.js";
 import type { ServiceAlertes } from "../admin/alert.service.js";
-import { grouperPrevisionsParCreneau } from "../meteo/weather-read-format.helper.js";
+import { grouperPrevisionsParCreneau } from "../meteo/weather-read-format.service.js";
 import {
   construireEtatVigilances,
   lireVigilancesSecteur,
-} from "./fishing-data.helper.js";
+} from "./fishing-data.service.js";
 import {
   estDansEmpriseReunion,
   estSourceMarineRetiree,
   resoudreSeuilsFraicheur,
   resoudreZoneSpot,
-} from "./fishing-geo.helper.js";
+} from "./fishing-geo.service.js";
 import {
   construireDonneesMarinesSpot,
   mapperPrevisionsZoneSpot,
-} from "./spot-page-format.helper.js";
+} from "./spot-page-format.service.js";
 
 /** Dépendances injectées du service de page d'un spot (`SRV-SVC-032`). */
 export interface DependancesServicePageSpot {
@@ -62,14 +64,8 @@ export interface DependancesServicePageSpot {
   readonly catalogueSources?: Readonly<Record<string, unknown>>;
 }
 
-/** Page complète d'un spot : fiche référentiel, alertes et prévisions. */
-export interface PageSpotComplete extends PageSpot {
-  readonly previsions: PrevisionsSpot;
-  readonly sortieFavorableAutorisee: boolean;
-  readonly dateMiseAJourMeteo: string | null;
-  readonly dateMiseAJourMarines: string | null;
-  readonly dateMiseAJourVigilances: string | null;
-}
+/** Page complète d'un spot : contrat partagé `schemaPageSpotComplete`. */
+export type { PageSpotComplete };
 
 /** API publique du service de page d'un spot. */
 export interface ServicePageSpot {

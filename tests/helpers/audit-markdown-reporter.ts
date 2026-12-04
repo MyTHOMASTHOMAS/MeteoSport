@@ -7,6 +7,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { calculerMetriquesArchitecture } from "./audit-metrics.helper.js";
+
 /** Entrée d'erreur bloquante d'architecture. */
 export interface BlockingErrorEntry {
   readonly file: string;
@@ -30,6 +32,10 @@ export interface ArchitectureAuditRunResults {
   readonly warningCount?: number;
   readonly blockingErrors?: readonly BlockingErrorEntry[];
   readonly transitionWarnings?: readonly TransitionWarningEntry[];
+  /** Complexité cyclomatique maximale (calculée sur les sources si absente). */
+  readonly ccMax?: number;
+  /** Nombre de `any` explicites (calculé sur les sources si absent). */
+  readonly anyCount?: number;
 }
 
 /** Options de génération du rapport d'audit. */
@@ -440,6 +446,20 @@ export function generateArchitectureMarkdownAuditReport(
   }
   mdLines.push("");
 
+  const metriquesCalculees =
+    results?.ccMax !== undefined && results.anyCount !== undefined
+      ? undefined
+      : calculerMetriquesArchitecture(projectRoot);
+  const ccMax = results?.ccMax ?? metriquesCalculees?.ccMax ?? 0;
+  const anyCount = results?.anyCount ?? metriquesCalculees?.anyCount ?? 0;
+  mdLines.push("## Métriques");
+  mdLines.push("");
+  mdLines.push("| Métrique | Valeur |");
+  mdLines.push("| :--- | ---: |");
+  mdLines.push(`| CC max | ${ccMax} |`);
+  mdLines.push(`| Décompte de \`any\` | ${anyCount} |`);
+  mdLines.push("");
+
   mdLines.push("## Bilan d'étanchéité du Double DAG");
   mdLines.push("");
   mdLines.push("| Couche | Statut |");
@@ -469,6 +489,8 @@ export function generateArchitectureMarkdownAuditReport(
       passed: passedTests,
       failed: failedTests,
       warnings: warningCount,
+      ccMax,
+      anyCount,
     },
     signatures: signatureStats,
     warnings: transitionWarnings.map((w) => {

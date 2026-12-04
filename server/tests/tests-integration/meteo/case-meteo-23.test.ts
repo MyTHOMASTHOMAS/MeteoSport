@@ -33,9 +33,13 @@ import { creerDepotCacheMeteo } from "../../../src/libs/db/weather-cache.reposit
 import { creerServiceCollecteMeteo } from "../../../src/services/meteo/weather-collection.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { DepotMeteo } from "../../../src/types/weather-repository.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -48,16 +52,15 @@ const PLUIE_BASE_MM = 0.5;
 const ID_ZONE = "Z1";
 const ID_SOURCE = "src-previsions-meteo23";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
-type SourceSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceSimulee = Omit<SourceExterne, "collecter"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
   payload: unknown;
   dateMaj: string | null;
@@ -349,7 +352,7 @@ async function lireViaDepot(
   depot: DepotMeteo,
   zoneId: string,
 ): Promise<readonly Record<string, unknown>[]> {
-  const d = depot as Record<string, unknown>;
+  const d = depot as unknown as Record<string, unknown>;
   const essais = [
     async () =>
       (d.lireHistoriquePluies as (z: string) => Promise<unknown>)?.(zoneId),
@@ -385,19 +388,19 @@ async function demarrerServices(options: {
   const source = creerSourceSimulee();
 
   const dependances = creerDependancesTest({
-    horloge,
-    registreSources: [source],
-    parametresMetier: Object.freeze({
-      "age_max.previsions": AGE_MAX_HEURES,
-      "pluies.duree_conservation": DUREE_CONSERVATION_HEURES,
-    }),
-    catalogueSources: Object.freeze({
-      [ID_SOURCE]: Object.freeze({
-        sourceGratuite: true,
-        typesDonnees: Object.freeze(["previsions"]),
-      }),
-    }),
-  }) as Record<string, unknown> & { accesBdd: AccesBdd };
+horloge,
+registreSources: [source],
+parametresMetier: Object.freeze({
+"age_max.previsions": AGE_MAX_HEURES,
+"pluies.duree_conservation": DUREE_CONSERVATION_HEURES,
+}),
+catalogueSources: Object.freeze({
+[ID_SOURCE]: Object.freeze({
+sourceGratuite: true,
+typesDonnees: Object.freeze(["previsions"]),
+}),
+}),
+}) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   if (options.reinitialiser) {
     await reinitialiserBaseTest(dependances.accesBdd);
@@ -406,16 +409,16 @@ async function demarrerServices(options: {
 
   const depot = resoudreDepot(dependances, dependances.accesBdd);
   const serviceCollecte = creerServiceCollecteMeteo({
-    horloge: dependances.horloge ?? horloge,
-    configValidee: dependances.configValidee,
-    registreSources: dependances.registreSources ?? [source],
+    horloge: (dependances.horloge ?? horloge) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["horloge"],
+    configValidee: (dependances.configValidee) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["configValidee"],
+    registreSources: (dependances.registreSources ?? [source]) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: dependances.journaliseur,
+    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
   });
 
   const collecterMaintenant = async (): Promise<void> => {
-    const svc = serviceCollecte as {
+    const svc = serviceCollecte as unknown as {
       collecterMaintenant?: () => Promise<void>;
       collecter?: () => Promise<void>;
       executer?: () => Promise<void>;

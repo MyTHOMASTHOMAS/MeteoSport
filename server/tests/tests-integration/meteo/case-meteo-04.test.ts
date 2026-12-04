@@ -34,6 +34,7 @@ import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge — Données CASE (La Réunion UTC+4, processus TZ=UTC). */
 const INSTANT_ISO = "2027-01-15T08:00:00.000+04:00";
@@ -151,12 +152,6 @@ const CRITERES_RETIRES: Readonly<
   4: Object.freeze(["vent", "pluie"] as const),
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type SourceSimulee = SourceExterne & {
   readonly id: string;
@@ -218,7 +213,7 @@ function creerSourceSimulee(
       });
     },
   };
-  return source as SourceSimulee;
+  return source as unknown as SourceSimulee;
 }
 
 function gelerProfond<T>(valeur: T): T {
@@ -311,18 +306,18 @@ async function demarrerApplication(
   const sources = assemblerSources(situation);
 
   const dependances = creerDependancesTest({
-    horloge,
-    parametresMetier: gelerProfond({
-      "age_max.previsions": AGE_MAX_HEURES,
-      "age_max.marines": AGE_MAX_HEURES,
-      "age_max.vigilances": AGE_MAX_HEURES,
-      "age_max.etat_sentiers": AGE_MAX_HEURES,
-    }),
-    catalogueSources: cataloguePourSituation(situation),
-    registreSources: sources,
-    // Base vide de données externes à chaque démarrage (revue CASE).
-    cacheExterneVide: true,
-  }) as {
+horloge,
+parametresMetier: gelerProfond({
+"age_max.previsions": AGE_MAX_HEURES,
+"age_max.marines": AGE_MAX_HEURES,
+"age_max.vigilances": AGE_MAX_HEURES,
+"age_max.etat_sentiers": AGE_MAX_HEURES,
+}),
+catalogueSources: cataloguePourSituation(situation),
+registreSources: sources,
+// Base vide de données externes à chaque démarrage (revue CASE).
+cacheExterneVide: true,
+}) as unknown as {
     accesBdd: AccesBdd;
   } & Record<string, unknown>;
 
@@ -337,7 +332,7 @@ async function demarrerApplication(
     }
   }
 
-  const application = creerApplication(dependances);
+  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -724,7 +719,7 @@ describe("CASE-METEO-04 — suites sans source gratuite", () => {
 
         for (const c of retires) {
           expect(
-            c.motif.toLowerCase().includes("sans source"),
+            c.motif!.toLowerCase().includes("sans source"),
             `motif « ${MOTIF_SANS_SOURCE} » (pas une panne)`,
           ).toBe(true);
           expect(
@@ -869,9 +864,9 @@ describe("CASE-METEO-04 — suites sans source gratuite", () => {
       for (const source of ctx.sources) {
         const donneeAbsente =
           (situation.donneeSansSource === "houle" &&
-            source.typeDonnee === "houle") ||
+            (source.typeDonnee as unknown) === "houle") ||
           (situation.donneeSansSource === "maree" &&
-            source.typeDonnee === "maree") ||
+            (source.typeDonnee as unknown) === "maree") ||
           (situation.donneeSansSource === "previsions" &&
             source.typeDonnee === "previsions") ||
           (situation.donneeSansSource === "vigilances" &&

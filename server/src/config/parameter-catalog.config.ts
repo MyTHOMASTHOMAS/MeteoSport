@@ -1,299 +1,239 @@
 /**
- * [SRV-CFG-002] Catalogue des paramètres métier (`REQ-108`, `REQ-115`,
- * `SPEC-ARCH-05`, `ADR-003`) : pour chaque clé, le domaine (valeurs admises
- * par le MPD : `CALC`, `GPX`, `METEO`, `TRAIL`, `AUTH`), la nature de la
- * valeur, l'unité, les bornes de validité et le libellé.
- *
- * Le catalogue ne porte **aucune valeur** de paramètre (`ADR-003` point 2) :
- * les valeurs initiales vivent dans `server/data/parametres-initiaux.json`
- * (seed) puis en base. Le schéma du jeu complet, le contrôle de complétude et
- * les contrôles de cohérence sont dans `parameter-set.config.ts`.
+ * [SRV-CFG-002] Catalogue et schéma des paramètres métier : réexporte les
+ * entrées du catalogue (`parameter-catalog-entries.config.ts`) et porte le
+ * schéma du jeu complet et les contrôles associés
+ * (`SPEC-ARCH-05` AC-2 et cas limites 2 et 3, `REQ-115`, `ADR-003` point 3) :
+ * - contrôle de complétude : toute clé du catalogue est présente ;
+ * - contrôle de chaque valeur : nature et bornes du catalogue ;
+ * - contrôles de cohérence : paliers de VMA continus, strictement croissants
+ *   et sans trou, plages de durée cible non vides, VMA par défaut dans un
+ *   palier.
+ * Chaque motif de refus nomme la clé du paramètre en cause.
  *
  * @packageDocumentation
  */
+import { z } from "zod";
 
-/** Domaines de paramètres admis par le MPD (`parametre_domaine_ck`). */
-export const DOMAINES_PARAMETRE = [
-  "CALC",
-  "GPX",
-  "METEO",
-  "TRAIL",
-  "AUTH",
-] as const;
+import { ALLURES } from "@meteosport/shared/constants/trail.constants.js";
 
-/** Domaine d'un paramètre. */
-export type DomaineParametre = (typeof DOMAINES_PARAMETRE)[number];
+import { echec, succes, type Resultat } from "../utils/result.utils.js";
+import {
+  CATALOGUE_PARAMETRES,
+  CLE_PALIERS_VMA,
+  CLE_VMA_DEFAUT,
+  trouverEntreeCatalogue,
+  type CleParametreNumerique,
+  type EntreeCatalogueParametre,
+} from "./parameter-catalog-entries.config.js";
 
-/** Nature de la valeur d'un paramètre. */
-export type NatureParametre = "nombre" | "entier" | "paliers_vma";
+export * from "./parameter-catalog-entries.config.js";
 
-/** Entrée du catalogue des paramètres métier. */
-export interface EntreeCatalogueParametre {
-  /** Clé unique `<GROUPE>.<nom>` (MPD `parametre.cle VARCHAR(100)`). */
-  readonly cle: string;
-  /** Domaine MPD. */
-  readonly domaine: DomaineParametre;
-  /** Nature de la valeur. */
-  readonly nature: NatureParametre;
-  /** Unité affichée (MPD `VARCHAR(20)`). */
-  readonly unite: string;
-  /** Borne minimale incluse, `null` pour une valeur structurée. */
-  readonly borneMin: number | null;
-  /** Borne maximale incluse, `null` pour une valeur structurée. */
-  readonly borneMax: number | null;
-  /** Libellé (MPD `VARCHAR(200)`). */
-  readonly libelle: string;
-}
+/** Longueur maximale de l'identifiant d'un palier de VMA. */
+const LONGUEUR_MAX_IDENTIFIANT_PALIER = 50;
 
-/** Clé des paliers de VMA (`R-20`, `SPEC-CALC-02`, `SPEC-TRAIL-04`). */
-export const CLE_PALIERS_VMA = "TRAIL.paliers_vma";
-
-/** Clé de la VMA par défaut, qui doit appartenir à un palier (`ADR-003` point 3). */
-export const CLE_VMA_DEFAUT = "CALC.vma_defaut_kmh";
+/** Longueur maximale du libellé d'un palier de VMA. */
+const LONGUEUR_MAX_LIBELLE_PALIER = 100;
 
 /**
- * Catalogue des paramètres métier. Les bornes sont des bornes de validité
- * (plausibilité) ; toutes les bornes minimales sont strictement positives
- * pour les âges maximaux, durées, tolérances, seuils et plafonds
- * (`SPEC-ARCH-05` cas limite 3).
+ * Palier de VMA : borne basse incluse, borne haute exclue (km/h), allure et
+ * plage de durée cible associée en heures (`SPEC-CALC-01`, `SPEC-TRAIL-04`).
  */
-export const CATALOGUE_PARAMETRES = [
-  {
-    cle: CLE_PALIERS_VMA,
-    domaine: "TRAIL",
-    nature: "paliers_vma",
-    unite: "km/h",
-    borneMin: null,
-    borneMax: null,
-    libelle:
-      "Paliers de VMA (borne basse incluse, borne haute exclue), allure et plage de durée cible associées",
-  },
-  {
-    cle: CLE_VMA_DEFAUT,
-    domaine: "CALC",
-    nature: "nombre",
-    unite: "km/h",
-    borneMin: 6,
-    borneMax: 25,
-    libelle: "VMA par défaut (profil sans VMA), dans un palier",
-  },
-  {
-    cle: "CALC.age_defaut_ans",
-    domaine: "CALC",
-    nature: "entier",
-    unite: "ans",
-    borneMin: 15,
-    borneMax: 100,
-    libelle: "Âge par défaut du profil",
-  },
-  {
-    cle: "CALC.poids_defaut_kg",
-    domaine: "CALC",
-    nature: "nombre",
-    unite: "kg",
-    borneMin: 30,
-    borneMax: 250,
-    libelle: "Poids par défaut du profil",
-  },
-  {
-    cle: "CALC.taille_defaut_cm",
-    domaine: "CALC",
-    nature: "nombre",
-    unite: "cm",
-    borneMin: 120,
-    borneMax: 230,
-    libelle: "Taille par défaut du profil",
-  },
-  {
-    cle: "CALC.pourcentage_vma_allure_randonnee",
-    domaine: "CALC",
-    nature: "nombre",
-    unite: "%",
-    borneMin: 10,
-    borneMax: 100,
-    libelle: "Allure de randonnée en pourcentage de la VMA",
-  },
-  {
-    cle: "CALC.pourcentage_vma_allure_trail",
-    domaine: "CALC",
-    nature: "nombre",
-    unite: "%",
-    borneMin: 10,
-    borneMax: 100,
-    libelle: "Allure de trail en pourcentage de la VMA",
-  },
-  {
-    cle: "CALC.fenetre_pluies_recentes_h",
-    domaine: "CALC",
-    nature: "entier",
-    unite: "h",
-    borneMin: 1,
-    borneMax: 720,
-    libelle: "Fenêtre des pluies récentes (verdict, clarté de l'eau)",
-  },
-  {
-    cle: "CALC.distance_max_point_eau_m",
-    domaine: "CALC",
-    nature: "nombre",
-    unite: "m",
-    borneMin: 1,
-    borneMax: 5000,
-    libelle: "Distance maximale entre un point d'eau et le tracé",
-  },
-  {
-    cle: "COMP.seuil_equivalence_r12",
-    domaine: "CALC",
-    nature: "nombre",
-    unite: "points",
-    borneMin: 0.1,
-    borneMax: 100,
-    libelle: "Seuil d'équivalence des scores trail et pêche (R-12)",
-  },
-  {
-    cle: "COMP.rayon_proches_km",
-    domaine: "CALC",
-    nature: "nombre",
-    unite: "km",
-    borneMin: 1,
-    borneMax: 100,
-    libelle: "Rayon des sentiers et spots proches du point de départ",
-  },
-  {
-    cle: "METEO.age_max_previsions_h",
-    domaine: "METEO",
-    nature: "nombre",
-    unite: "h",
-    borneMin: 1,
-    borneMax: 72,
-    libelle: "Âge maximal des prévisions météo",
-  },
-  {
-    cle: "METEO.age_max_marines_h",
-    domaine: "METEO",
-    nature: "nombre",
-    unite: "h",
-    borneMin: 1,
-    borneMax: 72,
-    libelle: "Âge maximal des données marines",
-  },
-  {
-    cle: "METEO.age_max_vigilances_min",
-    domaine: "METEO",
-    nature: "nombre",
-    unite: "min",
-    borneMin: 15,
-    borneMax: 1440,
-    libelle: "Âge maximal des vigilances officielles",
-  },
-  {
-    cle: "METEO.age_max_etat_sentiers_h",
-    domaine: "METEO",
-    nature: "nombre",
-    unite: "h",
-    borneMin: 1,
-    borneMax: 720,
-    libelle: "Âge maximal de l'état des sentiers",
-  },
-  {
-    cle: "REF.age_max_source_points_eau_j",
-    domaine: "METEO",
-    nature: "entier",
-    unite: "jours",
-    borneMin: 1,
-    borneMax: 365,
-    libelle: "Âge maximal de la source des points d'eau",
-  },
-  {
-    cle: "METEO.duree_conservation_pluies_j",
-    domaine: "METEO",
-    nature: "entier",
-    unite: "jours",
-    borneMin: 1,
-    borneMax: 365,
-    libelle: "Durée de conservation de l'historique des pluies",
-  },
-  {
-    cle: "GPX.plafond_points",
-    domaine: "GPX",
-    nature: "entier",
-    unite: "points",
-    borneMin: 100,
-    borneMax: 50_000,
-    libelle: "Plafond de points d'un tracé GPX",
-  },
-  {
-    cle: "GPX.tolerance_ecart_m",
-    domaine: "GPX",
-    nature: "nombre",
-    unite: "m",
-    borneMin: 0.1,
-    borneMax: 100,
-    libelle: "Tolérance d'écart du tracé GPX simplifié",
-  },
-  {
-    cle: "GPX.tolerance_distance_pct",
-    domaine: "GPX",
-    nature: "nombre",
-    unite: "%",
-    borneMin: 0.1,
-    borneMax: 20,
-    libelle: "Tolérance de distance du tracé GPX simplifié",
-  },
-  {
-    cle: "AUTH.seuil_echecs_connexion",
-    domaine: "AUTH",
-    nature: "entier",
-    unite: "échecs",
-    borneMin: 1,
-    borneMax: 100,
-    libelle: "Nombre d'échecs de connexion avant blocage",
-  },
-  {
-    cle: "AUTH.duree_blocage_min",
-    domaine: "AUTH",
-    nature: "entier",
-    unite: "min",
-    borneMin: 1,
-    borneMax: 1440,
-    libelle: "Durée du blocage de connexion",
-  },
-  {
-    cle: "AUTH.duree_lien_reinitialisation_min",
-    domaine: "AUTH",
-    nature: "entier",
-    unite: "min",
-    borneMin: 5,
-    borneMax: 1440,
-    libelle: "Durée de validité d'un lien de réinitialisation",
-  },
-  {
-    cle: "AUTH.duree_inactivite_session_j",
-    domaine: "AUTH",
-    nature: "entier",
-    unite: "jours",
-    borneMin: 1,
-    borneMax: 90,
-    libelle: "Durée d'inactivité avant expiration de la session",
-  },
-] as const satisfies readonly EntreeCatalogueParametre[];
+export const schemaPalierVma = z
+  .object({
+    identifiant: z.string().trim().min(1).max(LONGUEUR_MAX_IDENTIFIANT_PALIER),
+    libelle: z.string().trim().min(1).max(LONGUEUR_MAX_LIBELLE_PALIER),
+    min: z.number().finite().nonnegative(),
+    max: z.number().finite().positive(),
+    allure: z.enum(ALLURES),
+    dureeCibleMinH: z.number().finite().positive(),
+    dureeCibleMaxH: z.number().finite().positive(),
+  })
+  .refine((palier) => palier.min < palier.max, {
+    message: "borne basse supérieure ou égale à la borne haute",
+    path: ["min"],
+  })
+  .refine((palier) => palier.dureeCibleMinH < palier.dureeCibleMaxH, {
+    message: "plage de durée cible vide ou inversée",
+    path: ["dureeCibleMinH"],
+  });
 
-/** Clé d'un paramètre du catalogue. */
-export type CleParametre = (typeof CATALOGUE_PARAMETRES)[number]["cle"];
-
-/** Clé d'un paramètre à valeur numérique. */
-export type CleParametreNumerique = Exclude<
-  CleParametre,
-  typeof CLE_PALIERS_VMA
->;
+/** Palier de VMA validé. */
+export type PalierVma = z.infer<typeof schemaPalierVma>;
 
 /**
- * Recherche l'entrée du catalogue d'une clé.
+ * Contrôle la continuité d'une suite de paliers : chaque palier commence là
+ * où finit le précédent (ni trou ni recouvrement), les identifiants sont
+ * uniques et les plages de durée cible ne reculent pas.
  *
- * @param cle - Clé recherchée.
- * @returns L'entrée du catalogue, ou `undefined` si la clé est inconnue.
+ * @param paliers - Paliers validés un à un.
+ * @returns Le motif du premier défaut, ou `undefined` si la suite est cohérente.
  */
-export function trouverEntreeCatalogue(
-  cle: string,
-): EntreeCatalogueParametre | undefined {
-  return CATALOGUE_PARAMETRES.find((entree) => entree.cle === cle);
+function defautContinuitePaliers(
+  paliers: readonly PalierVma[],
+): string | undefined {
+  const identifiants = new Set(paliers.map((palier) => palier.identifiant));
+  if (identifiants.size !== paliers.length) {
+    return "identifiants de paliers en double";
+  }
+  for (let index = 1; index < paliers.length; index += 1) {
+    const precedent = paliers[index - 1];
+    const courant = paliers[index];
+    if (precedent === undefined || courant === undefined) {
+      continue;
+    }
+    if (courant.min !== precedent.max) {
+      return `paliers discontinus entre « ${precedent.identifiant} » (fin ${precedent.max}) et « ${courant.identifiant} » (début ${courant.min}) : trou ou recouvrement`;
+    }
+    if (courant.dureeCibleMinH < precedent.dureeCibleMinH) {
+      return `plages de durée cible non croissantes entre « ${precedent.identifiant} » et « ${courant.identifiant} »`;
+    }
+  }
+  return undefined;
 }
+
+/** Paliers de VMA : au moins un palier, suite continue et croissante (`R-20`). */
+export const schemaPaliersVma = z
+  .array(schemaPalierVma)
+  .min(1, { message: "au moins un palier attendu" })
+  .superRefine((paliers, contexte) => {
+    const defaut = defautContinuitePaliers(paliers);
+    if (defaut !== undefined) {
+      contexte.addIssue({ code: z.ZodIssueCode.custom, message: defaut });
+    }
+  });
+
+/**
+ * Construit le schéma de la valeur d'un paramètre selon son entrée de catalogue.
+ *
+ * @param entree - Entrée du catalogue.
+ * @returns Le schéma de la valeur (nombre borné, entier borné ou paliers).
+ */
+export function schemaValeurParametre(
+  entree: EntreeCatalogueParametre,
+): z.ZodTypeAny {
+  if (entree.nature === "paliers_vma") {
+    return schemaPaliersVma;
+  }
+  const message = `valeur ${entree.nature === "entier" ? "entière " : ""}entre ${String(entree.borneMin)} et ${String(entree.borneMax)} ${entree.unite} attendue`;
+  const base = z
+    .number({ invalid_type_error: message, required_error: message })
+    .finite({ message });
+  const entiere = entree.nature === "entier" ? base.int({ message }) : base;
+  const minoree =
+    entree.borneMin === null
+      ? entiere
+      : entiere.min(entree.borneMin, { message });
+  return entree.borneMax === null
+    ? minoree
+    : minoree.max(entree.borneMax, { message });
+}
+
+/**
+ * Met en forme le motif d'une erreur Zod en préfixant la clé du paramètre.
+ *
+ * @param cle - Clé du paramètre.
+ * @param erreur - Erreur Zod.
+ * @returns Le motif lisible.
+ */
+function motifParametre(cle: string, erreur: z.ZodError): string {
+  const details = erreur.issues.map((probleme) => probleme.message).join(" ; ");
+  return `Paramètre ${cle} invalide : ${details}.`;
+}
+
+/**
+ * Valide la valeur proposée pour un paramètre du catalogue (modification par
+ * l'administrateur, `ADR-003` point 3).
+ *
+ * @param cle - Clé du paramètre.
+ * @param valeur - Valeur proposée, non typée.
+ * @returns La valeur validée, ou le motif du refus nommant la clé.
+ */
+export function validerValeurParametre(
+  cle: string,
+  valeur: unknown,
+): Resultat<unknown, string> {
+  const entree = trouverEntreeCatalogue(cle);
+  if (entree === undefined) {
+    return echec(`Paramètre ${cle} inconnu du catalogue.`);
+  }
+  const analyse = schemaValeurParametre(entree).safeParse(valeur);
+  return analyse.success
+    ? succes<unknown>(analyse.data)
+    : echec(motifParametre(cle, analyse.error));
+}
+
+/** Jeu complet et validé des paramètres métier, figé en entrée de calcul. */
+export type JeuParametres = Readonly<Record<CleParametreNumerique, number>> & {
+  /** Paliers de VMA. */
+  readonly [CLE_PALIERS_VMA]: readonly PalierVma[];
+};
+
+/**
+ * Indique si une VMA appartient à un palier (borne haute exclue ; au-delà du
+ * dernier palier, la VMA est rattachée au dernier, `SPEC-CALC-02`).
+ *
+ * @param vma - VMA en km/h.
+ * @param paliers - Paliers validés.
+ * @returns `true` si un palier contient la VMA.
+ */
+function isVmaDansUnPalier(
+  vma: number,
+  paliers: readonly PalierVma[],
+): boolean {
+  const dernier = paliers[paliers.length - 1];
+  if (dernier !== undefined && vma >= dernier.min) {
+    return true;
+  }
+  return paliers.some((palier) => vma >= palier.min && vma < palier.max);
+}
+
+/**
+ * Schéma du jeu complet des paramètres métier lu en base ou dans le seed :
+ * objet `clé → valeur`. Refuse toute clé du catalogue absente, toute valeur
+ * hors nature ou bornes et une VMA par défaut hors des paliers ; les clés
+ * hors catalogue sont ignorées.
+ */
+export const schemaJeuParametres = z
+  .record(z.unknown(), {
+    invalid_type_error:
+      "Jeu de paramètres illisible : objet clé → valeur attendu.",
+  })
+  .transform((brut, contexte): JeuParametres => {
+    const valeurs: Record<string, unknown> = {};
+    let nombreErreurs = 0;
+    for (const entree of CATALOGUE_PARAMETRES) {
+      if (!Object.hasOwn(brut, entree.cle)) {
+        nombreErreurs += 1;
+        contexte.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [entree.cle],
+          message: `Paramètre ${entree.cle} absent du jeu de paramètres.`,
+        });
+        continue;
+      }
+      const analyse = schemaValeurParametre(entree).safeParse(brut[entree.cle]);
+      if (!analyse.success) {
+        nombreErreurs += 1;
+        contexte.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [entree.cle],
+          message: motifParametre(entree.cle, analyse.error),
+        });
+        continue;
+      }
+      valeurs[entree.cle] = analyse.data;
+    }
+    if (nombreErreurs > 0) {
+      return z.NEVER;
+    }
+    const jeu = Object.freeze(valeurs) as JeuParametres;
+    if (!isVmaDansUnPalier(jeu[CLE_VMA_DEFAUT], jeu[CLE_PALIERS_VMA])) {
+      contexte.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [CLE_VMA_DEFAUT],
+        message: `Paramètre ${CLE_VMA_DEFAUT} invalide : la VMA par défaut n'appartient à aucun palier de ${CLE_PALIERS_VMA}.`,
+      });
+      return z.NEVER;
+    }
+    return jeu;
+  });

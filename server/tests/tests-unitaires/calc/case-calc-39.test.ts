@@ -140,61 +140,61 @@ function passages(options: {
 
 function contexteSousCasA(): ContexteCalcul {
   return gelerProfond({
-    trajet: {
-      type: "choisi",
-      passages: passages({ meteoT2: null }),
-    },
-    etatsSentiers: Object.freeze([
-      Object.freeze({ sentier: "S1", etat: "ouvert" as const }),
-      Object.freeze({ sentier: "S2", etat: "ouvert" as const }),
-    ]),
-    vigilances: Object.freeze([]),
-    sourceVigilances: Object.freeze({
-      etat: "disponible" as const,
-      fraiche: true,
-      dateMiseAJour: DATE_MAJ_FRAICHE,
-    }),
-    pluieRecenteParZone: Object.freeze({
-      "Zone A": Object.freeze({ cumul48hMm: 5, fraiche: true }),
-      "Zone B": Object.freeze({ cumul48hMm: 5, fraiche: true }),
-    }),
-    tablesRegles: {
-      grilleGenerale: GRILLE_GENERALE_VERDICT,
-      verdict: GRILLE_GENERALE_VERDICT,
-    },
-  }) as ContexteCalcul;
+trajet: {
+type: "choisi",
+passages: passages({ meteoT2: null }),
+},
+etatsSentiers: Object.freeze([
+Object.freeze({ sentier: "S1",etat: "ouvert" as const }),
+Object.freeze({ sentier: "S2",etat: "ouvert" as const }),
+]),
+vigilances: Object.freeze([]),
+sourceVigilances: Object.freeze({
+etat: "disponible" as const,
+fraiche: true,
+dateMiseAJour: DATE_MAJ_FRAICHE,
+}),
+pluieRecenteParZone: Object.freeze({
+"Zone A": Object.freeze({ cumul48hMm: 5,fraiche: true }),
+"Zone B": Object.freeze({ cumul48hMm: 5,fraiche: true }),
+}),
+tablesRegles: {
+grilleGenerale: GRILLE_GENERALE_VERDICT,
+verdict: GRILLE_GENERALE_VERDICT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 /** Sous-cas B : S1 fermé R-02 + même filet altitude. */
 function contexteSousCasB(): ContexteCalcul {
   return gelerProfond({
-    trajet: {
-      type: "choisi",
-      passages: passages({ meteoT2: null }),
-    },
-    etatsSentiers: Object.freeze([
-      Object.freeze({
-        sentier: "S1",
-        etat: "ferme" as const,
-        motifFermeture: "R-02",
-      }),
-      Object.freeze({ sentier: "S2", etat: "ouvert" as const }),
-    ]),
-    vigilances: Object.freeze([]),
-    sourceVigilances: Object.freeze({
-      etat: "disponible" as const,
-      fraiche: true,
-      dateMiseAJour: DATE_MAJ_FRAICHE,
-    }),
-    pluieRecenteParZone: Object.freeze({
-      "Zone A": Object.freeze({ cumul48hMm: 5, fraiche: true }),
-      "Zone B": Object.freeze({ cumul48hMm: 5, fraiche: true }),
-    }),
-    tablesRegles: {
-      grilleGenerale: GRILLE_GENERALE_VERDICT,
-      verdict: GRILLE_GENERALE_VERDICT,
-    },
-  }) as ContexteCalcul;
+trajet: {
+type: "choisi",
+passages: passages({ meteoT2: null }),
+},
+etatsSentiers: Object.freeze([
+Object.freeze({
+sentier: "S1",
+etat: "ferme" as const,
+motifFermeture: "R-02",
+}),
+Object.freeze({ sentier: "S2",etat: "ouvert" as const }),
+]),
+vigilances: Object.freeze([]),
+sourceVigilances: Object.freeze({
+etat: "disponible" as const,
+fraiche: true,
+dateMiseAJour: DATE_MAJ_FRAICHE,
+}),
+pluieRecenteParZone: Object.freeze({
+"Zone A": Object.freeze({ cumul48hMm: 5,fraiche: true }),
+"Zone B": Object.freeze({ cumul48hMm: 5,fraiche: true }),
+}),
+tablesRegles: {
+grilleGenerale: GRILLE_GENERALE_VERDICT,
+verdict: GRILLE_GENERALE_VERDICT,
+},
+}) as unknown as ContexteCalcul;
 }
 
 function normaliserNiveau(brut: unknown): string {
@@ -243,7 +243,7 @@ function criteresDuResultat(resultat: ResultatVerdict): Record<string, unknown>[
     resultat.trace?.criteres;
   expect(brut, "liste des critères absente").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
-  return brut as Record<string, unknown>[];
+  return brut as unknown as Record<string, unknown>[];
 }
 
 function estNonEvaluable(critere: Record<string, unknown>): boolean {

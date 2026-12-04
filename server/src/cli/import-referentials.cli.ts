@@ -80,7 +80,7 @@ async function chargerZonesMeteo(
         "Fichier GeoJSON des zones météo invalide.",
     );
   }
-  return Object.freeze(analyse.data.features.map((f) => f.properties.id));
+  return Object.freeze(analyse.data.features.map((f) => f.properties.identifiant));
 }
 
 /** Valide la valeur d'une option de chemin en ligne de commande. */

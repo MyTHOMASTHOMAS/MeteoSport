@@ -220,7 +220,7 @@ function diagnostiquer(
 function codesContraintes(
   resultat: ResultatContraintesBloquantes,
 ): string[] {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
     o.blockingConstraints ??
@@ -243,7 +243,7 @@ function codesContraintes(
 function deniveleMinimalNecessaireM(
   resultat: ResultatContraintesBloquantes,
 ): number | null | undefined {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if (typeof o.deniveleMinimalNecessaireM === "number") {
     return o.deniveleMinimalNecessaireM;
   }
@@ -270,7 +270,7 @@ function deniveleMinimalNecessaireM(
 function champParcoursProche(
   resultat: ResultatContraintesBloquantes,
 ): unknown {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if ("parcoursProche" in o) return o.parcoursProche;
   if ("parcours_proche" in o) return o.parcours_proche;
   if ("proche" in o) return o.proche;
@@ -282,7 +282,7 @@ function champParcoursProche(
 function indiqueAucunParcoursProche(
   resultat: ResultatContraintesBloquantes,
 ): boolean {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if (o.aucunParcoursProche === true) return true;
   if (o.parcoursProcheTrouve === false) return true;
   if (o.parcoursProcheAbsent === true) return true;
@@ -306,19 +306,19 @@ function indiqueAucunParcoursProche(
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "passages").toBe(true);
   return passages.map(idSentier);
 }
 
 function extraitTraces(resultat: ResultatContraintesBloquantes): unknown[] {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const candidats = [
     o.trajetChoisi,
     o.trajet_choisi,

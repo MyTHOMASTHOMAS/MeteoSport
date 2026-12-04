@@ -34,16 +34,16 @@ import type {
   VigilanceStockee,
 } from "../../types/weather-repository.types.js";
 import { creerServiceParametres } from "../config/parameters.service.js";
-import { lireSeuilHeures } from "../meteo/weather-read-format.helper.js";
+import { lireSeuilHeures } from "../meteo/weather-read-format.service.js";
 import {
   chargerDonneesMeteoContexte,
   normaliserParametresCalcul,
   POINT_SOLEIL_REUNION_DEFAUT,
   resoudreCoucherSoleilIso,
   type PaquetZoneContexte,
-} from "./calculation-context-weather.helper.js";
+} from "./calculation-context-weather.service.js";
 
-export type { PaquetZoneContexte } from "./calculation-context-weather.helper.js";
+export type { PaquetZoneContexte } from "./calculation-context-weather.service.js";
 
 const DEFAUT_AGE_MAX_PREVISIONS_H = 6;
 const DEFAUT_FENETRE_PLUIE_H = 48;

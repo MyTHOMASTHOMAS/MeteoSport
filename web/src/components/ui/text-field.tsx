@@ -26,6 +26,8 @@ export interface TextFieldProps {
   readonly min?: string | number;
   readonly max?: string | number;
   readonly step?: string | number;
+  /** Clavier virtuel suggéré (ex. `numeric` pour un champ texte numérique). */
+  readonly inputMode?: "text" | "numeric" | "decimal";
 }
 
 /**
@@ -71,6 +73,7 @@ export function TextField(props: TextFieldProps): JSX.Element {
         min={props.min}
         max={props.max}
         step={props.step}
+        inputMode={props.inputMode}
         aria-invalid={hasError}
         aria-describedby={describedBy.length > 0 ? describedBy : undefined}
         onChange={handleChange}
