@@ -35,7 +35,10 @@ import { creerServicePurgeHistoriquePluies } from "../../../src/services/meteo/r
 import { creerServiceImportReferentiel } from "../../../src/services/referential/referential-import.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { DepotMeteo } from "../../../src/types/weather-repository.types.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 
@@ -308,6 +311,10 @@ async function demarrerContexte(options: {
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE_1, emprise: [55.2, -21.2, 55.35, -21.0] },
+      { identifiant: ID_ZONE_2, emprise: [55.35, -21.2, 55.5, -21.0] },
+    ]),
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
       "pluies.duree_conservation": options.conservationHeures,

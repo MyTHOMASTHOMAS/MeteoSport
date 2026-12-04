@@ -232,7 +232,7 @@ function decoupage(): unknown {
         properties: {
           identifiant: ID_ZONE,
           nom: NOM_ZONE,
-          type: "secteur",
+          type: "secteur_altitude",
         },
         geometry: polygoneZone(),
       },
@@ -435,7 +435,9 @@ async function demarrerApplication(options: {
   const dependances = creerDependancesTest({
     horloge: options.horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: decoupage(),
     adaptateursHttpReels: true,
+    vigilancesMeteoFrance: true,
     cacheExterneVide: options.viderBase,
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_H,
@@ -837,6 +839,8 @@ describe("CASE-METEO-44 — date de réception sans date de mise à jour", () =>
     const depsRegistre = creerDependancesTest({
       horloge: horlogeRegistre,
       adaptateursHttpReels: true,
+      // Les trois connecteurs de l'ADR-005, vigilances comprises.
+      vigilancesMeteoFrance: true,
     }) as unknown as DependancesApplication;
 
     const idsRegistre = idsDepuisRegistre(depsRegistre.registreSources);

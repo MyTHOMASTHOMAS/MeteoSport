@@ -267,7 +267,7 @@ function decoupageMafate(): FeatureCollection {
         properties: Object.freeze({
           identifiant: ID_ZONE,
           nom: NOM_ZONE,
-          type: "cirque",
+          type: "secteur_altitude",
         }),
         geometry,
       },
@@ -567,6 +567,7 @@ async function demarrerApplication(
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: decoupageMafate(),
     registreSources: sources,
     cacheExterneVide: true,
     parametresMetier: Object.freeze({

@@ -447,6 +447,7 @@ async function demarrerApplication(options: {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: decoupageQuatreZones(),
     registreSources: [options.source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,

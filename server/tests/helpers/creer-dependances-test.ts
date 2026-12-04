@@ -120,6 +120,11 @@ export interface OptionsDependancesTest {
   readonly decoupageMeteo?: unknown;
   /** Connecteurs HTTP réels de production (réseau intercepté par le test). */
   readonly adaptateursHttpReels?: boolean;
+  /**
+   * Avec `adaptateursHttpReels`, active aussi le connecteur des vigilances
+   * Météo-France (clé d'API fictive) ; défaut : absent, comme sans clé.
+   */
+  readonly vigilancesMeteoFrance?: boolean;
   /** Active le client d'IA locale (désactivé par défaut). */
   readonly iaActive?: boolean;
   /** Plafonds de quota substitués. */
@@ -189,6 +194,11 @@ function construireConfigTest(options: OptionsDependancesTest): AppConfig {
     SMTP_PORT: "1025",
     IA_ACTIVE: options.iaActive === true ? "true" : "false",
     OLLAMA_BASE_URL: "http://127.0.0.1:11434",
+    // Clé fictive : active le connecteur des vigilances Météo-France (réseau
+    // intercepté par le test, aucune requête réelle).
+    ...(options.vigilancesMeteoFrance === true
+      ? { METEO_FRANCE_API_KEY: "cle-test-meteo-france" }
+      : {}),
     WEATHER_ZONES_GEOJSON_PATH: path.join(
       RACINE_SERVEUR,
       "data/weather-zones.geojson",
@@ -328,6 +338,54 @@ function envelopperAcces(
       return base.transaction(travail);
     },
     fermer: () => base.fermer(),
+  };
+}
+
+/** Zone rectangulaire d'un découpage de test : `[lonMin, latMin, lonMax, latMax]`. */
+export interface ZoneRectangleTest {
+  readonly identifiant: string;
+  readonly nom?: string;
+  readonly emprise: readonly [number, number, number, number];
+}
+
+/**
+ * Découpage météo GeoJSON d'un test, fait de zones rectangulaires : les zones
+ * collectées sont celles du découpage courant (`SPEC-METEO-01`), qui doivent
+ * reprendre les emprises insérées en base par le test.
+ *
+ * @param zones - Zones du découpage.
+ * @returns Le découpage, à passer en option `decoupageMeteo`.
+ */
+export function decoupageRectangles(
+  zones: readonly ZoneRectangleTest[],
+): unknown {
+  return {
+    type: "FeatureCollection",
+    features: zones.map((z) => {
+      const [lonMin, latMin, lonMax, latMax] = z.emprise;
+      return {
+        type: "Feature",
+        properties: {
+          identifiant: z.identifiant,
+          nom: z.nom ?? z.identifiant,
+          type: "secteur_altitude",
+        },
+        geometry: {
+          type: "MultiPolygon",
+          coordinates: [
+            [
+              [
+                [lonMin, latMin],
+                [lonMax, latMin],
+                [lonMax, latMax],
+                [lonMin, latMax],
+                [lonMin, latMin],
+              ],
+            ],
+          ],
+        },
+      };
+    }),
   };
 }
 

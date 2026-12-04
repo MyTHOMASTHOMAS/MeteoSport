@@ -248,7 +248,7 @@ function decoupageCoteOuest(): FeatureCollection {
     properties: Object.freeze({
       identifiant: ID_ZONE,
       nom: NOM_ZONE,
-      type: "secteur",
+      type: "secteur_altitude",
     }),
     geometry: polygoneZone(),
   });
@@ -341,9 +341,16 @@ function payloadVigilances(): unknown {
 function payloadMarines(): unknown {
   return gelerProfond({
     spotId: ID_SPOT,
-    houleM: 1.2,
-    ventCotierKmh: 15,
-    hauteurMerM: 0.8,
+    // Créneaux horaires des trois jours, comme les prévisions : la donnée
+    // marine reçue porte des valeurs pour l'heure de la consultation.
+    creneaux: [JOUR_15, "2027-01-16", "2027-01-17"].flatMap((jour) =>
+      Array.from({ length: 24 }, (_, h) => ({
+        debutIso: debutCreneau(jour, h),
+        houleM: 1.2,
+        ventMoyenKmh: 15,
+        hauteurMerM: 0.8,
+      })),
+    ),
   });
 }
 
@@ -547,6 +554,7 @@ async function demarrerApplication(options: {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: decoupageCoteOuest(),
     registreSources: options.sources,
     cacheExterneVide: options.cacheExterneVide,
     parametresMetier: Object.freeze({
@@ -821,7 +829,14 @@ function aValeurMetier(o: Record<string, unknown>, cle: CleInfo): boolean {
       typeof o.houle === "number" ||
       typeof o.ventCotierKmh === "number" ||
       typeof o.hauteurMerM === "number" ||
-      o.donneesMarines !== undefined
+      o.donneesMarines !== undefined ||
+      // Bloc marin du contrat : valeurs portées par ses créneaux.
+      (Array.isArray(o.creneaux) &&
+        o.creneaux.some(
+          (c) =>
+            typeof (c as { houleM?: unknown }).houleM === "number" ||
+            typeof (c as { mareeM?: unknown }).mareeM === "number",
+        ))
     );
   }
   if (cle === "etat_sentiers") {
@@ -904,7 +919,10 @@ function extraireBloc(reponses: readonly unknown[], cle: CleInfo): BlocDate {
     noeuds.find((n) => signalIndisponible(n)) ??
     noeuds[0]!;
 
+  // Sous-bloc de l'information cherchée d'abord : un même nœud (prévisions
+  // d'un spot) porte à la fois les vigilances et les données marines.
   const sous =
+    (cle === "marines" ? commeObjet(choisi.marines) : null) ??
     commeObjet(choisi.previsions) ??
     commeObjet(choisi.vigilances) ??
     commeObjet(choisi.donneesMarines) ??

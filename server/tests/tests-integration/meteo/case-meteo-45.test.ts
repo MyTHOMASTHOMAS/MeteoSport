@@ -695,6 +695,35 @@ function heureRepriseDe(corps: unknown): string | null {
   return null;
 }
 
+/**
+ * Mesure du créneau qui commence à l'instant UTC donné.
+ *
+ * @param resultat - Résultat du connecteur.
+ * @param debutUtc - Début du créneau (préfixe ISO UTC).
+ * @param champ - Mesure lue.
+ * @returns La valeur, `null` si absente, `undefined` sans ce créneau.
+ */
+function mesureDuCreneau(
+  resultat: unknown,
+  debutUtc: string,
+  champ: string,
+): unknown {
+  if (resultat === null || typeof resultat !== "object") {
+    return undefined;
+  }
+  const o = resultat as Record<string, unknown>;
+  if (typeof o.creneauUtc === "string" && o.creneauUtc.startsWith(debutUtc)) {
+    return o[champ];
+  }
+  for (const enfant of Object.values(o)) {
+    const v = mesureDuCreneau(enfant, debutUtc, champ);
+    if (v !== undefined) {
+      return v;
+    }
+  }
+  return undefined;
+}
+
 function assertSuccesNormal(
   resultat: unknown,
   meta: MetaConnecteur,
@@ -726,12 +755,12 @@ function assertSuccesNormal(
             )),
         "ensoleillement absent signalé (pas 0 inventé)",
       ).toBe(true);
+      // Seul le créneau de 08h00 (04h00 UTC) a perdu sa mesure : les 0 des
+      // heures de nuit sont de vraies valeurs de la réponse.
       expect(
-        /"ensoleillements"\s*:\s*0|"sunshine_duration"\s*:\s*0/.test(
-          t.toLowerCase(),
-        ),
+        mesureDuCreneau(resultat, "2027-01-15T04:00", "ensoleillementS"),
         "pas de 0 de remplacement",
-      ).toBe(false);
+      ).toBeNull();
     } else {
       expect(t.includes(String(a.ensoleillementS))).toBe(true);
     }
@@ -752,7 +781,12 @@ function assertSuccesNormal(
             /"hauteurmerm"\s*:\s*null/.test(t.toLowerCase())),
         "hauteur mer absente signalée",
       ).toBe(true);
-      expect(/"hauteurmerm"\s*:\s*0/.test(t.toLowerCase())).toBe(false);
+      // Créneau neutralisé de 08h00 (04h00 UTC) : null, jamais 0 ; les
+      // autres hauteurs (0,4 m…) sont de vraies valeurs.
+      expect(
+        mesureDuCreneau(resultat, "2027-01-15T04:00", "hauteurMerM"),
+        "pas de 0 de remplacement",
+      ).toBeNull();
     }
   }
 
@@ -801,6 +835,8 @@ describe("CASE-METEO-45 — réponses et erreurs de chaque connecteur", () => {
     const deps = creerDependancesTest({
       horloge: horlogeRegistre,
       adaptateursHttpReels: true,
+      // Les trois connecteurs de l'ADR-005, vigilances comprises.
+      vigilancesMeteoFrance: true,
     });
     const ids = idsDepuisRegistre(
       (deps as { registreSources?: unknown }).registreSources,

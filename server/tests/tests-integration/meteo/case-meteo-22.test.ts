@@ -37,7 +37,10 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import { enTexte } from "../../../../tests/helpers/texte.helper.js";
@@ -423,6 +426,9 @@ async function demarrerApplication(): Promise<ContexteApp> {
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE, emprise: [55.2, -21.2, 55.5, -21.0] },
+    ]),
     registreSources: [source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,

@@ -33,7 +33,10 @@ import type {
   SourceExterne,
 } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import { enTexte } from "../../../../tests/helpers/texte.helper.js";
@@ -268,6 +271,10 @@ async function demarrerApplication(options: {
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE_A, emprise: [55.2, -21.2, 55.35, -21.0] },
+      { identifiant: ID_ZONE_B, emprise: [55.35, -21.2, 55.5, -21.0] },
+    ]),
     accesBdd: options.accesBddExistant,
     registreSources: [source],
     parametresMetier: Object.freeze({
@@ -461,8 +468,15 @@ function extraireDateAffichee(corps: unknown): string | null {
   if (brute === null || brute === undefined) {
     return null;
   }
-  const m = enTexte(brute).match(/T(\d{2}:\d{2})/);
-  return m?.[1] ?? enTexte(brute);
+  // Toute date ISO avec fuseau est acceptée par le contrat : l'heure est lue
+  // en heure de La Réunion (UTC+4, sans heure d'été).
+  const instant = new Date(enTexte(brute));
+  if (Number.isNaN(instant.getTime())) {
+    return enTexte(brute);
+  }
+  return new Date(instant.getTime() + 4 * 3_600_000)
+    .toISOString()
+    .slice(11, 16);
 }
 
 function contientMessagePanne(corps: unknown): boolean {

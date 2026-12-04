@@ -341,6 +341,7 @@ async function demarrerApplication(): Promise<ContexteApp> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: decoupageZ1(),
     registreSources: [source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,

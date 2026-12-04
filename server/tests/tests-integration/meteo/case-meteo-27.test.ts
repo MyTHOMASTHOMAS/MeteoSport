@@ -288,7 +288,7 @@ function decoupageDeuxZones() {
         properties: Object.freeze({
           identifiant: ID_ZONE_A,
           nom: NOM_ZONE_A,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON_A - 0.04, LON_A + 0.04),
       },
@@ -298,7 +298,7 @@ function decoupageDeuxZones() {
         properties: Object.freeze({
           identifiant: ID_ZONE_B,
           nom: NOM_ZONE_B,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON_B - 0.04, LON_B + 0.04),
       },
@@ -654,6 +654,7 @@ async function demarrerApplication(
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupageDeuxZones(),
     registreSources: sources,
     cacheExterneVide: true,
     parametresMetier: Object.freeze({

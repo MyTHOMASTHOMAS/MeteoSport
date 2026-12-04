@@ -28,7 +28,10 @@ import { creerServiceCollecteMeteo } from "../../../src/services/meteo/weather-c
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { DepotMeteo } from "../../../src/types/weather-repository.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import { enTexte } from "../../../../tests/helpers/texte.helper.js";
@@ -413,57 +416,6 @@ async function lireViaDepot(
   return Object.freeze(extraireListeHistorique(releves.map((r) => ({ ...r }))));
 }
 
-/**
- * Découpage météo du test : les zones collectées sont celles du découpage
- * courant (`SPEC-METEO-01`), avec les emprises insérées en base.
- *
- * @returns Le découpage GeoJSON.
- */
-function decoupageTest(): unknown {
-  const rectangle = (
-    lonMin: number,
-    latMin: number,
-    lonMax: number,
-    latMax: number,
-  ) => ({
-    type: "MultiPolygon",
-    coordinates: [
-      [
-        [
-          [lonMin, latMin],
-          [lonMax, latMin],
-          [lonMax, latMax],
-          [lonMin, latMax],
-          [lonMin, latMin],
-        ],
-      ],
-    ],
-  });
-  return {
-    type: "FeatureCollection",
-    features: [
-      {
-        type: "Feature",
-        properties: {
-          identifiant: ID_ZONE_A,
-          nom: ID_ZONE_A,
-          type: "secteur_altitude",
-        },
-        geometry: rectangle(55.2, -21.2, 55.35, -21.0),
-      },
-      {
-        type: "Feature",
-        properties: {
-          identifiant: ID_ZONE_B,
-          nom: ID_ZONE_B,
-          type: "secteur_altitude",
-        },
-        geometry: rectangle(55.35, -21.2, 55.5, -21.0),
-      },
-    ],
-  };
-}
-
 async function demarrerServices(options: {
   horloge: HorlogePilotable;
   source: SourceSimulee;
@@ -474,7 +426,10 @@ async function demarrerServices(options: {
 
   const dependances = creerDependancesTest({
     horloge,
-    decoupageMeteo: decoupageTest(),
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE_A, emprise: [55.2, -21.2, 55.35, -21.0] },
+      { identifiant: ID_ZONE_B, emprise: [55.35, -21.2, 55.5, -21.0] },
+    ]),
     accesBdd: options.accesBddExistant,
     registreSources: [source],
     parametresMetier: Object.freeze({

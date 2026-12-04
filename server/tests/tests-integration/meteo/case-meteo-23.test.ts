@@ -41,7 +41,10 @@ import type {
   SecteurCollecte,
   SourceExterne,
 } from "../../../src/types/weather-source.types.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import { enTexte } from "../../../../tests/helpers/texte.helper.js";
@@ -402,48 +405,6 @@ async function lireViaDepot(
   throw new Error("lecture historique pluies manquante (SRV-LIB-013)");
 }
 
-/**
- * Découpage météo du test : les zones collectées sont celles du découpage
- * courant (`SPEC-METEO-01`), avec les emprises insérées en base.
- *
- * @returns Le découpage GeoJSON.
- */
-function decoupageTest(): unknown {
-  const rectangle = (
-    lonMin: number,
-    latMin: number,
-    lonMax: number,
-    latMax: number,
-  ) => ({
-    type: "MultiPolygon",
-    coordinates: [
-      [
-        [
-          [lonMin, latMin],
-          [lonMax, latMin],
-          [lonMax, latMax],
-          [lonMin, latMax],
-          [lonMin, latMin],
-        ],
-      ],
-    ],
-  });
-  return {
-    type: "FeatureCollection",
-    features: [
-      {
-        type: "Feature",
-        properties: {
-          identifiant: ID_ZONE,
-          nom: ID_ZONE,
-          type: "secteur_altitude",
-        },
-        geometry: rectangle(55.2, -21.2, 55.4, -21.0),
-      },
-    ],
-  };
-}
-
 async function demarrerServices(options: {
   reinitialiser: boolean;
 }): Promise<ContexteServices> {
@@ -452,7 +413,9 @@ async function demarrerServices(options: {
 
   const dependances = creerDependancesTest({
     horloge,
-    decoupageMeteo: decoupageTest(),
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE, emprise: [55.2, -21.2, 55.4, -21.0] },
+    ]),
     registreSources: [source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,

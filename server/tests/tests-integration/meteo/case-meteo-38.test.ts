@@ -442,6 +442,7 @@ async function demarrerApplication(options: {
     horloge,
     accesBdd: options.accesBddExistant,
     lecteurDonnees: lecteur,
+    decoupageMeteo: options.fichier.contenu,
     registreSources: [options.sourcePrev, options.sourceVig],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
