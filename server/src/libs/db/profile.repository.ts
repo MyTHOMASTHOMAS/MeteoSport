@@ -50,7 +50,7 @@ export function creerProfileRepository(
     const resultat = await accesBdd.query<{
       age: number | null;
       poids: string | number | null;
-      taille: number | null;
+      taille: string | number | null;
       vma: string | number | null;
       modifie_le: Date;
     }>(
@@ -65,7 +65,7 @@ export function creerProfileRepository(
     return Object.freeze({
       age: ligne.age,
       poids: ligne.poids === null ? null : Number(ligne.poids),
-      taille: ligne.taille,
+      taille: ligne.taille === null ? null : Number(ligne.taille),
       vma: ligne.vma === null ? null : Number(ligne.vma),
       modifieLe: ligne.modifie_le,
     });

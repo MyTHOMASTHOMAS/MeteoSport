@@ -158,7 +158,7 @@ message (`REQ-016`).
 | `compte_id` | Compte | `ID` | O | T | Clé primaire et étrangère `compte`, `ON DELETE CASCADE` | `ADR-002` |
 | `age` | Âge (ans) | `ENTIER` | F | S | 15 – 100 | `SPEC-AUTH-06` |
 | `poids` | Poids (kg) | `DÉCIMAL(4,1)` | F | S | 30 – 250 | `SPEC-AUTH-06` |
-| `taille` | Taille (cm) | `ENTIER` | F | S | 120 – 230 | `SPEC-AUTH-06` |
+| `taille` | Taille (cm) | `DÉCIMAL(4,1)` | F | S | 120 – 230 | `SPEC-AUTH-06` |
 | `vma` | VMA (km/h) | `DÉCIMAL(3,1)` | F | S | 6 – 25 | `SPEC-AUTH-06` |
 | `modifie_le` | Dernière modification | `INSTANT` | O | T | | |
 

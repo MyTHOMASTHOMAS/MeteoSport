@@ -3,7 +3,10 @@
 -- SGBD    : PostgreSQL 17 + PostGIS 3.5 (image postgis/postgis:17-3.5-alpine)
 -- Sources : tdd/docs/mcd.md, tdd/docs/dictionnaire-donnees.md, ADR-002,
 --           ADR-003, ADR-004, ADR-005
--- Version : v1 (02/12/2026) — à relire par l'équipe
+-- Version : v1.1 (04/12/2026) — à relire par l'équipe
+--           v1.1 : profil_forme.taille en NUMERIC(4,1), taille décimale
+--           acceptée (SPEC-AUTH-06 cas limite 3) ; migration
+--           1796342400000_taille-decimale.
 --
 -- Ce script est la référence de la première migration `node-pg-migrate`
 -- (ADR-002). Il est rejouable sur une base vide.
@@ -116,7 +119,7 @@ CREATE TABLE profil_forme (
   compte_id   UUID         PRIMARY KEY REFERENCES compte (id) ON DELETE CASCADE,
   age         SMALLINT,
   poids       NUMERIC(4,1),
-  taille      SMALLINT,
+  taille      NUMERIC(4,1),
   vma         NUMERIC(3,1),
   modifie_le  TIMESTAMPTZ  NOT NULL,
   -- Les plages plausibles sont paramétrées (profil.plages_plausibles) :
