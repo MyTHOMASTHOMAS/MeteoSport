@@ -215,3 +215,87 @@ export function estActifEnService(
   }
   return condition.donnee !== undefined && condition.operateur !== undefined;
 }
+
+/** Alias des données horaires dans les créneaux de prévision. */
+const ALIAS_DONNEES_CRENEAU: Readonly<Record<string, readonly string[]>> =
+  Object.freeze({
+    pluiePassage: Object.freeze(["pluieMmH", "precipitationMmH"]),
+    pluie: Object.freeze(["pluieMmH", "precipitationMmH"]),
+  });
+
+/** Durée d'un créneau horaire de prévision (ms). */
+const DUREE_CRENEAU_MS = 3_600_000;
+
+/** Lecture des créneaux horaires couvrant un passage. */
+export interface LectureCreneauxPassage {
+  /** Valeurs des créneaux disponibles recouvrant le passage. */
+  readonly valeurs: readonly number[];
+  /** `true` si au moins un créneau recouvrant le passage est indisponible. */
+  readonly manquant: boolean;
+  /** Date de mise à jour la plus ancienne des créneaux lus (epoch ms). */
+  readonly dateMesure: number | undefined;
+}
+
+function valeurCreneau(
+  creneau: Readonly<Record<string, unknown>>,
+  donnee: string,
+): number | undefined {
+  for (const cle of [donnee, ...(ALIAS_DONNEES_CRENEAU[donnee] ?? [])]) {
+    const v = creneau[cle];
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+  }
+  return undefined;
+}
+
+/**
+ * Lit, dans `previsionsHoraires` d'une zone, les créneaux d'une heure qui
+ * recouvrent la fenêtre de passage (`R-03` : zone × heure de passage, heures
+ * locales lues comme instants absolus). Un créneau attendu mais absent est
+ * signalé (jamais remplacé par 0).
+ *
+ * @param observations - Observations de la zone.
+ * @param donnee - Donnée de la condition.
+ * @param contexte - Contexte portant début / fin / heure de passage.
+ * @returns Lecture, ou `undefined` si la zone n'a pas de créneaux horaires.
+ */
+export function lireCreneauxPassage(
+  observations: ObservationsRegle,
+  donnee: string,
+  contexte: Readonly<ContexteEvaluationRegles>,
+): LectureCreneauxPassage | undefined {
+  const brut = observations.previsionsHoraires;
+  if (!Array.isArray(brut)) return undefined;
+  const debut = epochDe(contexte.debutPassage ?? contexte.heurePassage ?? undefined);
+  if (debut === undefined) return undefined;
+  const finBrute = epochDe(contexte.finPassage ?? undefined);
+  const fin = finBrute !== undefined && finBrute > debut ? finBrute : debut + 1;
+  const creneaux = (brut as readonly unknown[])
+    .filter(
+      (c): c is Readonly<Record<string, unknown>> =>
+        c !== null && typeof c === "object",
+    )
+    .map((c) => ({ c, t: epochDe(c.debutIso as string | undefined) }))
+    .filter((x): x is { c: Readonly<Record<string, unknown>>; t: number } =>
+      x.t !== undefined,
+    );
+  const valeurs: number[] = [];
+  let manquant = false;
+  let dateMesure: number | undefined;
+  const premiereHeure = Math.floor(debut / DUREE_CRENEAU_MS) * DUREE_CRENEAU_MS;
+  for (let h = premiereHeure; h < fin; h += DUREE_CRENEAU_MS) {
+    const trouve = creneaux.find((x) => x.t === h);
+    const valeur = trouve ? valeurCreneau(trouve.c, donnee) : undefined;
+    if (trouve === undefined || valeur === undefined) {
+      manquant = true;
+      continue;
+    }
+    valeurs.push(valeur);
+    const date = epochDe(
+      (trouve.c.dateMiseAJour as string | undefined) ?? undefined,
+    );
+    if (date !== undefined && (dateMesure === undefined || date < dateMesure)) {
+      dateMesure = date;
+    }
+  }
+  return { valeurs, manquant, dateMesure };
+}

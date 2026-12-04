@@ -23,6 +23,10 @@ export type PassageTrajetConseille = Readonly<{
   sens?: string;
   debut?: string | null;
   fin?: string | null;
+  /** Heure de la prévision applicable au passage. */
+  heurePrevision?: string | null;
+  /** Zone météo du passage. */
+  zoneId?: string;
   etat?: unknown;
   desactive?: boolean;
   estDesactive?: boolean;
@@ -124,6 +128,8 @@ export type EntreeTrajetConseille = Readonly<{
   alertes?: readonly AlerteSentierEntree[];
   regles?: readonly unknown[];
   forcages?: readonly unknown[];
+  /** Prévisions par zone : créneaux `{ debutIso, <donnée>: valeur }`. */
+  previsions?: Readonly<Record<string, readonly unknown[]>>;
   vigilance?: unknown;
   candidats?: readonly CandidatTrajetConseille[];
   typeSortie?: string;
@@ -134,9 +140,18 @@ export type CandidatEcarte = Readonly<{
   parcoursId: string;
   nom: string | null;
   motif: string;
+  /** Sentier en cause, si identifié. */
+  sentierId?: string;
+  /** Sens du passage en cause, si identifié. */
+  sens?: string | null;
 }>;
 
 /** Résultat d'évaluation d'admissibilité d'un candidat. */
 export type ResultatAdmissibiliteCandidat =
   | Readonly<{ admissible: true }>
-  | Readonly<{ admissible: false; motif: string }>;
+  | Readonly<{
+      admissible: false;
+      motif: string;
+      sentierId?: string;
+      sens?: string | null;
+    }>;

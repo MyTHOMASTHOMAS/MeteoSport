@@ -182,6 +182,15 @@ describe("CASE-CALC-32 — isolation charge utile requête Ollama", () => {
       "usr-99",
       "admin_ivan",
       "Éboulement secret dossier #42",
+    ]) {
+      expect(
+        serialiseFaits.includes(interdit),
+        `faits ne doivent pas contenir « ${interdit} »`,
+      ).toBe(false);
+    }
+    // Clés profil / R-08 : comparées comme clés JSON entières
+    // (« age » est une sous-chaîne légitime de « dateForcage »).
+    for (const cleInterdite of [
       "age",
       "poids",
       "taille",
@@ -192,8 +201,8 @@ describe("CASE-CALC-32 — isolation charge utile requête Ollama", () => {
       "motif",
     ]) {
       expect(
-        serialiseFaits.includes(interdit),
-        `faits ne doivent pas contenir « ${interdit} »`,
+        serialiseFaits.includes(`"${cleInterdite}":`),
+        `faits ne doivent pas contenir la clé « ${cleInterdite} »`,
       ).toBe(false);
     }
 

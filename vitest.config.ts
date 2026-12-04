@@ -8,6 +8,9 @@ export default defineConfig({
       "@meteosport/shared": fileURLToPath(
         new URL("./shared/src", import.meta.url),
       ),
+      "virtual:pwa-register": fileURLToPath(
+        new URL("./tests/setup/virtual-pwa-register.stub.ts", import.meta.url),
+      ),
     },
   },
   test: {
@@ -36,6 +39,7 @@ export default defineConfig({
         test: {
           name: "components-web",
           environment: "jsdom",
+          setupFiles: ["./tests/setup/composants-web.setup.ts"],
           include: ["web/tests/tests-composants/**/*.test.tsx"],
         },
       },

@@ -227,7 +227,9 @@ function declarationEncodageUtf8(xml: string): boolean {
 }
 
 function attributVersion(xml: string): string | null {
-  const m = xml.match(/\bversion\s*=\s*["']([^"']+)["']/);
+  // Attribut de l'élément racine <gpx> (pas la déclaration <?xml version="1.0"?>).
+  const racine = xml.match(/<gpx\b[^>]*>/)?.[0] ?? "";
+  const m = racine.match(/\bversion\s*=\s*["']([^"']+)["']/);
   return m?.[1] ?? null;
 }
 

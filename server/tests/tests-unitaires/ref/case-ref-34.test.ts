@@ -42,7 +42,8 @@ const INSTANT_PERIME = "2026-06-16T10:00:00+04:00"; // âge 28 h > 24 h
 /** Libellés exacts — Résultat attendu CASE. */
 const LIBELLE_ABSENCE =
   "aucune information d'état — disponible par défaut";
-const LIBELLE_FERME = ETAT_SENTIER_FERME;
+/** Libellé affiché (CASE : « fermé »), distinct du code `ETAT_SENTIER_FERME`. */
+const LIBELLE_FERME = "fermé";
 const LIBELLE_INCONNU = "inconnu — source indisponible";
 
 const ID_T_AUCUNE = "T_AUCUNE";

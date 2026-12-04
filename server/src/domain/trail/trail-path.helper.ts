@@ -43,6 +43,11 @@ export const ECHELLE_COTATION_DEFAUT: readonly string[] = Object.freeze([
  * @returns Point compatible `geo/`.
  */
 export function pointVersAltitude(pt: Readonly<Point3d>): PointAltitude {
+  // Tolère aussi une coordonnée GeoJSON `[lon, lat, alt]` (référentiel importé).
+  if (Array.isArray(pt)) {
+    const [lon, lat, alt] = pt as unknown as readonly number[];
+    return { lat: lat as number, lon: lon as number, altitude: alt as number };
+  }
   return { lat: pt.lat, lon: pt.lon, altitude: pt.alt };
 }
 
@@ -230,6 +235,16 @@ export interface ParamsAssemblageTrajet {
 }
 
 /**
+ * Retire le bruit flottant d'un cumul (répartitions au prorata des portions).
+ *
+ * @param valeur - Cumul brut.
+ * @returns Cumul arrondi à 1e-6 près.
+ */
+function sansBruitFlottant(valeur: number): number {
+  return Math.round(valeur * 1e6) / 1e6;
+}
+
+/**
  * Assemble un `TrajetChoisi` complet et figé à partir de ses passages aller.
  *
  * @param params - Paramètres d'assemblage.
@@ -263,9 +278,9 @@ export function assemblerTrajetDepuisPassages(
       : TYPE_SORTIE_ALLER_SIMPLE,
     allerRetour: params.allerRetour,
     passages: tousPassages,
-    longueurM,
-    denivelePositifM,
-    deniveleNegatifM,
+    longueurM: sansBruitFlottant(longueurM),
+    denivelePositifM: sansBruitFlottant(denivelePositifM),
+    deniveleNegatifM: sansBruitFlottant(deniveleNegatifM),
     geometrie: concatenerGeometries(tousPassages.map((p) => p.geometrie)),
     horsPanelPilote,
   });

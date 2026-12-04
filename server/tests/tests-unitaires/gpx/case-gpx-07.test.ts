@@ -254,9 +254,15 @@ describe("CASE-GPX-07 — trace suit tracé validé sans tronçon inventé", () 
     assertPositionsExactes(points1, jeu.attendu.points, ORDRE_SITUATION_1);
 
     // J1 (a3) non dupliqué : exactement 5 points, a3 une seule fois dans l'ordre.
-    const lats1 = points1.map((p) => p.lat ?? p.latitude);
-    const a3Lat = jeu.attendu.points[2]!.lat;
-    expect(lats1.filter((lat) => lat === a3Lat).length).toBe(1);
+    // Comparaison sur (lat, lon) : a1, a3 et c1 partagent la même latitude.
+    const a3 = jeu.attendu.points[2]!;
+    expect(
+      points1.filter(
+        (p) =>
+          (p.lat ?? p.latitude) === a3.lat &&
+          (p.lon ?? p.longitude ?? p.lng) === a3.lon,
+      ).length,
+    ).toBe(1);
 
     // Sens de S2 respecté : c2 puis c1 (pas c1 puis c2).
     const lonC2 = jeu.attendu.points[3]!.lon;
@@ -277,8 +283,10 @@ describe("CASE-GPX-07 — trace suit tracé validé sans tronçon inventé", () 
       jeu.attendu.points[0]!.lat,
     );
     if (jeu.lieuSaisi !== undefined) {
-      expect(points1[0]!.lat ?? points1[0]!.latitude).not.toBe(
-        jeu.lieuSaisi.lat,
+      // Le lieu saisi est à la même latitude que a1 (1 200 m plein ouest) :
+      // la différence se lit sur la longitude.
+      expect(points1[0]!.lon ?? points1[0]!.longitude ?? points1[0]!.lng).not.toBe(
+        jeu.lieuSaisi.lon,
       );
     }
 

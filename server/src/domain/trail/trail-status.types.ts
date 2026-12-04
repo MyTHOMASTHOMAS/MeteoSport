@@ -118,6 +118,8 @@ export type EtatSourceResolu = Readonly<{
   disponibleParDefaut: boolean;
   sourceIndisponible: boolean;
   dateDerniereInfo: string | null;
+  /** Source en panne alors qu'une fermeture à jour est conservée (`P-17`). */
+  fermetureConserveeEnPanne?: boolean;
 }>;
 
 /** Résumé des issues de règles collectées. */
@@ -131,6 +133,7 @@ export type IssuesCollectees = Readonly<{
   nonEvaluables: readonly Readonly<{
     id: string;
     libelle: string;
+    sens: string | null;
   }>[];
   datesDonnees: readonly string[];
 }>;
@@ -148,6 +151,12 @@ export type ResultatEtatSentier = Readonly<{
   sourceIndisponible: boolean;
   regleNonEvaluable: boolean;
   invitationVerifierEtat: boolean;
+  /** Alias de `invitationVerifierEtat`. */
+  invitationVerifier: boolean;
+  /** Sens des passages dont une règle est non évaluable (`null` = sens non précisé). */
+  sensReglesNonEvaluables: readonly (string | null)[];
+  /** `true` si l'état provient d'un forçage administrateur actif (`R-08`). */
+  estForcageAdmin: boolean;
   dateInfoEtat: string | null;
   dates: readonly string[];
   datesDonnees: readonly string[];

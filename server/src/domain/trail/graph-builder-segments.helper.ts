@@ -118,28 +118,55 @@ function aretesDepuisPortions(
   portions: readonly PortionSentierReferentiel[],
 ): readonly AreteGraphe[] {
   const unique = portions.length === 1;
+  const mesuresPortions = portions.map((p) => mesurerGeometrie(p.geometrie));
+  const longueurs = portions.map(
+    (p, i) =>
+      p.longueurM ??
+      (unique && sentier.longueurM !== undefined
+        ? sentier.longueurM
+        : (mesuresPortions[i]?.longueurM ?? 0)),
+  );
+  const longueurTotale = longueurs.reduce((a, b) => a + b, 0);
+  /**
+   * Dénivelé d'une portion : valeur de la portion, sinon total déclaré du
+   * sentier réparti au prorata des longueurs, sinon mesure de la géométrie.
+   */
+  const repartir = (
+    valeurPortion: number | undefined,
+    totalSentier: number | undefined,
+    index: number,
+    mesure: number,
+  ): number => {
+    if (valeurPortion !== undefined) return valeurPortion;
+    if (totalSentier === undefined) return mesure;
+    if (unique) return totalSentier;
+    if (longueurTotale <= 0) return totalSentier / portions.length;
+    return (totalSentier * (longueurs[index] ?? 0)) / longueurTotale;
+  };
   return portions.map((portion, index) => {
-    const mesures = mesurerGeometrie(portion.geometrie);
+    const mesures = mesuresPortions[index] ?? {
+      longueurM: 0,
+      denivelePositifM: 0,
+      deniveleNegatifM: 0,
+    };
     return creerArete({
       sentier,
       index,
       deNoeudId: portion.de,
       versNoeudId: portion.vers,
-      longueurM:
-        portion.longueurM ??
-        (unique && sentier.longueurM !== undefined
-          ? sentier.longueurM
-          : mesures.longueurM),
-      denivelePositifM:
-        portion.denivelePositifM ??
-        (unique && sentier.denivelePositifM !== undefined
-          ? sentier.denivelePositifM
-          : mesures.denivelePositifM),
-      deniveleNegatifM:
-        portion.deniveleNegatifM ??
-        (unique && sentier.deniveleNegatifM !== undefined
-          ? sentier.deniveleNegatifM
-          : mesures.deniveleNegatifM),
+      longueurM: longueurs[index] ?? mesures.longueurM,
+      denivelePositifM: repartir(
+        portion.denivelePositifM,
+        sentier.denivelePositifM,
+        index,
+        mesures.denivelePositifM,
+      ),
+      deniveleNegatifM: repartir(
+        portion.deniveleNegatifM,
+        sentier.deniveleNegatifM,
+        index,
+        mesures.deniveleNegatifM,
+      ),
       geometrie: portion.geometrie,
     });
   });

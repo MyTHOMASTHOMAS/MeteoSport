@@ -134,9 +134,17 @@ function idsNoeudsDuSentier(
       continue;
     }
     const depart =
-      arete.noeudDepartId ?? arete.departId ?? arete.from ?? arete.source;
+      arete.deNoeudId ??
+      arete.noeudDepartId ??
+      arete.departId ??
+      arete.from ??
+      arete.source;
     const arrivee =
-      arete.noeudArriveeId ?? arete.arriveeId ?? arete.to ?? arete.target;
+      arete.versNoeudId ??
+      arete.noeudArriveeId ??
+      arete.arriveeId ??
+      arete.to ??
+      arete.target;
     if (typeof depart === "string") {
       ids.add(depart);
     }
@@ -237,7 +245,10 @@ describe("CASE-REF-03 — enchaînement par jonction déclarée et sentier isol�
     expect(peuventEnchainer(graphe, ID_S4, ID_S3)).toBe(false);
 
     // Nœuds du graphe : jonctions déclarées / extrémités présentes (SRV-DOM-039).
-    const noeuds: readonly NoeudGraphe[] = graphe.noeuds ?? graphe.nodes ?? [];
+    // Le graphe expose ses nœuds sous forme de Map (id → nœud) ou de tableau.
+    const noeudsBruts = graphe.noeuds ?? graphe.nodes ?? [];
+    const noeuds: readonly NoeudGraphe[] =
+      noeudsBruts instanceof Map ? [...noeudsBruts.values()] : noeudsBruts;
     const idsNoeuds = new Set(
       noeuds.map(
         (n) => n.id ?? (n as { noeudId?: string }).noeudId ?? String(n),

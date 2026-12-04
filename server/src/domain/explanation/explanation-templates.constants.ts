@@ -52,7 +52,7 @@ export const GABARIT_DONNEES_MANQUANTES =
  * Placeholders : `{nom}`, `{date}`.
  */
 export const GABARIT_EVITE_FORCAGE =
-  "{nom}, fermé par forçage administratif du {date}" as const;
+  "{nom}, fermé par forçage du {date}" as const;
 
 /**
  * Gabarit d'un sentier évité par fermeture sans forçage.

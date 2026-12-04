@@ -170,9 +170,12 @@ export function resoudreEtatSource(
   }
 
   const instantMs = instantDate ? instantDate.getTime() : null;
-  const aJour = enPanne
-    ? []
-    : infos.filter((i) => estInfoAJour(i, instantMs, entree.ageMaxHeures));
+  // P-17 : pendant une panne, seul un état « fermé » encore à jour est gardé.
+  const aJour = infos.filter(
+    (i) =>
+      estInfoAJour(i, instantMs, entree.ageMaxHeures) &&
+      (!enPanne || i.etat === ETAT_SENTIER_FERME),
+  );
   const datesConnues = infos
     .map((i) => ({
       iso: normaliserDateIso(dateDeInfo(i)),
@@ -203,6 +206,7 @@ export function resoudreEtatSource(
       disponibleParDefaut: false,
       sourceIndisponible: false,
       dateDerniereInfo,
+      fermetureConserveeEnPanne: enPanne,
     };
   }
 
@@ -257,11 +261,16 @@ export function collecterIssuesRegles(
     if (c.id) libelleParId.set(c.id, c.sensibilite ?? c.id);
   }
 
+  const avecSens = (
+    liste: readonly IssueCritereEntree[],
+    sens: string,
+  ): IssueCritereEntree[] =>
+    liste.map((i) => ({ ...i, sens: i.sens ?? i.sensPassage ?? sens }));
   const brutes: IssueCritereEntree[] = [
     ...(entree.issuesCriteres ?? []),
     ...extraireListeIssues(entree.evaluationRegles),
-    ...extraireListeIssues(entree.evaluationReglesAller),
-    ...extraireListeIssues(entree.evaluationReglesRetour),
+    ...avecSens(extraireListeIssues(entree.evaluationReglesAller), "aller"),
+    ...avecSens(extraireListeIssues(entree.evaluationReglesRetour), "retour"),
   ];
 
   const declenchees: {
@@ -270,7 +279,8 @@ export function collecterIssuesRegles(
     sens: string | null;
     date: string | null;
   }[] = [];
-  const nonEvaluables: { id: string; libelle: string }[] = [];
+  const nonEvaluables: { id: string; libelle: string; sens: string | null }[] =
+    [];
   const datesSet = new Set<string>();
   const idsDeclenches = new Set<string>();
 
@@ -291,7 +301,11 @@ export function collecterIssuesRegles(
         date,
       });
     } else if (issue === "non_evaluable") {
-      nonEvaluables.push({ id, libelle });
+      nonEvaluables.push({
+        id,
+        libelle,
+        sens: item.sens ?? item.sensPassage ?? null,
+      });
     }
   }
 

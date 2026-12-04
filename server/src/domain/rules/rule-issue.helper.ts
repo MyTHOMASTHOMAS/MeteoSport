@@ -16,6 +16,7 @@ import {
 import {
   comparerSeuil,
   estDonneePerimee,
+  type LectureCreneauxPassage,
   zoneEffective,
 } from "./rule-observation.helper.js";
 import type {
@@ -27,6 +28,9 @@ import type {
 
 /** Motif : donnée observée périmée. */
 export const MOTIF_DONNEE_PERIMEE = "donnee_perimee";
+
+/** Motif : créneau de prévision du passage indisponible. */
+const MOTIF_DONNEE_MANQUANTE_CRENEAU = "donnee_manquante";
 
 /**
  * Construit une issue figée.
@@ -52,6 +56,7 @@ export function creerIssue(
     motif?: string;
     valeurObservee?: number;
     seuil?: number;
+    dateDonnee?: string;
   }> = {},
 ): IssueRegle {
   return Object.freeze({
@@ -69,6 +74,7 @@ export function creerIssue(
     donnee: base.donnee,
     valeurObservee: extras.valeurObservee,
     seuil: extras.seuil,
+    dateDonnee: extras.dateDonnee,
     sensibilite: base.sensibilite,
     libelle: base.libelle ?? base.sensibilite,
   });
@@ -187,6 +193,65 @@ export function conclureParSeuil(
   return creerIssue(
     base,
     declenchee ? ISSUE_REGLE_DECLENCHEE : ISSUE_REGLE_NON_DECLENCHEE,
-    { valeurObservee: valeur, seuil },
+    {
+      valeurObservee: valeur,
+      seuil,
+      dateDonnee:
+        dateMesure === undefined
+          ? undefined
+          : new Date(dateMesure).toISOString(),
+    },
   );
+}
+
+/**
+ * Conclut une condition horaire à partir des créneaux de prévision couvrant
+ * le passage : déclenchée si un créneau dépasse le seuil ; sinon non
+ * évaluable si un créneau manque (jamais remplacé par 0) ; sinon non
+ * déclenchée.
+ *
+ * @param base - Champs communs de l'issue.
+ * @param condition - Condition évaluée.
+ * @param lecture - Créneaux lus.
+ * @param contexte - Contexte (fraîcheur).
+ * @returns L'issue figée.
+ */
+export function conclureParCreneaux(
+  base: ConclusionSeuil["base"],
+  condition: Readonly<ConditionRegle>,
+  lecture: Readonly<LectureCreneauxPassage>,
+  contexte: Readonly<ContexteEvaluationRegles>,
+): IssueRegle {
+  const operateur = condition.operateur as ConclusionSeuil["operateur"];
+  const seuil = condition.seuil as number;
+  const donnee = condition.donnee as string;
+  const depasse = lecture.valeurs.filter((v) =>
+    comparerSeuil(v, operateur, seuil),
+  );
+  if (depasse.length > 0) {
+    return conclureParSeuil({
+      base,
+      valeur: Math.max(...depasse),
+      operateur,
+      seuil,
+      dateMesure: lecture.dateMesure,
+      contexte,
+      donnee,
+    });
+  }
+  if (lecture.manquant || lecture.valeurs.length === 0) {
+    return creerIssue(base, ISSUE_REGLE_NON_EVALUABLE, {
+      motif: MOTIF_DONNEE_MANQUANTE_CRENEAU,
+      seuil,
+    });
+  }
+  return conclureParSeuil({
+    base,
+    valeur: Math.max(...lecture.valeurs),
+    operateur,
+    seuil,
+    dateMesure: lecture.dateMesure,
+    contexte,
+    donnee,
+  });
 }

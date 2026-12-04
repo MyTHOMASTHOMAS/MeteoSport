@@ -376,9 +376,13 @@ function evaluerUnSentier(
 ): EvaluationSentier {
   const instant = new Date(jeu.instantCalcul);
   const regle = construireRegle(jeu.reglePluie, options.seuil, sentier.zoneId);
-  const criteres = options.ordreReglesInverse
-    ? Object.freeze([regle, Object.freeze({ ...regle, id: `${regle.id}_bis` })].reverse())
-    : Object.freeze([regle]);
+  // CASE condition 2 : mêmes données, listes dans un autre ordre — on inverse
+  // la liste réelle des règles du jeu (une seule règle « pluie forte »), sans
+  // ajouter de règle absente du jeu de référence.
+  const reglesDuJeu = [regle];
+  const criteres = Object.freeze(
+    options.ordreReglesInverse ? [...reglesDuJeu].reverse() : reglesDuJeu,
+  );
 
   let observations = construireObservations(sentier, jeu);
   if (options.ordrePrevisionsInverse) {

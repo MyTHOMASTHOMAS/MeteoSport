@@ -19,6 +19,7 @@ import {
 
 import {
   baseIssue,
+  conclureParCreneaux,
   conclureParSeuil,
   creerIssue,
   estZoneAbsenteDuDecoupage,
@@ -27,6 +28,7 @@ import {
 import {
   estActifEnService,
   heureEstimablePour,
+  lireCreneauxPassage,
   lireDateMesure,
   lireMesure,
   observationsPourZone,
@@ -90,13 +92,27 @@ function evaluerConditionActive(
   }
   if (!heureEstimablePour(condition, contexte)) {
     return creerIssue(base, ISSUE_REGLE_NON_EVALUABLE, {
-      motif: contexte.motifHeureNonEstimable ?? MOTIF_HEURE_NON_ESTIMABLE,
+      // Le motif reste « heure non estimable » ; la cause du passage (ex.
+      // tronçon sans altitude) est jointe, jamais substituée.
+      motif:
+        contexte.motifHeureNonEstimable === undefined
+          ? MOTIF_HEURE_NON_ESTIMABLE
+          : `${MOTIF_HEURE_NON_ESTIMABLE} (${contexte.motifHeureNonEstimable})`,
       seuil,
     });
   }
 
   const observations = observationsPourZone(contexte.observations, zoneId);
   const valeur = lireMesure(observations, donnee);
+  if (
+    valeur === undefined &&
+    condition.agregation === "valeur_a_heure_passage"
+  ) {
+    const lecture = lireCreneauxPassage(observations, donnee, contexte);
+    if (lecture !== undefined) {
+      return conclureParCreneaux(base, condition, lecture, contexte);
+    }
+  }
   if (valeur === undefined) {
     return creerIssue(base, ISSUE_REGLE_NON_EVALUABLE, {
       motif: MOTIF_DONNEE_MANQUANTE,
@@ -142,8 +158,12 @@ function collecterConditions(
 export function evaluerRegles(
   entree: Readonly<EntreeEvaluationRegles>,
 ): ResultatEvaluationRegles {
-  const conditions = collecterConditions(entree);
   const contexte = entree.contexte;
+  // R-06 / REQ-023 : hors panel pilote, les règles propres au sentier ne sont
+  // ni évaluées ni tracées (seule une fermeture peut désactiver le sentier).
+  const horsPanel =
+    contexte.dansPanelPilote === false || contexte.estPanelPilote === false;
+  const conditions = horsPanel ? [] : collecterConditions(entree);
   const issuesBrutes: IssueRegle[] = [];
   const actifs: string[] = [];
 

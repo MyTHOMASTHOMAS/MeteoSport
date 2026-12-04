@@ -346,7 +346,9 @@ describe("CASE-METEO-37 — lune et soleil calculés localement", () => {
 
     const enfant = spawnSync(
       process.execPath,
-      ["--input-type=module", "-e", script],
+      // Chargeur TypeScript (devDependency serveur) : les sources `.ts` sont
+      // importées via leurs spécificateurs `.js`, comme dans le processus UTC.
+      ["--import", "tsx", "--input-type=module", "-e", script],
       {
         cwd: racineServeur,
         env: { ...process.env, TZ: "Europe/Paris" },

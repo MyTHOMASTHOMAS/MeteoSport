@@ -202,6 +202,8 @@ export interface IssueRegle {
   readonly valeurObservee?: number;
   /** Seuil comparé (si disponible). */
   readonly seuil?: number;
+  /** Date ISO de mise à jour de la donnée utilisée (si fournie, `REQ-104`). */
+  readonly dateDonnee?: string;
   /** Sensibilité / libellé. */
   readonly sensibilite?: string;
   readonly libelle?: string;

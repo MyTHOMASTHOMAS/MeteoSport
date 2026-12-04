@@ -238,7 +238,7 @@ function assemblerSuffixesAplatis(faits: Readonly<FaitsExplication>): string {
     texte += `. Prévoir ${litres} L d'eau`;
   }
   if (faits.estForcageAdmin === true && typeof faits.dateForcage === "string") {
-    texte += `. Forçage administratif du ${faits.dateForcage}`;
+    texte += `. Forçage du ${faits.dateForcage}`;
   }
   return texte;
 }

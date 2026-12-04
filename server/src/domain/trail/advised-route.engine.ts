@@ -122,6 +122,24 @@ function comparerCandidats(a: CandidatEvalue, b: CandidatEvalue): number {
 }
 
 /**
+ * Motif d'écartement d'un candidat admissible battu par le retenu : premier
+ * critère de départage qui les sépare (ordre de `comparerCandidats`).
+ *
+ * @param perdant - Candidat écarté.
+ * @param retenu - Candidat retenu.
+ * @returns Code du motif.
+ */
+function motifDepartage(perdant: CandidatEvalue, retenu: CandidatEvalue): string {
+  if (perdant.rangVerdict !== retenu.rangVerdict) return "verdict_inferieur";
+  if (perdant.conserveExtremites !== retenu.conserveExtremites) {
+    return "extremites_non_conservees";
+  }
+  if (perdant.sansAlerte !== retenu.sansAlerte) return "alerte_active";
+  if (perdant.distanceM !== retenu.distanceM) return "distance_superieure";
+  return "egalite_identifiant";
+}
+
+/**
  * Détermine si un trajet conseillé est déclenché et sélectionne le meilleur
  * candidat du panel pilote selon les règles fixes de `SPEC-TRAIL-07`.
  *
@@ -169,6 +187,11 @@ export function choisirTrajetConseille(
   const ecartes: CandidatEcarte[] = [];
 
   for (const candidat of candidatsBruts) {
+    // R-06 / REQ-023 : un parcours hors panel pilote n'est jamais un candidat ;
+    // il n'apparaît donc ni dans le résultat ni dans la trace.
+    if (candidat.horsPanel === true || candidat.dansPanelPilote === false) {
+      continue;
+    }
     const evalAdmissibilite = evaluerAdmissibiliteCandidat(
       candidat,
       entree,
@@ -180,6 +203,12 @@ export function choisirTrajetConseille(
           parcoursId: candidat.parcoursId ?? candidat.id ?? "",
           nom: candidat.nom ?? null,
           motif: evalAdmissibilite.motif,
+          ...(evalAdmissibilite.sentierId === undefined
+            ? {}
+            : {
+                sentierId: evalAdmissibilite.sentierId,
+                sens: evalAdmissibilite.sens ?? null,
+              }),
         }),
       );
       continue;
@@ -197,12 +226,23 @@ export function choisirTrajetConseille(
     });
   }
 
+  const classes = [...admissibles].sort(comparerCandidats);
+  const meilleur = classes[0];
+  for (const perdant of classes.slice(1)) {
+    ecartes.push(
+      Object.freeze({
+        parcoursId: perdant.candidat.parcoursId ?? perdant.candidat.id ?? "",
+        nom: perdant.candidat.nom ?? null,
+        motif: motifDepartage(perdant, meilleur!),
+      }),
+    );
+  }
   const candidatsEcartes = Object.freeze(
     [...ecartes].sort((a, b) => a.parcoursId.localeCompare(b.parcoursId)),
   );
   const trace = Object.freeze({ candidatsEcartes });
 
-  if (admissibles.length === 0) {
+  if (meilleur === undefined) {
     return Object.freeze({
       declenche: true,
       issue: "aucun_trajet_conseille",
@@ -217,7 +257,6 @@ export function choisirTrajetConseille(
     });
   }
 
-  const meilleur = [...admissibles].sort(comparerCandidats)[0]!;
   const verdict =
     typeof meilleur.candidat.verdict === "string"
       ? meilleur.candidat.verdict

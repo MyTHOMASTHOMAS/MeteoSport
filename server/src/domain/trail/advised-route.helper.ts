@@ -22,6 +22,10 @@ import type {
   PointGeoSimple,
   ResultatAdmissibiliteCandidat,
 } from "./advised-route.types.js";
+import {
+  etatEffectifBrut,
+  indisponibilitePassageBrut,
+} from "./advised-route-sources.helper.js";
 import { filtrerAlertesEnCours } from "./trail-status.helper.js";
 import type {
   AlerteSentierEntree,
@@ -111,7 +115,8 @@ export function analyserDeclenchement(entree: EntreeTrajetConseille): {
       passage.desactive === true ||
       passage.estDesactive === true ||
       passage.resultatEtat?.estDesactive === true ||
-      etatGlobal?.estDesactive === true;
+      etatGlobal?.estDesactive === true ||
+      indisponibilitePassageBrut(entree, passage) !== null;
     if (!desactive) continue;
     if (sid) desactives.add(sid);
 
@@ -132,6 +137,19 @@ export function analyserDeclenchement(entree: EntreeTrajetConseille): {
     dansPanelPilote: dansPanel,
     sentiersDesactives: desactives,
   };
+}
+
+/**
+ * Indique si la règle non évaluable d'un état concerne le sens du passage
+ * (sens non précisé : tous les passages sont concernés).
+ */
+function concerneSens(
+  res: ResultatEtatSentier,
+  sens: string | undefined,
+): boolean {
+  const sensListe = res.sensReglesNonEvaluables;
+  if (sensListe === undefined || sensListe.length === 0) return true;
+  return sensListe.includes(null) || sensListe.includes(sens ?? "aller");
 }
 
 /** @complexityExemption Vérification exhaustive des motifs de rejet par passage et sens aller/retour */
@@ -171,11 +189,12 @@ function motifRejetPassage(
   }
   const res = passage.resultatEtat ?? etatGlobal;
   if (res?.estDesactive) return "sentier_ferme_ou_desactive — ferme";
-  if (res?.regleNonEvaluable)
+  if (res?.regleNonEvaluable && concerneSens(res, passage.sens))
     return `regle_non_evaluable${sfx} — regle non evaluable${txtRetour}`;
   if (
     res &&
-    (res.sourceIndisponible || (!res.etatConnu && !res.disponibleParDefaut))
+    (res.sourceIndisponible ||
+      (!res.etatConnu && !res.disponibleParDefaut && !res.regleNonEvaluable))
   ) {
     return `etat_inconnu${sfx} — source indisponible${txtRetour}`;
   }
@@ -204,9 +223,11 @@ function motifRejetPassagesEtEtats(
     const etatGlobal = sid
       ? (candidat.etatsSentiers?.[sid] ?? entree.etatsSentiers?.[sid])
       : undefined;
-    const sourceEtat = sid
-      ? entree.etatsSources?.find((s) => s.sentierId === sid)
-      : undefined;
+    // Un forçage R-08 actif prime sur l'état reçu de la source.
+    const sourceEtat =
+      sid && etatEffectifBrut(entree, sid)?.viaForcage !== true
+        ? entree.etatsSources?.find((s) => s.sentierId === sid)
+        : undefined;
     const motif = motifRejetPassage(passage, etatGlobal, sourceEtat);
     if (motif) return motif;
   }
@@ -293,6 +314,11 @@ export function evaluerAdmissibiliteCandidat(
     candidat.sentierIds ?? (candidat.sentierId ? [candidat.sentierId] : []);
   if (ids.some((id) => sentiersDesactives.has(id))) {
     return { admissible: false, motif: "sentier_desactive" };
+  }
+  for (const raw of candidat.passages ?? []) {
+    const passage = commePassage(raw);
+    const indispo = passage ? indisponibilitePassageBrut(entree, passage) : null;
+    if (indispo) return { admissible: false, ...indispo };
   }
   const motifEtat = motifRejetPassagesEtEtats(candidat, entree, ids);
   if (motifEtat) return { admissible: false, motif: motifEtat };

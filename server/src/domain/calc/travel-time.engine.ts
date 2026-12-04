@@ -201,10 +201,12 @@ export function calculerTempsParcours(
   const hasManque = tempsParTroncon.some((t) => t.tempsMinutes === null);
   const tempsTotalMinutes = hasManque
     ? null
-    : tempsParTroncon.reduce(
-        (somme, t) => somme + (t.tempsMinutes as number),
-        0,
-      );
+    : Math.round(
+        tempsParTroncon.reduce(
+          (somme, t) => somme + (t.tempsMinutes as number),
+          0,
+        ) * 1e9,
+      ) / 1e9;
 
   const avertissements: string[] = [];
   if (estDefaut) {

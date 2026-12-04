@@ -71,6 +71,11 @@ function construireAlertesEtDates(
   const alertes: string[] = [];
   if (etatSource.etatEffectif === ETAT_SENTIER_FERME) {
     alertes.push("Sentier fermé");
+    if (etatSource.fermetureConserveeEnPanne === true) {
+      alertes.push(
+        "Source d'état en panne : dernière fermeture encore à jour conservée",
+      );
+    }
   }
   for (const r of issues.declenchees) {
     const suffixeForcage =
@@ -82,7 +87,9 @@ function construireAlertesEtDates(
     );
   }
   for (const r of issues.nonEvaluables) {
-    alertes.push(`Règle non évaluable : ${r.libelle}`);
+    alertes.push(
+      `Règle non évaluable : ${libelleRegleAvecPassage(r.libelle, r.sens)}`,
+    );
   }
   if (etatSource.sourceIndisponible) {
     alertes.push("Source d'état indisponible");
@@ -210,6 +217,8 @@ export function evaluerEtatSentier(
     sourceIndisponible: etatSource.sourceIndisponible,
     regleNonEvaluable: aRegleNonEvaluable,
     invitationVerifierEtat,
+    invitationVerifier: invitationVerifierEtat,
+    estForcageAdmin: etatSource.viaForcage === true,
     dateInfoEtat,
     dates,
     datesDonnees: issues.datesDonnees,
@@ -217,6 +226,9 @@ export function evaluerEtatSentier(
     reglesNonEvaluables: Object.freeze(
       issues.nonEvaluables.map((r) => r.libelle),
     ),
+    sensReglesNonEvaluables: Object.freeze([
+      ...new Set(issues.nonEvaluables.map((r) => r.sens)),
+    ]),
     alertes: toutesAlertes,
     alertesAdmin,
     messages,

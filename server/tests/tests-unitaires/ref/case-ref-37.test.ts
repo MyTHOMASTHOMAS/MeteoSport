@@ -78,6 +78,9 @@ function normaliserIso(valeur: string | Date | null | undefined): string | null 
   return date.toISOString();
 }
 
+/** Libellé affiché (CASE : « fermé »), distinct du code `ETAT_SENTIER_FERME`. */
+const LIBELLE_FERME = "fermé";
+
 function lireEtat(resultat: ResultatEtatEtendu): string {
   const libelle =
     resultat.etatAffiche ??
@@ -173,13 +176,13 @@ describe("CASE-REF-37 — arbitrage états externes contradictoires", () => {
     ]);
 
     const m2 = evaluer(fluxM2);
-    expect(lireEtat(m2)).toBe(ETAT_SENTIER_FERME);
+    expect(lireEtat(m2)).toBe(LIBELLE_FERME);
     expect(lireDate(m2)).toBe(normaliserIso(H_09));
     expect(m2.estDesactive).toBe(true);
 
     // Invariant à l'ordre du tableau.
     const m2Inverse = evaluer(fluxM2Inverse);
-    expect(lireEtat(m2Inverse)).toBe(ETAT_SENTIER_FERME);
+    expect(lireEtat(m2Inverse)).toBe(LIBELLE_FERME);
     expect(lireDate(m2Inverse)).toBe(normaliserIso(H_09));
     expect(m2Inverse.estDesactive).toBe(true);
 

@@ -278,12 +278,28 @@ export function distanceEffortKm(
   );
 }
 
+/** Précision de nettoyage du bruit flottant (minutes). */
+const PRECISION_BRUIT_FLOTTANT = 1e9;
+
+/**
+ * Retire le bruit de représentation binaire d'un flottant.
+ *
+ * @param valeur - Valeur brute.
+ * @returns Valeur arrondie à 1e-9 près.
+ */
+function retirerBruitFlottant(valeur: number): number {
+  return Math.round(valeur * PRECISION_BRUIT_FLOTTANT) / PRECISION_BRUIT_FLOTTANT;
+}
+
 /**
  * Convertit une distance d'effort et une allure en minutes, avec plancher.
  *
  * @param distanceKm - Distance d'effort.
  * @param allureKmH - Allure > 0.
  * @param garantitPlancher - Garantit un temps > 0.
+ * Le bruit flottant (ex. `62.00000000000001`) est retiré à 1e-9 près ; ce
+ * n'est pas l'arrondi d'affichage (`SPEC-CALC-01`, somme exacte non arrondie).
+ *
  * @returns Minutes brutes (non arrondies).
  */
 export function minutesDepuisEffort(
@@ -291,7 +307,7 @@ export function minutesDepuisEffort(
   allureKmH: number,
   garantitPlancher: boolean,
 ): number {
-  const brut = (distanceKm / allureKmH) * 60;
+  const brut = retirerBruitFlottant((distanceKm * 60) / allureKmH);
   if (brut > 0) return brut;
   return garantitPlancher ? Number.MIN_VALUE : brut;
 }

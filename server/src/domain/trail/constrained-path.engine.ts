@@ -62,9 +62,11 @@ function comparerEtiquettes(
   b: Readonly<EtiquetteChemin>,
   critere: CritereCheminOptimal,
 ): number {
+  // P-9 : à distance égale, seul l'ordre des identifiants départage (le
+  // dénivelé n'est pas un critère secondaire du trajet le plus court).
   const [pA, sA, pB, sB] =
     critere === "distance"
-      ? [a.distanceAllerM, a.costDPlusM, b.distanceAllerM, b.costDPlusM]
+      ? [a.distanceAllerM, 0, b.distanceAllerM, 0]
       : [a.costDPlusM, a.distanceAllerM, b.costDPlusM, b.distanceAllerM];
   if (pA !== pB) return pA - pB;
   if (sA !== sB) return sA - sB;

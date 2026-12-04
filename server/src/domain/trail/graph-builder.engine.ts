@@ -18,6 +18,75 @@ import type {
   TraverseeArete,
 } from "./trail-graph.types.js";
 
+/** Variante d'entrée « nœuds » (référentiel importé : coordonnées GeoJSON). */
+interface SentierFormeNoeuds {
+  readonly noeudDepartId?: string;
+  readonly noeudArriveeId?: string;
+}
+
+/** Variante d'entrée de jonction rattachée à un nœud avec position. */
+interface JonctionFormeNoeud {
+  readonly id: string;
+  readonly noeudId?: string;
+  readonly position?: {
+    readonly longitude: number;
+    readonly latitude: number;
+    readonly altitude: number;
+  };
+}
+
+/**
+ * Convertit une coordonnée `[lon, lat, alt]` en `Point3d` (sinon inchangée).
+ *
+ * @param point - Point ou tuple GeoJSON.
+ * @returns Point 3D.
+ */
+function normaliserPoint(point: unknown): Point3d {
+  if (Array.isArray(point)) {
+    const [lon, lat, alt] = point as readonly number[];
+    return Object.freeze({
+      lon: lon as number,
+      lat: lat as number,
+      alt: alt as number,
+    });
+  }
+  return point as Point3d;
+}
+
+/**
+ * Ramène les variantes d'entrée (nœuds, tuples GeoJSON, jonctions à position)
+ * à la forme canonique `SentierReferentiel` / `JonctionReferentiel`.
+ *
+ * @param entree - Entrée brute.
+ * @returns Entrée canonique.
+ */
+function normaliserEntree(
+  entree: Readonly<EntreeConstructionGraphe>,
+): EntreeConstructionGraphe {
+  const sentiers = entree.sentiers.map((s) => {
+    const n = s as SentierReferentiel & SentierFormeNoeuds;
+    return Object.freeze({
+      ...n,
+      jonctionDepartId: n.jonctionDepartId ?? (n.noeudDepartId as string),
+      jonctionArriveeId: n.jonctionArriveeId ?? (n.noeudArriveeId as string),
+      geometrie: Object.freeze(n.geometrie.map(normaliserPoint)),
+    });
+  });
+  const jonctions = entree.jonctions.map((j) => {
+    const n = j as JonctionReferentiel & JonctionFormeNoeud;
+    if (n.position === undefined) {
+      return j;
+    }
+    return Object.freeze({
+      id: n.noeudId ?? n.id,
+      lon: n.position.longitude,
+      lat: n.position.latitude,
+      alt: n.position.altitude,
+    });
+  });
+  return { sentiers, jonctions };
+}
+
 /**
  * Ajoute un nœud d'extrémité s'il ne figure pas déjà dans la carte.
  *
@@ -93,8 +162,9 @@ function ajouterTraversee(
  * @returns Graphe immuable prêt pour le routage.
  */
 export function construireGraphe(
-  entree: Readonly<EntreeConstructionGraphe>,
+  entreeBrute: Readonly<EntreeConstructionGraphe>,
 ): GrapheSentiers {
+  const entree = normaliserEntree(entreeBrute);
   const { noeuds, jonctions } = indexerNoeuds(entree);
   const aretes: AreteGraphe[] = [];
   const adjacenceMutable = new Map<string, TraverseeArete[]>();

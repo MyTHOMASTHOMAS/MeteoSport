@@ -108,7 +108,7 @@ const MOTIFS_REFERENCE_PUBLIQUE = Object.freeze([
   /source\s+publique/i,
   /https?:\/\/\S+/i,
   /\bdoi:\S+/i,
-  /\bISBN[:\s]/d/i,
+  /\bISBN[:\s]/i,
 ]);
 
 type BlocSection = {

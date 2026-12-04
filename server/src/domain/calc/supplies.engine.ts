@@ -21,6 +21,7 @@ import {
   type RegleRavitaillement,
   type TronconRavitaillement,
 } from "./supplies-thermal.helper.js";
+import { calculerTempsParcours } from "./travel-time.engine.js";
 
 /** Motif filet altitude (`SPEC-CALC-01` cas limite 5 / `SPEC-CALC-03` cas 8). */
 const MOTIF_ALTITUDE =
@@ -54,6 +55,38 @@ function lireTroncons(
   const trajet = contexte.trajet as
     Readonly<{ troncons?: readonly TronconRavitaillement[] }> | undefined;
   return trajet?.troncons ?? [];
+}
+
+/**
+ * Durées (h) estimées par `calculerTempsParcours` pour les tronçons dont
+ * `dureeHeures` n'est pas fourni (durée issue de la VMA, `SPEC-CALC-03`).
+ *
+ * @param contexte - Contexte.
+ * @param troncons - Tronçons du trajet.
+ * @returns Durée estimée par identifiant (vide si non estimable).
+ */
+function dureesEstimeesHeures(
+  contexte: Readonly<ContexteCalcul>,
+  troncons: readonly TronconRavitaillement[],
+): ReadonlyMap<string, number> {
+  const durees = new Map<string, number>();
+  const manquantes = troncons.some(
+    (t) => t.dureeHeures === undefined || t.dureeHeures === null,
+  );
+  if (!manquantes || contexte.tablesRegles?.effortEquivalent === undefined) {
+    return durees;
+  }
+  try {
+    const temps = calculerTempsParcours(contexte);
+    for (const t of temps.tempsParTroncon) {
+      if (typeof t.tempsMinutes === "number") {
+        durees.set(t.identifiant, t.tempsMinutes / 60);
+      }
+    }
+  } catch {
+    // Allure non déterminable : les tronçons restent non estimables.
+  }
+  return durees;
 }
 
 /**
@@ -120,9 +153,14 @@ export function calculerQuantites(
   let eauTotale = 0;
   let dureeTotaleH = 0;
   let estMinimumEau = false;
+  const dureesEstimees = dureesEstimeesHeures(contexte, troncons);
 
   for (const troncon of troncons) {
-    const duree = troncon.dureeHeures;
+    const duree =
+      troncon.dureeHeures ??
+      (troncon.identifiant === undefined
+        ? undefined
+        : dureesEstimees.get(troncon.identifiant));
     if (
       !hasAltitudesExploitables(troncon) ||
       duree === null ||

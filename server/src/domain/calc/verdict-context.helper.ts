@@ -124,7 +124,13 @@ export function lirePassagesVerdict(
 ): readonly PassageVerdict[] {
   const trajet = contexte.trajet as
     { passages?: readonly PassageVerdict[] } | undefined;
-  return trajet?.passages ?? [];
+  if (trajet?.passages !== undefined) return trajet.passages;
+  // Variante : itinéraires candidats portant chacun leurs passages.
+  const itineraires = (contexte as Dict).itineraires as
+    readonly { passages?: readonly PassageVerdict[] }[] | undefined;
+  return Array.isArray(itineraires)
+    ? itineraires.flatMap((i) => i.passages ?? [])
+    : [];
 }
 
 /**
@@ -150,11 +156,15 @@ export function lireGrilleGenerale(
   contexte: Readonly<ContexteCalcul>,
 ): readonly LigneVerdict[] {
   const tables = contexte.tablesRegles as Dict | undefined;
+  type Grille = {
+    lignes?: readonly LigneVerdict[];
+    criteres?: readonly LigneVerdict[];
+  };
   const grille =
-    (tables?.grilleGenerale as
-      { lignes?: readonly LigneVerdict[] } | undefined) ??
-    (tables?.verdict as { lignes?: readonly LigneVerdict[] } | undefined);
-  return grille?.lignes ?? [];
+    (tables?.grilleGenerale as Grille | undefined) ??
+    (tables?.verdict as Grille | undefined) ??
+    ((contexte as Dict).grilleGenerale as Grille | undefined);
+  return grille?.lignes ?? grille?.criteres ?? [];
 }
 
 /**

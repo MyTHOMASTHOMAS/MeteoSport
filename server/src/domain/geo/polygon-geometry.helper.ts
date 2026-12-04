@@ -63,6 +63,27 @@ export function estSurSegment(
 }
 
 /**
+ * Indique si le point est sur une arête de l'anneau.
+ *
+ * @param point - Point testé.
+ * @param anneau - Anneau fermé.
+ * @returns `true` si le point est sur la frontière.
+ */
+function pointDansAnneauFrontiere(
+  point: Readonly<{ lon: number; lat: number }>,
+  anneau: readonly (readonly number[])[],
+): boolean {
+  for (let i = 1; i < anneau.length; i += 1) {
+    const a = anneau[i - 1];
+    const b = anneau[i];
+    if (a !== undefined && b !== undefined && estSurSegment(point, xyDe(a), xyDe(b))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Test ray-casting (intérieur strict, frontière exclue).
  *
  * @param point - Point testé.
@@ -73,6 +94,10 @@ export function pointDansAnneauStrict(
   point: Readonly<{ lon: number; lat: number }>,
   anneau: readonly (readonly number[])[],
 ): boolean {
+  // Frontière exclue : un point posé sur une arête n'est pas intérieur.
+  if (pointDansAnneauFrontiere(point, anneau)) {
+    return false;
+  }
   let interior = false;
   for (let i = 0, j = anneau.length - 1; i < anneau.length; j = i, i += 1) {
     const pi = anneau[i];
