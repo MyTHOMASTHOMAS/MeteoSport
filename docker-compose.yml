@@ -48,5 +48,62 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-meteosport}:${POSTGRES_PASSWORD:-changeme}@db:5432/${POSTGRES_DB:-meteosport}
+      SESSION_SECRET: ${SESSION_SECRET:-meteosport-local-session-secret-dev-only-2026}
+      COOKIE_SECURE: "false"
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      IA_ACTIVE: ${IA_ACTIVE:-false}
+      IA_DELAI_ATTENTE: ${IA_DELAI_ATTENTE:-4000}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      METEO_FRANCE_API_KEY: ${METEO_FRANCE_API_KEY:-}
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/sante').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   pg_data:

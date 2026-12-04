@@ -1,0 +1,223 @@
+/**
+ * @pendingAudit Sous-module extrait de `trail-itinerary-builder.helper.ts`
+ * pour respecter `SPEC-ARCH-07` (plafond 300 lignes) : résolution des zones
+ * traversées et construction des sentiers d'itinéraire avec état et alertes.
+ *
+ * @packageDocumentation
+ */
+import {
+  SENS_PASSAGE_ALLER,
+  SENS_PASSAGE_RETOUR,
+  type SensPassage,
+} from "@meteosport/shared/constants/trail.constants.js";
+import { NATURE_DATE_PRODUCTEUR } from "@meteosport/shared/constants/weather.constants.js";
+import type { DateDonnee } from "@meteosport/shared/types/common.types.js";
+import type { SentierItineraire } from "@meteosport/shared/types/itinerary.types.js";
+
+import {
+  decouperAreteParZones,
+  type ZoneMeteo,
+} from "../../domain/meteo/index.js";
+import {
+  evaluerEtatSentier,
+  type PassageTrajet,
+} from "../../domain/trail/index.js";
+import type { ForcageStocke } from "../../types/admin-repository.types.js";
+import type { SentierStocke } from "../../types/referential-repository.types.js";
+import type { DepotMeteo } from "../../types/weather-repository.types.js";
+import type { ServiceAlertes } from "../admin/alert.service.js";
+import type { PassageMeteoEvalue } from "../calc/itinerary-assessment.service.js";
+import type { GrapheSentiersEnMemoire } from "../referential/trail-graph.service.js";
+import { evaluerCriteresSentierSurPassages } from "./trail-itinerary-mapper.helper.js";
+
+/** Résout la zone principale de chaque sentier traversé et le nom des zones. */
+export function resoudreZonesParSentier(
+  passages: readonly PassageTrajet[],
+  sentiersParId: ReadonlyMap<string, SentierStocke>,
+  zonesMeteo: readonly ZoneMeteo[] = [],
+  obtenirGrapheEnMemoire?: () => GrapheSentiersEnMemoire | null,
+): {
+  readonly zoneParSentier: ReadonlyMap<string, string>;
+  readonly nomsZone: ReadonlyMap<string, string>;
+} {
+  const nomsZone = new Map(zonesMeteo.map((z) => [z.identifiant, z.nom]));
+  const grapheMem = obtenirGrapheEnMemoire?.() ?? null;
+  const zoneParSentier = new Map<string, string>();
+
+  if (grapheMem) {
+    for (const arete of grapheMem.aretes) {
+      const z = arete.tronconsParZone[0]?.zoneId;
+      if (z) {
+        zoneParSentier.set(arete.sentierId, z);
+      }
+    }
+  }
+
+  for (const p of passages) {
+    if (zoneParSentier.has(p.sentierId) || zonesMeteo.length === 0) {
+      continue;
+    }
+    const s = sentiersParId.get(p.sentierId);
+    const coords = (s?.trace.coordinates ?? []) as readonly (readonly [
+      number,
+      number,
+      number,
+    ])[];
+    const points = coords.map(([lon, lat, alt]) => ({
+      longitude: lon,
+      latitude: lat,
+      altitude: alt,
+    }));
+    if (points.length >= 2) {
+      const decoup = decouperAreteParZones({ points, zones: zonesMeteo });
+      const premiere = decoup.parties[0]?.zoneId;
+      if (premiere) {
+        zoneParSentier.set(p.sentierId, premiere);
+      }
+    }
+  }
+
+  return { zoneParSentier, nomsZone };
+}
+
+function mapperRegleEtat(libelle: string, dateDonnee: DateDonnee | null) {
+  return {
+    code: libelle,
+    libelle,
+    sens: null,
+    heurePassage: null,
+    dateDonnee,
+  };
+}
+
+/**
+ * Évalue l'état et les alertes de chaque sentier emprunté (`SPEC-TRAIL-05`).
+ */
+export async function construireSentiersItineraire(params: {
+  readonly passages: readonly PassageTrajet[];
+  readonly sentiersParId: ReadonlyMap<string, SentierStocke>;
+  readonly forcagesTous: readonly ForcageStocke[];
+  readonly alertesMap: Awaited<
+    ReturnType<ServiceAlertes["listerAlertesEnCoursActivites"]>
+  >;
+  readonly depotMeteo: Pick<DepotMeteo, "lireEtatsSentier">;
+  readonly maintenant: Date;
+  readonly dateDepart: Date;
+  readonly evaluationPassages?: readonly PassageMeteoEvalue[];
+}): Promise<readonly SentierItineraire[]> {
+  const ordreIds: string[] = [];
+  const sensParId = new Map<string, Set<SensPassage>>();
+  const passagesParSentier = new Map<
+    string,
+    {
+      readonly passage: PassageTrajet;
+      readonly meteo: PassageMeteoEvalue | undefined;
+    }[]
+  >();
+
+  for (let idx = 0; idx < params.passages.length; idx += 1) {
+    const p = params.passages[idx]!;
+    if (!sensParId.has(p.sentierId)) {
+      ordreIds.push(p.sentierId);
+      sensParId.set(p.sentierId, new Set());
+      passagesParSentier.set(p.sentierId, []);
+    }
+    sensParId
+      .get(p.sentierId)!
+      .add(
+        p.sens === SENS_PASSAGE_RETOUR
+          ? SENS_PASSAGE_RETOUR
+          : SENS_PASSAGE_ALLER,
+      );
+    passagesParSentier.get(p.sentierId)!.push({
+      passage: p,
+      meteo: params.evaluationPassages?.[idx],
+    });
+  }
+
+  const resultat: SentierItineraire[] = [];
+  for (const id of ordreIds) {
+    const stocke = params.sentiersParId.get(id);
+    const infosEtat = await params.depotMeteo.lireEtatsSentier(id);
+    const forcagesSentier = params.forcagesTous.filter(
+      (f) => f.sentierId === id,
+    );
+    const alertesAffichees = params.alertesMap.get(id)?.alertes ?? [];
+    const fActif = forcagesSentier.find(
+      (f) =>
+        f.retireLe === null &&
+        (f.expireLe === null ||
+          f.expireLe.getTime() > params.maintenant.getTime()),
+    );
+    const issuesCriteres = evaluerCriteresSentierSurPassages(
+      stocke?.criteresSecurite ?? [],
+      passagesParSentier.get(id) ?? [],
+    );
+
+    const evalEtat = evaluerEtatSentier({
+      sentierId: id,
+      sentier: {
+        id,
+        nom: stocke?.nom ?? id,
+        dansPanelPilote: stocke?.estPanelPilote ?? false,
+        criteres: stocke?.criteresSecurite ?? [],
+      },
+      informationsEtat: infosEtat.map((i) => ({
+        source: i.source,
+        etat: i.etat,
+        date: i.majLe,
+      })),
+      forcage: fActif
+        ? {
+            etat: fActif.etatForce,
+            debut: fActif.poseLe,
+            fin: fActif.expireLe,
+            retireLe: fActif.retireLe,
+          }
+        : undefined,
+      issuesCriteres,
+      alertes: alertesAffichees.map((a) => ({
+        id: a.id,
+        contenu: a.contenu,
+        debut: a.debut,
+        expireLe: a.expireLe,
+      })),
+      instant: params.maintenant,
+      heureDepart: params.dateDepart,
+    });
+    const sens = [...(sensParId.get(id) ?? [SENS_PASSAGE_ALLER])];
+    resultat.push({
+      id,
+      nom: stocke?.nom ?? id,
+      cotation: stocke?.cotationOfficielle ?? null,
+      estPilote: stocke?.estPanelPilote ?? false,
+      passages: sens,
+      etat: {
+        etat: evalEtat.etat,
+        miseAJour: evalEtat.dateInfoEtat
+          ? { date: evalEtat.dateInfoEtat, nature: NATURE_DATE_PRODUCTEUR }
+          : null,
+        libelle: evalEtat.libelleEtat,
+        aucuneInformation: evalEtat.disponibleParDefaut,
+        forcage: fActif
+          ? { etat: fActif.etatForce, depuis: fActif.poseLe.toISOString() }
+          : null,
+        reglesDeclenchees: evalEtat.reglesDeclenchees.map((r) =>
+          mapperRegleEtat(
+            r,
+            evalEtat.dateInfoEtat
+              ? { date: evalEtat.dateInfoEtat, nature: NATURE_DATE_PRODUCTEUR }
+              : null,
+          ),
+        ),
+        reglesNonEvaluables: evalEtat.reglesNonEvaluables.map((r) =>
+          mapperRegleEtat(r, null),
+        ),
+        alerte: evalEtat.alertes[0] ?? null,
+        message: evalEtat.message ?? null,
+      },
+      alertes: [...alertesAffichees],
+    });
+  }
+  return resultat;
+}

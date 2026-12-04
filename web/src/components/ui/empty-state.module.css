@@ -1,0 +1,28 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  border: 1px dashed var(--ms-border, #cbd5e1);
+  border-radius: 0.75rem;
+  background-color: var(--ms-surface-alt, #f8fafc);
+}
+
+.title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ms-text, #0f172a);
+}
+
+.message {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ms-text-muted, #475569);
+}
+
+.action {
+  margin-top: 0.5rem;
+}

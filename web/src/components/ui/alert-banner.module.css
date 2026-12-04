@@ -1,0 +1,45 @@
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.5rem;
+  border-left: 4px solid transparent;
+  font-size: 0.9375rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+}
+
+.title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.body {
+  margin: 0;
+}
+
+.info {
+  background-color: #e0f2fe;
+  border-left-color: #0284c7;
+  color: #0c4a6e;
+}
+
+.success {
+  background-color: #dcfce7;
+  border-left-color: #16a34a;
+  color: #14532d;
+}
+
+.warning {
+  background-color: #fef3c7;
+  border-left-color: #d97706;
+  color: #78350f;
+}
+
+.danger {
+  background-color: #fee2e2;
+  border-left-color: #dc2626;
+  color: #7f1d1d;
+}

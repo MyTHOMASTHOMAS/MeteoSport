@@ -1,0 +1,60 @@
+.fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.legend {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ms-text, #0f172a);
+  margin-bottom: 0.25rem;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ms-border, #cbd5e1);
+  border-radius: 0.5rem;
+  background-color: var(--ms-surface, #ffffff);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.radio {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  margin-top: 0.125rem;
+  accent-color: var(--ms-primary, #0f4c5c);
+  cursor: pointer;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ms-text, #0f172a);
+}
+
+.description {
+  font-size: 0.8125rem;
+  color: var(--ms-text-muted, #475569);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ms-danger, #b91c1c);
+}
