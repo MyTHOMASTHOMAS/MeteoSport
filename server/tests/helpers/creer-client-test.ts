@@ -43,7 +43,10 @@ function estSuppression(attributs: readonly string[]): boolean {
  * @param cookies - Cookies conservés.
  * @param reponse - Réponse HTTP reçue.
  */
-function memoriserCookies(cookies: Map<string, string>, reponse: Response): void {
+function memoriserCookies(
+  cookies: Map<string, string>,
+  reponse: Response,
+): void {
   for (const enTete of reponse.headers.getSetCookie()) {
     const [paire = "", ...attributs] = enTete.split(";");
     const separateur = paire.indexOf("=");

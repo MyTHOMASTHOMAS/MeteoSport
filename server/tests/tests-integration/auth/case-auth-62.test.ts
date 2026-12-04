@@ -75,7 +75,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   connexionSarah: "acceptee",
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
@@ -136,7 +135,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -217,9 +216,7 @@ function connexionAcceptee(reponse: {
   corps: unknown;
 }): boolean {
   return (
-    reponse.statut >= 200 &&
-    reponse.statut < 300 &&
-    estConnecte(reponse.corps)
+    reponse.statut >= 200 && reponse.statut < 300 && estConnecte(reponse.corps)
   );
 }
 
@@ -365,10 +362,7 @@ describe("CASE-AUTH-62 — confirmations de suppression erronées comptées", ()
 
     // ——— Julien : 3 suppressions erronées + 2 connexions échouées ———
     await tenterSuppressionsErronees(clientJulien, ECHECS_SUPPRESSION_JULIEN);
-    await tenterConnexionsErronees(
-      JULIEN.identifiant,
-      ECHECS_CONNEXION_JULIEN,
-    );
+    await tenterConnexionsErronees(JULIEN.identifiant, ECHECS_CONNEXION_JULIEN);
 
     // Alors — connexion avec le bon mot de passe refusée (nouveau client)
     const connexionJulien = await postJson(

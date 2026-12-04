@@ -19,12 +19,7 @@
  * - `POST /api/trail/ajustement` ← SRV-CTL-004
  *   (`signature-server-controllers.md`)
  */
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,8 +35,7 @@ const CHEMIN_AJUSTEMENT = "/api/trail/ajustement";
 
 const MSG_HORS_REFERENTIEL =
   "Ce tracé ne fait pas partie des sentiers officiels.";
-const MSG_DISCONTINU =
-  "Ce tracé ne relie plus le départ et l'arrivée.";
+const MSG_DISCONTINU = "Ce tracé ne relie plus le départ et l'arrivée.";
 
 const ID_S1 = "S1";
 const ID_S2 = "S2";
@@ -115,7 +109,9 @@ function installerFetch(ctrl: ControleFetch): void {
         const etape = ctrl.sequence[ctrl.appels] ?? "accepte";
         ctrl.appels += 1;
         if (etape === "hors_ref") {
-          return Promise.resolve(reponseJson({ message: MSG_HORS_REFERENTIEL }, 422));
+          return Promise.resolve(
+            reponseJson({ message: MSG_HORS_REFERENTIEL }, 422),
+          );
         }
         if (etape === "discontinu") {
           return Promise.resolve(reponseJson({ message: MSG_DISCONTINU }, 422));
@@ -186,8 +182,9 @@ async function declencherAjustement(
     await user.click(optionS5);
   }
 
-  const confirmer =
-    screen.queryByRole("button", { name: /appliquer|valider\s+l.?ajust|confirmer\s+l.?ajust/i });
+  const confirmer = screen.queryByRole("button", {
+    name: /appliquer|valider\s+l.?ajust|confirmer\s+l.?ajust/i,
+  });
   if (confirmer) {
     // Confirmation de choix d'ajustement (pas confirmation de dépassement)
     await user.click(confirmer);
@@ -221,9 +218,7 @@ describe("CASE-TRAIL-63 — réactions de l'écran à un ajustement", () => {
     // ——— Refus 1 : hors référentiel ———
     await declencherAjustement(user);
     await waitFor(() => {
-      expect(texteEcran()).toContain(
-        MSG_HORS_REFERENTIEL.toLowerCase(),
-      );
+      expect(texteEcran()).toContain(MSG_HORS_REFERENTIEL.toLowerCase());
     });
     assertInfosDepartVisibles();
     expect(ctrl.appels).toBe(1);
@@ -233,9 +228,7 @@ describe("CASE-TRAIL-63 — réactions de l'écran à un ajustement", () => {
     await waitFor(() => {
       expect(texteEcran()).toContain(MSG_DISCONTINU.toLowerCase());
     });
-    expect(texteEcran()).not.toContain(
-      MSG_HORS_REFERENTIEL.toLowerCase(),
-    );
+    expect(texteEcran()).not.toContain(MSG_HORS_REFERENTIEL.toLowerCase());
     assertInfosDepartVisibles();
     expect(ctrl.appels).toBe(2);
 
@@ -267,9 +260,7 @@ describe("CASE-TRAIL-63 — réactions de l'écran à un ajustement", () => {
 
     // Aucune confirmation bloquante (dialog)
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(
-      screen.queryByRole("alertdialog"),
-    ).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
 
     // Actions validation et ajustement encore disponibles
     const valider =

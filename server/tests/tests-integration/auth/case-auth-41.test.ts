@@ -108,7 +108,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   valeursFormeNadia: 0,
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseExport = {
@@ -253,10 +252,7 @@ function estConnecte(corps: unknown): boolean {
 }
 
 function cleNormalisee(cle: string): string {
-  return cle
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("fr-FR");
+  return cle.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR");
 }
 
 function chercherParCles(
@@ -337,7 +333,11 @@ function lireEtatConsentement(corps: unknown): string | undefined {
   if (typeof brut === "object") {
     const enreg = brut as Record<string, unknown>;
     const etat =
-      enreg.etat ?? enreg.statut ?? enreg.valeur ?? enreg.courant ?? enreg.state;
+      enreg.etat ??
+      enreg.statut ??
+      enreg.valeur ??
+      enreg.courant ??
+      enreg.state;
     if (typeof etat === "boolean") {
       return etat ? "accorde" : "non_accorde";
     }
@@ -398,10 +398,7 @@ function lireHistoriqueConsentement(corps: unknown): {
     (c) => c === "historique" || c === "historiqueconsentement",
   ]);
 
-  function enregistrerEvenement(
-    typeBrut: unknown,
-    dateBrut: unknown,
-  ): void {
+  function enregistrerEvenement(typeBrut: unknown, dateBrut: unknown): void {
     const ms = instantMs(dateBrut);
     if (ms === undefined) {
       return;
@@ -798,7 +795,9 @@ function assertDatesJulien(exportLu: ExportLu): void {
   );
   for (const accord of exportLu.historiqueConsentement.accords) {
     expect(estIso8601(accord)).toBe(true);
-    expect(instantMs(accord)).toBe(instantMs(RESULTAT_ATTENDU.instantJulienUtc));
+    expect(instantMs(accord)).toBe(
+      instantMs(RESULTAT_ATTENDU.instantJulienUtc),
+    );
   }
 }
 
@@ -1017,9 +1016,9 @@ describe("CASE-AUTH-41 — export JSON complet et à jour", () => {
     expect(lu2.vma).toBe(JULIEN_MODIF.vma);
     expect(lu2.classement).toEqual([...JULIEN_MODIF.classement]);
     expect(export2.texteBrut.includes(String(JULIEN.vma))).toBe(false);
-    expect(export2.texteBrut.includes(String(JULIEN.vma).replace(".", ","))).toBe(
-      false,
-    );
+    expect(
+      export2.texteBrut.includes(String(JULIEN.vma).replace(".", ",")),
+    ).toBe(false);
 
     // Et — ses neuf autres informations n'ont pas changé
     const inchangees: InfoExport[] = [
@@ -1073,8 +1072,12 @@ describe("CASE-AUTH-41 — export JSON complet et à jour", () => {
     );
 
     // Et — aucune valeur de forme
-    const valeursForme = [luNadia.age, luNadia.poids, luNadia.taille, luNadia.vma]
-      .filter((v) => v !== null && v !== undefined).length;
+    const valeursForme = [
+      luNadia.age,
+      luNadia.poids,
+      luNadia.taille,
+      luNadia.vma,
+    ].filter((v) => v !== null && v !== undefined).length;
     expect(valeursForme).toBe(RESULTAT_ATTENDU.valeursFormeNadia);
     expect(luNadia.age === null || luNadia.age === undefined).toBe(true);
     expect(luNadia.poids === null || luNadia.poids === undefined).toBe(true);

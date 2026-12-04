@@ -59,7 +59,6 @@ const TRACE_S1 = Object.freeze([
   Object.freeze([55.44, -21.06, 820] as const),
 ]);
 
-
 type CompteRenduImport = {
   readonly ajoutes: number;
   readonly misAJour: number;
@@ -147,21 +146,25 @@ function creerLecteurImport(
     lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(JSON.stringify(contenu));
     },
     lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(structuredClone(contenu));
     },
     ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
       return Promise.resolve();
-},
+    },
   };
 }
 

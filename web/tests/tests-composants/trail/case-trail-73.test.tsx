@@ -263,7 +263,9 @@ function installerFetch(): void {
     vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (url.includes(CHEMIN_CONSEILLE)) {
-        return Promise.resolve(reponseJson(corpsDetailConseille(reponseCourante), 200));
+        return Promise.resolve(
+          reponseJson(corpsDetailConseille(reponseCourante), 200),
+        );
       }
       if (url.includes(CHEMIN_RECHERCHE)) {
         return Promise.resolve(reponseJson(corpsReponse(reponseCourante), 200));
@@ -284,10 +286,7 @@ function elementPage(corps: unknown): ReactElement {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function texteEcran(): string {
@@ -400,7 +399,10 @@ function assertAlerteFermeture(r: Reponse): void {
     const alerteSurS3 =
       screen.queryByTestId(`alerte-fermeture-${r.sentierId}`) ??
       screen.queryByText(
-        new RegExp(`(ferm[eé]|d[eé]sactiv).{0,40}${r.sentierId}|${r.sentierId}.{0,40}(ferm[eé]|d[eé]sactiv)`, "i"),
+        new RegExp(
+          `(ferm[eé]|d[eé]sactiv).{0,40}${r.sentierId}|${r.sentierId}.{0,40}(ferm[eé]|d[eé]sactiv)`,
+          "i",
+        ),
       );
     expect(
       alerteSurS3,
@@ -422,20 +424,17 @@ function assertMessages(r: Reponse): void {
       `réponse ${r.n} : pas le message « aucun candidat »`,
     ).toBe(false);
   } else if (r.motifAbsence === "aucun_candidat") {
-    expect(
-      msgs.aucunCandidat,
-      `réponse ${r.n} : message aucun candidat`,
-    ).toBe(true);
-    expect(
-      msgs.horsPanel,
-      `réponse ${r.n} : pas le message hors panel`,
-    ).toBe(false);
+    expect(msgs.aucunCandidat, `réponse ${r.n} : message aucun candidat`).toBe(
+      true,
+    );
+    expect(msgs.horsPanel, `réponse ${r.n} : pas le message hors panel`).toBe(
+      false,
+    );
   } else {
     // Réponses 3 et 4 : absence des deux messages
-    expect(
-      msgs.horsPanel,
-      `réponse ${r.n} : aucun message hors panel`,
-    ).toBe(false);
+    expect(msgs.horsPanel, `réponse ${r.n} : aucun message hors panel`).toBe(
+      false,
+    );
     expect(
       msgs.aucunCandidat,
       `réponse ${r.n} : aucun message « aucun candidat »`,

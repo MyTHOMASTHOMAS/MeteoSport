@@ -117,14 +117,14 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteEquipement(): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-passages: PASSAGES,
-},
-tablesRegles: {
-equipement: GRILLE_EQUIPEMENT,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      passages: PASSAGES,
+    },
+    tablesRegles: {
+      equipement: GRILLE_EQUIPEMENT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -225,9 +225,10 @@ describe("CASE-CALC-16 — déduplication équipements et agrégation motifs", (
       const trouve = articles.find((a) => a.nom === article);
       expect(trouve, `article « ${article} » absent`).toBeDefined();
       const motif = (trouve as ArticleLu).motifsTexte;
-      expect(motif.length, `motif agrégé vide pour « ${article} »`).toBeGreaterThan(
-        0,
-      );
+      expect(
+        motif.length,
+        `motif agrégé vide pour « ${article} »`,
+      ).toBeGreaterThan(0);
 
       for (const declenchement of DECLENCHEMENTS_ATTENDUS) {
         expect(

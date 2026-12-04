@@ -53,7 +53,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 function estConnecte(corps: unknown): boolean {
@@ -322,9 +321,7 @@ describe("CASE-AUTH-69 — sessions conservées après changement de mot de pass
       profilBApres,
     ].filter(
       (r) =>
-        r.statut >= 200 &&
-        r.statut < 300 &&
-        lireVma(r.corps) === VMA_JULIEN,
+        r.statut >= 200 && r.statut < 300 && lireVma(r.corps) === VMA_JULIEN,
     ).length;
     expect(consultationsAcceptees).toBe(CONSULTATIONS_ATTENDUES);
   });

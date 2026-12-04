@@ -251,13 +251,12 @@ type ResultatEtatEtendu = ResultatEtatSentier & {
 };
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
-function reglePourZone(zoneId: string | null): Readonly<Record<string, unknown>> {
+function reglePourZone(
+  zoneId: string | null,
+): Readonly<Record<string, unknown>> {
   return Object.freeze({
     id: ID_REGLE,
     sensibilite: LIBELLE_REGLE,
@@ -385,9 +384,7 @@ function estDesactive(resultat: ResultatEtatEtendu): boolean {
   return lireEtat(resultat) === "desactive";
 }
 
-function listePassages(
-  passages: PassagesSentier,
-): readonly Passage[] {
+function listePassages(passages: PassagesSentier): readonly Passage[] {
   return Object.freeze([passages.aller, passages.retour]);
 }
 
@@ -408,7 +405,7 @@ function evaluerSentier(params: {
   for (const passage of listePassages(params.passages)) {
     // Grille complète fournie : le moteur choisit zone × heure (pas le test).
     const evaluation = evaluerRegles(
-      (Object.freeze({
+      Object.freeze({
         criteres,
         contexte: Object.freeze({
           sentierId: params.sentierId,
@@ -423,7 +420,7 @@ function evaluerSentier(params: {
           ageMaxPrevisionsHeures: AGE_MAX_PREV_H,
           instant,
         }),
-      })) as unknown as Parameters<typeof evaluerRegles>[0],
+      }) as unknown as Parameters<typeof evaluerRegles>[0],
     );
 
     for (const issue of extraireIssues(evaluation)) {
@@ -438,16 +435,14 @@ function evaluerSentier(params: {
   }
 
   const issues = Object.freeze(issuesParPassage);
-  const criteresDeclenches = Object.freeze(
-    [
-      ...new Set(
-        issues
-          .filter((i) => issueDe(i) === ISSUE_DECLENCHEE)
-          .map((i) => idIssue(i))
-          .filter((id): id is string => typeof id === "string"),
-      ),
-    ],
-  );
+  const criteresDeclenches = Object.freeze([
+    ...new Set(
+      issues
+        .filter((i) => issueDe(i) === ISSUE_DECLENCHEE)
+        .map((i) => idIssue(i))
+        .filter((id): id is string => typeof id === "string"),
+    ),
+  ]);
 
   const resultat = evaluerEtatSentier(
     Object.freeze({
@@ -641,8 +636,7 @@ describe("CASE-TRAIL-45 — règle avec zone et heure du passage", () => {
         expect(desactiveS1).toBe(true);
         expect(
           evalS1.issues.some(
-            (i) =>
-              issueDe(i) === ISSUE_DECLENCHEE && estAller(sensDe(i)),
+            (i) => issueDe(i) === ISSUE_DECLENCHEE && estAller(sensDe(i)),
           ),
         ).toBe(true);
       }

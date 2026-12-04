@@ -41,9 +41,7 @@ function lireClassementSports(corps: string): unknown {
   try {
     const parse = JSON.parse(corps) as Record<string, unknown>;
     return (
-      parse.classementSports ??
-      parse.classement_sports ??
-      parse.sportsFavoris
+      parse.classementSports ?? parse.classement_sports ?? parse.sportsFavoris
     );
   } catch {
     return undefined;
@@ -90,8 +88,7 @@ async function arriverEtapeClassement(
   const acceptationCgu =
     screen.queryByRole("checkbox", {
       name: /accepte.*(cgu|conditions)|conditions d'utilisation/i,
-    }) ??
-    screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
+    }) ?? screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
   expect(acceptationCgu).toBeTruthy();
   if (!(acceptationCgu as HTMLInputElement).checked) {
     await user.click(acceptationCgu!);
@@ -101,8 +98,7 @@ async function arriverEtapeClassement(
   const consentementAccorde =
     screen.queryByRole("radio", {
       name: /accorde|accepte.*consentement|oui/i,
-    }) ??
-    screen.queryByLabelText(/consentement.*accorde|j'accepte.*données/i);
+    }) ?? screen.queryByLabelText(/consentement.*accorde|j'accepte.*données/i);
   expect(consentementAccorde).toBeTruthy();
   await user.click(consentementAccorde!);
   await allerEtapeSuivante(user);
@@ -176,23 +172,27 @@ describe("CASE-AUTH-72 — ordre des sports après confirmation", () => {
         demandes.push({ url, method, corps });
 
         if (url.includes(CHEMIN_INSCRIPTION) && method === "POST") {
-          return Promise.resolve(new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: [ROLE_UTILISATEUR],
-            }),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          ));
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                connecte: true,
+                identifiant: IDENTIFIANT,
+                roles: [ROLE_UTILISATEUR],
+              }),
+              {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              },
+            ),
+          );
         }
 
-        return Promise.resolve(new Response(JSON.stringify({ connecte: false }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }));
+        return Promise.resolve(
+          new Response(JSON.stringify({ connecte: false }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       },
     );
   });

@@ -153,7 +153,10 @@ function eauDuResultat(resultat: ResultatQuantitesInspecte): number {
     resultat.quantiteEauLitres ??
     resultat.trace?.eauLitres;
   expect(eau, "quantité d'eau absente du résultat").toBeDefined();
-  expect(eau, "quantité d'eau non estimable alors qu'elle devrait l'être").not.toBeNull();
+  expect(
+    eau,
+    "quantité d'eau non estimable alors qu'elle devrait l'être",
+  ).not.toBeNull();
   return eau as number;
 }
 

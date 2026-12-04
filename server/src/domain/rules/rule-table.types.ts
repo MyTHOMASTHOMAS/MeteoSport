@@ -7,9 +7,7 @@
  *
  * @packageDocumentation
  */
-import type {
-  IssueRegle as CodeIssueRegle,
-} from "@meteosport/shared/constants/verdict.constants.js";
+import type { IssueRegle as CodeIssueRegle } from "@meteosport/shared/constants/verdict.constants.js";
 
 /** Opérateurs de comparaison admis sur une ligne de règle. */
 export type OperateurComparaisonRegle = ">=" | ">" | "<=" | "<" | "==";

@@ -100,7 +100,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   connexionNouveauMdp: "acceptee",
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -216,7 +215,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -313,7 +312,13 @@ async function putJson(
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -619,16 +624,20 @@ describe("CASE-AUTH-67 — réinscription sans donnée de l'ancien compte", () =
         identifiant: IDENTIFIANT,
         motDePasse: MDP_ERRONE,
       });
-      expect(echec.statut < 200 || echec.statut >= 300 || !estConnecte(echec.corps)).toBe(
-        true,
-      );
+      expect(
+        echec.statut < 200 || echec.statut >= 300 || !estConnecte(echec.corps),
+      ).toBe(true);
     }
 
     // Et lien de réinitialisation demandé à 9h58, non utilisé
     avancerHorloge(INSTANT_LIEN_ISO);
-    const demandeLien = await postJson(creerClientTest(adresse), CHEMIN_REINIT, {
-      identifiant: IDENTIFIANT,
-    });
+    const demandeLien = await postJson(
+      creerClientTest(adresse),
+      CHEMIN_REINIT,
+      {
+        identifiant: IDENTIFIANT,
+      },
+    );
     expect(demandeLien.statut).toBeGreaterThanOrEqual(200);
     expect(demandeLien.statut).toBeLessThan(300);
     if (transportCourriel.attendreEnvoi) {

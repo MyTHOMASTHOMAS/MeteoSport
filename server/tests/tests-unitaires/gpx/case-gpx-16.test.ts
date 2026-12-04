@@ -161,9 +161,9 @@ function documentDe(
     production !== null &&
     typeof production === "object" &&
     "document" in production &&
-    (production).document != null
+    production.document != null
   ) {
-    return (production).document;
+    return production.document;
   }
   return production as DocumentGpx;
 }

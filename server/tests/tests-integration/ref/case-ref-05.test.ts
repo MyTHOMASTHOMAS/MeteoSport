@@ -26,8 +26,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ETAT_SENTIER_OUVERT } from "@meteosport/shared/constants/trail.constants.js";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import { creerReferentialRepository,
-  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
+import {
+  creerReferentialRepository,
+  type DepotReferentielLecture,
+} from "../../../src/libs/db/referential.repository.js";
 import { creerServiceGrapheSentiers } from "../../../src/services/referential/trail-graph.service.js";
 import {
   evaluerEtatSentier,
@@ -75,9 +77,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -102,7 +105,6 @@ const GEO_S_NOUVEAU = Object.freeze([
 const LIBELLE_ABSENCE_INFO_ETAT =
   "aucune information d'état — disponible par défaut";
 
-
 function geoJsonLineStringZ(
   sommets: readonly (readonly [number, number, number])[],
 ): string {
@@ -116,7 +118,9 @@ function geoJsonLineStringZ(
  * Insert S_NOUVEAU sans ligne d'état externe, sans forçage R-08,
  * sans critère pilote (Données CASE : 0 / 0 / 0).
  */
-async function chargerSentierNouveauSansEtat(accesBdd: AccesBdd): Promise<void> {
+async function chargerSentierNouveauSansEtat(
+  accesBdd: AccesBdd,
+): Promise<void> {
   const [depart, arrivee] = GEO_S_NOUVEAU;
   await accesBdd.query(
     `INSERT INTO activite (id, type_activite, nom, maj_le)
@@ -221,7 +225,7 @@ describe("CASE-REF-05 — état initial disponible par défaut et signalement sa
     );
 
     const etat = evaluerEtatSentier(
-      (Object.freeze({
+      Object.freeze({
         sentierId: ID_S_NOUVEAU,
         sentier,
         informationsEtat: Object.freeze(
@@ -230,7 +234,7 @@ describe("CASE-REF-05 — état initial disponible par défaut et signalement sa
         forcage,
         criteresDeclenches: Object.freeze([] as const),
         instant,
-      })) as unknown as Parameters<typeof evaluerEtatSentier>[0],
+      }) as unknown as Parameters<typeof evaluerEtatSentier>[0],
     ) as ResultatEtatSentierInspecte;
 
     // Alors — disponible par défaut (R-02).
@@ -239,9 +243,7 @@ describe("CASE-REF-05 — état initial disponible par défaut et signalement sa
     // Et — aucune date d'état (pas la date d'import recyclée).
     expect(etat.dateInfoEtat ?? etat.dateEtat ?? null).toBeNull();
     expect(etat.dateInfoEtat).not.toBe(DATE_IMPORT_ISO);
-    expect(etat.dateInfoEtat).not.toBe(
-      new Date(DATE_IMPORT_ISO).toISOString(),
-    );
+    expect(etat.dateInfoEtat).not.toBe(new Date(DATE_IMPORT_ISO).toISOString());
 
     // Et — libellé d'absence d'information (R-07 / REQ-103), jamais « ouvert ».
     const libelle = lireLibelleEtat(etat);

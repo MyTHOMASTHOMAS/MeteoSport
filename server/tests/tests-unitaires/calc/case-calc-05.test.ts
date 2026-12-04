@@ -100,9 +100,7 @@ function gelerProfond<T>(valeur: T): T {
   return Object.freeze(valeur);
 }
 
-function contextePourProfil(profil: {
-  vma: number | null;
-}): ContexteCalcul {
+function contextePourProfil(profil: { vma: number | null }): ContexteCalcul {
   return gelerProfond({
     profil,
     trajet: {

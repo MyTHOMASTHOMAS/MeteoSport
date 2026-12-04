@@ -23,14 +23,7 @@
  */
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { creerApplication } from "../../../src/app.js";
 import { chargerConfigurationDemarrage } from "../../../src/services/config/startup-config.service.js";
@@ -82,7 +75,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   elementsSignalesDansJournal: 2,
 });
 
-
 type EntreeJournal = {
   niveau: string;
   message: string;
@@ -94,7 +86,9 @@ type EntreeJournal = {
 type ResultatDemarrage = unknown;
 
 function estEnregistrement(valeur: unknown): valeur is Record<string, unknown> {
-  return typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
+  return (
+    typeof valeur === "object" && valeur !== null && !Array.isArray(valeur)
+  );
 }
 
 function extraireMotif(erreur: unknown): string {
@@ -457,14 +451,16 @@ describe("CASE-ARCH-18 — signalement non bloquant zone météo retirée", () =
     expect(demarrage.motif).toBe("");
 
     // Serveur prêt et sain (Résultat attendu : non bloquant)
-    const dependances = (creerDependancesTest({
-horloge,
-journaliseur,
-})) as unknown as Record<string, unknown>;
+    const dependances = creerDependancesTest({
+      horloge,
+      journaliseur,
+    }) as unknown as Record<string, unknown>;
     dependances.accesBdd = accesBdd;
     dependances.journaliseur = journaliseur;
 
-    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+    const application = creerApplication(
+      dependances as unknown as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -491,12 +487,8 @@ journaliseur,
     );
 
     const elementsSignales = compterElementsOrphelinsSignales(journal);
-    expect(elementsSignales).toBe(
-      RESULTAT_ATTENDU.elementsSignalesDansJournal,
-    );
+    expect(elementsSignales).toBe(RESULTAT_ATTENDU.elementsSignalesDansJournal);
 
-    expect(demarrage.accepte).toBe(
-      RESULTAT_ATTENDU.demarrageReussiNonBloquant,
-    );
+    expect(demarrage.accepte).toBe(RESULTAT_ATTENDU.demarrageReussiNonBloquant);
   });
 });

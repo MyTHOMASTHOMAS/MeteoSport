@@ -31,14 +31,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
@@ -84,9 +77,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -166,7 +160,6 @@ type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;
   lire: () => string;
 };
-
 
 type DependancesApplication = {
   horloge: Horloge;
@@ -308,7 +301,9 @@ function handlerPour(
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
 
-    return HttpResponse.json((corpsPour(meta)) as Parameters<typeof HttpResponse.json>[0]);
+    return HttpResponse.json(
+      corpsPour(meta) as Parameters<typeof HttpResponse.json>[0],
+    );
   });
 }
 
@@ -322,14 +317,18 @@ const gardeReseauMsw = setupServer(
     const meta = CONNECTEURS_PREVUS[0];
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
-    return HttpResponse.json((corpsPour(meta)) as Parameters<typeof HttpResponse.json>[0]);
+    return HttpResponse.json(
+      corpsPour(meta) as Parameters<typeof HttpResponse.json>[0],
+    );
   }),
   http.get(`${URL_MARINE}/*`, () => {
     controleMsw.horloge?.fixer(RECEPTION_ISO);
     const meta = CONNECTEURS_PREVUS[1];
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
-    return HttpResponse.json((corpsPour(meta)) as Parameters<typeof HttpResponse.json>[0]);
+    return HttpResponse.json(
+      corpsPour(meta) as Parameters<typeof HttpResponse.json>[0],
+    );
   }),
 );
 
@@ -433,19 +432,19 @@ async function demarrerApplication(options: {
   accesBddExistant?: AccesBdd;
 }): Promise<ContexteApp> {
   const lecteur = creerLecteur(decoupage());
-  const dependances = (creerDependancesTest({
-horloge: options.horloge,
-lecteurDonnees: lecteur,
-adaptateursHttpReels: true,
-cacheExterneVide: options.viderBase,
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_H,
-"age_max.marines": AGE_MAX_H,
-"age_max.vigilances": AGE_MAX_H,
-"age_max.etat_sentiers": AGE_MAX_H,
-"age_max.points_eau": AGE_MAX_H,
-}),
-})) as unknown as DependancesApplication;
+  const dependances = creerDependancesTest({
+    horloge: options.horloge,
+    lecteurDonnees: lecteur,
+    adaptateursHttpReels: true,
+    cacheExterneVide: options.viderBase,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_H,
+      "age_max.marines": AGE_MAX_H,
+      "age_max.vigilances": AGE_MAX_H,
+      "age_max.etat_sentiers": AGE_MAX_H,
+      "age_max.points_eau": AGE_MAX_H,
+    }),
+  }) as unknown as DependancesApplication;
 
   const accesBdd = options.accesBddExistant ?? dependances.accesBdd;
   dependances.accesBdd = accesBdd;
@@ -456,7 +455,9 @@ parametresMetier: Object.freeze({
     await preparerReferentiel(accesBdd);
   }
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -486,9 +487,13 @@ async function declencherCollecte(
   const service = creerServiceCollecteMeteo({
     horloge: dependances.horloge,
     configValidee: dependances.configValidee,
-    registreSources: (dependances.registreSources) as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
+    registreSources: dependances.registreSources as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["registreSources"],
     accesBdd: dependances.accesBdd,
-    journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
+    journaliseur: dependances.journaliseur as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["journaliseur"],
   });
 
   if (idSource && typeof service.collecterSource === "function") {
@@ -584,7 +589,6 @@ async function consulterApplication(client: ClientTest): Promise<unknown> {
   return gelerProfond({ previsions, spot, itineraire });
 }
 
-
 function chercherNoeuds(
   racine: unknown,
   predicat: (o: Record<string, unknown>) => boolean,
@@ -644,13 +648,14 @@ function extraireNature(o: Record<string, unknown>): BlocLu["nature"] {
   }
   // Repli textuel autour des champs date.
   const t = texteSerre(o);
-  if (/typehorodatage":"reception"|naturedate":"reception"|nature":"reception/.test(t)) {
+  if (
+    /typehorodatage":"reception"|naturedate":"reception"|nature":"reception/.test(
+      t,
+    )
+  ) {
     return "reception";
   }
-  if (
-    /mise_a_jour|miseajour|producteur/.test(t) &&
-    !/reception/.test(t)
-  ) {
+  if (/mise_a_jour|miseajour|producteur/.test(t) && !/reception/.test(t)) {
     return "mise_a_jour";
   }
   if (/réception|reception/.test(t) && /date/.test(t)) return "reception";
@@ -728,9 +733,7 @@ function lireBloc(reponse: unknown, meta: MetaConnecteur): BlocLu {
 
   const messageIndisponibilite =
     /indisponible|périm|perime|non disponible/.test(texte) ||
-    noeuds.some(
-      (n) => n.indisponible === true || n.disponible === false,
-    );
+    noeuds.some((n) => n.indisponible === true || n.disponible === false);
 
   const elementNomme =
     texte.includes(meta.element.toLowerCase()) ||
@@ -766,10 +769,7 @@ function assertDateReception(
     dateContient(bloc.dateIso!, "08:06"),
     `${contexte} ≠ heure d'envoi 08h06`,
   ).toBe(false);
-  expect(
-    bloc.nature,
-    `${contexte} nature réception`,
-  ).toBe("reception");
+  expect(bloc.nature, `${contexte} nature réception`).toBe("reception");
 }
 
 function assertLecture(
@@ -832,10 +832,10 @@ describe("CASE-METEO-44 — date de réception sans date de mise à jour", () =>
 
     // ── Registre applicatif : N ≥ 3, fixture obligatoire ───────────
     const horlogeRegistre = creerHorlogePilotable(ENVOI_ISO);
-    const depsRegistre = (creerDependancesTest({
-horloge: horlogeRegistre,
-adaptateursHttpReels: true,
-})) as unknown as DependancesApplication;
+    const depsRegistre = creerDependancesTest({
+      horloge: horlogeRegistre,
+      adaptateursHttpReels: true,
+    }) as unknown as DependancesApplication;
 
     const idsRegistre = idsDepuisRegistre(depsRegistre.registreSources);
     expect(
@@ -878,9 +878,9 @@ adaptateursHttpReels: true,
       horloge.fixer(ENVOI_ISO);
       await declencherCollecte(ctx.dependances, meta.idRegistre);
       // Après réception, horloge ≥ 08h07.
-      expect(
-        new Date(horloge.maintenant()).getTime(),
-      ).toBeGreaterThanOrEqual(new Date(RECEPTION_ISO).getTime());
+      expect(new Date(horloge.maintenant()).getTime()).toBeGreaterThanOrEqual(
+        new Date(RECEPTION_ISO).getTime(),
+      );
 
       const appels = controleMsw.appelsParSource.get(meta.idRegistre) ?? 0;
       expect(appels, `${meta.idRegistre} un essai`).toBeGreaterThanOrEqual(1);
@@ -913,9 +913,9 @@ adaptateursHttpReels: true,
       });
       fermerCourant = ctx2.fermer;
       // Pas de nouvelle collecte après redémarrage.
-      expect(
-        controleMsw.appelsParSource.get(meta.idRegistre) ?? 0,
-      ).toBe(appelsApresCollecte);
+      expect(controleMsw.appelsParSource.get(meta.idRegistre) ?? 0).toBe(
+        appelsApresCollecte,
+      );
 
       client = await reconnecter(ctx2.adresse);
       reponse = await consulterApplication(client);

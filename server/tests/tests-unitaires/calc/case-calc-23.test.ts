@@ -119,26 +119,26 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteVerdict(): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-passages: Object.freeze([PASSAGE_S2]),
-},
-etatsSentiers: Object.freeze([
-Object.freeze({
-sentier: "S2",
-etat: "ouvert" as const,
-estPilote: true,
-}),
-]),
-/** Critères / règles propres du panel pilote injectés (R-06). */
-reglesPropresSentiers: Object.freeze([REGLE_PROPRE_S2_RADIER]),
-criteresSentiersPilotes: Object.freeze([REGLE_PROPRE_S2_RADIER]),
-vigilances: Object.freeze([]),
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      passages: Object.freeze([PASSAGE_S2]),
+    },
+    etatsSentiers: Object.freeze([
+      Object.freeze({
+        sentier: "S2",
+        etat: "ouvert" as const,
+        estPilote: true,
+      }),
+    ]),
+    /** Critères / règles propres du panel pilote injectés (R-06). */
+    reglesPropresSentiers: Object.freeze([REGLE_PROPRE_S2_RADIER]),
+    criteresSentiersPilotes: Object.freeze([REGLE_PROPRE_S2_RADIER]),
+    vigilances: Object.freeze([]),
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 function normaliserNiveau(brut: unknown): string {
@@ -162,7 +162,8 @@ function verdictDuResultat(resultat: ResultatVerdict): string {
   const niveau = normaliserNiveau(brut);
   if (niveau === "favorable") return "favorable";
   if (niveau === "defavorable") return VERDICT_DEFAVORABLE;
-  if (niveau === "a_risque" || niveau.includes("risque")) return VERDICT_A_RISQUE;
+  if (niveau === "a_risque" || niveau.includes("risque"))
+    return VERDICT_A_RISQUE;
   return niveau;
 }
 
@@ -227,13 +228,17 @@ function critereGrillePluie(criteres: readonly CritereLu[]): CritereLu {
       c.niveau === VERDICT_DEFAVORABLE || c.niveau.includes("inconfort");
     return estPluieGrille || (estDefavorable && !estRadier);
   });
-  expect(trouve, "critère grille générale pluie (défavorable) absent").toBeDefined();
+  expect(
+    trouve,
+    "critère grille générale pluie (défavorable) absent",
+  ).toBeDefined();
   return trouve as CritereLu;
 }
 
 function critereRadierS2(criteres: readonly CritereLu[]): CritereLu {
   const trouve = criteres.find((c) => {
-    const cle = `${c.libelle} ${c.sentier} ${JSON.stringify(c.brut)}`.toLowerCase();
+    const cle =
+      `${c.libelle} ${c.sentier} ${JSON.stringify(c.brut)}`.toLowerCase();
     return (
       cle.includes("radier") ||
       (c.sentier === "S2" &&
@@ -275,8 +280,7 @@ describe("CASE-CALC-23 — règles propres pilotes et grille générale cumulée
       "libellé radier submersible",
     ).toBe(true);
     expect(
-      radier.sentier === "S2" ||
-        JSON.stringify(radier.brut).includes("S2"),
+      radier.sentier === "S2" || JSON.stringify(radier.brut).includes("S2"),
       "sentier S2",
     ).toBe(true);
     expect(radier.zone, "zone du radier").toBe("Zone C");
@@ -288,15 +292,18 @@ describe("CASE-CALC-23 — règles propres pilotes et grille générale cumulée
     ).toBe(true);
 
     // Cumul : les deux critères coexistent (la règle pilote n'écrase pas la grille)
-    expect(criteres.length, "grille + radier au minimum").toBeGreaterThanOrEqual(
-      2,
-    );
+    expect(
+      criteres.length,
+      "grille + radier au minimum",
+    ).toBeGreaterThanOrEqual(2);
     expect(
       grille !== radier,
       "critère grille et critère radier doivent être distincts",
     ).toBe(true);
 
     // Et : verdict global = max(défavorable, à risque) = à risque
-    expect(verdictDuResultat(resultat), "verdict global").toBe(VERDICT_A_RISQUE);
+    expect(verdictDuResultat(resultat), "verdict global").toBe(
+      VERDICT_A_RISQUE,
+    );
   });
 });

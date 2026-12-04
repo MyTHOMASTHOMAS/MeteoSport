@@ -72,7 +72,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   appelsHttpApresPremierSousQuota1: 0,
 });
 
-
 type DependancesApplication = {
   horloge: Horloge;
   configValidee: AppConfig;
@@ -86,7 +85,9 @@ type DependancesApplication = {
 };
 
 function estEnregistrement(valeur: unknown): valeur is Record<string, unknown> {
-  return typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
+  return (
+    typeof valeur === "object" && valeur !== null && !Array.isArray(valeur)
+  );
 }
 
 /**
@@ -148,7 +149,9 @@ const gardeReseauMsw = setupServer(
 async function demarrerHttp(
   dependances: DependancesApplication,
 ): Promise<{ adresse: string; fermer: () => Promise<void>; serveur: Server }> {
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -175,9 +178,13 @@ async function solliciterCollecte(
   const service = creerServiceCollecteMeteo({
     horloge: dependances.horloge,
     configValidee: dependances.configValidee,
-    registreSources: (dependances.registreSources) as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
+    registreSources: dependances.registreSources as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["registreSources"],
     accesBdd: dependances.accesBdd,
-    journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
+    journaliseur: dependances.journaliseur as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["journaliseur"],
   });
 
   if (typeof service.collecterMaintenant === "function") {
@@ -229,10 +236,10 @@ describe("CASE-ARCH-19 — plafond de quota technique après creerApplication", 
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependancesBase = (creerDependancesTest({
-horloge,
-adaptateursHttpReels: true,
-})) as unknown as DependancesApplication;
+    const dependancesBase = creerDependancesTest({
+      horloge,
+      adaptateursHttpReels: true,
+    }) as unknown as DependancesApplication;
     configBase = dependancesBase.configValidee;
     accesBdd = dependancesBase.accesBdd;
   });
@@ -263,16 +270,17 @@ adaptateursHttpReels: true,
     const configInitiale = configAvecQuotaMax(configBase, QUOTA_MAX_INITIAL);
     expect(
       (
-        (configInitiale as unknown as { quotas: Record<string, { quotaMax: number }> })
-          .quotas[SOURCE_OBSERVEE]
-      )!.quotaMax,
+        configInitiale as unknown as {
+          quotas: Record<string, { quotaMax: number }>;
+        }
+      ).quotas[SOURCE_OBSERVEE]!.quotaMax,
     ).toBe(QUOTA_MAX_INITIAL);
 
-    const dependancesInitiales = (creerDependancesTest({
-horloge,
-configValidee: configInitiale,
-adaptateursHttpReels: true,
-})) as unknown as DependancesApplication;
+    const dependancesInitiales = creerDependancesTest({
+      horloge,
+      configValidee: configInitiale,
+      adaptateursHttpReels: true,
+    }) as unknown as DependancesApplication;
 
     const httpInitial = await demarrerHttp(dependancesInitiales);
     fermerServeur = httpInitial.fermer;
@@ -305,17 +313,18 @@ adaptateursHttpReels: true,
     const configApres = configAvecQuotaMax(configBase, QUOTA_MAX_APRES);
     expect(
       (
-        (configApres as unknown as { quotas: Record<string, { quotaMax: number }> })
-          .quotas[SOURCE_OBSERVEE]
-      )!.quotaMax,
+        configApres as unknown as {
+          quotas: Record<string, { quotaMax: number }>;
+        }
+      ).quotas[SOURCE_OBSERVEE]!.quotaMax,
     ).toBe(QUOTA_MAX_APRES);
     expect(configApres).not.toEqual(configInitiale);
 
-    const dependancesApres = (creerDependancesTest({
-horloge,
-configValidee: configApres,
-adaptateursHttpReels: true,
-})) as unknown as DependancesApplication;
+    const dependancesApres = creerDependancesTest({
+      horloge,
+      configValidee: configApres,
+      adaptateursHttpReels: true,
+    }) as unknown as DependancesApplication;
 
     const httpApres = await demarrerHttp(dependancesApres);
     fermerServeur = httpApres.fermer;
@@ -342,10 +351,10 @@ adaptateursHttpReels: true,
     // le nouveau plafond injecté via configValidee après creerApplication.
     expect(
       (
-        (dependancesApres.configValidee as unknown as {
+        dependancesApres.configValidee as unknown as {
           quotas: Record<string, { quotaMax: number }>;
-        }).quotas[SOURCE_OBSERVEE]
-      )!.quotaMax,
+        }
+      ).quotas[SOURCE_OBSERVEE]!.quotaMax,
     ).toBe(QUOTA_MAX_APRES);
   });
 });

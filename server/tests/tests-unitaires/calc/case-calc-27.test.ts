@@ -127,30 +127,30 @@ function contexteCommun(options: {
   readonly sourcesPrevisions?: Record<string, unknown>;
 }): ContexteCalcul {
   return gelerProfond({
-horloge: HORLOGE,
-instantReference: INSTANT_ISO,
-trajet: {
-type: "choisi",
-passages: options.passages,
-},
-etatsSentiers: options.etatsSentiers,
-pluieRecenteParZone: options.pluieRecenteParZone,
-sourcesPrevisions: options.sourcesPrevisions,
-vigilances: Object.freeze([]),
-sourceVigilances: Object.freeze({
-etat: "disponible" as const,
-fraiche: true,
-dateMiseAJour: DATE_MAJ_PREVISION_FRAICHE,
-}),
-parametres: {
-ageMaxPrevisionMinutes: AGE_MAX_PREVISION_MIN,
-fenetrePluieRecenteHeures: 48,
-},
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    horloge: HORLOGE,
+    instantReference: INSTANT_ISO,
+    trajet: {
+      type: "choisi",
+      passages: options.passages,
+    },
+    etatsSentiers: options.etatsSentiers,
+    pluieRecenteParZone: options.pluieRecenteParZone,
+    sourcesPrevisions: options.sourcesPrevisions,
+    vigilances: Object.freeze([]),
+    sourceVigilances: Object.freeze({
+      etat: "disponible" as const,
+      fraiche: true,
+      dateMiseAJour: DATE_MAJ_PREVISION_FRAICHE,
+    }),
+    parametres: {
+      ageMaxPrevisionMinutes: AGE_MAX_PREVISION_MIN,
+      fenetrePluieRecenteHeures: 48,
+    },
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 /** C1 — prévision Zone B périmée (cas limite 3). */
@@ -350,7 +350,8 @@ function verdictDuResultat(resultat: ResultatVerdict): string {
   const niveau = normaliserNiveau(brut);
   if (niveau === "favorable") return VERDICT_FAVORABLE;
   if (niveau === "defavorable") return VERDICT_DEFAVORABLE;
-  if (niveau === "a_risque" || niveau.includes("risque")) return VERDICT_A_RISQUE;
+  if (niveau === "a_risque" || niveau.includes("risque"))
+    return VERDICT_A_RISQUE;
   return niveau;
 }
 
@@ -362,10 +363,14 @@ function verdictIncomplet(resultat: ResultatVerdict): boolean {
     resultat.trace?.verdictIncomplet;
   if (typeof brut === "boolean") return brut;
   const texte = JSON.stringify(resultat).toLowerCase();
-  return texte.includes("verdict incomplet") || texte.includes("verdict_incomplet");
+  return (
+    texte.includes("verdict incomplet") || texte.includes("verdict_incomplet")
+  );
 }
 
-function criteresDuResultat(resultat: ResultatVerdict): Record<string, unknown>[] {
+function criteresDuResultat(
+  resultat: ResultatVerdict,
+): Record<string, unknown>[] {
   const brut =
     resultat.criteresDeclenches ??
     resultat.criteres ??
@@ -397,10 +402,7 @@ function estNonEvaluable(critere: Record<string, unknown>): boolean {
 }
 
 function normaliserPourRecherche(brut: string): string {
-  return brut
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
+  return brut.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
 function aCritereNonEvaluable(
@@ -446,7 +448,9 @@ describe("CASE-CALC-27 — données indisponibles/périmées, verdict incomplet"
     // --- C1 : prévision Zone B périmée (cas limite 3) ---
     const r1 = calculerVerdict(contexteC1());
     expect(verdictDuResultat(r1), "C1").toBe(VERDICT_DEFAVORABLE);
-    expect(verdictDuResultat(r1), "C1 jamais favorable").not.toBe(VERDICT_FAVORABLE);
+    expect(verdictDuResultat(r1), "C1 jamais favorable").not.toBe(
+      VERDICT_FAVORABLE,
+    );
     expect(verdictIncomplet(r1), "C1 verdict incomplet").toBe(true);
     expect(
       aCritereNonEvaluable(r1, ["zone b", "Zone B", "prevision", "prévision"]),
@@ -460,7 +464,9 @@ describe("CASE-CALC-27 — données indisponibles/périmées, verdict incomplet"
     // --- C2 : pluie récente null (cas limite 4) ---
     const r2 = calculerVerdict(contexteC2());
     expect(verdictDuResultat(r2), "C2").toBe(VERDICT_DEFAVORABLE);
-    expect(verdictDuResultat(r2), "C2 jamais favorable").not.toBe(VERDICT_FAVORABLE);
+    expect(verdictDuResultat(r2), "C2 jamais favorable").not.toBe(
+      VERDICT_FAVORABLE,
+    );
     expect(verdictIncomplet(r2), "C2 verdict incomplet").toBe(true);
     expect(
       aCritereNonEvaluable(r2, [
@@ -478,7 +484,9 @@ describe("CASE-CALC-27 — données indisponibles/périmées, verdict incomplet"
     // --- C3 : statut S1 indisponible sans R-08 (cas limite 11) ---
     const r3 = calculerVerdict(contexteC3());
     expect(verdictDuResultat(r3), "C3").toBe(VERDICT_DEFAVORABLE);
-    expect(verdictDuResultat(r3), "C3 jamais favorable").not.toBe(VERDICT_FAVORABLE);
+    expect(verdictDuResultat(r3), "C3 jamais favorable").not.toBe(
+      VERDICT_FAVORABLE,
+    );
     expect(verdictIncomplet(r3), "C3 verdict incomplet").toBe(true);
     expect(
       aCritereNonEvaluable(r3, ["s1", "statut", "ouverture", "etat", "état"]),
@@ -492,7 +500,9 @@ describe("CASE-CALC-27 — données indisponibles/périmées, verdict incomplet"
     // --- C4 : Zone B absente + danger vent Zone A 85 → à risque + incomplet ---
     const r4 = calculerVerdict(contexteC4());
     expect(verdictDuResultat(r4), "C4").toBe(VERDICT_A_RISQUE);
-    expect(verdictDuResultat(r4), "C4 jamais favorable").not.toBe(VERDICT_FAVORABLE);
+    expect(verdictDuResultat(r4), "C4 jamais favorable").not.toBe(
+      VERDICT_FAVORABLE,
+    );
     expect(verdictIncomplet(r4), "C4 verdict incomplet").toBe(true);
     expect(
       aCritereNonEvaluable(r4, ["zone b", "Zone B", "prevision", "prévision"]),

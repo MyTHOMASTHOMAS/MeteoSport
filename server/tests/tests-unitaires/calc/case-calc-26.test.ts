@@ -148,82 +148,82 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteS3(): ContexteCalcul {
   return gelerProfond({
-horloge: HORLOGE,
-instantReference: INSTANT_ISO,
-trajet: {
-type: "choisi",
-passages: Object.freeze([
-Object.freeze({
-identifiant: "S3-P1",
-zone: "Zone S3",
-sentier: "S3",
-sens: "aller" as const,
-heurePassage: "09:00",
-...METEO_JOUR_SEC,
-}),
-]),
-},
-etatsSentiers: Object.freeze([
-Object.freeze({
-sentier: "S3",
-etat: "ouvert" as const,
-estPilote: true,
-}),
-]),
-reglesPropresSentiers: Object.freeze([REGLE_BOUE_S3]),
-criteresSentiersPilotes: Object.freeze([REGLE_BOUE_S3]),
-historiquePluieParZone: Object.freeze({
-"Zone S3": HISTORIQUE_ZONE_S3,
-}),
-vigilances: Object.freeze([]),
-parametres: {
-fenetrePluieRecenteHeures: FENETRE_PLUIE_RECENTE_HEURES,
-},
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    horloge: HORLOGE,
+    instantReference: INSTANT_ISO,
+    trajet: {
+      type: "choisi",
+      passages: Object.freeze([
+        Object.freeze({
+          identifiant: "S3-P1",
+          zone: "Zone S3",
+          sentier: "S3",
+          sens: "aller" as const,
+          heurePassage: "09:00",
+          ...METEO_JOUR_SEC,
+        }),
+      ]),
+    },
+    etatsSentiers: Object.freeze([
+      Object.freeze({
+        sentier: "S3",
+        etat: "ouvert" as const,
+        estPilote: true,
+      }),
+    ]),
+    reglesPropresSentiers: Object.freeze([REGLE_BOUE_S3]),
+    criteresSentiersPilotes: Object.freeze([REGLE_BOUE_S3]),
+    historiquePluieParZone: Object.freeze({
+      "Zone S3": HISTORIQUE_ZONE_S3,
+    }),
+    vigilances: Object.freeze([]),
+    parametres: {
+      fenetrePluieRecenteHeures: FENETRE_PLUIE_RECENTE_HEURES,
+    },
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 function contexteNp2(): ContexteCalcul {
   return gelerProfond({
-horloge: HORLOGE,
-instantReference: INSTANT_ISO,
-trajet: {
-type: "choisi",
-passages: Object.freeze([
-Object.freeze({
-identifiant: "NP2-P1",
-zone: "Zone NP2",
-sentier: "NP2",
-sens: "aller" as const,
-heurePassage: "09:00",
-...METEO_JOUR_SEC,
-}),
-]),
-},
-etatsSentiers: Object.freeze([
-Object.freeze({
-sentier: "NP2",
-etat: "ouvert" as const,
-estPilote: false,
-}),
-]),
-reglesPropresSentiers: Object.freeze([]),
-criteresSentiersPilotes: Object.freeze([]),
-historiquePluieParZone: Object.freeze({
-"Zone NP2": HISTORIQUE_ZONE_NP2,
-}),
-vigilances: Object.freeze([]),
-parametres: {
-fenetrePluieRecenteHeures: FENETRE_PLUIE_RECENTE_HEURES,
-},
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    horloge: HORLOGE,
+    instantReference: INSTANT_ISO,
+    trajet: {
+      type: "choisi",
+      passages: Object.freeze([
+        Object.freeze({
+          identifiant: "NP2-P1",
+          zone: "Zone NP2",
+          sentier: "NP2",
+          sens: "aller" as const,
+          heurePassage: "09:00",
+          ...METEO_JOUR_SEC,
+        }),
+      ]),
+    },
+    etatsSentiers: Object.freeze([
+      Object.freeze({
+        sentier: "NP2",
+        etat: "ouvert" as const,
+        estPilote: false,
+      }),
+    ]),
+    reglesPropresSentiers: Object.freeze([]),
+    criteresSentiersPilotes: Object.freeze([]),
+    historiquePluieParZone: Object.freeze({
+      "Zone NP2": HISTORIQUE_ZONE_NP2,
+    }),
+    vigilances: Object.freeze([]),
+    parametres: {
+      fenetrePluieRecenteHeures: FENETRE_PLUIE_RECENTE_HEURES,
+    },
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 function normaliserNiveau(brut: unknown): string {
@@ -245,12 +245,15 @@ function verdictDuResultat(resultat: ResultatVerdict): string {
     resultat.trace?.verdict;
   expect(brut, "verdict global absent").toBeDefined();
   const niveau = normaliserNiveau(brut);
-  if (niveau === "a_risque" || niveau.includes("risque")) return VERDICT_A_RISQUE;
+  if (niveau === "a_risque" || niveau.includes("risque"))
+    return VERDICT_A_RISQUE;
   if (niveau === "defavorable") return VERDICT_DEFAVORABLE;
   return niveau;
 }
 
-function criteresDuResultat(resultat: ResultatVerdict): Record<string, unknown>[] {
+function criteresDuResultat(
+  resultat: ResultatVerdict,
+): Record<string, unknown>[] {
   const brut =
     resultat.criteresDeclenches ??
     resultat.criteres ??
@@ -264,10 +267,9 @@ function criteresDuResultat(resultat: ResultatVerdict): Record<string, unknown>[
 
 function texteUsager(resultat: ResultatVerdict): string {
   /** Contrat destiné à l'usager : hors `trace` technique éventuelle. */
-  const {
-    trace: _trace,
-    ...sortieUsager
-  } = resultat as ResultatVerdict & { trace?: unknown };
+  const { trace: _trace, ...sortieUsager } = resultat as ResultatVerdict & {
+    trace?: unknown;
+  };
   return JSON.stringify(sortieUsager);
 }
 
@@ -275,11 +277,17 @@ function texteIntegral(resultat: ResultatVerdict): string {
   return JSON.stringify(resultat);
 }
 
-function cumulRetenu(resultat: ResultatVerdict, zoneOuSentier: string): number | null {
+function cumulRetenu(
+  resultat: ResultatVerdict,
+  zoneOuSentier: string,
+): number | null {
   const criteres = criteresDuResultat(resultat);
   for (const c of criteres) {
     const cle = JSON.stringify(c);
-    if (!cle.includes(zoneOuSentier) && !cle.includes(zoneOuSentier.replace("Zone ", ""))) {
+    if (
+      !cle.includes(zoneOuSentier) &&
+      !cle.includes(zoneOuSentier.replace("Zone ", ""))
+    ) {
       continue;
     }
     const brut =
@@ -290,19 +298,22 @@ function cumulRetenu(resultat: ResultatVerdict, zoneOuSentier: string): number |
       c.valeur ??
       (c.pluieRecente as Record<string, unknown> | undefined)?.cumulMm;
     if (typeof brut === "number") return brut;
-    if (typeof brut === "string" && brut.trim() !== "" && !Number.isNaN(Number(brut))) {
+    if (
+      typeof brut === "string" &&
+      brut.trim() !== "" &&
+      !Number.isNaN(Number(brut))
+    ) {
       return Number(brut);
     }
   }
   const trace = (resultat as { trace?: Record<string, unknown> }).trace;
   if (trace) {
     const t =
-      trace.cumulsPluieRecente ??
-      trace.cumulPluieRecente ??
-      trace.pluieRecente;
+      trace.cumulsPluieRecente ?? trace.cumulPluieRecente ?? trace.pluieRecente;
     if (t && typeof t === "object") {
       const o = t as Record<string, unknown>;
-      const pourZone = o[zoneOuSentier] ?? o[zoneOuSentier.replace("Zone ", "")];
+      const pourZone =
+        o[zoneOuSentier] ?? o[zoneOuSentier.replace("Zone ", "")];
       if (typeof pourZone === "number") return pourZone;
       if (pourZone && typeof pourZone === "object") {
         const c = pourZone as Record<string, unknown>;
@@ -321,7 +332,9 @@ function texteCritereNormalise(critere: Record<string, unknown>): string {
     .toLowerCase();
 }
 
-function critereBoueS3(criteres: readonly Record<string, unknown>[]): Record<string, unknown> {
+function critereBoueS3(
+  criteres: readonly Record<string, unknown>[],
+): Record<string, unknown> {
   const trouve = criteres.find((c) => {
     const texte = texteCritereNormalise(c);
     return (
@@ -357,7 +370,7 @@ function aucunHistoriqueMeteoExpose(resultat: ResultatVerdict): void {
   expect(
     usager.includes("historiquepluie") ||
       usager.includes("historique_pluie") ||
-      usager.includes("\"historique\"") ||
+      usager.includes('"historique"') ||
       usager.includes("releveshoraires") ||
       usager.includes("seriehoraire") ||
       usager.includes("cumulhoraire"),
@@ -366,7 +379,8 @@ function aucunHistoriqueMeteoExpose(resultat: ResultatVerdict): void {
 
   /** L'épisode hors fenêtre (-60 h / 90 mm daté) ne doit pas figurer en sortie usager. */
   expect(
-    usager.includes("2026-06-12t18:00") || usager.includes(INSTANT_HORS_FENETRE_S3.toLowerCase()),
+    usager.includes("2026-06-12t18:00") ||
+      usager.includes(INSTANT_HORS_FENETRE_S3.toLowerCase()),
     "relevé daté hors fenêtre ne doit pas être exposé",
   ).toBe(false);
 }
@@ -415,7 +429,9 @@ describe("CASE-CALC-26 — pluie récente fenêtre 48 h sans historique exposé"
 
     // --- NP2 non pilote : grille pluie récente 70 >= 60 → à risque + mention ---
     const resultatNp2 = calculerVerdict(contexteNp2());
-    expect(verdictDuResultat(resultatNp2), "NP2 verdict").toBe(VERDICT_A_RISQUE);
+    expect(verdictDuResultat(resultatNp2), "NP2 verdict").toBe(
+      VERDICT_A_RISQUE,
+    );
 
     const criteresNp2 = criteresDuResultat(resultatNp2);
     const pluieRecente = criterePluieRecenteNp2(criteresNp2);

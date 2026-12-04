@@ -68,9 +68,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -107,7 +108,6 @@ const TRACE_COORDINATES = Object.freeze([
   Object.freeze([55.43, -21.05, 1200] as const),
   Object.freeze([55.445, -21.068, 1540] as const),
 ] as const);
-
 
 /** Forme du compte rendu d'import — ADR-007 point 3 / Résultat attendu. */
 type CompteRenduImport = {
@@ -165,9 +165,7 @@ function geoJsonLineStringZ(
   });
 }
 
-function lireLatitude(
-  entite: SpotLu | PointEauLu,
-): number | undefined {
+function lireLatitude(entite: SpotLu | PointEauLu): number | undefined {
   return (
     entite.position?.lat ??
     entite.position?.latitude ??
@@ -176,9 +174,7 @@ function lireLatitude(
   );
 }
 
-function lireLongitude(
-  entite: SpotLu | PointEauLu,
-): number | undefined {
+function lireLongitude(entite: SpotLu | PointEauLu): number | undefined {
   return (
     entite.position?.lon ??
     entite.position?.longitude ??
@@ -304,21 +300,25 @@ function creerLecteurImport(
     lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(JSON.stringify(contenu));
     },
     lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(structuredClone(contenu));
     },
     ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
       return Promise.resolve();
-},
+    },
   };
 }
 

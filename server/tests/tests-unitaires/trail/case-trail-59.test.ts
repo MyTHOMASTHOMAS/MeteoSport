@@ -435,9 +435,21 @@ const PARCOURS_PILOTES = Object.freeze([
 ]);
 
 const SENTIERS = gelerProfond({
-  [ID_M1]: gelerProfond({ id: ID_M1, dansPanelPilote: true, panelPilote: true }),
-  [ID_R1]: gelerProfond({ id: ID_R1, dansPanelPilote: true, panelPilote: true }),
-  [ID_P1]: gelerProfond({ id: ID_P1, dansPanelPilote: true, panelPilote: true }),
+  [ID_M1]: gelerProfond({
+    id: ID_M1,
+    dansPanelPilote: true,
+    panelPilote: true,
+  }),
+  [ID_R1]: gelerProfond({
+    id: ID_R1,
+    dansPanelPilote: true,
+    panelPilote: true,
+  }),
+  [ID_P1]: gelerProfond({
+    id: ID_P1,
+    dansPanelPilote: true,
+    panelPilote: true,
+  }),
 });
 
 function passage(
@@ -526,8 +538,7 @@ function construireTrajetChoisi(essai: Essai) {
     allerRetour: false,
     departId: ID_A,
     arriveeId: ID_B,
-    parcoursId:
-      sentierDesactive === ID_M1 ? ID_PILOTE_1 : "trajet-a-b-mixte",
+    parcoursId: sentierDesactive === ID_M1 ? ID_PILOTE_1 : "trajet-a-b-mixte",
     sentierIds: Object.freeze([sentierDesactive]),
     passages: Object.freeze([passage(sentierDesactive, ETAT_SENTIER_FERME)]),
     depart: gelerProfond({
@@ -596,18 +607,14 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireTrajet(
   resultat: ResultatTrajetConseille,
 ): Record<string, unknown> | null {
   const r = resultat as Record<string, unknown>;
-  const c =
-    r.trajetConseille ?? r.trajet_conseille ?? r.trajet ?? r.parcours;
+  const c = r.trajetConseille ?? r.trajet_conseille ?? r.trajet ?? r.parcours;
   if (c == null || typeof c !== "object") return null;
   return c as Record<string, unknown>;
 }
@@ -625,18 +632,13 @@ function estParcoursAttendu(
   const texte = normaliser(texteAgrege(trajet));
   if (attendu === ID_PILOTE_2) {
     return (
-      texte.includes("roche") ||
-      texte.includes(normaliser(NOM_ROCHE_ECRITE))
+      texte.includes("roche") || texte.includes(normaliser(NOM_ROCHE_ECRITE))
     );
   }
   if (attendu === ID_PILOTE_3) {
-    return (
-      texte.includes("piton") || texte.includes(normaliser(NOM_PN))
-    );
+    return texte.includes("piton") || texte.includes(normaliser(NOM_PN));
   }
-  return (
-    texte.includes("mafate") || texte.includes(normaliser(NOM_MAFATE))
-  );
+  return texte.includes("mafate") || texte.includes(normaliser(NOM_MAFATE));
 }
 
 function aAvertissementARisque(
@@ -675,22 +677,15 @@ function aAvertissementARisque(
   );
 }
 
-function nombreTrajetsConseillees(
-  resultat: ResultatTrajetConseille,
-): number {
+function nombreTrajetsConseillees(resultat: ResultatTrajetConseille): number {
   const r = resultat as Record<string, unknown>;
   if (Array.isArray(r.trajetsConseillees)) return r.trajetsConseillees.length;
   if (Array.isArray(r.trajetsConseilles)) return r.trajetsConseilles.length;
   return extraireTrajet(resultat) != null ? 1 : 0;
 }
 
-function choisir(
-  essai: Essai,
-  ordreInverse: boolean,
-): ResultatTrajetConseille {
-  return choisirTrajetConseille(
-    construireContexte(essai, ordreInverse),
-  );
+function choisir(essai: Essai, ordreInverse: boolean): ResultatTrajetConseille {
+  return choisirTrajetConseille(construireContexte(essai, ordreInverse));
 }
 
 function assertEssai(
@@ -739,9 +734,10 @@ describe("CASE-TRAIL-59 — classement des candidats", () => {
 
     // Essai 6 : arrivée RE à 1 km (ne doit pas départager)
     const e6 = ESSAIS.find((e) => e.n === 6)!;
-    expect(
-      Math.abs(e6.candidats[0]!.posArrivee.lon - POS_A.lon),
-    ).toBeCloseTo(0.009, 5);
+    expect(Math.abs(e6.candidats[0]!.posArrivee.lon - POS_A.lon)).toBeCloseTo(
+      0.009,
+      5,
+    );
 
     let avertissements = 0;
 
@@ -754,9 +750,10 @@ describe("CASE-TRAIL-59 — classement des candidats", () => {
         candidats.length,
         `essai ${essai.n} : ≤ 2 candidats`,
       ).toBeLessThanOrEqual(2);
-      expect(candidats.length, `essai ${essai.n} : ≥ 1 candidat`).toBeGreaterThan(
-        0,
-      );
+      expect(
+        candidats.length,
+        `essai ${essai.n} : ≥ 1 candidat`,
+      ).toBeGreaterThan(0);
 
       // Pas de distance pré-calculée — positions présentes
       for (const c of candidats) {
@@ -774,11 +771,7 @@ describe("CASE-TRAIL-59 — classement des candidats", () => {
 
       // Ordre inverse des candidats → mêmes résultats (revue CASE)
       const resultatInverse = choisir(essai, true);
-      assertEssai(
-        essai,
-        resultatInverse,
-        `essai ${essai.n} (ordre inverse)`,
-      );
+      assertEssai(essai, resultatInverse, `essai ${essai.n} (ordre inverse)`);
     }
 
     // Avertissements seulement essais 8 et 9

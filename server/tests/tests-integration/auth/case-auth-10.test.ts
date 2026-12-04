@@ -69,7 +69,6 @@ const ENTETES_VARIABLES = Object.freeze(
   ]),
 );
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
@@ -210,10 +209,8 @@ async function lireParametreNumerique(
           ? brut
           : typeof brut === "string"
             ? Number(brut)
-            : typeof brut === "object" &&
-                brut !== null &&
-                "valeur" in (brut)
-              ? Number((brut).valeur)
+            : typeof brut === "object" && brut !== null && "valeur" in brut
+              ? Number(brut.valeur)
               : Number.NaN;
       if (Number.isFinite(nombre)) {
         return nombre;

@@ -22,8 +22,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import { creerReferentialRepository,
-  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
+import {
+  creerReferentialRepository,
+  type DepotReferentielLecture,
+} from "../../../src/libs/db/referential.repository.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
@@ -48,9 +50,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -91,7 +94,6 @@ const GEO_S2 = Object.freeze([
   Object.freeze([55.5, -21.1, 400] as const),
   Object.freeze([55.51, -21.11, 420] as const),
 ] as const);
-
 
 /** Forme lue attendue (Résultat attendu CASE — dépôt référentiel / SHD-SCH-012). */
 type PointEauLu = {

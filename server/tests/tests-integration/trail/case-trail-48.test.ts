@@ -47,7 +47,9 @@ import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
 import type {
-  SecteurCollecte, SourceExterne } from "../../../src/types/weather-source.types.js";
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -82,9 +84,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -173,10 +176,7 @@ function creerHorloge(isoInitial: string): HorlogeTest {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function geoLine(
@@ -239,19 +239,23 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return Promise.resolve(gelerProfond({
-          donnees: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        }));
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return Promise.resolve(gelerProfond({
-        donnees: source.payloadDefaut,
-        dateMiseAJour: source.majDefaut,
-        dateReception: source.recDefaut,
-        natureDate: "producteur",
-      }));
+      return Promise.resolve(
+        gelerProfond({
+          donnees: source.payloadDefaut,
+          dateMiseAJour: source.majDefaut,
+          dateReception: source.recDefaut,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -348,17 +352,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
        ($3, $8), ($4, $8),
        ($5, $9), ($6, $9)
      ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
-    [
-      ID_A,
-      ID_B,
-      ID_RE_A,
-      ID_RE_B,
-      ID_PN_A,
-      ID_PN_B,
-      ID_S4,
-      ID_S7,
-      ID_S5,
-    ],
+    [ID_A, ID_B, ID_RE_A, ID_RE_B, ID_PN_A, ID_PN_B, ID_S4, ID_S7, ID_S5],
   );
 
   await accesBdd.query(
@@ -379,26 +373,28 @@ async function demarrerContexte(): Promise<Contexte> {
   const sourceEtat = creerSource("src-etat-trail48", "etat_sentiers");
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [sourceEtat],
-ordreCollecte: [sourceEtat.id],
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.etat_sentiers": 24,
-}),
-catalogueSources: gelerProfond({
-[sourceEtat.id]: {
-sourceGratuite: true,
-typesDonnees: ["etat_sentiers"],
-},
-}),
-}) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [sourceEtat],
+    ordreCollecte: [sourceEtat.id],
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.etat_sentiers": 24,
+    }),
+    catalogueSources: gelerProfond({
+      [sourceEtat.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["etat_sentiers"],
+      },
+    }),
+  }) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -562,9 +558,7 @@ async function appliquerEtats(
   );
 }
 
-async function creerAlerteEboulement(
-  clientAdmin: ClientTest,
-): Promise<string> {
+async function creerAlerteEboulement(clientAdmin: ClientTest): Promise<string> {
   const { statut, corps } = await lireJson(clientAdmin, "/api/admin/alertes", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -666,15 +660,11 @@ function estRocheEcrite(conseille: Record<string, unknown> | null): boolean {
   return sansAccents(nom).includes("roche");
 }
 
-function aTrajetConseille(
-  conseille: Record<string, unknown> | null,
-): boolean {
+function aTrajetConseille(conseille: Record<string, unknown> | null): boolean {
   return conseille != null && Object.keys(conseille).length > 0;
 }
 
-async function obtenirRechercheEtConseille(
-  client: ClientTest,
-): Promise<{
+async function obtenirRechercheEtConseille(client: ClientTest): Promise<{
   corps: unknown;
   choisi: Record<string, unknown> | null;
   conseille: Record<string, unknown> | null;
@@ -719,7 +709,7 @@ async function obtenirRechercheEtConseille(
     typeof tc.corps === "object" &&
     !Array.isArray(tc.corps) &&
     Object.keys(tc.corps).length > 0 &&
-    !("message" in (tc.corps) && Object.keys(tc.corps).length === 1)
+    !("message" in tc.corps && Object.keys(tc.corps).length === 1)
   ) {
     // Réponse dédiée sans enveloppe connue — conserver si non vide.
     const messageSeul =
@@ -803,11 +793,17 @@ describe("CASE-TRAIL-48 — alerte sur la page sans désactivation", () => {
       ROLE_UTILISATEUR,
     );
 
-    await executerEssai(contexte, clientAdmin, clientUser, ETAT_SENTIER_OUVERT, {
-      etatTrajet: "ouvert",
-      desactive: false,
-      trajetConseille: false,
-    });
+    await executerEssai(
+      contexte,
+      clientAdmin,
+      clientUser,
+      ETAT_SENTIER_OUVERT,
+      {
+        etatTrajet: "ouvert",
+        desactive: false,
+        trajetConseille: false,
+      },
+    );
 
     await contexte.fermer();
     contexte = undefined;

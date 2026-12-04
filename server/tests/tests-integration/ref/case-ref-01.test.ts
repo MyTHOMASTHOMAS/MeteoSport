@@ -54,9 +54,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -82,7 +83,6 @@ const DENIVELE_NEGATIF_M = 80;
 
 const ID_JONCTION_DEPART = uuidTest("ref01-jonction-depart-roche-ecrite");
 const ID_JONCTION_ARRIVEE = uuidTest("ref01-jonction-arrivee-roche-ecrite");
-
 
 /** Forme lue attendue (Résultat attendu CASE — propriétés `referential.repository`). */
 type SentierCompletLu = {
@@ -143,7 +143,9 @@ function extraireSommets(
   return [];
 }
 
-function altitudeDuSommet(sommet: readonly number[] | Record<string, unknown>): number | null | undefined {
+function altitudeDuSommet(
+  sommet: readonly number[] | Record<string, unknown>,
+): number | null | undefined {
   if (Array.isArray(sommet)) {
     return sommet.length >= 3 ? (sommet[2] as number) : null;
   }

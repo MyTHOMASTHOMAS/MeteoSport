@@ -101,12 +101,11 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550, alt: 250 });
-const PT_S6_M = Object.freeze({ lon: 55.3400, lat: -20.9280, alt: 150 });
-const PT_ALT = Object.freeze({ lon: 55.3450, lat: -20.9250, alt: 200 });
-
+const PT_S3_M = Object.freeze({ lon: 55.352, lat: -20.955, alt: 250 });
+const PT_S6_M = Object.freeze({ lon: 55.34, lat: -20.928, alt: 150 });
+const PT_ALT = Object.freeze({ lon: 55.345, lat: -20.925, alt: 200 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -120,7 +119,14 @@ type Situation = {
   readonly n: number;
   readonly typeTrace: string;
   readonly annulationAttendue: boolean;
-  readonly action: "ajustement_s2_s3" | "ajustement_s1_s6" | "heure_07h" | "aller_retour" | "recherche_memes_criteres" | "suggestion_distance" | "consultations";
+  readonly action:
+    | "ajustement_s2_s3"
+    | "ajustement_s1_s6"
+    | "heure_07h"
+    | "aller_retour"
+    | "recherche_memes_criteres"
+    | "suggestion_distance"
+    | "consultations";
 };
 
 const SITUATIONS: readonly Situation[] = Object.freeze([

@@ -65,7 +65,6 @@ const MARQUEURS_SARAH = Object.freeze([
   String(VMA_SARAH),
 ] as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
@@ -226,8 +225,10 @@ async function lireDureeInactiviteMs(
   const candidats: unknown[] = [
     dependances.dureeInactiviteSessionMs,
     dependances.dureeInactiviteSessionJours,
-    (dependances.configSession as { dureeInactiviteJours?: unknown } | undefined)
-      ?.dureeInactiviteJours,
+    (
+      dependances.configSession as
+        { dureeInactiviteJours?: unknown } | undefined
+    )?.dureeInactiviteJours,
     (dependances.configSession as { maxAgeMs?: unknown } | undefined)?.maxAgeMs,
   ];
 
@@ -257,8 +258,8 @@ async function lireDureeInactiviteMs(
       continue;
     }
     const objet =
-      typeof brut === "object" && brut !== null && "valeur" in (brut)
-        ? (brut).valeur
+      typeof brut === "object" && brut !== null && "valeur" in brut
+        ? brut.valeur
         : brut;
     const nombre =
       typeof objet === "number"
@@ -299,18 +300,17 @@ describe("CASE-AUTH-14 — session expirée refusée sans donnée autre compte",
       maintenant: () => new Date(instantCourant.getTime()),
     };
 
-    dependances = (creerDependancesTest({
-horloge,
-dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
-configSession: Object.freeze({
-dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
-}),
-})) as unknown as Record<string, unknown>;
+    dependances = creerDependancesTest({
+      horloge,
+      dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
+      configSession: Object.freeze({
+        dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
+      }),
+    }) as unknown as Record<string, unknown>;
 
     accesBdd = dependances.accesBdd as AccesBdd;
     serviceParametres = dependances.serviceParametres as
-      | ServiceParametresTest
-      | undefined;
+      ServiceParametresTest | undefined;
 
     // Fixe aussi via le service de paramètres si exposé
     const ecrivain = serviceParametres?.ecrire ?? serviceParametres?.definir;
@@ -322,7 +322,9 @@ dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
       );
     }
 
-    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+    const application = creerApplication(
+      dependances as unknown as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -399,7 +401,8 @@ dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
     expect(inscriptionSarah.statut).toBeGreaterThanOrEqual(200);
     expect(inscriptionSarah.statut).toBeLessThan(300);
     expect(
-      (await putJson(clientSarahSetup, CHEMIN_PROFIL, { vma: VMA_SARAH })).statut,
+      (await putJson(clientSarahSetup, CHEMIN_PROFIL, { vma: VMA_SARAH }))
+        .statut,
     ).toBeLessThan(300);
 
     // Julien connecté sur A et B à T0 — aucune activité ensuite avant vérif

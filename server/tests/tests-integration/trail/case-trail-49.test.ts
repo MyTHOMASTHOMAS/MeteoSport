@@ -73,9 +73,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -150,10 +151,7 @@ function creerHorloge(isoInitial: string): HorlogeTest {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function geoLine(
@@ -329,15 +327,17 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
 async function demarrerContexte(): Promise<Contexte> {
   const horloge = creerHorloge(H_14_10);
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-cacheExterneVide: true,
-}) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    cacheExterneVide: true,
+  }) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -579,12 +579,7 @@ describe("CASE-TRAIL-49 — page d'un sentier sans alerte", () => {
 
     // ——— S3 : « arbre tombé » sans limite, retirée à 09h00 ———
     horloge.fixer(H_09);
-    const idArbre = await creerAlerte(
-      clientAdmin,
-      ALERTE_ARBRE,
-      [ID_S3],
-      null,
-    );
+    const idArbre = await creerAlerte(clientAdmin, ALERTE_ARBRE, [ID_S3], null);
     await retirerAlerte(clientAdmin, idArbre, ALERTE_ARBRE);
 
     // ——— S4 : « éboulement signalé » en cours ; spot : « pont fragile » ———
@@ -594,12 +589,7 @@ describe("CASE-TRAIL-49 — page d'un sentier sans alerte", () => {
       [ID_S4],
       EXPIRE_EBOULEMENT,
     );
-    const idPont = await creerAlerte(
-      clientAdmin,
-      ALERTE_PONT,
-      [ID_P1],
-      null,
-    );
+    const idPont = await creerAlerte(clientAdmin, ALERTE_PONT, [ID_P1], null);
 
     // S1 : aucune alerte depuis sa création (rien à créer).
 
@@ -634,9 +624,10 @@ describe("CASE-TRAIL-49 — page d'un sentier sans alerte", () => {
     // Alertes terminée / retirée / spot absentes des pages sentiers.
     for (const sid of SENTIERS) {
       const texte = sansAccents(texteAgrege(pages[sid]!.corps));
-      expect(texte.includes(sansAccents(ALERTE_TRAVAUX)), `${sid}/travaux`).toBe(
-        false,
-      );
+      expect(
+        texte.includes(sansAccents(ALERTE_TRAVAUX)),
+        `${sid}/travaux`,
+      ).toBe(false);
       expect(texte.includes(sansAccents(ALERTE_ARBRE)), `${sid}/arbre`).toBe(
         false,
       );

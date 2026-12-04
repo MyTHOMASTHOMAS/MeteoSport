@@ -17,12 +17,7 @@
  * - Route `POST /api/trail/recherche` ← SRV-CTL-004
  *   (`signature-server-controllers.md`)
  */
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -76,9 +71,7 @@ function reponseRechercheAcceptee(): Response {
   );
 }
 
-function lireCorpsJson(
-  init?: RequestInit,
-): Promise<Record<string, unknown>> {
+function lireCorpsJson(init?: RequestInit): Promise<Record<string, unknown>> {
   if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
@@ -242,7 +235,12 @@ function difficulteMaximaleDepuisCorps(
     if (present) break;
   }
   if (!present) return undefined;
-  if (valeur == null || valeur === "" || valeur === "toutes" || valeur === "Toutes") {
+  if (
+    valeur == null ||
+    valeur === "" ||
+    valeur === "toutes" ||
+    valeur === "Toutes"
+  ) {
     return null;
   }
   return enTexte(valeur)
@@ -349,8 +347,7 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /construire\s+l['']itinéraire|lancer\s+la\s+recherche|rechercher/i,
-    }) ??
-    screen.queryByRole("button", { name: /itinéraire|recherche/i });
+    }) ?? screen.queryByRole("button", { name: /itinéraire|recherche/i });
   expect(bouton, "bouton de lancement attendu").toBeTruthy();
   await user.click(bouton!);
 }

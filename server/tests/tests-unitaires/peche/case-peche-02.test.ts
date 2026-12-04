@@ -206,7 +206,8 @@ function contextePeche(
     heureReference: partial.heureReference ?? INSTANT_FIXE_ISO,
     bareme: partial.bareme ?? BAREME_PECHE,
     criteresSansSource: partial.criteresSansSource ?? Object.freeze([]),
-    spots: partial.spots ??
+    spots:
+      partial.spots ??
       Object.freeze([spotSBon(), spotSIncomplet(), spotSVigilance()]),
   });
 }
@@ -236,9 +237,7 @@ function spotDuClassement(
   return trouve!;
 }
 
-function identifiantsClassement(
-  resultat: ResultatClassementSpots,
-): string[] {
+function identifiantsClassement(resultat: ResultatClassementSpots): string[] {
   return classementDuResultat(resultat).map((s) =>
     String(
       (s as { identifiant?: string }).identifiant ??
@@ -315,7 +314,8 @@ describe("CASE-PECHE-02 — critères REQ-024, clarté R-10, retrait/indisponibi
 
     const criteresExpliques =
       (sBon as { criteres?: readonly unknown[] }).criteres ??
-      (sBon as { criteresExplicatifs?: readonly unknown[] }).criteresExplicatifs ??
+      (sBon as { criteresExplicatifs?: readonly unknown[] })
+        .criteresExplicatifs ??
       [];
     expect(criteresExpliques.length).toBeGreaterThan(0);
 
@@ -451,9 +451,7 @@ describe("CASE-PECHE-02 — critères REQ-024, clarté R-10, retrait/indisponibi
     );
     expect(
       /"houle"\s*:\s*\d/.test(criteresEvaluesSansHoule) ||
-        /houle[^"]{0,40}[:=]\s*\d+(\.\d+)?\s*m/i.test(
-          criteresEvaluesSansHoule,
-        ),
+        /houle[^"]{0,40}[:=]\s*\d+(\.\d+)?\s*m/i.test(criteresEvaluesSansHoule),
       "houle absente du calcul après retrait sans source (AC-3)",
     ).toBe(false);
 
@@ -549,7 +547,7 @@ describe("CASE-PECHE-02 — critères REQ-024, clarté R-10, retrait/indisponibi
       (sVigAbsente as { sansVigilance?: boolean }).sansVigilance === true ||
         (sVigAbsente as { statutSansVigilance?: boolean })
           .statutSansVigilance === true,
-      'aucun statut « sans vigilance » inventé (AC-10)',
+      "aucun statut « sans vigilance » inventé (AC-10)",
     ).toBe(false);
     const dateVig =
       (sVigAbsente as { dateMiseAJourVigilance?: unknown })

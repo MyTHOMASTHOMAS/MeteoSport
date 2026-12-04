@@ -376,19 +376,11 @@ function sensPassage(resultat: unknown): string | null {
 function nomZone(resultat: unknown): string | null {
   const o = commeObjet(resultat);
   if (!o) return null;
-  const brut = champMesure(o, [
-    "zoneId",
-    "nomZone",
-    "zoneNom",
-    "nom",
-    "zone",
-  ]);
+  const brut = champMesure(o, ["zoneId", "nomZone", "zoneNom", "nom", "zone"]);
   if (typeof brut === "string") return brut;
   const nested = commeObjet(brut);
   if (nested) {
-    return chaine(
-      champMesure(nested, ["nom", "identifiant", "zoneId", "id"]),
-    );
+    return chaine(champMesure(nested, ["nom", "identifiant", "zoneId", "id"]));
   }
   return null;
 }
@@ -417,12 +409,7 @@ function heurePrevision(resultat: unknown): string | null {
 function dateMiseAJour(resultat: unknown): string | null {
   const o = commeObjet(resultat);
   return chaine(
-    champMesure(o, [
-      "dateMiseAJour",
-      "miseAJour",
-      "updatedAt",
-      "dateMaj",
-    ]),
+    champMesure(o, ["dateMiseAJour", "miseAJour", "updatedAt", "dateMaj"]),
   );
 }
 
@@ -435,9 +422,8 @@ function mesures(resultat: unknown): {
 } {
   const o = commeObjet(resultat);
   const source =
-    commeObjet(
-      champMesure(o, ["mesures", "prevision", "meteo", "valeurs"]),
-    ) ?? o;
+    commeObjet(champMesure(o, ["mesures", "prevision", "meteo", "valeurs"])) ??
+    o;
   return {
     temperatureC: nombre(
       champMesure(source, ["temperatureC", "temperature", "tempC"]),
@@ -479,9 +465,7 @@ function estIndisponible(resultat: unknown): boolean {
   }
   const m = mesures(resultat);
   return (
-    m.temperatureC === null &&
-    m.pluieMm === null &&
-    m.ventMoyenKmh === null
+    m.temperatureC === null && m.pluieMm === null && m.ventMoyenKmh === null
   );
 }
 
@@ -493,7 +477,7 @@ function etablirMeteoPassages(
   for (const passage of passages) {
     resultats.push(
       calculerMeteoAuPassage(
-        (gelerProfond({
+        gelerProfond({
           tronconId: passage.tronconId,
           sens: passage.sens,
           zoneId: passage.zoneId,
@@ -503,7 +487,7 @@ function etablirMeteoPassages(
           instant: INSTANT_ISO,
           ageMaxHeures: AGE_MAX_HEURES,
           fuseau: FUSEAU_REUNION,
-        })) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
+        }) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
       ),
     );
   }
@@ -517,9 +501,7 @@ function assertPassageAvecMeteo(
   expect(tronconId(resultat), `passage ${attente.n} tronçon`).toBe(
     attente.tronconId,
   );
-  expect(sensPassage(resultat), `passage ${attente.n} sens`).toBe(
-    attente.sens,
-  );
+  expect(sensPassage(resultat), `passage ${attente.n} sens`).toBe(attente.sens);
   expect(nomZone(resultat), `passage ${attente.n} zone`).toBe(attente.zoneId);
 
   const heure = heurePrevision(resultat);
@@ -544,9 +526,7 @@ function assertPassageAvecMeteo(
   expect(m.ventMoyenKmh, `passage ${attente.n} vent`).toBe(
     attente.ventMoyenKmh,
   );
-  expect(m.rafalesKmh, `passage ${attente.n} rafales`).toBe(
-    attente.rafalesKmh,
-  );
+  expect(m.rafalesKmh, `passage ${attente.n} rafales`).toBe(attente.rafalesKmh);
   expect(m.ensoleillement, `passage ${attente.n} ensoleillement`).toBe(
     attente.ensoleillement,
   );
@@ -599,12 +579,12 @@ describe("CASE-METEO-17 — prévision distincte aller et retour", () => {
     expect(mesures(allerRetour[4]).temperatureC).toBe(19);
 
     // Dates MAJ distinctes par zone (revue CASE).
-    expect(
-      instantEquivalent(dateMiseAJour(allerRetour[0])!, MAJ_Z1),
-    ).toBe(true);
-    expect(
-      instantEquivalent(dateMiseAJour(allerRetour[1])!, MAJ_Z2),
-    ).toBe(true);
+    expect(instantEquivalent(dateMiseAJour(allerRetour[0])!, MAJ_Z1)).toBe(
+      true,
+    );
+    expect(instantEquivalent(dateMiseAJour(allerRetour[1])!, MAJ_Z2)).toBe(
+      true,
+    );
     expect(dateMiseAJour(allerRetour[0])).not.toBe(
       dateMiseAJour(allerRetour[1]),
     );
@@ -653,8 +633,6 @@ describe("CASE-METEO-17 — prévision distincte aller et retour", () => {
       expect(sensPassage(allerSimple[i])).not.toBe(SENS_RETOUR);
     }
     // Aucun passage retour ajouté.
-    expect(
-      allerSimple.every((r) => sensPassage(r) === SENS_ALLER),
-    ).toBe(true);
+    expect(allerSimple.every((r) => sensPassage(r) === SENS_ALLER)).toBe(true);
   });
 });

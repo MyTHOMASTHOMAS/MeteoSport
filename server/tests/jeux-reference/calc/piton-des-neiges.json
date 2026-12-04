@@ -209,10 +209,7 @@
         "referencePublique": "Seuils provisoires à arrêter à la recette (R-19, CR-001/§6) ; pluie horaire : classes d'intensité OMM/AMS (modérée >= 2,5 mm/h, forte >= 7,6 mm/h) ; vent : échelle de Beaufort (force 7 >= 50 km/h, force 9 >= 75 km/h) ; chaleur : seuils « caution » 27 °C et « extreme caution » 32 °C de l'indice de chaleur NOAA",
         "dateValidationClient": null,
         "vigilanceMajeure": {
-          "niveaux": [
-            "orange",
-            "rouge"
-          ],
+          "niveaux": ["orange", "rouge"],
           "inclureAlertesCycloniques": true,
           "resultat": "a_risque"
         },
@@ -305,10 +302,7 @@
         "referencePublique": "Seuils provisoires à arrêter à la recette (R-19, CR-001/§6) ; pluie horaire : classes d'intensité OMM/AMS (modérée >= 2,5 mm/h, forte >= 7,6 mm/h) ; vent : échelle de Beaufort (force 7 >= 50 km/h, force 9 >= 75 km/h) ; chaleur : seuils « caution » 27 °C et « extreme caution » 32 °C de l'indice de chaleur NOAA",
         "dateValidationClient": null,
         "vigilanceMajeure": {
-          "niveaux": [
-            "orange",
-            "rouge"
-          ],
+          "niveaux": ["orange", "rouge"],
           "inclureAlertesCycloniques": true,
           "resultat": "a_risque"
         },
@@ -406,10 +400,7 @@
           "longueurKm": 5.5,
           "denivelePositifM": 1050,
           "deniveleNegatifM": 0,
-          "altitudes": [
-            1400,
-            2450
-          ],
+          "altitudes": [1400, 2450],
           "sentier": "Piton des Neiges",
           "temperaturePrevueC": 6,
           "dureeHeures": 1.523809524
@@ -421,10 +412,7 @@
           "longueurKm": 2.7,
           "denivelePositifM": 620,
           "deniveleNegatifM": 0,
-          "altitudes": [
-            2450,
-            3070
-          ],
+          "altitudes": [2450, 3070],
           "sentier": "Piton des Neiges",
           "dureeHeures": 0.847619048
         }

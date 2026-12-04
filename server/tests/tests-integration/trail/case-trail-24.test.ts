@@ -68,9 +68,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -143,7 +144,6 @@ const PALIERS_VMA = Object.freeze([
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
-
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
 type Contexte = {
@@ -155,9 +155,7 @@ type Contexte = {
 type ProfilUtilisateur = {
   nom: string;
   compte: { identifiant: string; motDePasse: string };
-  profil:
-    | { age: number; poids: number; taille: number; vma: number }
-    | null;
+  profil: { age: number; poids: number; taille: number; vma: number } | null;
   tempsAttenduMin: number;
   niveauAttendu: string;
 };
@@ -313,30 +311,28 @@ async function demarrerContexte(): Promise<Contexte> {
   const horloge = creerHorloge(HORLOGE_ISO);
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [],
-ordreCollecte: [],
-cacheExterneVide: true,
-iaActive: false,
-parametresMetier: Object.freeze({
-"vma.defaut_kmh": VMA_DEFAUT_KMH,
-"vitesse.facteur_vma": FACTEUR_VITESSE_VMA,
-"paliers.vma": PALIERS_VMA,
-"echelle.cotation": Object.freeze([
-"facile",
-"moyen",
-"difficile",
-]),
-}),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [],
+    ordreCollecte: [],
+    cacheExterneVide: true,
+    iaActive: false,
+    parametresMetier: Object.freeze({
+      "vma.defaut_kmh": VMA_DEFAUT_KMH,
+      "vitesse.facteur_vma": FACTEUR_VITESSE_VMA,
+      "paliers.vma": PALIERS_VMA,
+      "echelle.cotation": Object.freeze(["facile", "moyen", "difficile"]),
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
   } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -483,7 +479,10 @@ function cotationSentier(
   throw new Error(`cotation absente pour ${sentierId}`);
 }
 
-function difficulteParcours(trajet: Record<string, unknown>, corps: unknown): string {
+function difficulteParcours(
+  trajet: Record<string, unknown>,
+  corps: unknown,
+): string {
   const o = corps as Record<string, unknown>;
   const resultats =
     (trajet.resultats as Record<string, unknown>) ??
@@ -524,7 +523,9 @@ function aMentionDifficulteDedduite(
     const mention = c.mention ?? c.mentionDifficulte;
     if (mention && typeof mention === "object") {
       const m = mention as Record<string, unknown>;
-      const t = enTexte(m.type ?? m.code ?? m.texte ?? m.libelle ?? "").toLowerCase();
+      const t = enTexte(
+        m.type ?? m.code ?? m.texte ?? m.libelle ?? "",
+      ).toLowerCase();
       if (t.includes("deduit") || t.includes("déduit")) return true;
     }
     if (typeof mention === "string") {
@@ -563,11 +564,7 @@ function tempsParcoursMinutes(
     resultats.tempsTotalMin,
   ];
 
-  for (const nested of [
-    resultats.temps,
-    resultats.estimation,
-    trajet.temps,
-  ]) {
+  for (const nested of [resultats.temps, resultats.estimation, trajet.temps]) {
     if (nested && typeof nested === "object") {
       const n = nested as Record<string, unknown>;
       candidats.push(

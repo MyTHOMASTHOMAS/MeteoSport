@@ -220,18 +220,13 @@ async function supprimerCompteDepuisInterface(
     { timeout: 30_000 },
   );
 
-  await page
-    .getByRole("button", { name: /supprimer (mon )?compte/i })
-    .click();
+  await page.getByRole("button", { name: /supprimer (mon )?compte/i }).click();
 
   const champMotDePasse = page.getByLabel(/mot de passe/i);
   if ((await champMotDePasse.count()) > 0) {
     await champMotDePasse.last().fill(motDePasse);
   } else {
-    await page
-      .locator('input[type="password"]')
-      .last()
-      .fill(motDePasse);
+    await page.locator('input[type="password"]').last().fill(motDePasse);
   }
 
   const confirmer = page.getByRole("button", {
@@ -273,10 +268,7 @@ test.describe("CASE-AUTH-48 — suppression ferme sessions autres appareils", ()
       ).toBe(RESULTAT_ATTENDU.sessionsAvant);
 
       // Quand Julien supprime son compte depuis l'interface de A
-      await supprimerCompteDepuisInterface(
-        appareilA.page,
-        JULIEN.motDePasse,
-      );
+      await supprimerCompteDepuisInterface(appareilA.page, JULIEN.motDePasse);
 
       // Alors A affiche l'écran de connexion
       await assertEcranConnexion(appareilA.page);

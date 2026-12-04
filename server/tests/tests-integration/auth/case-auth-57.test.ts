@@ -48,7 +48,6 @@ const CHEMIN_CONNEXION = "/api/auth/connexion";
 const CHEMIN_SESSION = "/api/session";
 const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 function estConnecte(corps: unknown): boolean {
@@ -257,9 +256,9 @@ describe("CASE-AUTH-57 — changement mot de passe trop court refusé", () => {
     });
 
     // Alors — le changement est refusé (pas de code HTTP inventé : CASE dit « refusé »)
-    expect(
-      changementCourt.statut < 200 || changementCourt.statut >= 300,
-    ).toBe(true);
+    expect(changementCourt.statut < 200 || changementCourt.statut >= 300).toBe(
+      true,
+    );
     // Et — le motif indique qu'il faut au moins 8 caractères
     assertMotifLongueurMinimale(changementCourt.corps);
 

@@ -80,7 +80,9 @@ describe("CASE-REF-11 — point d'eau toujours marqué indicatif", () => {
     const parseBrut = schemaPointEau.safeParse(DONNEES_BRUTES_PE1);
     expect(parseBrut.success).toBe(true);
 
-    const viaSchema = (parseBrut.success ? parseBrut.data : null) as PointEauLu | null;
+    const viaSchema = (
+      parseBrut.success ? parseBrut.data : null
+    ) as PointEauLu | null;
     const viaMapper = mapperPointEau(DONNEES_BRUTES_PE1) as PointEauLu;
 
     expect(viaSchema).not.toBeNull();
@@ -108,8 +110,7 @@ describe("CASE-REF-11 — point d'eau toujours marqué indicatif", () => {
       })();
 
       const accepteNonIndicatifSchema =
-        parseForce.success &&
-        estAccepteCommeNonIndicatif(parseForce.data);
+        parseForce.success && estAccepteCommeNonIndicatif(parseForce.data);
 
       const accepteNonIndicatifMapper = estAccepteCommeNonIndicatif(mappeForce);
 

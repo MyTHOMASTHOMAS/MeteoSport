@@ -103,9 +103,7 @@ function reponseSuggestionAcceptee(): Response {
   );
 }
 
-function lireCorpsJson(
-  init?: RequestInit,
-): Promise<Record<string, unknown>> {
+function lireCorpsJson(init?: RequestInit): Promise<Record<string, unknown>> {
   if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
@@ -245,17 +243,21 @@ function niveauSelectionneAffiche(): string | null {
 
 /** Aucun avertissement de valeur par défaut (VMA renseignée). */
 function aucunAvertissementValeurParDefaut(): void {
-  const candidats = screen.queryAllByRole("alert").concat(
-    Array.from(
-      document.querySelectorAll<HTMLElement>(
-        '[role="status"], .avertissement, [data-testid*="avertissement" i], [data-testid*="warning" i]',
+  const candidats = screen
+    .queryAllByRole("alert")
+    .concat(
+      Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[role="status"], .avertissement, [data-testid*="avertissement" i], [data-testid*="warning" i]',
+        ),
       ),
-    ),
-  );
+    );
   const suspect = candidats.find((el) => {
     const t = (el.textContent ?? "").toLowerCase();
     return (
-      (t.includes("défaut") || t.includes("defaut") || t.includes("par défaut")) &&
+      (t.includes("défaut") ||
+        t.includes("defaut") ||
+        t.includes("par défaut")) &&
       (t.includes("vma") ||
         t.includes("non renseign") ||
         t.includes("absente") ||
@@ -267,10 +269,9 @@ function aucunAvertissementValeurParDefaut(): void {
     "aucun avertissement de valeur par défaut (VMA renseignée)",
   ).toBeFalsy();
 
-  const texteDefaut =
-    screen.queryByText(
-      /valeur\s+par\s+défaut.*vma|vma.*pas\s+renseign|vma.*absente|par\s+défaut.*vma\s+n['']est\s+pas/i,
-    );
+  const texteDefaut = screen.queryByText(
+    /valeur\s+par\s+défaut.*vma|vma.*pas\s+renseign|vma.*absente|par\s+défaut.*vma\s+n['']est\s+pas/i,
+  );
   expect(
     texteDefaut,
     "aucun texte d'avertissement VMA / valeur par défaut",
@@ -294,9 +295,7 @@ function niveauxProposes(): string[] {
     }),
   );
   const depuisOptions = options
-    .map((o) =>
-      normaliserNiveau(o.textContent ?? o.getAttribute("value")),
-    )
+    .map((o) => normaliserNiveau(o.textContent ?? o.getAttribute("value")))
     .filter((n): n is string => n != null);
   if (depuisOptions.length > 0) {
     return [...new Set(depuisOptions)];
@@ -393,8 +392,7 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /suggérer\s+une\s+trace|lancer\s+la\s+recherche|rechercher|suggérer/i,
-    }) ??
-    screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
+    }) ?? screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
   expect(bouton, "bouton de lancement attendu").toBeTruthy();
   await user.click(bouton!);
 }
@@ -445,11 +443,7 @@ describe("CASE-TRAIL-66 — niveau proposé selon VMA et modifiable", () => {
               }),
             );
           }
-          if (
-            method === "PUT" ||
-            method === "PATCH" ||
-            method === "POST"
-          ) {
+          if (method === "PUT" || method === "PATCH" || method === "POST") {
             const corps = await lireCorpsJson(init);
             controle.modificationsProfil.push(
               Object.freeze({

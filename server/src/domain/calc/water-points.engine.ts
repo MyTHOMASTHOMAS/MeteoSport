@@ -93,9 +93,7 @@ function isSourceDepassee(
   source: Readonly<SourcePointsEau>,
   contexte: Readonly<ContexteCalcul>,
 ): boolean {
-  const ageMaxJours = (
-    contexte.parametres
-  )?.ageMaxPointsEauJours;
+  const ageMaxJours = contexte.parametres?.ageMaxPointsEauJours;
   const maintenant = lireMaintenant(contexte);
   if (
     typeof ageMaxJours !== "number" ||

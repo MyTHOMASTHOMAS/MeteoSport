@@ -72,7 +72,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   echecsAvantChaqueEssai: 0,
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseHttp = {

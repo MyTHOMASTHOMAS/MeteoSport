@@ -50,7 +50,9 @@ import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
 import type {
-  SecteurCollecte, SourceExterne } from "../../../src/types/weather-source.types.js";
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -93,9 +95,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -124,7 +127,6 @@ const JULIEN = Object.freeze({
 const MOTIF = "MOTIF-INTERNE-4827";
 
 type ClientTest = ReturnType<typeof creerClientTest>;
-
 
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
@@ -214,7 +216,9 @@ function creerHorloge(isoInitial: string): HorlogeTest {
   };
 }
 
-function normaliserIso(valeur: string | Date | null | undefined): string | null {
+function normaliserIso(
+  valeur: string | Date | null | undefined,
+): string | null {
   if (valeur === null || valeur === undefined || valeur === "") return null;
   const date = valeur instanceof Date ? valeur : new Date(String(valeur));
   if (Number.isNaN(date.getTime())) return String(valeur);
@@ -222,10 +226,7 @@ function normaliserIso(valeur: string | Date | null | undefined): string | null 
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function geoLine(
@@ -345,19 +346,23 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return Promise.resolve(gelerProfond({
-          donnees: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        }));
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return Promise.resolve(gelerProfond({
-        donnees: source.payloadDefaut,
-        dateMiseAJour: source.majDefaut,
-        dateReception: source.recDefaut,
-        natureDate: "producteur",
-      }));
+      return Promise.resolve(
+        gelerProfond({
+          donnees: source.payloadDefaut,
+          dateMiseAJour: source.majDefaut,
+          dateReception: source.recDefaut,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -456,28 +461,28 @@ async function demarrerContexte(): Promise<Contexte> {
   const sourceEtat = creerSource("src-etat-trail35", "etat_sentiers");
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [sourcePrevisions,sourceEtat],
-ordreCollecte: [sourcePrevisions.id,sourceEtat.id],
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.etat_sentiers": AGE_MAX_ETAT_H,
-"age_max.previsions": AGE_MAX_PREV_H,
-"vma.defaut_kmh": 10,
-"vitesse.facteur_vma": 0.5,
-}),
-catalogueSources: gelerProfond({
-[sourcePrevisions.id]: {
-sourceGratuite: true,
-typesDonnees: ["previsions"],
-},
-[sourceEtat.id]: {
-sourceGratuite: true,
-typesDonnees: ["etat_sentiers"],
-},
-}),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [sourcePrevisions, sourceEtat],
+    ordreCollecte: [sourcePrevisions.id, sourceEtat.id],
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.etat_sentiers": AGE_MAX_ETAT_H,
+      "age_max.previsions": AGE_MAX_PREV_H,
+      "vma.defaut_kmh": 10,
+      "vitesse.facteur_vma": 0.5,
+    }),
+    catalogueSources: gelerProfond({
+      [sourcePrevisions.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["previsions"],
+      },
+      [sourceEtat.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["etat_sentiers"],
+      },
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -486,7 +491,9 @@ typesDonnees: ["etat_sentiers"],
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -1044,9 +1051,10 @@ describe("CASE-TRAIL-35 — forçage ouvert et règle déclenchée", () => {
 
       if (situation.etatAttendu === "ouvert") {
         // Sit. 2 : forçage « ouvert » actif, daté du 14/01 18h00.
-        expect(lireDate(infoS2), `situation ${situation.n} : date forçage`).toBe(
-          normaliserIso(H_FORCAGE),
-        );
+        expect(
+          lireDate(infoS2),
+          `situation ${situation.n} : date forçage`,
+        ).toBe(normaliserIso(H_FORCAGE));
       }
 
       const alertes = alertesDuSentier(trajet, ID_S2, corps);

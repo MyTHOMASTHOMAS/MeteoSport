@@ -111,9 +111,7 @@ function tempsMinutesDuTroncon(
   identifiant: string,
 ): number {
   const liste = resultat.tempsParTroncon;
-  const trouve = liste.find(
-    (troncon) => troncon.identifiant === identifiant,
-  );
+  const trouve = liste.find((troncon) => troncon.identifiant === identifiant);
   expect(
     trouve,
     `tronçon ${identifiant} absent du résultat tempsParTroncon`,

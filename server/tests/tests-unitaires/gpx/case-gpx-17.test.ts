@@ -147,9 +147,9 @@ function documentDe(
     production !== null &&
     typeof production === "object" &&
     "document" in production &&
-    (production).document != null
+    production.document != null
   ) {
-    return (production).document;
+    return production.document;
   }
   return production as DocumentGpx;
 }
@@ -329,10 +329,9 @@ describe("CASE-GPX-17 — noms accentués et caractères spéciaux", () => {
       const xmlUtf8 = Buffer.from(xml, "utf8").toString("utf8");
       xmlProduits.push(xmlUtf8);
 
-      expect(
-        declarationEncodageUtf8(xmlUtf8),
-        "encodage UTF-8 déclaré",
-      ).toBe(true);
+      expect(declarationEncodageUtf8(xmlUtf8), "encodage UTF-8 déclaré").toBe(
+        true,
+      );
 
       const validation = await resultatValidation(validateur, xmlUtf8);
       expect(

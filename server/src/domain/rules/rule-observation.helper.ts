@@ -255,7 +255,10 @@ function valeurCreneau(
 }
 
 /** Créneau de prévision daté. */
-type CreneauDate = Readonly<{ c: Readonly<Record<string, unknown>>; t: number }>;
+type CreneauDate = Readonly<{
+  c: Readonly<Record<string, unknown>>;
+  t: number;
+}>;
 
 /**
  * Fenêtre de passage `[debut ; fin[` en epoch ms (fin ≥ début + 1 ms).
@@ -266,7 +269,9 @@ type CreneauDate = Readonly<{ c: Readonly<Record<string, unknown>>; t: number }>
 function fenetrePassage(
   contexte: Readonly<ContexteEvaluationRegles>,
 ): { readonly debut: number; readonly fin: number } | undefined {
-  const debut = epochDe(contexte.debutPassage ?? contexte.heurePassage ?? undefined);
+  const debut = epochDe(
+    contexte.debutPassage ?? contexte.heurePassage ?? undefined,
+  );
   if (debut === undefined) return undefined;
   const finBrute = epochDe(contexte.finPassage ?? undefined);
   return {
@@ -314,7 +319,8 @@ export function lireCreneauxPassage(
   const valeurs: number[] = [];
   const dates: number[] = [];
   let isManquant = false;
-  const premiere = Math.floor(fenetre.debut / DUREE_CRENEAU_MS) * DUREE_CRENEAU_MS;
+  const premiere =
+    Math.floor(fenetre.debut / DUREE_CRENEAU_MS) * DUREE_CRENEAU_MS;
   for (let h = premiere; h < fenetre.fin; h += DUREE_CRENEAU_MS) {
     const trouve = creneaux.find((x) => x.t === h);
     const valeur = trouve ? valeurCreneau(trouve.c, donnee) : undefined;

@@ -117,7 +117,9 @@ const CATALOGUE_TEST_CORRECT: readonly FicheGratuiteCatalogue[] = gelerProfond([
 type ErreurCopie = {
   readonly n: number;
   readonly libelle: string;
-  readonly appliquer: (fiches: FicheGratuiteMutable[]) => FicheGratuiteMutable[];
+  readonly appliquer: (
+    fiches: FicheGratuiteMutable[],
+  ) => FicheGratuiteMutable[];
 };
 
 /**
@@ -244,9 +246,7 @@ function extraireErreurs(
     readonly refuses?: readonly DetailErreurGratuite[];
     readonly detailsRefus?: readonly DetailErreurGratuite[];
   };
-  return Object.freeze([
-    ...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? []),
-  ]);
+  return Object.freeze([...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? [])]);
 }
 
 function idErreur(detail: DetailErreurGratuite): string | undefined {
@@ -300,9 +300,7 @@ describe("CASE-METEO-02 — aucune source payante dans le catalogue", () => {
         copie.appliquer(catalogueDeBase()),
       ) as readonly FicheGratuiteCatalogue[];
 
-      const resultat = controlerGratuiteCatalogueSources(
-        fichesIncorrectes,
-      );
+      const resultat = controlerGratuiteCatalogueSources(fichesIncorrectes);
 
       expect(
         estAccepte(resultat),
@@ -331,9 +329,7 @@ describe("CASE-METEO-02 — aucune source payante dans le catalogue", () => {
     expect(sansT1.length).toBe(1);
     expect(sansT1[0]!.id).toBe(ID_T2);
 
-    const resultatSansT1 = controlerGratuiteCatalogueSources(
-      sansT1,
-    );
+    const resultatSansT1 = controlerGratuiteCatalogueSources(sansT1);
 
     // Nouveau contrôle, sans réutiliser le résultat de la copie 1.
     expect(estAccepte(resultatSansT1)).toBe(true);

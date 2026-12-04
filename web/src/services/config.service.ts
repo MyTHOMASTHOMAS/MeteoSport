@@ -52,7 +52,9 @@ function construireConfigWeb(env: EnvWebValidee): ConfigWeb {
  * @returns Configuration validée avec valeurs par défaut appliquées.
  * @throws {Error} Si une variable d'environnement Vite est invalide.
  */
-function validerEnvWeb(brute: Readonly<Record<string, unknown>>): EnvWebValidee {
+function validerEnvWeb(
+  brute: Readonly<Record<string, unknown>>,
+): EnvWebValidee {
   const resultat = schemaEnvWeb.safeParse(brute);
   if (!resultat.success) {
     const details = resultat.error.issues

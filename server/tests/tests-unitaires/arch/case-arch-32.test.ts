@@ -44,8 +44,7 @@ const BALISE_INVENTAIRE_DEBUT = "<!-- SIGNATURE-INVENTORY-START -->";
 const BALISE_INVENTAIRE_FIN = "<!-- SIGNATURE-INVENTORY-END -->";
 
 /** Ligne d'inventaire : | FILE-ID | chemin/relatif.ts | description | */
-const LIGNE_INVENTAIRE =
-  /^\|\s*([A-Z]+-[A-Z]+-\d+)\s*\|\s*([^|\s]+)\s*\|/u;
+const LIGNE_INVENTAIRE = /^\|\s*([A-Z]+-[A-Z]+-\d+)\s*\|\s*([^|\s]+)\s*\|/u;
 
 /** @pendingAudit <motif> avec motif non vide (Gherkin Et / Données). */
 const MOTIF_PENDING_AUDIT = /@pendingAudit\s+\S+/u;

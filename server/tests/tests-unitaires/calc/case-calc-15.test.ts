@@ -74,10 +74,7 @@ const LISTE_BASE = Object.freeze([
   "Trousse de secours",
 ]);
 
-const AJOUTS_PLUIE = Object.freeze([
-  "Veste imperméable",
-  "Protection de sac",
-]);
+const AJOUTS_PLUIE = Object.freeze(["Veste imperméable", "Protection de sac"]);
 
 /**
  * Parcours A — cas limite 3 (Données) : pluie uniquement au retour Zone 1.
@@ -155,14 +152,14 @@ function contexteEquipement(
   passages: readonly Record<string, unknown>[],
 ): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-passages,
-},
-tablesRegles: {
-equipement: GRILLE_EQUIPEMENT,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      passages,
+    },
+    tablesRegles: {
+      equipement: GRILLE_EQUIPEMENT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -239,10 +236,7 @@ function nomsArticles(articles: readonly ArticleLu[]): string[] {
   return articles.map((a) => a.nom);
 }
 
-function articleNomme(
-  articles: readonly ArticleLu[],
-  nom: string,
-): ArticleLu {
+function articleNomme(articles: readonly ArticleLu[], nom: string): ArticleLu {
   const trouve = articles.find((a) => a.nom === nom);
   expect(trouve, `article « ${nom} » absent`).toBeDefined();
   return trouve as ArticleLu;
@@ -345,10 +339,9 @@ describe("CASE-CALC-15 — couverture aller/retour et heure non estimable", () =
         `motif « ${ajout} » sans mention retour`,
       ).toMatch(/retour/);
       expect(motif, `motif « ${ajout} » sans 13:00`).toContain("13:00");
-      expect(
-        motif,
-        `motif « ${ajout} » sans valeur 3,0 mm/h`,
-      ).toMatch(/3([.,]0)?/);
+      expect(motif, `motif « ${ajout} » sans valeur 3,0 mm/h`).toMatch(
+        /3([.,]0)?/,
+      );
       // Pas de déclenchement imputé à l'aller calme (07:00 / Zone 2 09:00)
       expect(motif, `motif « ${ajout} » ne doit pas citer 07:00`).not.toContain(
         "07:00",

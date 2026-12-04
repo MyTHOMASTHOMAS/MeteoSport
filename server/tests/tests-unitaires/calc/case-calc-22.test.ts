@@ -136,17 +136,17 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteVerdict(): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-passages: PASSAGES,
-},
-etatsSentiers: ETATS_SENTIERS,
-vigilances: Object.freeze([]),
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      passages: PASSAGES,
+    },
+    etatsSentiers: ETATS_SENTIERS,
+    vigilances: Object.freeze([]),
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 type CritereLu = {
@@ -188,9 +188,7 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
     const heure = enTexte(
       item.heure ?? item.heurePassage ?? item.heureDeclenchement ?? "",
     );
-    const passage = enTexte(
-      item.passage ?? item.sens ?? item.sensPassage ?? "",
-    )
+    const passage = enTexte(item.passage ?? item.sens ?? item.sensPassage ?? "")
       .toLowerCase()
       .trim();
     const niveau = enTexte(
@@ -239,7 +237,8 @@ function texteIntegralResultat(resultat: ResultatVerdict): string {
 
 function critereVent(criteres: readonly CritereLu[]): CritereLu {
   const vent = criteres.find((c) => {
-    const cle = `${c.libelle} ${c.zone} ${JSON.stringify(c.brut)}`.toLowerCase();
+    const cle =
+      `${c.libelle} ${c.zone} ${JSON.stringify(c.brut)}`.toLowerCase();
     return (
       cle.includes("vent") ||
       (c.zone === "Zone A" &&
@@ -252,7 +251,8 @@ function critereVent(criteres: readonly CritereLu[]): CritereLu {
 
 function critereSentierB(criteres: readonly CritereLu[]): CritereLu {
   const ferme = criteres.find((c) => {
-    const cle = `${c.libelle} ${c.sentier} ${JSON.stringify(c.brut)}`.toLowerCase();
+    const cle =
+      `${c.libelle} ${c.sentier} ${JSON.stringify(c.brut)}`.toLowerCase();
     return (
       cle.includes("sentier b") ||
       c.sentier === "Sentier B" ||
@@ -282,7 +282,8 @@ describe("CASE-CALC-22 — critères déclenchés aller/retour et confidentialit
     // Niveau du critère (Résultat attendu) — pas la hiérarchie globale (CASE-CALC-21)
     if (vent.niveau.length > 0) {
       expect(
-        vent.niveau === VERDICT_DEFAVORABLE || vent.niveau.includes("inconfort"),
+        vent.niveau === VERDICT_DEFAVORABLE ||
+          vent.niveau.includes("inconfort"),
         "critère vent = défavorable",
       ).toBe(true);
     }
@@ -294,10 +295,9 @@ describe("CASE-CALC-22 — critères déclenchés aller/retour et confidentialit
         JSON.stringify(fermeture.brut).includes("Sentier B"),
       "sentier = Sentier B",
     ).toBe(true);
-    expect(
-      fermeture.estForcageAdmin,
-      "estForcageAdmin doit être true",
-    ).toBe(true);
+    expect(fermeture.estForcageAdmin, "estForcageAdmin doit être true").toBe(
+      true,
+    );
     expect(fermeture.dateForcage, "dateForcage").toBe(DATE_FORCAGE_R08);
     if (fermeture.niveau.length > 0) {
       expect(
@@ -326,15 +326,13 @@ describe("CASE-CALC-22 — critères déclenchés aller/retour et confidentialit
     expect(
       fermeture.brut.auteur ??
         fermeture.brut.auteurForcage ??
-        (fermeture.brut.forcage as Record<string, unknown> | undefined)
-          ?.auteur,
+        (fermeture.brut.forcage as Record<string, unknown> | undefined)?.auteur,
       "auteur ne doit pas être exposé sur le critère",
     ).toBeUndefined();
     expect(
       fermeture.brut.motif ??
         fermeture.brut.motifForcage ??
-        (fermeture.brut.forcage as Record<string, unknown> | undefined)
-          ?.motif,
+        (fermeture.brut.forcage as Record<string, unknown> | undefined)?.motif,
       "motif ne doit pas être exposé sur le critère",
     ).toBeUndefined();
 

@@ -49,9 +49,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -98,7 +99,6 @@ const EMPRISE_Z_SUD = JSON.stringify({
 
 /** Signalement attendu — Résultat attendu CASE. */
 const SIGNALEMENT_ATTENDU = `${ID_SP_SECTEUR_SUPPRIME} -> ${SECTEUR_DISPARU}`;
-
 
 type SpotLu = {
   readonly id: string;

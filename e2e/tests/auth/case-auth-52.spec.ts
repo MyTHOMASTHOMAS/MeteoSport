@@ -11,12 +11,7 @@
  * - `POST /api/auth/deconnexion` ← SRV-CTL-001 + `Clear-Site-Data: "cache"`
  * - précache coquille `workbox-precache*` (ADR-006)
  */
-import {
-  expect,
-  test,
-  type BrowserContext,
-  type Page,
-} from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 /** Données CASE. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -173,22 +168,25 @@ async function inspecterStockages(page: Page): Promise<EtatStockages> {
  * (précache coquille compris).
  */
 async function cachesContiennentDonneesCompte(page: Page): Promise<boolean> {
-  return page.evaluate(async (marqueurs) => {
-    for (const nom of await caches.keys()) {
-      const cache = await caches.open(nom);
-      for (const requete of await cache.keys()) {
-        const reponse = await cache.match(requete);
-        const texte = (await reponse?.text()) ?? "";
-        const url = requete.url;
-        for (const marqueur of marqueurs) {
-          if (texte.includes(marqueur) || url.includes(marqueur)) {
-            return true;
+  return page.evaluate(
+    async (marqueurs) => {
+      for (const nom of await caches.keys()) {
+        const cache = await caches.open(nom);
+        for (const requete of await cache.keys()) {
+          const reponse = await cache.match(requete);
+          const texte = (await reponse?.text()) ?? "";
+          const url = requete.url;
+          for (const marqueur of marqueurs) {
+            if (texte.includes(marqueur) || url.includes(marqueur)) {
+              return true;
+            }
           }
         }
       }
-    }
-    return false;
-  }, [...MARQUEURS_COMPTE]);
+      return false;
+    },
+    [...MARQUEURS_COMPTE],
+  );
 }
 
 async function preparerCompteConnecte(

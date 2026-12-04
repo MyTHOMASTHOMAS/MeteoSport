@@ -86,8 +86,10 @@ function normaliserEntree(
     });
   });
   // Ordre canonique par identifiant : le graphe ne dépend pas de l'ordre reçu.
-  const parId = (a: { readonly id?: string }, b: { readonly id?: string }): number =>
-    comparerChaines(a.id ?? "", b.id ?? "");
+  const parId = (
+    a: { readonly id?: string },
+    b: { readonly id?: string },
+  ): number => comparerChaines(a.id ?? "", b.id ?? "");
   return {
     sentiers: [...sentiers].sort(parId),
     jonctions: [...jonctions].sort(parId),

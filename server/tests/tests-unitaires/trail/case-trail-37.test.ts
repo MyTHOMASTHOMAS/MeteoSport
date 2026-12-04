@@ -101,7 +101,8 @@ type Situation = {
   readonly ventGrilleManquant: boolean;
   readonly parcoursAttendu: typeof ID_PARCOURS_RE | typeof ID_PARCOURS_PN;
   readonly motifEcartPiton: MotifEcart;
-  readonly verdictAttendu: typeof VERDICT_FAVORABLE | typeof VERDICT_DEFAVORABLE;
+  readonly verdictAttendu:
+    typeof VERDICT_FAVORABLE | typeof VERDICT_DEFAVORABLE;
   readonly incomplet: boolean;
 };
 
@@ -329,7 +330,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
     : observationsAller;
 
   const evalAller = evaluerRegles(
-    (gelerProfond({
+    gelerProfond({
       criteres: Object.freeze([REGLE]),
       contexte: gelerProfond({
         sentierId: ID_P1,
@@ -341,11 +342,11 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
         ageMaxPrevisionsHeures: 24,
         instant: new Date(INSTANT),
       }),
-    })) as unknown as Parameters<typeof evaluerRegles>[0],
+    }) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   const evalRetour = evaluerRegles(
-    (gelerProfond({
+    gelerProfond({
       criteres: Object.freeze([REGLE]),
       contexte: gelerProfond({
         sentierId: ID_P1,
@@ -358,7 +359,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
         ageMaxPrevisionsHeures: 24,
         instant: new Date(INSTANT),
       }),
-    })) as unknown as Parameters<typeof evaluerRegles>[0],
+    }) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   return evaluerEtatSentier(
@@ -407,39 +408,36 @@ function verdictCandidat(
 
   // Situation 9 : vent manquant seulement dans la grille générale (P-7)
   const resultat = calculerVerdict(
-gelerProfond({
-instant: INSTANT,
-itineraires: Object.freeze([
-gelerProfond({
-parcoursId: ID_PARCOURS_PN,
-passages: passagesP1(situation),
-}),
-]),
-grilleGenerale: gelerProfond({
-criteres: Object.freeze([
-gelerProfond({
-id: "vent",
-donnee: "ventKmH",
-// Donnée absente — aucune règle de sécurité de sentier
-valeur: null,
-manquante: true,
-utiliseeParRegleSecuriteSentier: false,
-}),
-]),
-}),
-reglesSecuriteSentiers: Object.freeze([REGLE]),
-observations: gelerProfond({
-[ID_ZONE_P1]: gelerProfond({ pluiePassage: PLUIE_FAIBLE }),
-// vent volontairement absent
-}),
-})
-) as unknown as Record<string, unknown>;
+    gelerProfond({
+      instant: INSTANT,
+      itineraires: Object.freeze([
+        gelerProfond({
+          parcoursId: ID_PARCOURS_PN,
+          passages: passagesP1(situation),
+        }),
+      ]),
+      grilleGenerale: gelerProfond({
+        criteres: Object.freeze([
+          gelerProfond({
+            id: "vent",
+            donnee: "ventKmH",
+            // Donnée absente — aucune règle de sécurité de sentier
+            valeur: null,
+            manquante: true,
+            utiliseeParRegleSecuriteSentier: false,
+          }),
+        ]),
+      }),
+      reglesSecuriteSentiers: Object.freeze([REGLE]),
+      observations: gelerProfond({
+        [ID_ZONE_P1]: gelerProfond({ pluiePassage: PLUIE_FAIBLE }),
+        // vent volontairement absent
+      }),
+    }),
+  ) as unknown as Record<string, unknown>;
 
   return gelerProfond({
-    verdict:
-      resultat.verdict ??
-      resultat.niveau ??
-      VERDICT_DEFAVORABLE,
+    verdict: resultat.verdict ?? resultat.niveau ?? VERDICT_DEFAVORABLE,
     incomplet:
       resultat.incomplet === true ||
       resultat.verdictIncomplet === true ||
@@ -603,10 +601,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireTrajet(
@@ -671,9 +666,7 @@ function traceEcartePiton(
     for (const e of ecartes) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
-      const p = normaliser(
-        enTexte(o.parcoursId ?? o.parcours ?? o.nom ?? ""),
-      );
+      const p = normaliser(enTexte(o.parcoursId ?? o.parcours ?? o.nom ?? ""));
       const m = normaliser(texteAgrege(o));
       if (
         p.includes("piton") ||
@@ -724,7 +717,10 @@ describe("CASE-TRAIL-37 — candidat non vérifiable écarté", () => {
       const etatP1 = evaluerP1(situation);
       const resultat = choisir(situation, etatP1);
       const trajet = extraireTrajet(resultat);
-      expect(trajet, `situation ${situation.n} : conseillé présent`).toBeTruthy();
+      expect(
+        trajet,
+        `situation ${situation.n} : conseillé présent`,
+      ).toBeTruthy();
       expect(
         idParcours(resultat, trajet),
         `situation ${situation.n} : parcours attendu`,

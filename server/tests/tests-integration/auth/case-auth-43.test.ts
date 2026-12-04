@@ -86,7 +86,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   valeursDefautDansExport: 0,
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
@@ -105,10 +104,7 @@ type ReponseExport = {
 type FormeExport = Record<ChampForme, unknown>;
 
 function cleNormalisee(cle: string): string {
-  return cle
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("fr-FR");
+  return cle.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR");
 }
 
 function estConnecte(corps: unknown): boolean {
@@ -140,7 +136,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -611,10 +607,7 @@ describe("CASE-AUTH-43 — export données non renseignées sans défaut", () =>
     // Aucune valeur par défaut (relue) utilisée pour remplir un champ non saisi
     for (const champ of CHAMPS_FORME) {
       const valeurJulien = luJulien.forme[champ];
-      if (
-        valeurJulien !== null &&
-        nombre(valeurJulien) === defautsLus[champ]
-      ) {
+      if (valeurJulien !== null && nombre(valeurJulien) === defautsLus[champ]) {
         defautsUtilises += 1;
       }
     }

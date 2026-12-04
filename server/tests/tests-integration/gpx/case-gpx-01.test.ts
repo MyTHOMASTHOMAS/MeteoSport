@@ -110,17 +110,16 @@ const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
 /** Point repère S2-m (milieu S2). */
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 /** Point repère S3-m (milieu S3, autre versant). */
-const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550, alt: 250 });
-const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800, alt: 200 });
-const PT_S5_P2 = Object.freeze({ lon: 55.4300, lat: -20.9850, alt: 300 });
-const PT_S5_P3 = Object.freeze({ lon: 55.4350, lat: -20.9900, alt: 400 });
-const PT_ROCHE = Object.freeze({ lon: 55.4400, lat: -20.9950, alt: 500 });
+const PT_S3_M = Object.freeze({ lon: 55.352, lat: -20.955, alt: 250 });
+const PT_BRULE = Object.freeze({ lon: 55.425, lat: -20.98, alt: 200 });
+const PT_S5_P2 = Object.freeze({ lon: 55.43, lat: -20.985, alt: 300 });
+const PT_S5_P3 = Object.freeze({ lon: 55.435, lat: -20.99, alt: 400 });
+const PT_ROCHE = Object.freeze({ lon: 55.44, lat: -20.995, alt: 500 });
 
 const TOLERANCE_COORD = 1e-5;
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -136,7 +135,8 @@ function geoJsonLineStringZ(points: readonly PointWgsZ[]): string {
 
 function extrairePointsTraceGpx(xml: string): PointWgs[] {
   const points: PointWgs[] = [];
-  const motif = /<trkpt\b[^>]*\blat="([^"]+)"[^>]*\blon="([^"]+)"|<trkpt\b[^>]*\blon="([^"]+)"[^>]*\blat="([^"]+)"/gi;
+  const motif =
+    /<trkpt\b[^>]*\blat="([^"]+)"[^>]*\blon="([^"]+)"|<trkpt\b[^>]*\blon="([^"]+)"[^>]*\blat="([^"]+)"/gi;
   let m: RegExpExecArray | null;
   while ((m = motif.exec(xml)) !== null) {
     if (m[1] !== undefined && m[2] !== undefined) {
@@ -215,7 +215,10 @@ function estAllerRetour(trace: Record<string, unknown>): boolean {
   if (trace.typeSortie === TYPE_SORTIE_ALLER_RETOUR) {
     return true;
   }
-  if (trace.typeSortie === "aller-retour" || trace.typeSortie === "aller_retour") {
+  if (
+    trace.typeSortie === "aller-retour" ||
+    trace.typeSortie === "aller_retour"
+  ) {
     return true;
   }
   return false;
@@ -434,10 +437,7 @@ describe("CASE-GPX-01 — un seul tracé validé, choisi ou conseillé", () => {
        ) VALUES (
          $1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 2400, 300, 0
        ) ON CONFLICT (id) DO NOTHING`,
-      [
-        ID_S5,
-        geoJsonLineStringZ([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE]),
-      ],
+      [ID_S5, geoJsonLineStringZ([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE])],
     );
 
     await accesBdd.query(

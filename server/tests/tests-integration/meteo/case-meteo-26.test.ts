@@ -76,9 +76,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -179,7 +180,6 @@ const NOUVELLE_PREV = Object.freeze({
 const TEMP_13H_INITIALE = 18;
 const HOULE_M = 1.2;
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -211,11 +211,7 @@ type SourceSimulee = Omit<SourceExterne, "collecter"> & {
   dateMaj: string;
   dateReception: string;
   compteurAppels: number;
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   arreterCollecte: () => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
@@ -390,7 +386,10 @@ function payloadPointsEau(): unknown {
   });
 }
 
-function creerSourceSimulee(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
+function creerSourceSimulee(
+  id: string,
+  typeDonnee: TypeDonneeSource,
+): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -419,17 +418,21 @@ function creerSourceSimulee(id: string, typeDonnee: TypeDonneeSource): SourceSim
       source.compteurAppels += 1;
       if (source.mode !== "repondre") {
         // Collecte arrêtée : ne pas répondre, sans signaler de panne.
-        return Promise.resolve(Object.freeze({
-          ignore: true,
-          motif: "collecte_arretee",
-        }));
+        return Promise.resolve(
+          Object.freeze({
+            ignore: true,
+            motif: "collecte_arretee",
+          }),
+        );
       }
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: source.payload,
-      }));
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: source.payload,
+        }),
+      );
     },
   };
   return source;
@@ -499,7 +502,13 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
        ($1, 'sentier', $2, $5::timestamptz),
        ($3, 'spot_peche', $4, $5::timestamptz)
      ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-    [ID_SENTIER, NOM_SENTIER, ID_SPOT, NOM_SPOT, `${JOUR_15}T08:00:00.000${FUSEAU}`],
+    [
+      ID_SENTIER,
+      NOM_SENTIER,
+      ID_SPOT,
+      NOM_SPOT,
+      `${JOUR_15}T08:00:00.000${FUSEAU}`,
+    ],
   );
   await accesBdd.query(
     `INSERT INTO sentier (
@@ -556,19 +565,19 @@ async function demarrerApplication(
   }
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: lecteur,
-registreSources: sources,
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_PREV_H,
-"age_max.marines": AGE_MARINES_H,
-"age_max.vigilances": AGE_VIG_H,
-"age_max.etat_sentiers": AGE_ETAT_H,
-"age_max.points_eau": AGE_EAU_H,
-}),
-catalogueSources: gelerProfond(catalogue),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: lecteur,
+    registreSources: sources,
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_PREV_H,
+      "age_max.marines": AGE_MARINES_H,
+      "age_max.vigilances": AGE_VIG_H,
+      "age_max.etat_sentiers": AGE_ETAT_H,
+      "age_max.points_eau": AGE_EAU_H,
+    }),
+    catalogueSources: gelerProfond(catalogue),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -577,7 +586,9 @@ catalogueSources: gelerProfond(catalogue),
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -717,8 +728,7 @@ function chaine(valeur: unknown): string {
 
 function dateContient(dateIso: string, fragment: string): boolean {
   return (
-    dateIso.includes(fragment) ||
-    dateIso.includes(fragment.replace(":", "h"))
+    dateIso.includes(fragment) || dateIso.includes(fragment.replace(":", "h"))
   );
 }
 
@@ -789,7 +799,10 @@ function messageNommeElement(corps: unknown, element: string): boolean {
   return texte.includes(element);
 }
 
-function localiserBlocs(corps: unknown, cle: CleInfo): Record<string, unknown>[] {
+function localiserBlocs(
+  corps: unknown,
+  cle: CleInfo,
+): Record<string, unknown>[] {
   return chercherNoeuds(corps, (o) => {
     const typeLocal = chaine(
       o.typeDonnee ?? o.type ?? o.nature ?? o.information,
@@ -897,7 +910,11 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
 
   if (cle === "previsions") {
     const parcours = (noeud: unknown): void => {
-      if (temperature13h !== null || noeud === null || typeof noeud !== "object") {
+      if (
+        temperature13h !== null ||
+        noeud === null ||
+        typeof noeud !== "object"
+      ) {
         return;
       }
       if (Array.isArray(noeud)) {
@@ -919,12 +936,16 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
       sous.houleM ??
       sous.houle ??
       choisi.houleM ??
-      (commeObjet(choisi.donneesMarines)?.houleM);
+      commeObjet(choisi.donneesMarines)?.houleM;
     if (typeof h === "number") houleM = h;
     valeurPresente = houleM !== null && !indispo;
   } else if (cle === "etat_sentiers") {
     etatLibelle = chaine(
-      sous.etat ?? sous.libelle ?? sous.etatSentier ?? choisi.etat ?? choisi.libelle,
+      sous.etat ??
+        sous.libelle ??
+        sous.etatSentier ??
+        choisi.etat ??
+        choisi.libelle,
     );
     const desactive =
       sous.desactive ??
@@ -937,8 +958,7 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
     } else if (etatLibelle.length > 0) {
       sentierDesactive = false;
     }
-    valeurPresente =
-      etatLibelle === ETAT_SENTIER_OUVERT && !indispo;
+    valeurPresente = etatLibelle === ETAT_SENTIER_OUVERT && !indispo;
   } else if (cle === "points_eau") {
     const pts =
       (Array.isArray(sous.points) ? sous.points : null) ??
@@ -1017,9 +1037,10 @@ describe("CASE-METEO-26 — donnée à jour jusqu'à l'âge maximal", () => {
     await ctx.declencherCollecte();
 
     for (const s of sources) {
-      expect(s.compteurAppels, `collecte initiale ${s.typeDonnee}`).toBeGreaterThan(
-        0,
-      );
+      expect(
+        s.compteurAppels,
+        `collecte initiale ${s.typeDonnee}`,
+      ).toBeGreaterThan(0);
     }
 
     // Aucune nouvelle collecte avant la dernière partie (Gherkin).
@@ -1046,10 +1067,7 @@ describe("CASE-METEO-26 — donnée à jour jusqu'à l'âge maximal", () => {
       expect(lectureAJour.aJour, `${cle} à jour à ${info.encoreAJour}`).toBe(
         true,
       );
-      expect(
-        lectureAJour.valeurPresente,
-        `${cle} valeur fournie`,
-      ).toBe(true);
+      expect(lectureAJour.valeurPresente, `${cle} valeur fournie`).toBe(true);
       expect(
         lectureAJour.messageIndisponibilite,
         `${cle} sans message d'indisponibilité`,
@@ -1144,13 +1162,10 @@ describe("CASE-METEO-26 — donnée à jour jusqu'à l'âge maximal", () => {
           lecturePerime.etatLibelle?.toLowerCase(),
           "état inconnu — source indisponible",
         ).toContain("inconnu");
-        expect(
-          chaine(lecturePerime.etatLibelle).toLowerCase(),
-        ).toContain("source indisponible");
-        expect(
-          lecturePerime.sentierDesactive,
-          "S1 non désactivé",
-        ).toBe(false);
+        expect(chaine(lecturePerime.etatLibelle).toLowerCase()).toContain(
+          "source indisponible",
+        );
+        expect(lecturePerime.sentierDesactive, "S1 non désactivé").toBe(false);
       }
 
       perimeCount += 1;

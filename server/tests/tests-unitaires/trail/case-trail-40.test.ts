@@ -186,9 +186,7 @@ function diagnostiquer(
   return resultat;
 }
 
-function codesContraintes(
-  resultat: ResultatContraintesBloquantes,
-): string[] {
+function codesContraintes(resultat: ResultatContraintesBloquantes): string[] {
   const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
@@ -222,9 +220,10 @@ function deniveleMinimalNecessaireM(
   if ("deniveleMinimalM" in o) {
     return o.deniveleMinimalM as number | null | undefined;
   }
-  const liste = (o.contraintes ??
-    o.contraintesBloquantes ??
-    []) as Record<string, unknown>[];
+  const liste = (o.contraintes ?? o.contraintesBloquantes ?? []) as Record<
+    string,
+    unknown
+  >[];
   for (const c of liste) {
     if (c && "deniveleMinimalNecessaireM" in c) {
       return c.deniveleMinimalNecessaireM as number | null | undefined;
@@ -273,7 +272,10 @@ function finParcoursId(parcours: TrajetChoisi): string {
   if (direct != null && enTexte(direct) !== "") return enTexte(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
-  const dernier = passages[passages.length-1] as unknown as Record<string, unknown>;
+  const dernier = passages[passages.length - 1] as unknown as Record<
+    string,
+    unknown
+  >;
   return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
@@ -293,10 +295,7 @@ function denivelePositifM(parcours: TrajetChoisi): number | null {
 function cotationParcours(parcours: TrajetChoisi): string | null {
   const o = parcours as unknown as Record<string, unknown>;
   const c =
-    o.cotation ??
-    o.difficulte ??
-    o.difficulteGlobale ??
-    o.cotationMaximale;
+    o.cotation ?? o.difficulte ?? o.difficulteGlobale ?? o.cotationMaximale;
   return c == null ? null : enTexte(c);
 }
 

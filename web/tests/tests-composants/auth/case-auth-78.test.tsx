@@ -62,7 +62,9 @@ function estChampMotDePasse(element: HTMLElement): boolean {
   return /password|mot[_-]?de[_-]?passe|mdp/.test(indices);
 }
 
-function champsMotDePasse(conteneur: HTMLElement = document.body): HTMLInputElement[] {
+function champsMotDePasse(
+  conteneur: HTMLElement = document.body,
+): HTMLInputElement[] {
   return Array.from(
     conteneur.querySelectorAll<HTMLInputElement>("input"),
   ).filter(estChampMotDePasse);
@@ -115,9 +117,7 @@ const ECRANS: readonly DefinitionEcran[] = Object.freeze([
     nom: "inscription",
     nombreChamps: 1,
     ouvrir: () => {
-      const rendu = render(
-        <RegistrationForm etapeInitiale="identifiants" />,
-      );
+      const rendu = render(<RegistrationForm etapeInitiale="identifiants" />);
       return {
         unmount: rendu.unmount,
         conteneur: rendu.container,
@@ -183,9 +183,9 @@ describe("CASE-AUTH-78 — mot de passe masqué par défaut pendant la saisie", 
     const user = userEvent.setup();
 
     expect(ECRANS).toHaveLength(RESULTAT_ATTENDU.ecrans);
-    expect(
-      ECRANS.reduce((somme, ecran) => somme + ecran.nombreChamps, 0),
-    ).toBe(RESULTAT_ATTENDU.champs);
+    expect(ECRANS.reduce((somme, ecran) => somme + ecran.nombreChamps, 0)).toBe(
+      RESULTAT_ATTENDU.champs,
+    );
 
     // ——— Après saisie, les six champs sont masqués (aucun 👁 activé) ———
     let totalMasquesApresSaisie = 0;

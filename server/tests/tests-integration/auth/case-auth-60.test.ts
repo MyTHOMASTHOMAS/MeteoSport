@@ -104,7 +104,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   messagesDistincts: 2,
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -234,7 +233,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -325,7 +324,13 @@ async function postJson(
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -463,9 +468,9 @@ describe("CASE-AUTH-60 — suppression refusée pendant un blocage", () => {
         identifiant,
         motDePasse: MDP_ERRONE,
       });
-      expect(echec.statut < 200 || echec.statut >= 300 || !estConnecte(echec.corps)).toBe(
-        true,
-      );
+      expect(
+        echec.statut < 200 || echec.statut >= 300 || !estConnecte(echec.corps),
+      ).toBe(true);
     }
   }
 
@@ -562,15 +567,15 @@ describe("CASE-AUTH-60 — suppression refusée pendant un blocage", () => {
     avancerHorloge(instantPendant);
 
     // Sessions encore ouvertes (ouvertes avant les échecs — revue CASE)
-    expect(estConnecte((await getJson(clientJulien, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
-    expect(estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
-    expect(estConnecte((await getJson(clientNadia, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
+    expect(
+      estConnecte((await getJson(clientJulien, CHEMIN_SESSION)).corps),
+    ).toBe(true);
+    expect(
+      estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps),
+    ).toBe(true);
+    expect(
+      estConnecte((await getJson(clientNadia, CHEMIN_SESSION)).corps),
+    ).toBe(true);
 
     // Julien : bon mot de passe actuel
     const refusJulienBon = await postJsonComplet(
@@ -624,12 +629,12 @@ describe("CASE-AUTH-60 — suppression refusée pendant un blocage", () => {
     ).toBe(JSON.stringify(empreinteSarahAvant));
 
     // Et — sessions Julien et Sarah toujours ouvertes
-    expect(estConnecte((await getJson(clientJulien, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
-    expect(estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
+    expect(
+      estConnecte((await getJson(clientJulien, CHEMIN_SESSION)).corps),
+    ).toBe(true);
+    expect(
+      estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps),
+    ).toBe(true);
 
     // ——— Fin normale du blocage (10h15) ———
     avancerHorloge(instantFinBlocage);
@@ -667,9 +672,13 @@ describe("CASE-AUTH-60 — suppression refusée pendant un blocage", () => {
 
     // Quand Nadia choisit Cilaos-2029 par réinitialisation à 10h03
     avancerHorloge(instantReinit);
-    const demandeReinit = await postJson(creerClientTest(adresse), CHEMIN_REINIT, {
-      identifiant: NADIA.identifiant,
-    });
+    const demandeReinit = await postJson(
+      creerClientTest(adresse),
+      CHEMIN_REINIT,
+      {
+        identifiant: NADIA.identifiant,
+      },
+    );
     expect(demandeReinit.statut).toBeGreaterThanOrEqual(200);
     expect(demandeReinit.statut).toBeLessThan(300);
     if (transportCourriel.attendreEnvoi) {
@@ -684,7 +693,11 @@ describe("CASE-AUTH-60 — suppression refusée pendant un blocage", () => {
     const confirmation = await postJson(
       creerClientTest(adresse),
       CHEMIN_REINIT_CONFIRMATION,
-      { jeton, motDePasse: MDP_NADIA_NOUVEAU, nouveauMotDePasse: MDP_NADIA_NOUVEAU },
+      {
+        jeton,
+        motDePasse: MDP_NADIA_NOUVEAU,
+        nouveauMotDePasse: MDP_NADIA_NOUVEAU,
+      },
     );
     expect(confirmation.statut).toBeGreaterThanOrEqual(200);
     expect(confirmation.statut).toBeLessThan(300);
@@ -702,7 +715,9 @@ describe("CASE-AUTH-60 — suppression refusée pendant un blocage", () => {
 
     // Et suppression à 10h04 avec Cilaos-2029
     avancerHorloge(instantSupprNadia);
-    expect(instantSupprNadia.getTime()).toBeLessThan(instantFinBlocage.getTime());
+    expect(instantSupprNadia.getTime()).toBeLessThan(
+      instantFinBlocage.getTime(),
+    );
     const suppressionNadia = await postJsonComplet(
       clientNadia2,
       CHEMIN_SUPPRESSION,

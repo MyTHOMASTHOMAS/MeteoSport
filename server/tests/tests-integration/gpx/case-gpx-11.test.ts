@@ -119,7 +119,7 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 
 /** E1 sur S1 ; E2 ≈ 40 m du tracé ; E3 ≈ 250 m ; E4 = J1. */
@@ -138,18 +138,17 @@ const PT_E3 = Object.freeze({
 });
 const PT_E4 = PT_J1;
 
-const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800, alt: 200 });
-const PT_S5_P2 = Object.freeze({ lon: 55.4300, lat: -20.9850, alt: 300 });
-const PT_S5_P3 = Object.freeze({ lon: 55.4350, lat: -20.9900, alt: 400 });
-const PT_ROCHE = Object.freeze({ lon: 55.4400, lat: -20.9950, alt: 500 });
+const PT_BRULE = Object.freeze({ lon: 55.425, lat: -20.98, alt: 200 });
+const PT_S5_P2 = Object.freeze({ lon: 55.43, lat: -20.985, alt: 300 });
+const PT_S5_P3 = Object.freeze({ lon: 55.435, lat: -20.99, alt: 400 });
+const PT_ROCHE = Object.freeze({ lon: 55.44, lat: -20.995, alt: 500 });
 const PT_E5 = PT_S5_P2;
 
 /** S8 hors zone des points E1–E4. */
-const PT_S8_A = Object.freeze({ lon: 55.5000, lat: -21.0500, alt: 100 });
-const PT_S8_B = Object.freeze({ lon: 55.5100, lat: -21.0600, alt: 200 });
+const PT_S8_A = Object.freeze({ lon: 55.5, lat: -21.05, alt: 100 });
+const PT_S8_B = Object.freeze({ lon: 55.51, lat: -21.06, alt: 200 });
 
 const TOLERANCE_COORD = 1e-4;
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -411,7 +410,13 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
          ($2, $3, $4, $5::timestamptz)
        ON CONFLICT (sentier_id, source) DO UPDATE
          SET etat = EXCLUDED.etat, maj_le = EXCLUDED.maj_le`,
-      [ID_S1, ID_S2, SOURCE_ETATS_SENTIERS, ETAT_SENTIER_OUVERT, INSTANT_FRAIS_ISO],
+      [
+        ID_S1,
+        ID_S2,
+        SOURCE_ETATS_SENTIERS,
+        ETAT_SENTIER_OUVERT,
+        INSTANT_FRAIS_ISO,
+      ],
     );
 
     await accesBdd.query(
@@ -472,10 +477,7 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
        ) VALUES (
          $1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 2400, 300, 0
        ) ON CONFLICT (id) DO NOTHING`,
-      [
-        ID_S5,
-        geoJsonLineStringZ([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE]),
-      ],
+      [ID_S5, geoJsonLineStringZ([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE])],
     );
 
     await accesBdd.query(
@@ -634,7 +636,10 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
     expect(wE1, "E1 présent à sa position").toBeDefined();
     expect(wE2, "E2 présent à sa position (40 m ≤ distance max)").toBeDefined();
     expect(wE4, "E4 présent à J1").toBeDefined();
-    expect(trouverWpt(wpts1, PT_E3), "E3 exclu (250 m > distance max)").toBeUndefined();
+    expect(
+      trouverWpt(wpts1, PT_E3),
+      "E3 exclu (250 m > distance max)",
+    ).toBeUndefined();
 
     // E4 dédoublonné (une seule occurrence).
     const occurrencesE4 = wpts1.filter((w) =>
@@ -723,7 +728,9 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
     const instantPerime = new Date(majMs + ageMaxMs + 60_000);
     horloge.fixer(instantPerime.toISOString());
 
-    const dl3 = await client3.fetch("/api/gpx/telechargement", { method: "GET" });
+    const dl3 = await client3.fetch("/api/gpx/telechargement", {
+      method: "GET",
+    });
     expect(dl3.status).toBe(200);
     const xml3 = await dl3.text();
     expect(extraireWpt(xml3).length).toBe(0);
@@ -769,7 +776,9 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
 
     sourcePointsEau.etreEnPanne(MAJ_SOURCE_POINTS_EAU_ISO);
 
-    const dl4 = await client4.fetch("/api/gpx/telechargement", { method: "GET" });
+    const dl4 = await client4.fetch("/api/gpx/telechargement", {
+      method: "GET",
+    });
     expect(dl4.status).toBe(200);
     const xml4 = await dl4.text();
     expect(extraireWpt(xml4).length).toBe(0);

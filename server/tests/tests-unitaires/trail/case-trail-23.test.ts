@@ -223,24 +223,26 @@ function passagesDuResultat(
 ): readonly Record<string, unknown>[] {
   const o = resultat as Record<string, unknown>;
   const liste = (o.passages ?? o.troncons ?? o.sentiersEmpruntes ?? []) as
-    | unknown[]
-    | undefined;
+    unknown[] | undefined;
   expect(Array.isArray(liste), "passages / sentiers du résultat").toBe(true);
   return liste as Record<string, unknown>[];
 }
 
 function idSentierPassage(passage: Record<string, unknown>): string {
   return enTexte(
-    passage.sentierId ?? passage.sentier ?? passage.idSentier ?? passage.id ?? "",
+    passage.sentierId ??
+      passage.sentier ??
+      passage.idSentier ??
+      passage.id ??
+      "",
   );
 }
 
 function cotationPassage(passage: Record<string, unknown>): string {
   const c = passage.cotation ?? passage.difficulte;
-  expect(
-    typeof c,
-    `cotation du sentier ${idSentierPassage(passage)}`,
-  ).toBe("string");
+  expect(typeof c, `cotation du sentier ${idSentierPassage(passage)}`).toBe(
+    "string",
+  );
   return String(c);
 }
 
@@ -288,7 +290,9 @@ function aMentionDifficulteDedduite(
     if (t.includes("deduit") || t === TYPE_MENTION_DIFFICULTE_DEDDUITE) {
       return true;
     }
-    const texte = enTexte(m.texte ?? m.libelle ?? m.message ?? "").toLowerCase();
+    const texte = enTexte(
+      m.texte ?? m.libelle ?? m.message ?? "",
+    ).toLowerCase();
     if (texte.includes("déduit") || texte.includes("deduit")) return true;
   }
 
@@ -322,8 +326,12 @@ describe("CASE-TRAIL-23 — cotation la plus élevée du parcours", () => {
 
     expect(SENTIER_S2.longueurM).toBeLessThan(SENTIER_S3.longueurM);
     expect(SENTIER_S2.longueurM).toBeLessThan(SENTIER_S4.longueurM);
-    expect(SENTIER_S2.denivelePositifM).toBeLessThan(SENTIER_S3.denivelePositifM);
-    expect(SENTIER_S2.denivelePositifM).toBeLessThan(SENTIER_S4.denivelePositifM);
+    expect(SENTIER_S2.denivelePositifM).toBeLessThan(
+      SENTIER_S3.denivelePositifM,
+    );
+    expect(SENTIER_S2.denivelePositifM).toBeLessThan(
+      SENTIER_S4.denivelePositifM,
+    );
     const cotationsP2 = cotationsAttenduesAller(PARCOURS[1]!.idsAller);
     expect(cotationsP2.filter((c) => c === COTATION_FACILE)).toHaveLength(2);
     expect(cotationsP2.filter((c) => c === COTATION_DIFFICILE)).toHaveLength(1);

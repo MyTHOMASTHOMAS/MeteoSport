@@ -137,7 +137,9 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
     libelle: "l'élément est absent",
     appliquer: (c) => ({
       ...structuredClone(c),
-      origines: structuredClone(c).origines.filter((o) => o.element !== "pluie"),
+      origines: structuredClone(c).origines.filter(
+        (o) => o.element !== "pluie",
+      ),
     }),
   }),
   Object.freeze<ErreurCopie>({
@@ -300,9 +302,7 @@ function extraireErreurs(
     readonly refuses?: readonly DetailErreur[];
     readonly detailsRefus?: readonly DetailErreur[];
   };
-  return Object.freeze([
-    ...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? []),
-  ]);
+  return Object.freeze([...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? [])]);
 }
 
 function nommeElementEtErreur(
@@ -324,9 +324,7 @@ function nommeElementEtErreur(
   return jetons.some((j) => texte.includes(j));
 }
 
-function versCatalogueControle(
-  c: CatalogueMutable,
-): CatalogueOriginesSources {
+function versCatalogueControle(c: CatalogueMutable): CatalogueOriginesSources {
   return gelerProfond({
     origines: c.origines,
     fiches: c.fiches,
@@ -380,8 +378,7 @@ describe("CASE-METEO-06 — origine des critères et autres données", () => {
     }
 
     // Origines applicatives réelles lues (non recopiées) — garde-fou revue.
-    const originesReelles =
-      originesCriteresApplication;
+    const originesReelles = originesCriteresApplication;
     expect(Array.isArray(originesReelles)).toBe(true);
     expect(originesReelles.length).toBeGreaterThan(0);
     for (const critere of [
@@ -392,11 +389,10 @@ describe("CASE-METEO-06 — origine des critères et autres données", () => {
       "pluie",
     ] as const) {
       expect(
-        originesReelles.some(
-          (o) =>
-            String((o as { element?: string }).element ?? "")
-              .toLowerCase()
-              .includes(critere.slice(0, 4)),
+        originesReelles.some((o) =>
+          String((o as { element?: string }).element ?? "")
+            .toLowerCase()
+            .includes(critere.slice(0, 4)),
         ),
         `origine applicative présente pour « ${critere} »`,
       ).toBe(true);

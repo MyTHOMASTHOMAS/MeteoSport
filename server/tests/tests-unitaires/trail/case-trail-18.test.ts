@@ -65,15 +65,7 @@ const SEUIL_PLUIES_RECENTES_MM = 50;
 
 const ZONE_SENTIERS = "Z_PANEL";
 
-const IDS = Object.freeze([
-  "S1",
-  "S2",
-  "S3",
-  "S4",
-  "S5",
-  "S6",
-  "S7",
-] as const);
+const IDS = Object.freeze(["S1", "S2", "S3", "S4", "S5", "S6", "S7"] as const);
 
 const ID_REGLE_PLUIE_FORTE = "regle_pluie_forte";
 const ID_REGLE_PLUIES_RECENTES = "regle_pluies_recentes";
@@ -153,7 +145,9 @@ type IssueLue = {
   readonly dateUtilisee?: string | Date | null;
 };
 
-function normaliserIso(valeur: string | Date | null | undefined): string | null {
+function normaliserIso(
+  valeur: string | Date | null | undefined,
+): string | null {
   if (valeur === null || valeur === undefined || valeur === "") {
     return null;
   }
@@ -165,10 +159,7 @@ function normaliserIso(valeur: string | Date | null | undefined): string | null 
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function lireEtat(resultat: ResultatEtatEtendu): string {
@@ -246,21 +237,22 @@ function lireAlertes(resultat: ResultatEtatEtendu): readonly string[] {
     else if (v != null && v !== false) bruts.push(v);
   }
   return Object.freeze(
-    bruts
-      .map((a) => sansAccents(texteAgrege(a)))
-      .filter((t) => t.length > 0),
+    bruts.map((a) => sansAccents(texteAgrege(a))).filter((t) => t.length > 0),
   );
 }
 
 function aAlerteFermeture(alertes: readonly string[]): boolean {
   return alertes.some(
-    (t) => t.includes("fermeture") || t.includes("ferme") || t.includes("fermé"),
+    (t) =>
+      t.includes("fermeture") || t.includes("ferme") || t.includes("fermé"),
   );
 }
 
 function aAlerteRegle(alertes: readonly string[], libelle: string): boolean {
   const cible = sansAccents(libelle);
-  return alertes.some((t) => t.includes(cible) || t.includes(cible.replace(/ /g, "_")));
+  return alertes.some(
+    (t) => t.includes(cible) || t.includes(cible.replace(/ /g, "_")),
+  );
 }
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
@@ -298,8 +290,7 @@ type FicheSentier = {
   };
   /** Règles rattachées au sentier (définitions, pas issues). */
   readonly regles: readonly (
-    | typeof REGLE_PLUIE_FORTE
-    | typeof REGLE_PLUIES_RECENTES
+    typeof REGLE_PLUIE_FORTE | typeof REGLE_PLUIES_RECENTES
   )[];
 };
 
@@ -462,10 +453,9 @@ describe("CASE-TRAIL-18 — état, date et alerte de chaque sentier", () => {
     expect(FICHES.map((f) => f.id)).toEqual([...IDS]);
 
     const resultats = Object.freeze(
-      Object.fromEntries(FICHES.map((f) => [f.id, evaluerSentier(f)])) as Record<
-        string,
-        ResultatEtatEtendu
-      >,
+      Object.fromEntries(
+        FICHES.map((f) => [f.id, evaluerSentier(f)]),
+      ) as Record<string, ResultatEtatEtendu>,
     );
 
     // ——— S1 : ouvert, date état reçu 06h00, aucune alerte ———
@@ -473,7 +463,14 @@ describe("CASE-TRAIL-18 — état, date et alerte de chaque sentier", () => {
     expect(lireEtat(s1!)).toBe("ouvert");
     expect(lireDatePrincipale(s1!)).toBe(normaliserIso(DATE_ETAT_OUVERT));
     expect(s1!.estDesactive).toBe(false);
-    expect(lireAlertes(s1!).filter((t) => aAlerteFermeture([t]) || aAlerteRegle([t], LIBELLE_PLUIE_FORTE) || aAlerteRegle([t], LIBELLE_PLUIES_RECENTES))).toHaveLength(0);
+    expect(
+      lireAlertes(s1!).filter(
+        (t) =>
+          aAlerteFermeture([t]) ||
+          aAlerteRegle([t], LIBELLE_PLUIE_FORTE) ||
+          aAlerteRegle([t], LIBELLE_PLUIES_RECENTES),
+      ),
+    ).toHaveLength(0);
 
     // ——— S2 : fermé, date 05h30, alerte fermeture ———
     const s2 = resultats.S2;

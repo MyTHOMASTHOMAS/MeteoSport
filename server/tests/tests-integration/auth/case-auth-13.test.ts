@@ -49,7 +49,6 @@ const CHEMIN_CONNEXION = "/api/auth/connexion";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CLASSEMENT = "/api/moi/classement";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ProfilLu = {

@@ -129,7 +129,10 @@ function comparerCandidats(a: CandidatEvalue, b: CandidatEvalue): number {
  * @param retenu - Candidat retenu.
  * @returns Code du motif.
  */
-function motifDepartage(perdant: CandidatEvalue, retenu: CandidatEvalue): string {
+function motifDepartage(
+  perdant: CandidatEvalue,
+  retenu: CandidatEvalue,
+): string {
   if (perdant.rangVerdict !== retenu.rangVerdict) return "verdict_inferieur";
   if (perdant.conserveExtremites !== retenu.conserveExtremites) {
     return "extremites_non_conservees";
@@ -174,7 +177,11 @@ function resultatSansTrajet(params: {
  */
 function ecartNonAdmissible(
   candidat: CandidatTrajetConseille,
-  evaluation: Readonly<{ motif: string; sentierId?: string; sens?: string | null }>,
+  evaluation: Readonly<{
+    motif: string;
+    sentierId?: string;
+    sens?: string | null;
+  }>,
 ): CandidatEcarte {
   return Object.freeze({
     parcoursId: candidat.parcoursId ?? candidat.id ?? "",
@@ -196,7 +203,9 @@ function ecartNonAdmissible(
  */
 function classerCandidats(
   entree: EntreeTrajetConseille,
-  sentiersDesactives: ReturnType<typeof analyserDeclenchement>["sentiersDesactives"],
+  sentiersDesactives: ReturnType<
+    typeof analyserDeclenchement
+  >["sentiersDesactives"],
 ): {
   readonly meilleur: CandidatEvalue | undefined;
   readonly candidatsEcartes: readonly CandidatEcarte[];

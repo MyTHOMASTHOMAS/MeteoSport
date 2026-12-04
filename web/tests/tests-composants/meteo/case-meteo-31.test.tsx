@@ -24,13 +24,7 @@
  * - Route serveur `GET /api/spots/:id` ← SRV-CTL-007 ;
  *   `GET /api/sante` ← santé ADR-006
  */
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -200,9 +194,7 @@ function ecranHorsConnexion(): HTMLElement | null {
     screen.queryByLabelText(/hors connexion|absence de connexion/i) ??
     (document.body.textContent?.toLowerCase().includes("hors connexion") ||
     document.body.textContent?.toLowerCase().includes("reconnect")
-      ? ((document.querySelector(
-          "[data-testid='ecran-hors-connexion']",
-        )) ??
+      ? (document.querySelector("[data-testid='ecran-hors-connexion']") ??
         screen.queryByText(/hors connexion|pas de connexion|reconnectez/i))
       : null)
   );
@@ -370,9 +362,9 @@ describe("CASE-METEO-31 — source en panne ou absence de connexion", () => {
       }
 
       if (/\/api\/session\b/.test(url)) {
-        return Promise.resolve(reponseJson(
-          creerSessionOuverte("utilisateur.meteo31@exemple.re"),
-        ));
+        return Promise.resolve(
+          reponseJson(creerSessionOuverte("utilisateur.meteo31@exemple.re")),
+        );
       }
 
       if (/\/api\/spots\//i.test(url)) {

@@ -97,8 +97,7 @@ type Fiche = {
   readonly etatRecu: typeof ETAT_SENTIER_OUVERT | typeof ETAT_SENTIER_FERME;
   /** Règles présentes dans les données (même hors panel). */
   readonly regles: readonly (
-    | typeof REGLE_PLUIE_FORTE
-    | typeof REGLE_TEMPERATURE
+    typeof REGLE_PLUIE_FORTE | typeof REGLE_TEMPERATURE
   )[];
   readonly etatAttendu: "desactive" | "ouvert" | "ferme";
   readonly desactive: boolean;
@@ -190,10 +189,7 @@ type IssueLue = {
 };
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function lireEtat(resultat: ResultatEtatEtendu): string {
@@ -328,7 +324,7 @@ function evaluerFiche(fiche: Fiche): {
     fiche.regles.length === 0
       ? Object.freeze([])
       : evaluerRegles(
-          (Object.freeze({
+          Object.freeze({
             criteres: Object.freeze([...fiche.regles]),
             contexte: Object.freeze({
               sentierId: fiche.id,
@@ -339,7 +335,7 @@ function evaluerFiche(fiche: Fiche): {
               observations,
               instant,
             }),
-          })) as unknown as Parameters<typeof evaluerRegles>[0],
+          }) as unknown as Parameters<typeof evaluerRegles>[0],
         );
 
   const issuesBrutes = extraireIssues(evaluation);
@@ -449,9 +445,7 @@ describe("CASE-TRAIL-22 — aucune désactivation par une règle hors panel", ()
       // H2 : alerte de fermeture seulement (pas la règle).
       if (fiche.alerteFermetureSeule) {
         expect(aAlerteFermeture(texte), "H2 alerte fermeture").toBe(true);
-        expect(aAlerteRegle(texte, LIBELLE_PLUIE), "H2 sans règle").toBe(
-          false,
-        );
+        expect(aAlerteRegle(texte, LIBELLE_PLUIE), "H2 sans règle").toBe(false);
       }
 
       // H4 : aucune règle non évaluable indiquée.
@@ -484,9 +478,9 @@ describe("CASE-TRAIL-22 — aucune désactivation par une règle hors panel", ()
     // P1 prouve que la règle fonctionne (témoin panel).
     const resP1 = evaluerFiche(p1);
     expect(lireEtat(resP1.resultat)).toBe("desactive");
-    expect(
-      reglesActivesDansResultat(resP1.resultat, resP1.issues),
-    ).toContain(LIBELLE_PLUIE);
+    expect(reglesActivesDansResultat(resP1.resultat, resP1.issues)).toContain(
+      LIBELLE_PLUIE,
+    );
 
     // H1 : mêmes conditions, règle ignorée.
     const resH1 = evaluerFiche(h1);

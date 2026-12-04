@@ -38,7 +38,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -170,7 +169,13 @@ async function postJson(
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }

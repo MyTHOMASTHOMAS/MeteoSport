@@ -49,7 +49,8 @@ import type { AccesBdd } from "../../../src/types/database.types.js";
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
 
 /** Chemin logique du fichier d'import (lu via SRV-TYP-013). */
-const CHEMIN_FICHIER_IMPORT = "server/tests/fixtures/ref/case-ref-14-import.json";
+const CHEMIN_FICHIER_IMPORT =
+  "server/tests/fixtures/ref/case-ref-14-import.json";
 
 /** Échelle de cotation officielle injectée (fixture technique hors Données CASE). */
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
@@ -276,7 +277,6 @@ const FICHIER_LOT_2 = Object.freeze({
   parcoursPilotes: Object.freeze([]),
 });
 
-
 /** Forme du compte rendu d'import — Résultat attendu CASE / ADR-007 point 3. */
 type CompteRenduImport = {
   readonly ajoutes: number;
@@ -322,21 +322,25 @@ function creerLecteurImport(
     lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(JSON.stringify(contenu));
     },
     lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(structuredClone(contenu));
     },
     ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
       return Promise.resolve();
-},
+    },
   };
 }
 
@@ -451,12 +455,15 @@ describe("CASE-REF-14 — premier import compte rendu doublons et non-suppressio
     // Et — aucune suppression automatique des autres éléments omis.
     expect(await depotReferentiel.lireSpot(ID_SP1)).not.toBeNull();
     expect(await depotReferentiel.lireSpot(ID_SP2)).not.toBeNull();
-    const pointsEauApres = (await depotReferentiel.listerPointsEau()) as readonly {
-      readonly id: string;
-    }[];
+    const pointsEauApres =
+      (await depotReferentiel.listerPointsEau()) as readonly {
+        readonly id: string;
+      }[];
     const idsPeApres = new Set(pointsEauApres.map((p) => p.id));
     expect(idsPeApres.has(ID_PE1)).toBe(true);
     expect(idsPeApres.has(ID_PE2)).toBe(true);
-    expect(await depotReferentiel.lireParcoursPilote(ID_PARCOURS)).not.toBeNull();
+    expect(
+      await depotReferentiel.lireParcoursPilote(ID_PARCOURS),
+    ).not.toBeNull();
   });
 });

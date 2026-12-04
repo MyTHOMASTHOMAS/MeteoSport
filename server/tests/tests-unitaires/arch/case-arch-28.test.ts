@@ -193,9 +193,7 @@ const RESULTAT_ATTENDU = Object.freeze({
   drapeauxObligatoiresManquants: 0,
 });
 
-function resoudreConfig(
-  tsconfigRel: string,
-): ts.ParsedCommandLine {
+function resoudreConfig(tsconfigRel: string): ts.ParsedCommandLine {
   const configPath = path.join(RACINE_PROJET, tsconfigRel);
   const lu = ts.readConfigFile(configPath, (chemin) => ts.sys.readFile(chemin));
   expect(lu.error, `Lecture ${tsconfigRel}`).toBeUndefined();
@@ -227,12 +225,10 @@ function drapeauxManquants(
   return violations;
 }
 
-function diagnosticsErreur(
-  programme: ts.Program,
-): readonly ts.Diagnostic[] {
-  return ts.getPreEmitDiagnostics(programme).filter(
-    (d) => d.category === ts.DiagnosticCategory.Error,
-  );
+function diagnosticsErreur(programme: ts.Program): readonly ts.Diagnostic[] {
+  return ts
+    .getPreEmitDiagnostics(programme)
+    .filter((d) => d.category === ts.DiagnosticCategory.Error);
 }
 
 function formaterDiagnostic(d: ts.Diagnostic): string {

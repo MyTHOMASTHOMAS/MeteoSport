@@ -93,7 +93,9 @@ function chargerJeu(): JeuGpx09 {
   return gelerProfond(brut);
 }
 
-function pointsDeLaTrace(document: DocumentGpxInspecte): readonly PointTraceGpx[] {
+function pointsDeLaTrace(
+  document: DocumentGpxInspecte,
+): readonly PointTraceGpx[] {
   const traces = document.traces ?? document.trk ?? [];
   expect(traces.length, "nombre de traces").toBeGreaterThanOrEqual(1);
   const premiere = traces[0] as {
@@ -147,7 +149,9 @@ describe("CASE-GPX-09 — altitude du référentiel jamais supposée", () => {
     expect(Object.isFrozen(contexte)).toBe(true);
 
     const document = construireDocumentGpx(contexte);
-    const points = pointsDeLaTrace((document) as unknown as Parameters<typeof pointsDeLaTrace>[0]);
+    const points = pointsDeLaTrace(
+      document as unknown as Parameters<typeof pointsDeLaTrace>[0],
+    );
 
     expect(points.length).toBe(5);
     expect(jeu.attendu.points.length).toBe(5);

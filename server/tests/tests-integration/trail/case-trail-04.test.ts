@@ -67,9 +67,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -101,7 +102,6 @@ const COMPTE = Object.freeze({
 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
-
 
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
@@ -239,20 +239,22 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
 async function demarrerContexte(): Promise<Contexte> {
   const horloge = creerHorloge(HORLOGE_ISO);
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [],
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"vma.defaut_kmh": 10,
-"vitesse.facteur_vma": 0.5,
-}),
-}) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [],
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "vma.defaut_kmh": 10,
+      "vitesse.facteur_vma": 0.5,
+    }),
+  }) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -366,7 +368,10 @@ function messageDuCorps(corps: unknown): string {
   }
   // Parcours superficiel des chaînes utiles
   for (const [k, v] of Object.entries(o)) {
-    if (typeof v === "string" && /depart|arriv|heure|dénivel|denivel|message/i.test(k + v)) {
+    if (
+      typeof v === "string" &&
+      /depart|arriv|heure|dénivel|denivel|message/i.test(k + v)
+    ) {
       parts.push(v);
     }
   }
@@ -395,11 +400,19 @@ function contientItineraireOuProcheOuConseille(corps: unknown): boolean {
     const v = o[cle];
     if (v != null && v !== false && !(Array.isArray(v) && v.length === 0)) {
       // Message seul ne compte pas
-      if (typeof v === "string" && v.length < 80 && /aucun|indisponible|refus/i.test(v)) {
+      if (
+        typeof v === "string" &&
+        v.length < 80 &&
+        /aucun|indisponible|refus/i.test(v)
+      ) {
         continue;
       }
       if (typeof v === "object") return true;
-      if (typeof v === "string" && v.length > 0 && !/message|erreur/i.test(cle)) {
+      if (
+        typeof v === "string" &&
+        v.length > 0 &&
+        !/message|erreur/i.test(cle)
+      ) {
         // géométrie éventuelle
         if (/line|polygon|coord/i.test(v) || v.startsWith("{")) return true;
       }
@@ -422,7 +435,12 @@ function heureDepartUtilisee(corps: unknown): string | null {
   const candidats: unknown[] = [];
   const visites = new Set<unknown>();
   const visiter = (n: unknown, profondeur: number): void => {
-    if (n == null || typeof n !== "object" || visites.has(n) || profondeur > 8) {
+    if (
+      n == null ||
+      typeof n !== "object" ||
+      visites.has(n) ||
+      profondeur > 8
+    ) {
       return;
     }
     visites.add(n);
@@ -455,7 +473,10 @@ function heureDepartUtilisee(corps: unknown): string | null {
     if (match) {
       // Convertir ISO → heure La Réunion si Z / offset
       const d = new Date(texte);
-      if (!Number.isNaN(d.getTime()) && (texte.includes("Z") || /[+-]\d{2}:\d{2}$/.test(texte))) {
+      if (
+        !Number.isNaN(d.getTime()) &&
+        (texte.includes("Z") || /[+-]\d{2}:\d{2}$/.test(texte))
+      ) {
         const decale = new Date(d.getTime() + 4 * 60 * 60 * 1000);
         const h = String(decale.getUTCHours()).padStart(2, "0");
         const m = String(decale.getUTCMinutes()).padStart(2, "0");

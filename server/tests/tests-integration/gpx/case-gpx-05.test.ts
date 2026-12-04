@@ -92,14 +92,13 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 });
 
 /** Le Brûlé + géométrie S5 puis S7 (repères pour le fichier téléchargé). */
-const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800, alt: 200 });
-const PT_S5_M = Object.freeze({ lon: 55.4300, lat: -20.9850, alt: 250 });
-const PT_MILIEU = Object.freeze({ lon: 55.4350, lat: -20.9900, alt: 300 });
-const PT_S7_M = Object.freeze({ lon: 55.4400, lat: -20.9930, alt: 350 });
-const PT_ARRIVEE = Object.freeze({ lon: 55.4450, lat: -20.9960, alt: 400 });
+const PT_BRULE = Object.freeze({ lon: 55.425, lat: -20.98, alt: 200 });
+const PT_S5_M = Object.freeze({ lon: 55.43, lat: -20.985, alt: 250 });
+const PT_MILIEU = Object.freeze({ lon: 55.435, lat: -20.99, alt: 300 });
+const PT_S7_M = Object.freeze({ lon: 55.44, lat: -20.993, alt: 350 });
+const PT_ARRIVEE = Object.freeze({ lon: 55.445, lat: -20.996, alt: 400 });
 
 const TOLERANCE_COORD = 1e-5;
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -225,7 +224,11 @@ function extraireDescriptionParcoursProche(
   }
   // Liste éventuelle
   const liste = e.parcoursProches ?? e.propositions;
-  if (Array.isArray(liste) && liste.length > 0 && typeof liste[0] === "object") {
+  if (
+    Array.isArray(liste) &&
+    liste.length > 0 &&
+    typeof liste[0] === "object"
+  ) {
     return liste[0] as Record<string, unknown>;
   }
   throw new Error("parcours proche absent de la réponse recherche");
@@ -425,9 +428,7 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
   }
 
   /** Recherche départ Le Brûlé limitée à 8 km — Données / Gherkin. */
-  async function rechercherDepuisLeBrule(
-    client: ClientTest,
-  ): Promise<unknown> {
+  async function rechercherDepuisLeBrule(client: ClientTest): Promise<unknown> {
     const reponse = await client.fetch("/api/trail/recherche", {
       method: "POST",
       headers: { "content-type": "application/json" },

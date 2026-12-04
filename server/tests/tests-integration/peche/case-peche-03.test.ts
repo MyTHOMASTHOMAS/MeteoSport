@@ -98,7 +98,6 @@ const COMPTE_ADMIN = Object.freeze({
   motDePasse: "Mafate-2025",
 });
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type SourceSimulee = {
@@ -243,9 +242,7 @@ function lireChamp(corps: unknown, ...cles: string[]): unknown {
   return undefined;
 }
 
-function extraireListeAlertes(
-  conteneur: unknown,
-): Record<string, unknown>[] {
+function extraireListeAlertes(conteneur: unknown): Record<string, unknown>[] {
   if (Array.isArray(conteneur)) {
     return conteneur.filter(
       (element): element is Record<string, unknown> =>
@@ -476,13 +473,7 @@ function extraireJoursPrevisions(corps: unknown): string[] {
     if (Array.isArray(conteneur)) {
       for (const element of conteneur) {
         if (element !== null && typeof element === "object") {
-          const jour = lireChamp(
-            element,
-            "date",
-            "jour",
-            "jourLocal",
-            "day",
-          );
+          const jour = lireChamp(element, "date", "jour", "jourLocal", "day");
           ajouterSiJour(jour);
         }
       }
@@ -585,13 +576,7 @@ function extraireHeuresPourJour(corps: unknown, jour: string): string[] {
       continue;
     }
     const enregistre = noeud as Record<string, unknown>;
-    const dateNoeud = lireChamp(
-      enregistre,
-      "date",
-      "jour",
-      "jourLocal",
-      "day",
-    );
+    const dateNoeud = lireChamp(enregistre, "date", "jour", "jourLocal", "day");
     if (typeof dateNoeud === "string" && dateNoeud.slice(0, 10) === jour) {
       traiterCreneaux(
         enregistre.creneaux ??
@@ -682,7 +667,9 @@ function marineIndisponibleSansSource(corps: unknown): boolean {
       return true;
     }
   }
-  return motifSansSource && (texte.includes("marine") || texte.includes("houle"));
+  return (
+    motifSansSource && (texte.includes("marine") || texte.includes("houle"))
+  );
 }
 
 function signalementVigilanceIndisponible(corps: unknown): boolean {
@@ -828,7 +815,15 @@ async function preparerReferentielComplet(): Promise<void> {
        ($1, 'spot_peche', $2, $7::timestamptz),
        ($3, 'spot_peche', $4, $7::timestamptz),
        ($5, 'spot_peche', $6, $7::timestamptz)`,
-    [ID_SP1, NOM_SP1, ID_SP3, NOM_SP3, ID_SP_HORS, NOM_SP_HORS, INSTANT_FIXE_ISO],
+    [
+      ID_SP1,
+      NOM_SP1,
+      ID_SP3,
+      NOM_SP3,
+      ID_SP_HORS,
+      NOM_SP_HORS,
+      INSTANT_FIXE_ISO,
+    ],
   );
 
   await accesBdd.query(
@@ -904,7 +899,9 @@ async function preparerReferentielComplet(): Promise<void> {
   for (const jour of JOURS_HORIZON) {
     for (let h = 0; h < 24; h += 1) {
       const creneauIso = `${jour}T${String(h).padStart(2, "0")}:00:00.000+04:00`;
-      const spotsMarines: ReadonlyArray<readonly [string, number, number, number]> = [
+      const spotsMarines: ReadonlyArray<
+        readonly [string, number, number, number]
+      > = [
         [ID_SP1, 0.8, 12, 0.7],
         [ID_SP3, 0.6, 12, 0.5],
       ];
@@ -948,7 +945,9 @@ async function preparerReferentielComplet(): Promise<void> {
   );
 }
 
-async function creerAlerteLittoralSp1(clientAdmin: ClientTest): Promise<string> {
+async function creerAlerteLittoralSp1(
+  clientAdmin: ClientTest,
+): Promise<string> {
   const reponse = await clientAdmin.fetch("/api/admin/alertes", {
     method: "POST",
     headers: { "content-type": "application/json" },

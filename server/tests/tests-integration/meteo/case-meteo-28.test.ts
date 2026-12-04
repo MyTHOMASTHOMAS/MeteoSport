@@ -70,9 +70,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -161,7 +162,6 @@ const COMPTE = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -184,11 +184,7 @@ type SourceSimulee = Omit<SourceExterne, "collecter"> & {
   recDefaut: string;
   ordreAppels: string[];
   compteurAppels: number;
-  repondreDefaut: (
-    payload: unknown,
-    maj: string,
-    rec: string,
-  ) => void;
+  repondreDefaut: (payload: unknown, maj: string, rec: string) => void;
   repondreSecteur: (
     secteurId: string,
     payload: unknown,
@@ -375,10 +371,7 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       source.recDefaut = rec;
     },
     repondreSecteur(secteurId, payload, maj, rec) {
-      source.payloads.set(
-        secteurId,
-        Object.freeze({ payload, maj, rec }),
-      );
+      source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
     arreterSecteur(secteurId) {
       source.secteursArretes.add(secteurId);
@@ -412,30 +405,38 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       source.ordreAppels.push(sid || source.id);
 
       if (source.mode === "panne") {
-        return Promise.reject(Object.assign(new Error(`panne ${source.id}`), {
-          code: "SOURCE_INDISPONIBLE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`panne ${source.id}`), {
+            code: "SOURCE_INDISPONIBLE",
+          }),
+        );
       }
       if (source.mode === "arretee") {
         return Promise.resolve(Object.freeze({ ignore: true }));
       }
       if (sid && source.secteursEnPanne.has(sid)) {
-        return Promise.reject(Object.assign(new Error(`panne secteur ${sid}`), {
-          code: "SOURCE_INDISPONIBLE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`panne secteur ${sid}`), {
+            code: "SOURCE_INDISPONIBLE",
+          }),
+        );
       }
       if (sid && source.secteursArretes.has(sid)) {
         // Arrêt sans erreur — sit. 1 (revue CASE).
-        return Promise.resolve(Object.freeze({ ignore: true, motif: "collecte_arretee" }));
+        return Promise.resolve(
+          Object.freeze({ ignore: true, motif: "collecte_arretee" }),
+        );
       }
 
       const spec = sid ? source.payloads.get(sid) : undefined;
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: spec?.maj ?? source.majDefaut,
-        dateReception: spec?.rec ?? source.recDefaut,
-        natureDate: "producteur",
-        donnees: spec?.payload ?? source.payloadDefaut,
-      }));
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: spec?.maj ?? source.majDefaut,
+          dateReception: spec?.rec ?? source.recDefaut,
+          natureDate: "producteur",
+          donnees: spec?.payload ?? source.payloadDefaut,
+        }),
+      );
     },
   };
   return source;
@@ -497,9 +498,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   );
 }
 
-async function demarrer(
-  situation: Situation,
-): Promise<ContexteApp> {
+async function demarrer(situation: Situation): Promise<ContexteApp> {
   const horloge = creerHorlogePilotable(INSTANT);
   const previsions = creerSource("src-previsions", "previsions");
   const marines = creerSource("src-marines", "marines");
@@ -575,24 +574,24 @@ async function demarrer(
           : [vigilances, previsions, marines, etat];
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: ordreSources,
-ordreCollecte: ordreSources.map((s) => s.id),
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_H,
-"age_max.marines": AGE_MAX_H,
-"age_max.vigilances": AGE_MAX_H,
-"age_max.etat_sentiers": AGE_MAX_H,
-}),
-catalogueSources: gelerProfond({
-[previsions.id]: { sourceGratuite: true,typesDonnees: ["previsions"] },
-[marines.id]: { sourceGratuite: true,typesDonnees: ["marines"] },
-[vigilances.id]: { sourceGratuite: true,typesDonnees: ["vigilances"] },
-[etat.id]: { sourceGratuite: true,typesDonnees: ["etat_sentiers"] },
-}),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: ordreSources,
+    ordreCollecte: ordreSources.map((s) => s.id),
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_H,
+      "age_max.marines": AGE_MAX_H,
+      "age_max.vigilances": AGE_MAX_H,
+      "age_max.etat_sentiers": AGE_MAX_H,
+    }),
+    catalogueSources: gelerProfond({
+      [previsions.id]: { sourceGratuite: true, typesDonnees: ["previsions"] },
+      [marines.id]: { sourceGratuite: true, typesDonnees: ["marines"] },
+      [vigilances.id]: { sourceGratuite: true, typesDonnees: ["vigilances"] },
+      [etat.id]: { sourceGratuite: true, typesDonnees: ["etat_sentiers"] },
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -601,7 +600,9 @@ catalogueSources: gelerProfond({
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -737,10 +738,7 @@ function dateContient(corps: unknown, fragment: string): boolean {
   return JSON.stringify(corps).includes(fragment);
 }
 
-function signalIndispoPour(
-  corps: unknown,
-  element: string,
-): boolean {
+function signalIndispoPour(corps: unknown, element: string): boolean {
   const noeuds = chercherNoeuds(corps, (o) => {
     const texte = JSON.stringify(o).toLowerCase();
     const concerne =
@@ -808,8 +806,9 @@ function houleSpot(corps: unknown, spotId: string): number | null {
   });
   // Préférer ceux qui nomment le spot
   const cible =
-    noeuds.find((o) => chaine(o.spotId) === spotId || chaine(o.id) === spotId) ??
-    noeuds[0];
+    noeuds.find(
+      (o) => chaine(o.spotId) === spotId || chaine(o.id) === spotId,
+    ) ?? noeuds[0];
   if (!cible) return null;
   const h = cible.houleM ?? cible.houle;
   return typeof h === "number" ? h : null;
@@ -829,10 +828,12 @@ function vigilancePresente(corps: unknown): boolean {
 }
 
 function etatS1Present(corps: unknown): boolean {
-  return chercherNoeuds(corps, (o) => {
-    const etat = chaine(o.etat ?? o.libelle ?? o.etatSentier);
-    return etat === ETAT_SENTIER_OUVERT || etat.toLowerCase() === "ouvert";
-  }).length > 0;
+  return (
+    chercherNoeuds(corps, (o) => {
+      const etat = chaine(o.etat ?? o.libelle ?? o.etatSentier);
+      return etat === ETAT_SENTIER_OUVERT || etat.toLowerCase() === "ouvert";
+    }).length > 0
+  );
 }
 
 /** Tronçons de l'itinéraire portant une météo de zone. */
@@ -962,7 +963,8 @@ describe("CASE-METEO-28 — autres données toujours disponibles", () => {
           `sit.${n} prev Z1 valeur`,
         ).toBe(VALEURS.prevZ1.temp13);
         expect(
-          dateContient(r.prevZ1, "09:00") || dateContient(r.itineraire, "09:00"),
+          dateContient(r.prevZ1, "09:00") ||
+            dateContient(r.itineraire, "09:00"),
           `sit.${n} prev Z1 date`,
         ).toBe(true);
         expect(
@@ -991,7 +993,8 @@ describe("CASE-METEO-28 — autres données toujours disponibles", () => {
           `sit.${n} prev Z2 valeur`,
         ).toBe(VALEURS.prevZ2.temp13);
         expect(
-          dateContient(r.prevZ2, "09:00") || dateContient(r.itineraire, "09:00"),
+          dateContient(r.prevZ2, "09:00") ||
+            dateContient(r.itineraire, "09:00"),
         ).toBe(true);
       } else {
         expect(temperatureZone(r.prevZ2, ID_Z2)).toBeNull();
@@ -1080,9 +1083,7 @@ describe("CASE-METEO-28 — autres données toujours disponibles", () => {
 
       // Comptage groupes disponibles (Résultat attendu)
       const nbOui = Object.values(attendu).filter(Boolean).length;
-      expect(nbOui).toBe(
-        n === 1 ? 5 : n === 2 || n === 3 ? 4 : 5,
-      );
+      expect(nbOui).toBe(n === 1 ? 5 : n === 2 || n === 3 ? 4 : 5);
 
       await ctx.fermer();
       ctx = undefined;

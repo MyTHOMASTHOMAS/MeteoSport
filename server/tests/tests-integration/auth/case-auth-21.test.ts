@@ -76,7 +76,6 @@ const CLES_DUREE_BLOCAGE = Object.freeze([
   "lockout.duration_minutes",
 ] as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -170,7 +169,13 @@ async function postJson(
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -199,7 +204,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }

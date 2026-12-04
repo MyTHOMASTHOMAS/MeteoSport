@@ -54,7 +54,6 @@ const COMPTE_UTILISATEUR = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
 type ReponseSource =
@@ -66,7 +65,10 @@ type ReponseSource =
  * Double de source : `collecter` reste volontairement plus souple que le
  * contrat (réponses simulées partielles, secteur réduit aux identifiants).
  */
-type SourcePrevisionsSimulee = Omit<SourceExterne, "collecter" | "typeDonnee"> & {
+type SourcePrevisionsSimulee = Omit<
+  SourceExterne,
+  "collecter" | "typeDonnee"
+> & {
   collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
   appels: number;
@@ -75,10 +77,7 @@ type SourcePrevisionsSimulee = Omit<SourceExterne, "collecter" | "typeDonnee"> &
   repondre: (donnees: unknown, dateProducteur: string) => void;
   etreEnPanne: (derniereDateConnue?: string | null) => void;
   atteindreQuota: () => void;
-  preparerFile: (
-    zoneId: string,
-    reponses: readonly ReponseSource[],
-  ) => void;
+  preparerFile: (zoneId: string, reponses: readonly ReponseSource[]) => void;
 };
 
 type PassageAttendu = {
@@ -222,20 +221,26 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
       const prochaine = file.shift();
       files.set(zoneId, file);
       if (!prochaine || prochaine.type === "erreur") {
-        return Promise.reject(Object.assign(new Error("erreur source"), {
-          code: "ERREUR_SOURCE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error("erreur source"), {
+            code: "ERREUR_SOURCE",
+          }),
+        );
       }
       if (prochaine.type === "aucune") {
-        return Promise.reject(Object.assign(new Error("aucune réponse"), {
-          code: "AUCUNE_REPONSE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error("aucune réponse"), {
+            code: "AUCUNE_REPONSE",
+          }),
+        );
       }
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: iso(prochaine.heureMaj),
-        dateReception: source /* renseigné par la collecte via Horloge */,
-        donnees: Object.freeze({ zoneId, ok: true }),
-      }));
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: iso(prochaine.heureMaj),
+          dateReception: source /* renseigné par la collecte via Horloge */,
+          donnees: Object.freeze({ zoneId, ok: true }),
+        }),
+      );
     },
   };
   return source;
@@ -262,21 +267,21 @@ async function demarrerApplication(options: {
   const { horloge, source } = options;
 
   const dependances = creerDependancesTest({
-horloge,
-accesBdd: options.accesBddExistant,
-registreSources: [source],
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_HEURES,
-[`quotas.${ID_SOURCE}.plafond_jour`]: PLAFOND_QUOTIDIEN,
-}),
-catalogueSources: Object.freeze({
-[ID_SOURCE]: Object.freeze({
-sourceGratuite: true,
-frequenceMiseAJourHeures: FREQUENCE_HEURES,
-typesDonnees: Object.freeze(["previsions"]),
-}),
-}),
-}) as unknown as {
+    horloge,
+    accesBdd: options.accesBddExistant,
+    registreSources: [source],
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_HEURES,
+      [`quotas.${ID_SOURCE}.plafond_jour`]: PLAFOND_QUOTIDIEN,
+    }),
+    catalogueSources: Object.freeze({
+      [ID_SOURCE]: Object.freeze({
+        sourceGratuite: true,
+        frequenceMiseAJourHeures: FREQUENCE_HEURES,
+        typesDonnees: Object.freeze(["previsions"]),
+      }),
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -287,7 +292,9 @@ typesDonnees: Object.freeze(["previsions"]),
     await preparerZones(dependances.accesBdd);
   }
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());

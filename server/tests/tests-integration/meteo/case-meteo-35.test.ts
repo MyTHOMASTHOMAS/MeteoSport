@@ -60,9 +60,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -82,7 +83,6 @@ const COMPTE_UTILISATEUR = Object.freeze({
   identifiant: "utilisateur.meteo35@exemple.re",
   motDePasse: "Sentier-2027",
 });
-
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
@@ -193,15 +193,15 @@ function creerSourceComptee(
       source.appelsParPassage[i] = (source.appelsParPassage[i] ?? 0) + 1;
 
       if (source.modeRefusQuota) {
-        return Promise.reject(Object.assign(new Error("refus quota"), {
-          code: "QUOTA_REFUSE",
-          heureReprise: source.heureRepriseIso,
-        }));
+        return Promise.reject(
+          Object.assign(new Error("refus quota"), {
+            code: "QUOTA_REFUSE",
+            heureReprise: source.heureRepriseIso,
+          }),
+        );
       }
 
-      const dateMaj = heureExactePrecedente(
-        horloge.maintenant().toISOString(),
-      );
+      const dateMaj = heureExactePrecedente(horloge.maintenant().toISOString());
       // Si on est exactement à l'heure, la MAJ est cette heure.
       const maintenant = horloge.maintenant();
       const m = maintenant
@@ -218,18 +218,19 @@ function creerSourceComptee(
         month: "2-digit",
         day: "2-digit",
       }).format(maintenant);
-      const dateSiExacte =
-        m.endsWith(":00") ? iso(jourParts, m) : dateMaj;
+      const dateSiExacte = m.endsWith(":00") ? iso(jourParts, m) : dateMaj;
 
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: dateSiExacte,
-        dateReception: horloge.maintenant().toISOString(),
-        donnees: Object.freeze({
-          ok: true,
-          couvertureComplete: true,
-          source: id,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: dateSiExacte,
+          dateReception: horloge.maintenant().toISOString(),
+          donnees: Object.freeze({
+            ok: true,
+            couvertureComplete: true,
+            source: id,
+          }),
         }),
-      }));
+      );
     },
   };
   return source;
@@ -245,31 +246,31 @@ async function demarrerApplication(options: {
   const autre = creerSourceComptee(ID_AUTRE, horloge);
 
   const dependances = creerDependancesTest({
-horloge,
-registreSources: [previsions,marine,autre],
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_HEURES,
-"age_max.marines": AGE_MAX_HEURES,
-[CLE_PLAFOND_COMMUN]: options.plafondCommun,
-[CLE_PLAFOND_AUTRE]: PLAFOND_AUTRE,
-}),
-catalogueSources: Object.freeze({
-[ID_PREVISIONS]: Object.freeze({
-frequenceMiseAJourHeures: 1,
-partageQuotaAvec: Object.freeze([ID_MARINE]),
-clePlafond: CLE_PLAFOND_COMMUN,
-}),
-[ID_MARINE]: Object.freeze({
-frequenceMiseAJourHeures: 1,
-partageQuotaAvec: Object.freeze([ID_PREVISIONS]),
-clePlafond: CLE_PLAFOND_COMMUN,
-}),
-[ID_AUTRE]: Object.freeze({
-frequenceMiseAJourHeures: 1,
-clePlafond: CLE_PLAFOND_AUTRE,
-}),
-}),
-}) as unknown as {
+    horloge,
+    registreSources: [previsions, marine, autre],
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_HEURES,
+      "age_max.marines": AGE_MAX_HEURES,
+      [CLE_PLAFOND_COMMUN]: options.plafondCommun,
+      [CLE_PLAFOND_AUTRE]: PLAFOND_AUTRE,
+    }),
+    catalogueSources: Object.freeze({
+      [ID_PREVISIONS]: Object.freeze({
+        frequenceMiseAJourHeures: 1,
+        partageQuotaAvec: Object.freeze([ID_MARINE]),
+        clePlafond: CLE_PLAFOND_COMMUN,
+      }),
+      [ID_MARINE]: Object.freeze({
+        frequenceMiseAJourHeures: 1,
+        partageQuotaAvec: Object.freeze([ID_PREVISIONS]),
+        clePlafond: CLE_PLAFOND_COMMUN,
+      }),
+      [ID_AUTRE]: Object.freeze({
+        frequenceMiseAJourHeures: 1,
+        clePlafond: CLE_PLAFOND_AUTRE,
+      }),
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -280,11 +281,12 @@ clePlafond: CLE_PLAFOND_AUTRE,
   await preparerReferentiel(dependances.accesBdd, options.horlogeIsoInitial);
 
   const plafondCommunLu = Number(
-    dependances.parametresMetier?.[CLE_PLAFOND_COMMUN] ??
-      options.plafondCommun,
+    dependances.parametresMetier?.[CLE_PLAFOND_COMMUN] ?? options.plafondCommun,
   );
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -440,9 +442,7 @@ function extraireDate(corps: unknown): string | null {
 }
 
 function aMessageIndisponibilite(corps: unknown): boolean {
-  return collecterChaines(corps).some((t) =>
-    /indisponible|p[eé]rim/i.test(t),
-  );
+  return collecterChaines(corps).some((t) => /indisponible|p[eé]rim/i.test(t));
 }
 
 function aMessagePanne(corps: unknown): boolean {
@@ -453,22 +453,16 @@ function aMessagePanne(corps: unknown): boolean {
 
 function datesEquivalentes(a: string | null, attendueIso: string): boolean {
   if (!a) return false;
-  return new Date(a).getTime() === new Date(attendueIso).getTime() ||
+  return (
+    new Date(a).getTime() === new Date(attendueIso).getTime() ||
     a.includes(attendueIso.slice(0, 16)) ||
-    attendueIso.includes(a.slice(0, 16));
+    attendueIso.includes(a.slice(0, 16))
+  );
 }
 
-async function consulterTrois(
-  client: ClientTest,
-): Promise<readonly unknown[]> {
-  const a = await lireJson(
-    client,
-    `/api/meteo/zones/${ID_ZONE_A}/previsions`,
-  );
-  const b = await lireJson(
-    client,
-    `/api/meteo/zones/${ID_ZONE_B}/previsions`,
-  );
+async function consulterTrois(client: ClientTest): Promise<readonly unknown[]> {
+  const a = await lireJson(client, `/api/meteo/zones/${ID_ZONE_A}/previsions`);
+  const b = await lireJson(client, `/api/meteo/zones/${ID_ZONE_B}/previsions`);
   const s = await lireJson(client, `/api/spots/${ID_SPOT_S}`);
   expect(a.statut).toBe(200);
   expect(b.statut).toBe(200);
@@ -682,17 +676,11 @@ describe("CASE-METEO-35 — arrêt au plafond et reprise", () => {
           ctx.sources.previsions.activerRefusQuota(situation.heureReprise);
           ctx.sources.marine.activerRefusQuota(situation.heureReprise);
         }
-        if (
-          situation.n === 2 &&
-          instant === iso("2027-01-15", "11:30")
-        ) {
+        if (situation.n === 2 && instant === iso("2027-01-15", "11:30")) {
           ctx.sources.previsions.desactiverRefusQuota();
           ctx.sources.marine.desactiverRefusQuota();
         }
-        if (
-          situation.n === 1 &&
-          instant === iso("2027-01-16", "00:00")
-        ) {
+        if (situation.n === 1 && instant === iso("2027-01-16", "00:00")) {
           ctx.sources.previsions.desactiverRefusQuota();
           ctx.sources.marine.desactiverRefusQuota();
         }

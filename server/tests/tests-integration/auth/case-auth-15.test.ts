@@ -49,7 +49,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -154,7 +153,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -164,7 +167,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -206,10 +215,8 @@ async function lireParametreNumerique(
           ? brut
           : typeof brut === "string"
             ? Number(brut)
-            : typeof brut === "object" &&
-                brut !== null &&
-                "valeur" in (brut)
-              ? Number((brut).valeur)
+            : typeof brut === "object" && brut !== null && "valeur" in brut
+              ? Number(brut.valeur)
               : Number.NaN;
       if (Number.isFinite(nombre)) {
         return nombre;
@@ -322,7 +329,9 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
 
     // Alors — un seul courriel contenant un lien, adressé à julien@exemple.re
     expect(transportCourriel.messages).toHaveLength(1);
-    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(IDENTIFIANT);
+    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(
+      IDENTIFIANT,
+    );
 
     // Lien récupéré dans le courriel (pas dans la base ni la réponse de demande)
     const jeton = extraireJetonReinitialisation(transportCourriel.messages[0]!);
@@ -365,10 +374,14 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
     // Et — connexion avec Lagon-2027 acceptée (autre client sans session)
     // (1 échec éventuel < 5 : le compte n'est pas bloqué)
     const clientNouveauMdp = creerClientTest(adresse);
-    const connexionNouveau = await postJson(clientNouveauMdp, CHEMIN_CONNEXION, {
-      identifiant: IDENTIFIANT,
-      motDePasse: NOUVEAU_MOT_DE_PASSE,
-    });
+    const connexionNouveau = await postJson(
+      clientNouveauMdp,
+      CHEMIN_CONNEXION,
+      {
+        identifiant: IDENTIFIANT,
+        motDePasse: NOUVEAU_MOT_DE_PASSE,
+      },
+    );
     expect(connexionNouveau.statut).toBeGreaterThanOrEqual(200);
     expect(connexionNouveau.statut).toBeLessThan(300);
     const sessionNouveau = await getJson(clientNouveauMdp, CHEMIN_SESSION);

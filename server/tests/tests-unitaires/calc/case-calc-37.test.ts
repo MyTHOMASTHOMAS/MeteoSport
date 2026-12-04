@@ -212,7 +212,11 @@ function temperatureInventeeZone2(resultat: ResultatQuantites): unknown {
   const trace = resultat.trace as
     | {
         temperaturesParZone?: Record<string, unknown>;
-        troncons?: readonly { zone?: string; temperaturePrevueC?: unknown; temperatureInventee?: unknown }[];
+        troncons?: readonly {
+          zone?: string;
+          temperaturePrevueC?: unknown;
+          temperatureInventee?: unknown;
+        }[];
       }
     | undefined;
   const parZone = trace?.temperaturesParZone?.["Zone 2"];
@@ -220,7 +224,8 @@ function temperatureInventeeZone2(resultat: ResultatQuantites): unknown {
   return (
     parZone ??
     tronconZ2?.temperatureInventee ??
-    (resultat as { temperatureInventeeZone2?: unknown }).temperatureInventeeZone2
+    (resultat as { temperatureInventeeZone2?: unknown })
+      .temperatureInventeeZone2
   );
 }
 

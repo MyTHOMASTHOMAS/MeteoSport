@@ -140,7 +140,7 @@ function listeMentionsSources(pied: HTMLElement): HTMLElement {
     }) ??
     within(pied).queryByTestId("mentions-sources-donnees") ??
     within(pied).queryByLabelText(/mentions.*sources|sources de donn/i);
-  return (liste ?? pied);
+  return liste ?? pied;
 }
 
 function textesMentionsSourcesVisibles(pied: HTMLElement): string[] {
@@ -278,34 +278,36 @@ describe("CASE-METEO-36 — mentions des sources affichées", () => {
       const url = urlDepuisEntree(entree);
 
       if (/\/api\/session\b/.test(url)) {
-        return Promise.resolve(reponseJson(
-          creerSessionOuverte("utilisateur.meteo36@exemple.re"),
-        ));
+        return Promise.resolve(
+          reponseJson(creerSessionOuverte("utilisateur.meteo36@exemple.re")),
+        );
       }
 
       // Deux listes distinctes : mentions sources ≠ attribution carte.
       if (/\/api\/reglages-affichage\b/.test(url)) {
-        return Promise.resolve(reponseJson(
-          schemaReglagesAffichage.parse({
-            mentionsSources: controle.mentionsSources.map(versMentionContrat),
-            fondsCarte: [
-              {
-                code: "carte-temoin",
-                libelle: "Carte témoin",
-                attribution: controle.attributionCarte,
-                urlTuiles: "https://exemple.invalid/tuiles/{z}/{x}/{y}.png",
-                zoomMax: 18,
-                parDefaut: true,
-              },
-            ],
-          }),
-        ));
+        return Promise.resolve(
+          reponseJson(
+            schemaReglagesAffichage.parse({
+              mentionsSources: controle.mentionsSources.map(versMentionContrat),
+              fondsCarte: [
+                {
+                  code: "carte-temoin",
+                  libelle: "Carte témoin",
+                  attribution: controle.attributionCarte,
+                  urlTuiles: "https://exemple.invalid/tuiles/{z}/{x}/{y}.png",
+                  zoomMax: 18,
+                  parDefaut: true,
+                },
+              ],
+            }),
+          ),
+        );
       }
 
       if (/\/api\/spots\//i.test(url)) {
-        return Promise.resolve(reponseJson(
-          creerPageSpot({ id: "spot-temoin", nom: "Spot témoin" }),
-        ));
+        return Promise.resolve(
+          reponseJson(creerPageSpot({ id: "spot-temoin", nom: "Spot témoin" })),
+        );
       }
 
       return Promise.resolve(reponseJson({ ok: true }));

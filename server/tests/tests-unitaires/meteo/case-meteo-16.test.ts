@@ -353,19 +353,11 @@ function instantEquivalent(a: string, b: string): boolean {
 function nomZone(resultat: unknown): string | null {
   const o = commeObjet(resultat);
   if (!o) return null;
-  const brut = champMesure(o, [
-    "nomZone",
-    "zoneNom",
-    "nom",
-    "zone",
-    "zoneId",
-  ]);
+  const brut = champMesure(o, ["nomZone", "zoneNom", "nom", "zone", "zoneId"]);
   if (typeof brut === "string") return brut;
   const nested = commeObjet(brut);
   if (nested) {
-    return chaine(
-      champMesure(nested, ["nom", "identifiant", "zoneId", "id"]),
-    );
+    return chaine(champMesure(nested, ["nom", "identifiant", "zoneId", "id"]));
   }
   return null;
 }
@@ -395,12 +387,7 @@ function dateMiseAJour(resultat: unknown): string | null {
   const o = commeObjet(resultat);
   if (!o) return null;
   return chaine(
-    champMesure(o, [
-      "dateMiseAJour",
-      "miseAJour",
-      "updatedAt",
-      "dateMaj",
-    ]),
+    champMesure(o, ["dateMiseAJour", "miseAJour", "updatedAt", "dateMaj"]),
   );
 }
 
@@ -413,9 +400,8 @@ function mesures(resultat: unknown): {
 } {
   const o = commeObjet(resultat);
   const source =
-    commeObjet(
-      champMesure(o, ["mesures", "prevision", "meteo", "valeurs"]),
-    ) ?? o;
+    commeObjet(champMesure(o, ["mesures", "prevision", "meteo", "valeurs"])) ??
+    o;
   return {
     temperatureC: nombre(
       champMesure(source, ["temperatureC", "temperature", "tempC"]),
@@ -478,9 +464,7 @@ function absenceZoneSignalee(resultat: unknown): boolean {
 
 /** Passage 5 : aucune valeur (≠ 0), ni zone, ni date. */
 function assertPassageSansMeteo(resultat: unknown): void {
-  expect(absenceZoneSignalee(resultat), "absence de zone signalée").toBe(
-    true,
-  );
+  expect(absenceZoneSignalee(resultat), "absence de zone signalée").toBe(true);
   expect(nomZone(resultat), "pas de nom de zone").toBeNull();
   expect(dateMiseAJour(resultat), "pas de date de mise à jour").toBeNull();
 
@@ -526,9 +510,7 @@ function assertPassageAvecMeteo(
   expect(m.ventMoyenKmh, `passage ${attente.n} vent`).toBe(
     attente.ventMoyenKmh,
   );
-  expect(m.rafalesKmh, `passage ${attente.n} rafales`).toBe(
-    attente.rafalesKmh,
-  );
+  expect(m.rafalesKmh, `passage ${attente.n} rafales`).toBe(attente.rafalesKmh);
   expect(m.ensoleillement, `passage ${attente.n} ensoleillement`).toBe(
     attente.ensoleillement,
   );
@@ -570,7 +552,7 @@ describe("CASE-METEO-16 — prévision de la zone à l'heure du passage", () => 
 
     for (const passage of PASSAGES) {
       const meteo = calculerMeteoAuPassage(
-        (gelerProfond({
+        gelerProfond({
           zoneId: passage.zoneId,
           previsionsParZone,
           heurePassageDebut: passage.debutIso,
@@ -578,7 +560,7 @@ describe("CASE-METEO-16 — prévision de la zone à l'heure du passage", () => 
           instant: INSTANT_ISO,
           ageMaxHeures: AGE_MAX_HEURES,
           fuseau: FUSEAU_REUNION,
-        })) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
+        }) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
       );
       resultats.push(meteo);
     }
@@ -620,17 +602,16 @@ describe("CASE-METEO-16 — prévision de la zone à l'heure du passage", () => 
     expect(mesures(resultats[5]).temperatureC).not.toBe(30);
 
     // Dates de mise à jour distinctes par zone (revue CASE).
-    expect(
-      instantEquivalent(dateMiseAJour(resultats[0])!, MAJ_MAFATE),
-    ).toBe(true);
+    expect(instantEquivalent(dateMiseAJour(resultats[0])!, MAJ_MAFATE)).toBe(
+      true,
+    );
     expect(
       instantEquivalent(dateMiseAJour(resultats[2])!, MAJ_POSSESSION),
     ).toBe(true);
     expect(dateMiseAJour(resultats[0])).not.toBe(dateMiseAJour(resultats[2]));
 
     // Âges ≤ 6 h : 1 h (06h00 − 05h00) et 1 h 30 (06h00 − 04h30).
-    const ageMafateMs =
-      Date.parse(INSTANT_ISO) - Date.parse(MAJ_MAFATE);
+    const ageMafateMs = Date.parse(INSTANT_ISO) - Date.parse(MAJ_MAFATE);
     const agePossessionMs =
       Date.parse(INSTANT_ISO) - Date.parse(MAJ_POSSESSION);
     expect(ageMafateMs).toBe(1 * 3600_000);

@@ -74,7 +74,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   forcagesConserves: 1,
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type EmpreinteCompte = {
@@ -161,10 +160,7 @@ function extraireMessage(corps: unknown): string {
 }
 
 function normaliserTexte(texte: string): string {
-  return texte
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
+  return texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
 function messageExpliqueRefusAdmin(message: string): boolean {
@@ -429,10 +425,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
   );
 }
 
-function empreintesIdentiques(
-  a: EmpreinteCompte,
-  b: EmpreinteCompte,
-): boolean {
+function empreintesIdentiques(a: EmpreinteCompte, b: EmpreinteCompte): boolean {
   return (
     a.id === b.id &&
     a.identifiant === b.identifiant &&
@@ -472,7 +465,9 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
     dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
 
-    const application = creerApplication((dependances) as Parameters<typeof creerApplication>[0]);
+    const application = creerApplication(
+      dependances as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -516,7 +511,10 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
     expect(inscription.statut).toBeLessThan(300);
 
     // Et l'équipe ajoute le rôle administrateur (commande prévue, sans SQL)
-    await ajouterRoleAdministrateur(NADIA.identifiant, (dependances) as Parameters<typeof ajouterRoleAdministrateur>[1]);
+    await ajouterRoleAdministrateur(
+      NADIA.identifiant,
+      dependances as Parameters<typeof ajouterRoleAdministrateur>[1],
+    );
 
     await assurerSession(clientNadia, NADIA);
 
@@ -604,7 +602,10 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
     expect(profilApresRefus.statut).toBeLessThan(300);
 
     // Quand — l'équipe retire le rôle administrateur (commande prévue)
-    await retirerRoleAdministrateur(NADIA.identifiant, (dependances) as Parameters<typeof retirerRoleAdministrateur>[1]);
+    await retirerRoleAdministrateur(
+      NADIA.identifiant,
+      dependances as Parameters<typeof retirerRoleAdministrateur>[1],
+    );
 
     const rolesApresCommande = await lireRolesCompte(accesBdd, idNadia!);
     expect(rolesApresCommande).toEqual(["pratiquant"]);
@@ -614,18 +615,14 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
 
     // Et Nadia demande de nouveau la suppression avec la même session
     // (pas de reconnexion — ADR-004 : retrait effectif dès la requête suivante)
-    const secondeSuppression = await postJson(
-      clientNadia,
-      CHEMIN_SUPPRESSION,
-      { motDePasse: NADIA.motDePasse },
-    );
+    const secondeSuppression = await postJson(clientNadia, CHEMIN_SUPPRESSION, {
+      motDePasse: NADIA.motDePasse,
+    });
 
     // Alors — suppression acceptée, compte absent
     expect(secondeSuppression.statut).toBeGreaterThanOrEqual(200);
     expect(secondeSuppression.statut).toBeLessThan(300);
-    expect(await compterComptes(accesBdd)).toBe(
-      RESULTAT_ATTENDU.comptesALaFin,
-    );
+    expect(await compterComptes(accesBdd)).toBe(RESULTAT_ATTENDU.comptesALaFin);
     expect(await lireIdCompte(accesBdd, NADIA.identifiant)).toBeNull();
 
     // Et forçage conservé, sans lien avec un compte (auteur_id NULL, ADR-002)

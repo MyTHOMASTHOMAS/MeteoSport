@@ -46,7 +46,6 @@ const CHEMIN_CONNEXION = "/api/auth/connexion";
 const CHEMIN_SESSION = "/api/session";
 const CHEMIN_PROFIL = "/api/moi/profil";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type EtatSession = {

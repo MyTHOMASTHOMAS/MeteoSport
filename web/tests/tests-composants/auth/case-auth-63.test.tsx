@@ -119,8 +119,7 @@ async function remplirJusquaEtape(
   const acceptationCgu =
     screen.queryByRole("checkbox", {
       name: /accepte.*(cgu|conditions)|conditions d'utilisation/i,
-    }) ??
-    screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
+    }) ?? screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
   expect(acceptationCgu).toBeTruthy();
   if (!(acceptationCgu as HTMLInputElement).checked) {
     await user.click(acceptationCgu!);
@@ -134,9 +133,11 @@ async function remplirJusquaEtape(
   const consentementAccorde =
     screen.queryByRole("radio", {
       name: /accorde|accepte.*consentement|oui/i,
-    }) ??
-    screen.queryByLabelText(/consentement.*accorde|j'accepte.*données/i);
-  expect(consentementAccorde, "choix consentement accordé attendu").toBeTruthy();
+    }) ?? screen.queryByLabelText(/consentement.*accorde|j'accepte.*données/i);
+  expect(
+    consentementAccorde,
+    "choix consentement accordé attendu",
+  ).toBeTruthy();
   await user.click(consentementAccorde!);
   if (etape === 3) {
     return;
@@ -182,10 +183,12 @@ describe("CASE-AUTH-63 — abandon inscription sans compte ni donnée", () => {
               ? enTexte(init.body)
               : "";
         demandes.push({ url, method, corps });
-        return Promise.resolve(new Response(JSON.stringify({ connecte: false }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }));
+        return Promise.resolve(
+          new Response(JSON.stringify({ connecte: false }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       },
     );
   });
@@ -221,7 +224,9 @@ describe("CASE-AUTH-63 — abandon inscription sans compte ni donnée", () => {
       expect(demandesInscription).toHaveLength(0);
 
       for (const demande of demandes) {
-        const trouvee = contientValeurSaisie(`${demande.url}\n${demande.corps}`);
+        const trouvee = contientValeurSaisie(
+          `${demande.url}\n${demande.corps}`,
+        );
         expect(
           trouvee,
           `aucune demande ne doit contenir « ${trouvee} » (${demande.method} ${demande.url})`,

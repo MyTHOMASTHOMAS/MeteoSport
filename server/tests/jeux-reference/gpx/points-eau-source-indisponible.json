@@ -1,9 +1,7 @@
 {
   "contexte": {
     "typeSortie": "aller_simple",
-    "pointsEau": [
-      { "id": "E1", "lat": -20.9355, "lon": 55.3427, "nom": "E1" }
-    ],
+    "pointsEau": [{ "id": "E1", "lat": -20.9355, "lon": 55.3427, "nom": "E1" }],
     "sourcePointsEau": {
       "disponible": false,
       "aJour": false

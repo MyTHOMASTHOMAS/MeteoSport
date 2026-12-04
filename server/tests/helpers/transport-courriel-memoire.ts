@@ -3,7 +3,10 @@
  * mémorise les courriels remis, permet de suspendre les envois et de décider
  * de leur issue (succès ou échec SMTP) pour tester les envois asynchrones.
  */
-import type { Courriel, TransportCourriel } from "../../src/types/mailer.types.js";
+import type {
+  Courriel,
+  TransportCourriel,
+} from "../../src/types/mailer.types.js";
 
 /** Courriel remis, avec l'alias `sujet` de l'objet. */
 export type MessageCourrielMemoire = Courriel & { readonly sujet: string };
@@ -92,9 +95,7 @@ export function creerTransportCourrielMemoire(): TransportCourrielMemoire {
   const attendreEnvoi = async (): Promise<void> => {
     // Laisse les envois « fire-and-forget » démarrer avant d'attendre.
     await new Promise<void>((resolve) => setImmediate(resolve));
-    const actifs = [...enCours].filter(
-      () => suspendus.length === 0,
-    );
+    const actifs = [...enCours].filter(() => suspendus.length === 0);
     await Promise.all(actifs);
   };
 

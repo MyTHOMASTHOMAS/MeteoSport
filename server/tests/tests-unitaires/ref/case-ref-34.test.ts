@@ -40,8 +40,7 @@ const INSTANT_FRAIS = "2026-06-15T10:00:00+04:00"; // âge 4 h ≤ 24 h
 const INSTANT_PERIME = "2026-06-16T10:00:00+04:00"; // âge 28 h > 24 h
 
 /** Libellés exacts — Résultat attendu CASE. */
-const LIBELLE_ABSENCE =
-  "aucune information d'état — disponible par défaut";
+const LIBELLE_ABSENCE = "aucune information d'état — disponible par défaut";
 /** Libellé affiché (CASE : « fermé »), distinct du code `ETAT_SENTIER_FERME`. */
 const LIBELLE_FERME = "fermé";
 const LIBELLE_INCONNU = "inconnu — source indisponible";
@@ -62,7 +61,9 @@ type ResultatEtatEtendu = ResultatEtatSentier & {
   readonly invitationAVerifier?: string | boolean | null;
 };
 
-function normaliserIso(valeur: string | Date | null | undefined): string | null {
+function normaliserIso(
+  valeur: string | Date | null | undefined,
+): string | null {
   if (valeur === null || valeur === undefined || valeur === "") {
     return null;
   }

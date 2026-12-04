@@ -421,9 +421,7 @@ describe("CASE-TRAIL-14 — suggestion par distance, longueur totale", () => {
       for (const p of passages) {
         const idsAttendus = demande.sentiersAttendus.map((s) => s.sentier);
         expect(idsAttendus).toContain(p.sentier);
-        expect(p.sentier, `demande ${demande.n} : S5 écartée`).not.toBe(
-          ID_S5,
-        );
+        expect(p.sentier, `demande ${demande.n} : S5 écartée`).not.toBe(ID_S5);
       }
 
       // Longueur de toute la sortie depuis les tronçons (dans la plage)
@@ -442,9 +440,10 @@ describe("CASE-TRAIL-14 — suggestion par distance, longueur totale", () => {
 
       // Trace commence en A
       const pts = pointsDeLaTrace(trace);
-      expect(pts.length, `demande ${demande.n} : tracé non vide`).toBeGreaterThan(
-        1,
-      );
+      expect(
+        pts.length,
+        `demande ${demande.n} : tracé non vide`,
+      ).toBeGreaterThan(1);
       expect(
         pointsEgaux(pts[0]!, PT_A),
         `demande ${demande.n} : commence en A`,
@@ -454,9 +453,7 @@ describe("CASE-TRAIL-14 — suggestion par distance, longueur totale", () => {
       for (const attendu of demande.sentiersAttendus) {
         const passage = passagesDeLaTrace(trace).find((p, i) => {
           const r = resumePassages(trace)[i];
-          return (
-            r?.sentier === attendu.sentier && r.sens === attendu.sens
-          );
+          return r?.sentier === attendu.sentier && r.sens === attendu.sens;
         });
         expect(
           passage,

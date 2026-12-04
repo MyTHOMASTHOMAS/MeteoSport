@@ -192,7 +192,9 @@ async function executerParcoursPanel(
   nomParcours: string,
 ): Promise<void> {
   await page.goto(CHEMINS.trajetConseille, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: new RegExp(nomParcours, "i") }).click();
+  await page
+    .getByRole("button", { name: new RegExp(nomParcours, "i") })
+    .click();
   await assertMeteoEtVerdictVisibles(page);
   await exporterEtValiderGpx11(page);
 }
@@ -218,9 +220,7 @@ async function executerRecommandationPeche(page: Page): Promise<void> {
  */
 async function executerComparateur(page: Page): Promise<void> {
   await page.goto(CHEMINS.comparateur, { waitUntil: "networkidle" });
-  await page
-    .getByRole("button", { name: /comparer|lancer|calculer/i })
-    .click();
+  await page.getByRole("button", { name: /comparer|lancer|calculer/i }).click();
   await expect(
     page.getByText(/score|comparatif|recommand/i).first(),
     "affichage score comparateur",
@@ -278,10 +278,9 @@ test.describe("CASE-ARCH-35 — démo locale Docker Compose (REQ-111)", () => {
       page,
       baseURL,
     }) => {
-      expect(
-        baseURL ?? "",
-        "baseURL Playwright = localhost",
-      ).toMatch(/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/);
+      expect(baseURL ?? "", "baseURL Playwright = localhost").toMatch(
+        /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/,
+      );
 
       const observateur = installerObservateurLocalhost(page);
       let parcoursReussis = 0;

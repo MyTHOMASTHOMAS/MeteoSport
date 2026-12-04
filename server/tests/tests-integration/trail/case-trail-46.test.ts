@@ -75,9 +75,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -161,10 +162,7 @@ function creerHorloge(isoInitial: string): HorlogeTest {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function geoLine(
@@ -318,15 +316,17 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
 async function demarrerContexte(): Promise<Contexte> {
   const horloge = creerHorloge(H_08);
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-cacheExterneVide: true,
-}) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    cacheExterneVide: true,
+  }) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -461,9 +461,9 @@ function extraireAlertesPage(corps: unknown): readonly {
 function titresNormalises(
   alertes: readonly { titre: string }[],
 ): readonly string[] {
-  return Object.freeze(
-    [...new Set(alertes.map((a) => sansAccents(a.titre)).filter((t) => t))],
-  );
+  return Object.freeze([
+    ...new Set(alertes.map((a) => sansAccents(a.titre)).filter((t) => t)),
+  ]);
 }
 
 function attendusNormalises(libelles: readonly string[]): readonly string[] {
@@ -526,20 +526,24 @@ async function creerCinqAlertes(
 
   const creees: AlerteCreee[] = [];
   for (const d of definitions) {
-    const { statut, corps } = await lireJson(clientAdmin, "/api/admin/alertes", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(
-        gelerProfond({
-          activiteIds: [...d.sentiers],
-          sentierIds: [...d.sentiers],
-          titre: d.titre,
-          texte: d.titre,
-          message: d.titre,
-          expireLe: d.expireLe,
-        }),
-      ),
-    });
+    const { statut, corps } = await lireJson(
+      clientAdmin,
+      "/api/admin/alertes",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(
+          gelerProfond({
+            activiteIds: [...d.sentiers],
+            sentierIds: [...d.sentiers],
+            titre: d.titre,
+            texte: d.titre,
+            message: d.titre,
+            expireLe: d.expireLe,
+          }),
+        ),
+      },
+    );
     expect(statut, `création « ${d.titre} »`).toBeLessThan(400);
     const id = lireIdAlerte(corps);
     expect(id, `id alerte « ${d.titre} »`).toBeDefined();

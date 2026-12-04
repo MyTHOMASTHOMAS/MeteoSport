@@ -157,33 +157,33 @@ describe("CASE-AUTH-80 — décimales virgule ou point", () => {
               : "";
 
         if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-          return Promise.resolve(new Response(
-            JSON.stringify(creerSessionOuverte(IDENTIFIANT)),
-            {
+          return Promise.resolve(
+            new Response(JSON.stringify(creerSessionOuverte(IDENTIFIANT)), {
               status: 200,
               headers: { "content-type": "application/json" },
-            },
-          ));
+            }),
+          );
         }
 
         if (url.includes(CHEMIN_CONSENTEMENT)) {
-          return Promise.resolve(new Response(
-            JSON.stringify(creerConsentement("accorde")),
-            {
+          return Promise.resolve(
+            new Response(JSON.stringify(creerConsentement("accorde")), {
               status: 200,
               headers: { "content-type": "application/json" },
-            },
-          ));
+            }),
+          );
         }
 
         if (url.includes(CHEMIN_PROFIL) && method === "GET") {
-          return Promise.resolve(new Response(
-            JSON.stringify(creerProfil({ consentementActif: true, ...etat })),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          ));
+          return Promise.resolve(
+            new Response(
+              JSON.stringify(creerProfil({ consentementActif: true, ...etat })),
+              {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              },
+            ),
+          );
         }
 
         if (url.includes(CHEMIN_PROFIL) && method === "PUT") {
@@ -201,29 +201,35 @@ describe("CASE-AUTH-80 — décimales virgule ou point", () => {
             }
           }
 
-          return Promise.resolve(new Response(
-            JSON.stringify(creerProfil({ consentementActif: true, ...etat })),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          ));
+          return Promise.resolve(
+            new Response(
+              JSON.stringify(creerProfil({ consentementActif: true, ...etat })),
+              {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              },
+            ),
+          );
         }
 
         if (url.includes("/api/moi/")) {
-          return Promise.resolve(new Response(
-            JSON.stringify(creerProfil({ consentementActif: true, ...etat })),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          ));
+          return Promise.resolve(
+            new Response(
+              JSON.stringify(creerProfil({ consentementActif: true, ...etat })),
+              {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              },
+            ),
+          );
         }
 
-        return Promise.resolve(new Response(JSON.stringify({}), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }));
+        return Promise.resolve(
+          new Response(JSON.stringify({}), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       },
     );
   });
@@ -307,9 +313,9 @@ describe("CASE-AUTH-80 — décimales virgule ou point", () => {
       nombresDistincts.add(saisie.nombreEnvoye);
 
       // Autres données inchangées dans la demande (absentes ou égales au départ)
-      const autres: ChampDecimal[] = (["poids", "taille", "vma"] as const).filter(
-        (c) => c !== saisie.champ,
-      );
+      const autres: ChampDecimal[] = (
+        ["poids", "taille", "vma"] as const
+      ).filter((c) => c !== saisie.champ);
       for (const autre of autres) {
         if (Object.hasOwn(corps, autre)) {
           expect(

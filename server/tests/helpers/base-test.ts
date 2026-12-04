@@ -130,17 +130,26 @@ const EQUIVALENCES_CATALOGUE: Readonly<
   "age_max.vigilances": { cle: "METEO.age_max_vigilances_min", facteur: 60 },
   "age_max.etat_sentiers": { cle: "METEO.age_max_etat_sentiers_h", facteur: 1 },
   "vma.defaut_kmh": { cle: "CALC.vma_defaut_kmh", facteur: 1 },
-  "comparateur.seuil_equivalence_r12": { cle: "COMP.seuil_equivalence_r12", facteur: 1 },
+  "comparateur.seuil_equivalence_r12": {
+    cle: "COMP.seuil_equivalence_r12",
+    facteur: 1,
+  },
   "comparateur.rayon_proches_km": { cle: "COMP.rayon_proches_km", facteur: 1 },
   seuil_echecs_connexion: { cle: "AUTH.seuil_echecs_connexion", facteur: 1 },
   duree_blocage_minutes: { cle: "AUTH.duree_blocage_min", facteur: 1 },
-  duree_inactivite_session_jours: { cle: "AUTH.duree_inactivite_session_j", facteur: 1 },
+  duree_inactivite_session_jours: {
+    cle: "AUTH.duree_inactivite_session_j",
+    facteur: 1,
+  },
 });
 
 /** Lit `data/parametres-initiaux.json` (jeu de production). */
 function parametresInitiaux(): readonly ParametreGraine[] {
   const brut = JSON.parse(
-    fs.readFileSync(path.join(RACINE_SERVEUR, "data/parametres-initiaux.json"), "utf8"),
+    fs.readFileSync(
+      path.join(RACINE_SERVEUR, "data/parametres-initiaux.json"),
+      "utf8",
+    ),
   ) as {
     readonly parametres: readonly {
       readonly cle: string;
@@ -182,7 +191,15 @@ async function ecrireParametre(
     `INSERT INTO parametre (cle, domaine, valeur, unite, borne_min, borne_max, libelle)
      VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7)
      ON CONFLICT (cle) ${conflit}`,
-    [p.cle, p.domaine, JSON.stringify(p.valeur), p.unite, p.borneMin, p.borneMax, p.libelle],
+    [
+      p.cle,
+      p.domaine,
+      JSON.stringify(p.valeur),
+      p.unite,
+      p.borneMin,
+      p.borneMax,
+      p.libelle,
+    ],
   );
 }
 
@@ -207,18 +224,26 @@ export async function semerBase(
     await ecrireParametre(acces, p, apresRemiseAZero);
   }
   for (const [cle, valeur] of Object.entries(graine?.parametres ?? {})) {
-    await ecrireParametre(acces, {
-      cle,
-      domaine: domaineDeCle(cle),
-      valeur,
-      unite: null,
-      borneMin: null,
-      borneMax: null,
-      libelle: `Paramètre de test ${cle}`,
-    }, true);
+    await ecrireParametre(
+      acces,
+      {
+        cle,
+        domaine: domaineDeCle(cle),
+        valeur,
+        unite: null,
+        borneMin: null,
+        borneMax: null,
+        libelle: `Paramètre de test ${cle}`,
+      },
+      true,
+    );
     const equivalence = EQUIVALENCES_CATALOGUE[cle];
     const initial = initiaux.find((p) => p.cle === equivalence?.cle);
-    if (equivalence !== undefined && initial !== undefined && typeof valeur === "number") {
+    if (
+      equivalence !== undefined &&
+      initial !== undefined &&
+      typeof valeur === "number"
+    ) {
       await ecrireParametre(
         acces,
         { ...initial, valeur: valeur * equivalence.facteur },

@@ -90,9 +90,8 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -473,7 +472,7 @@ describe("CASE-GPX-02 — aucun fichier sans tracé validé", () => {
       },
     );
     expect(validationSansConfirmation.status).toBe(200);
-    const corpsValidation = (await validationSansConfirmation.json());
+    const corpsValidation = await validationSansConfirmation.json();
     const issue = lireIssueValidation(corpsValidation) ?? "";
     expect(issue.toLowerCase()).toMatch(/confirmation/);
     // « confirmation requise » ne valide rien

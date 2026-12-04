@@ -28,9 +28,7 @@ import {
   evaluerRegles,
   type IssueRegle,
 } from "../../../src/domain/rules/index.js";
-import {
-  evaluerEtatSentier,
-} from "../../../src/domain/trail/index.js";
+import { evaluerEtatSentier } from "../../../src/domain/trail/index.js";
 
 /** Sentier pilote — Données CASE. */
 const ID_S1 = "S1";

@@ -101,39 +101,45 @@ describe("CASE-AUTH-73 — identifiant en lecture seule dans le compte", () => {
             : entree.url;
 
       if (url.includes("/api/session")) {
-        return Promise.resolve(new Response(
-          JSON.stringify({
-            connecte: true,
-            identifiant: IDENTIFIANT,
-            roles: [ROLE_UTILISATEUR],
-          }),
-          {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          },
-        ));
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              connecte: true,
+              identifiant: IDENTIFIANT,
+              roles: [ROLE_UTILISATEUR],
+            }),
+            {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            },
+          ),
+        );
       }
 
       if (url.includes("/api/moi/profil") || url.includes("/api/moi/")) {
-        return Promise.resolve(new Response(
-          JSON.stringify({
-            consentement: true,
-            age: null,
-            poids: null,
-            taille: null,
-            vma: null,
-          }),
-          {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          },
-        ));
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              consentement: true,
+              age: null,
+              poids: null,
+              taille: null,
+              vma: null,
+            }),
+            {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            },
+          ),
+        );
       }
 
-      return Promise.resolve(new Response(JSON.stringify({}), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      }));
+      return Promise.resolve(
+        new Response(JSON.stringify({}), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
     });
   });
 

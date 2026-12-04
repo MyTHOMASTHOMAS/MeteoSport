@@ -413,7 +413,10 @@ function auditerComplexiteEtImbrication(): {
           const corps = corpsFonction(node);
           if (corps !== undefined) {
             const cc = calculerComplexiteCyclomatique(corps);
-            if (cc > SEUIL_CC && !aComplexityExemptionValide(node, sourceFile)) {
+            if (
+              cc > SEUIL_CC &&
+              !aComplexityExemptionValide(node, sourceFile)
+            ) {
               const tsDoc = tsDocImmediatementPrecedent(node, sourceFile);
               const hasTag =
                 tsDoc !== undefined && /@complexityExemption/u.test(tsDoc);

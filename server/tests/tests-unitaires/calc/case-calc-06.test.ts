@@ -103,9 +103,7 @@ function contextePourVma(
     profil: { vma },
     parametres: PARAMETRES,
     sentierConsulte:
-      cotationOfficielle === null
-        ? null
-        : { cotationOfficielle },
+      cotationOfficielle === null ? null : { cotationOfficielle },
   });
 }
 
@@ -124,10 +122,9 @@ describe("CASE-CALC-06 — paliers VMA, bornes et indépendance cotation", () =>
     // --- Attribution [borneBasse ; borneHaute[ + cas limite 2 ---
     for (const cas of CAS_VMA) {
       const resultat = calculerNiveauUtilisateur(contextePourVma(cas.vma));
-      expect(
-        niveauDuResultat(resultat),
-        `VMA=${cas.vma} (${cas.id})`,
-      ).toBe(cas.niveauAttendu);
+      expect(niveauDuResultat(resultat), `VMA=${cas.vma} (${cas.id})`).toBe(
+        cas.niveauAttendu,
+      );
     }
 
     // --- Cotation officielle d'un sentier : aucun effet sur le niveau ---
@@ -139,9 +136,7 @@ describe("CASE-CALC-06 — paliers VMA, bornes et indépendance cotation", () =>
       contextePourVma(vmaReference, COTATION_OFFICIELLE_SENTIER),
     );
     expect(niveauDuResultat(sansCotation)).toBe("confirme");
-    expect(niveauDuResultat(avecCotation)).toBe(
-      niveauDuResultat(sansCotation),
-    );
+    expect(niveauDuResultat(avecCotation)).toBe(niveauDuResultat(sansCotation));
     expect(niveauDuResultat(avecCotation)).toBe("confirme");
   });
 });

@@ -22,7 +22,9 @@ import {
 } from "./import-check.types.js";
 
 /** Liste figée des identifiants de parcours autorisés (aucune collection mutable). */
-const PANEL_IDS: readonly string[] = Object.freeze([...IDS_PARCOURS_PANEL_PILOTE]);
+const PANEL_IDS: readonly string[] = Object.freeze([
+  ...IDS_PARCOURS_PANEL_PILOTE,
+]);
 
 /**
  * Lit les identifiants de sentiers d'un parcours (formes `sentierIds` / `sentiers`).

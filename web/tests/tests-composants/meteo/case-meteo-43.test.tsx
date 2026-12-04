@@ -182,10 +182,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: null,
     dateIso: null,
     typeHorodatage: null,
-    messages: Object.freeze([
-      "panne",
-      "indisponible",
-    ] as const),
+    messages: Object.freeze(["panne", "indisponible"] as const),
     ecran: "itin1" as const,
   }),
   gelerProfond({
@@ -205,10 +202,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: null,
     dateIso: "2027-01-14T20:00:00.000+04:00",
     typeHorodatage: "mise_a_jour" as const,
-    messages: Object.freeze([
-      "panne",
-      "indisponible",
-    ] as const),
+    messages: Object.freeze(["panne", "indisponible"] as const),
     ecran: "itin1" as const,
   }),
   gelerProfond({
@@ -248,10 +242,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: null,
     dateIso: null,
     typeHorodatage: null,
-    messages: Object.freeze([
-      "panne",
-      "indisponible",
-    ] as const),
+    messages: Object.freeze(["panne", "indisponible"] as const),
     ecran: "spot" as const,
   }),
   gelerProfond({
@@ -468,7 +459,6 @@ const PAGE_SPOT = creerPageSpot({
 });
 
 type EcranCourant = "itin1" | "spot" | "itin2";
-
 
 function texteEcran(): string {
   return document.body.textContent ?? "";
@@ -777,9 +767,9 @@ describe("CASE-METEO-43 — dates et messages avec le bon élément", () => {
       const url = urlDepuisEntree(entree);
 
       if (/\/api\/session\b/.test(url)) {
-        return Promise.resolve(reponseJson(
-          creerSessionOuverte("utilisateur.meteo43@exemple.re"),
-        ));
+        return Promise.resolve(
+          reponseJson(creerSessionOuverte("utilisateur.meteo43@exemple.re")),
+        );
       }
 
       if (/\/api\/spots\//i.test(url)) {
@@ -791,7 +781,9 @@ describe("CASE-METEO-43 — dates et messages avec le bon élément", () => {
         return Promise.resolve(reponseJson(PREVISIONS_ZONES[zone[1]!]));
       }
 
-      return Promise.resolve(reponseJson({ message: "Ressource inconnue." }, 404));
+      return Promise.resolve(
+        reponseJson({ message: "Ressource inconnue." }, 404),
+      );
     });
   });
 

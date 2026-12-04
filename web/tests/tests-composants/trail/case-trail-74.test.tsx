@@ -20,13 +20,7 @@
  * - `GET /api/sentiers/:id` ← SRV-CTL-005
  *   (`signature-server-controllers.md`)
  */
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -95,10 +89,7 @@ type CompteurFetch = {
 };
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function urlDepuisEntree(entree: RequestInfo | URL): string {
@@ -137,7 +128,9 @@ function installerFetch(compteur: CompteurFetch): void {
         url.includes("/api/trail/ajustement")
       ) {
         compteur.recherches += 1;
-        return Promise.resolve(reponseJson({ erreur: "recherche interdite dans ce CASE" }, 500));
+        return Promise.resolve(
+          reponseJson({ erreur: "recherche interdite dans ce CASE" }, 500),
+        );
       }
 
       const match = url.match(/\/api\/sentiers\/([^/?#]+)/);
@@ -146,7 +139,9 @@ function installerFetch(compteur: CompteurFetch): void {
         const id = decodeURIComponent(match[1]!);
         const page = PAGES[id as keyof typeof PAGES];
         if (!page) {
-          return Promise.resolve(reponseJson({ message: "sentier inconnu" }, 404));
+          return Promise.resolve(
+            reponseJson({ message: "sentier inconnu" }, 404),
+          );
         }
         return Promise.resolve(reponseJson(corpsPage(page), 200));
       }
@@ -184,8 +179,7 @@ async function attendrePage(nom: string): Promise<void> {
   await waitFor(() => {
     expect(
       contientNom(texteEcran(), nom) ||
-        screen.queryByRole("heading", { name: new RegExp(nom, "i") }) !==
-          null,
+        screen.queryByRole("heading", { name: new RegExp(nom, "i") }) !== null,
       `écran « ${nom} » visible`,
     ).toBe(true);
   });

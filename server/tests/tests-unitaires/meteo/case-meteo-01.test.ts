@@ -65,7 +65,6 @@ const CHAMPS_FICHE = Object.freeze([
   "couvertureLaReunion",
 ] as const);
 
-
 type CouvertureLaReunion = {
   readonly couverte: boolean | "" | "oui" | "non";
   readonly verification: string;
@@ -309,8 +308,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
   Object.freeze<ErreurCopie>({
     n: 15,
     source: ID_T2,
-    libelle:
-      "aucun quota quotidien publié ni plafond fixé par l'équipe",
+    libelle: "aucun quota quotidien publié ni plafond fixé par l'équipe",
     appliquer: (fiches) => {
       const copie = structuredClone(fiches);
       const cible = copie.find((f) => f.id === ID_T2)!;
@@ -355,9 +353,7 @@ function extraireErreurs(
     readonly refuses?: readonly DetailErreurCatalogue[];
     readonly detailsRefus?: readonly DetailErreurCatalogue[];
   };
-  return Object.freeze([
-    ...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? []),
-  ]);
+  return Object.freeze([...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? [])]);
 }
 
 function idErreur(detail: DetailErreurCatalogue): string | undefined {

@@ -128,18 +128,12 @@ function produire(
   return construireDocumentGpx(contexte);
 }
 
-function documentOuProduction(
-  production: ProductionDocumentGpx,
-): DocumentGpx {
+function documentOuProduction(production: ProductionDocumentGpx): DocumentGpx {
   return production.document ?? (production as unknown as DocumentGpx);
 }
 
 function nomFichierDe(production: ProductionDocumentGpx): string {
-  return (
-    production.nomFichier ??
-    (production as { name?: string }).name ??
-    ""
-  );
+  return production.nomFichier ?? (production as { name?: string }).name ?? "";
 }
 
 /**
@@ -207,8 +201,7 @@ function sansDateHeurePreparation(document: DocumentGpx): unknown {
   delete clone.datePreparation;
   delete clone.heurePreparation;
   const meta = (clone.metadata ?? clone.metadonnees) as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   if (meta) {
     delete meta.time;
     delete meta.datePreparation;
@@ -274,9 +267,10 @@ describe("CASE-GPX-10 — nom parcours, date, mention, nom fichier", () => {
     // Translittération des accents dans le nom de fichier.
     expect(nomFichierDe(prod2)).toContain("le-brule");
     expect(nomFichierDe(prod2)).toContain("roche-ecrite");
-    expect(nomFichierDe(prod2).includes("brûlé") || nomFichierDe(prod2).includes("écrite")).toBe(
-      false,
-    );
+    expect(
+      nomFichierDe(prod2).includes("brûlé") ||
+        nomFichierDe(prod2).includes("écrite"),
+    ).toBe(false);
 
     // --- Situation 3 : trajet conseillé autre secteur, aller-retour / demi-tour ---
     const jeu3 = chargerJeu("conseille-autre-secteur-cilaos.json");

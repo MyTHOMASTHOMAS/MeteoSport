@@ -48,7 +48,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -163,9 +162,7 @@ async function postJson(
   return { statut: reponse.status, corps: parse };
 }
 
-async function lireIdentifiantEnBase(
-  accesBdd: AccesBdd,
-): Promise<string[]> {
+async function lireIdentifiantEnBase(accesBdd: AccesBdd): Promise<string[]> {
   const resultat = await accesBdd.query(
     `SELECT email FROM compte ORDER BY email`,
   );
@@ -179,7 +176,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -189,7 +190,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -230,10 +237,8 @@ async function lireParametreNumerique(
           ? brut
           : typeof brut === "string"
             ? Number(brut)
-            : typeof brut === "object" &&
-                brut !== null &&
-                "valeur" in (brut)
-              ? Number((brut).valeur)
+            : typeof brut === "object" && brut !== null && "valeur" in brut
+              ? Number(brut.valeur)
               : Number.NaN;
       if (Number.isFinite(nombre)) {
         return nombre;
@@ -275,12 +280,13 @@ describe("CASE-AUTH-77 — majuscules ignorées dans l'identifiant", () => {
     };
     const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
-    transportCourriel = (
-      dependances as {
-        transportCourriel?: TransportCourrielTest;
-        mailer?: TransportCourrielTest;
-      }
-    ).transportCourriel ??
+    transportCourriel =
+      (
+        dependances as {
+          transportCourriel?: TransportCourrielTest;
+          mailer?: TransportCourrielTest;
+        }
+      ).transportCourriel ??
       (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
       dependances as unknown as { serviceParametres?: ServiceParametresTest }

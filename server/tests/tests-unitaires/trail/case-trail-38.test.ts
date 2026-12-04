@@ -281,9 +281,13 @@ function criteresAb(options?: { pointsHors?: boolean }) {
   });
 }
 
-function tenterTrajetAb(graphe: GrapheSentiers): TrajetChoisi | null | undefined {
+function tenterTrajetAb(
+  graphe: GrapheSentiers,
+): TrajetChoisi | null | undefined {
   return construireTrajetChoisi(
-    (gelerProfond({ graphe, ...criteresAb() })) as unknown as Parameters<typeof construireTrajetChoisi>[0],
+    gelerProfond({ graphe, ...criteresAb() }) as unknown as Parameters<
+      typeof construireTrajetChoisi
+    >[0],
   );
 }
 
@@ -292,15 +296,15 @@ function diagnostiquerAb(
   options?: { pointsHors?: boolean },
 ): ResultatContraintesBloquantes {
   const resultat = identifierContraintesBloquantes(
-    (gelerProfond({ graphe, ...criteresAb(options) })) as unknown as Parameters<typeof identifierContraintesBloquantes>[0],
+    gelerProfond({ graphe, ...criteresAb(options) }) as unknown as Parameters<
+      typeof identifierContraintesBloquantes
+    >[0],
   );
   expect(resultat, "diagnostic contraintes").toBeTruthy();
   return resultat;
 }
 
-function codesContraintes(
-  resultat: ResultatContraintesBloquantes,
-): string[] {
+function codesContraintes(resultat: ResultatContraintesBloquantes): string[] {
   const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
@@ -334,9 +338,10 @@ function deniveleMinimalNecessaireM(
   if ("deniveleMinimalM" in o) {
     return o.deniveleMinimalM as number | null | undefined;
   }
-  const liste = (o.contraintes ??
-    o.contraintesBloquantes ??
-    []) as Record<string, unknown>[];
+  const liste = (o.contraintes ?? o.contraintesBloquantes ?? []) as Record<
+    string,
+    unknown
+  >[];
   for (const c of liste) {
     if (c && "deniveleMinimalNecessaireM" in c) {
       return c.deniveleMinimalNecessaireM as number | null | undefined;
@@ -383,7 +388,10 @@ function finParcoursId(parcours: TrajetChoisi): string {
   if (direct != null && enTexte(direct) !== "") return enTexte(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
-  const dernier = passages[passages.length-1] as unknown as Record<string, unknown>;
+  const dernier = passages[passages.length - 1] as unknown as Record<
+    string,
+    unknown
+  >;
   return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
@@ -529,9 +537,7 @@ describe("CASE-TRAIL-38 — toutes les contraintes indiquées", () => {
       }),
     );
     expect(estHorsReferentiel(rattacheDepart), "départ hors réf.").toBe(true);
-    expect(estHorsReferentiel(rattacheArrivee), "arrivée hors réf.").toBe(
-      true,
-    );
+    expect(estHorsReferentiel(rattacheArrivee), "arrivée hors réf.").toBe(true);
 
     const diagHors = diagnostiquerAb(grapheHors, { pointsHors: true });
     const codesHors = codesContraintes(diagHors);

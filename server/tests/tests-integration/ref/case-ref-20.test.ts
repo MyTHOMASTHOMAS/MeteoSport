@@ -68,7 +68,6 @@ const ID_J_VALIDE_ARR = "ref20-j-valide-arr";
 const ID_J_SANS_ALT_DEP = "ref20-j-sans-alt-dep";
 const ID_J_SANS_ALT_ARR = "ref20-j-sans-alt-arr";
 
-
 type LigneRefus = {
   readonly id?: string;
   readonly identifiant?: string;
@@ -162,21 +161,25 @@ function creerLecteurImport(
     lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(JSON.stringify(contenu));
     },
     lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(structuredClone(contenu));
     },
     ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
       return Promise.resolve();
-},
+    },
   };
 }
 

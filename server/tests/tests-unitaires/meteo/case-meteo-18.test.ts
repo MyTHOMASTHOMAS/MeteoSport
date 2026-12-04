@@ -288,19 +288,11 @@ function instantEquivalent(a: string, b: string): boolean {
 function nomZone(resultat: unknown): string | null {
   const o = commeObjet(resultat);
   if (!o) return null;
-  const brut = champMesure(o, [
-    "zoneId",
-    "nomZone",
-    "zoneNom",
-    "nom",
-    "zone",
-  ]);
+  const brut = champMesure(o, ["zoneId", "nomZone", "zoneNom", "nom", "zone"]);
   if (typeof brut === "string") return brut;
   const nested = commeObjet(brut);
   if (nested) {
-    return chaine(
-      champMesure(nested, ["nom", "identifiant", "zoneId", "id"]),
-    );
+    return chaine(champMesure(nested, ["nom", "identifiant", "zoneId", "id"]));
   }
   return null;
 }
@@ -313,9 +305,8 @@ function mesures(resultat: unknown): {
 } {
   const o = commeObjet(resultat);
   const source =
-    commeObjet(
-      champMesure(o, ["mesures", "prevision", "meteo", "valeurs"]),
-    ) ?? o;
+    commeObjet(champMesure(o, ["mesures", "prevision", "meteo", "valeurs"])) ??
+    o;
   return {
     temperatureC: nombre(
       champMesure(source, ["temperatureC", "temperature", "tempC"]),
@@ -403,10 +394,7 @@ function assertSansValeurs(resultat: unknown, etiquette: string): void {
   expect(m.rafalesKmh, `${etiquette} rafales absentes (≠ 0)`).toBeNull();
 }
 
-function assertPassageDispo(
-  resultat: unknown,
-  attente: AttenteDispo,
-): void {
+function assertPassageDispo(resultat: unknown, attente: AttenteDispo): void {
   expect(nomZone(resultat), `passage ${attente.n} zone`).toBe(attente.zoneId);
   const m = mesures(resultat);
   expect(m.temperatureC, `passage ${attente.n} temp`).toBe(
@@ -416,15 +404,10 @@ function assertPassageDispo(
   expect(m.ventMoyenKmh, `passage ${attente.n} vent`).toBe(
     attente.ventMoyenKmh,
   );
-  expect(m.rafalesKmh, `passage ${attente.n} rafales`).toBe(
-    attente.rafalesKmh,
-  );
+  expect(m.rafalesKmh, `passage ${attente.n} rafales`).toBe(attente.rafalesKmh);
 }
 
-function assertPassageIndispo(
-  resultat: unknown,
-  passage: PassageEntree,
-): void {
+function assertPassageIndispo(resultat: unknown, passage: PassageEntree): void {
   expect(nomZone(resultat), `passage ${passage.n} zone indiquée`).toBe(
     passage.zoneId,
   );
@@ -487,7 +470,7 @@ describe("CASE-METEO-18 — passage hors de la période couverte", () => {
     for (const passage of PASSAGES) {
       resultats.push(
         calculerMeteoAuPassage(
-          (gelerProfond({
+          gelerProfond({
             zoneId: passage.zoneId,
             previsionsParZone,
             heurePassageDebut: passage.debutIso,
@@ -495,7 +478,7 @@ describe("CASE-METEO-18 — passage hors de la période couverte", () => {
             instant: INSTANT_ISO,
             ageMaxHeures: AGE_MAX_HEURES,
             fuseau: FUSEAU_REUNION,
-          })) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
+          }) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
         ),
       );
     }

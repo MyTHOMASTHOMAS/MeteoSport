@@ -49,7 +49,6 @@ const ID_SOURCE = "src-previsions-meteo32";
 const HEURE_DEPART = `${JOUR}T08:10:00.000${FUSEAU}`;
 const PREPARATION_ISO = `${JOUR}T07:30:00.000${FUSEAU}`;
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
 type SourceSimulee = SourceExterne & {
@@ -57,17 +56,10 @@ type SourceSimulee = SourceExterne & {
   payload: unknown;
   dateMaj: string;
   dateReception: string;
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
-  collecter: (secteur: {
-    zoneId?: string;
-    id?: string;
-  }) => Promise<unknown>;
+  collecter: (secteur: { zoneId?: string; id?: string }) => Promise<unknown>;
 };
 
 type PrevisionHoraire = {
@@ -368,19 +360,23 @@ function creerSourceSimulee(): SourceSimulee {
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        return Promise.reject<never>(Object.assign(new Error(`zone inconnue ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        }));
+        return Promise.reject<never>(
+          Object.assign(new Error(`zone inconnue ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: parZone,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: parZone,
+          }),
         }),
-      }));
+      );
     },
   };
   return source;
@@ -420,18 +416,18 @@ async function demarrerServices(): Promise<ContexteServices> {
   const source = creerSourceSimulee();
 
   const dependances = creerDependancesTest({
-horloge,
-registreSources: [source],
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_HEURES,
-}),
-catalogueSources: Object.freeze({
-[ID_SOURCE]: Object.freeze({
-sourceGratuite: true,
-typesDonnees: Object.freeze(["previsions"]),
-}),
-}),
-}) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
+    horloge,
+    registreSources: [source],
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_HEURES,
+    }),
+    catalogueSources: Object.freeze({
+      [ID_SOURCE]: Object.freeze({
+        sourceGratuite: true,
+        typesDonnees: Object.freeze(["previsions"]),
+      }),
+    }),
+  }) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   await reinitialiserBaseTest(dependances.accesBdd);
 
@@ -443,11 +439,13 @@ typesDonnees: Object.freeze(["previsions"]),
     journaliseur: dependances.journaliseur,
   };
 
-  const serviceCollecte = creerServiceCollecteMeteo((depsCollecte) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]);
-  const serviceEvaluation = creerServiceEvaluationItineraire(({
+  const serviceCollecte = creerServiceCollecteMeteo(
+    depsCollecte as unknown as Parameters<typeof creerServiceCollecteMeteo>[0],
+  );
+  const serviceEvaluation = creerServiceEvaluationItineraire({
     ...depsCollecte,
     horloge,
-  }) as unknown as Parameters<typeof creerServiceEvaluationItineraire>[0]);
+  } as unknown as Parameters<typeof creerServiceEvaluationItineraire>[0]);
   const serviceLecture = creerServiceLectureMeteo({
     ...depsCollecte,
     horloge,
@@ -582,9 +580,8 @@ function mesuresPassage(passage: unknown): {
 } {
   const o = commeObjet(passage);
   const source =
-    commeObjet(
-      champMesure(o, ["mesures", "prevision", "meteo", "valeurs"]),
-    ) ?? o;
+    commeObjet(champMesure(o, ["mesures", "prevision", "meteo", "valeurs"])) ??
+    o;
   return {
     temperatureC: nombre(
       champMesure(source, ["temperatureC", "temperature", "tempC"]),
@@ -604,12 +601,7 @@ function mesuresPassage(passage: unknown): {
 function dateMajPassage(passage: unknown): string | null {
   const o = commeObjet(passage);
   return chaine(
-    champMesure(o, [
-      "dateMiseAJour",
-      "miseAJour",
-      "updatedAt",
-      "dateMaj",
-    ]),
+    champMesure(o, ["dateMiseAJour", "miseAJour", "updatedAt", "dateMaj"]),
   );
 }
 
@@ -660,13 +652,7 @@ function heuresDebutFin(passage: unknown): {
       ]),
     ),
     fin: chaine(
-      champMesure(o, [
-        "heurePassageFin",
-        "finIso",
-        "au",
-        "heureFin",
-        "fin",
-      ]),
+      champMesure(o, ["heurePassageFin", "finIso", "au", "heureFin", "fin"]),
     ),
   };
 }
@@ -703,16 +689,14 @@ function dateJour(jour: unknown): string {
 function heuresDuJour(jour: unknown): unknown[] {
   const o = commeObjet(jour);
   if (!o) return [];
-  const heures =
-    o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
+  const heures = o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
   return Array.isArray(heures) ? heures : [];
 }
 
 function heureLocaleCreneau(creneauVue: unknown): number | null {
   const o = commeObjet(creneauVue);
   if (!o) return null;
-  const brut =
-    o.heureLocale ?? o.heure ?? o.creneau ?? o.debutIso ?? o.debut;
+  const brut = o.heureLocale ?? o.heure ?? o.creneau ?? o.debutIso ?? o.debut;
   if (typeof brut === "number" && brut >= 0 && brut <= 23) return brut;
   if (typeof brut === "string") {
     if (/^\d{4}-\d{2}-\d{2}T/.test(brut)) {
@@ -757,9 +741,7 @@ function assertTroncon(
       expect(instantEquivalent(maj!, attente.dateMiseAJour)).toBe(true);
     }
   } else {
-    expect(estIndisponible(passage), `${horloge}/${id} disponible`).toBe(
-      false,
-    );
+    expect(estIndisponible(passage), `${horloge}/${id} disponible`).toBe(false);
     const m = mesuresPassage(passage);
     expect(m.temperatureC, `${horloge}/${id} temp`).toBe(attente.temperatureC);
     expect(m.pluieMm, `${horloge}/${id} autres mesures`).not.toBeNull();
@@ -870,9 +852,9 @@ describe("CASE-METEO-32 — départ passé, dernière prévision à jour", () =>
       if (attente.horloge === "13:01") {
         const t1 = passages.find((p) => idTroncon(p) === "T1")!;
         expect(mesuresPassage(t1).temperatureC).toBeNull();
-        expect(
-          instantEquivalent(dateMajPassage(t1)!, majIso("07:00")),
-        ).toBe(true);
+        expect(instantEquivalent(dateMajPassage(t1)!, majIso("07:00"))).toBe(
+          true,
+        );
       }
 
       // À 13h00 : T1 encore à jour (limite 6 h incluse).

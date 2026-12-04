@@ -47,9 +47,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -88,7 +89,6 @@ const GEO_S3 = Object.freeze([
   Object.freeze([55.5, -21.1, 100] as const),
   Object.freeze([55.51, -21.11, 120] as const),
 ] as const);
-
 
 /** Forme lue attendue — propriété `estPanelPilote` (Résultat attendu CASE). */
 type SentierPanelLu = {
@@ -237,9 +237,15 @@ describe("CASE-REF-02 — identification sentiers panel pilote et hors panel", (
 
   it("test_CASE_REF_02_identification_sentiers_panel_pilote_et_hors_panel", async () => {
     // Quand — l'application interroge le référentiel des sentiers.
-    const s1 = (await depotReferentiel.lireSentier(ID_S1)) as SentierPanelLu | null;
-    const s2 = (await depotReferentiel.lireSentier(ID_S2)) as SentierPanelLu | null;
-    const s3 = (await depotReferentiel.lireSentier(ID_S3)) as SentierPanelLu | null;
+    const s1 = (await depotReferentiel.lireSentier(
+      ID_S1,
+    )) as SentierPanelLu | null;
+    const s2 = (await depotReferentiel.lireSentier(
+      ID_S2,
+    )) as SentierPanelLu | null;
+    const s3 = (await depotReferentiel.lireSentier(
+      ID_S3,
+    )) as SentierPanelLu | null;
 
     // Alors — S1 et S2 appartiennent au panel pilote.
     expect(s1).not.toBeNull();

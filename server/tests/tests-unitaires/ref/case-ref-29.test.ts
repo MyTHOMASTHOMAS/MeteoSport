@@ -21,9 +21,7 @@ import { describe, expect, it } from "vitest";
 
 import { listerReferencesZonesAbsentes } from "../../../src/domain/referential/index.js";
 import { evaluerRegles } from "../../../src/domain/rules/index.js";
-import {
-  evaluerEtatSentier,
-} from "../../../src/domain/trail/index.js";
+import { evaluerEtatSentier } from "../../../src/domain/trail/index.js";
 
 /** Données CASE. */
 const ID_S1 = "S1";

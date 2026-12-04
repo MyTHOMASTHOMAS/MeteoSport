@@ -193,10 +193,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function inverserListe<T>(liste: readonly T[]): readonly T[] {
@@ -334,8 +331,7 @@ function extraireTrajet(
   resultat: ResultatTrajetConseille,
 ): Record<string, unknown> | null {
   const r = resultat as Record<string, unknown>;
-  const c =
-    r.trajetConseille ?? r.trajet_conseille ?? r.trajet ?? r.parcours;
+  const c = r.trajetConseille ?? r.trajet_conseille ?? r.trajet ?? r.parcours;
   if (c == null) return null;
   if (typeof c !== "object") return null;
   return c as Record<string, unknown>;
@@ -348,9 +344,7 @@ function idParcoursTrajet(trajet: Record<string, unknown>): string {
 function estRocheEcrite(trajet: Record<string, unknown>): boolean {
   if (idParcoursTrajet(trajet) === ID_PILOTE_2) return true;
   const texte = normaliser(texteAgrege(trajet));
-  return (
-    texte.includes("roche") || texte.includes(normaliser(NOM_ROCHE))
-  );
+  return texte.includes("roche") || texte.includes(normaliser(NOM_ROCHE));
 }
 
 function messageAucun(resultat: ResultatTrajetConseille): boolean {
@@ -385,9 +379,7 @@ function extraireTrace(resultat: ResultatTrajetConseille): unknown {
   );
 }
 
-function candidatsEcartes(
-  resultat: ResultatTrajetConseille,
-): unknown[] {
+function candidatsEcartes(resultat: ResultatTrajetConseille): unknown[] {
   const r = resultat as Record<string, unknown>;
   const trace = extraireTrace(resultat) as Record<string, unknown>;
   const sources = [
@@ -439,7 +431,7 @@ function evaluerSituation(
   const contexte = construireContexte(jeu, situation, options);
   // Aucun client d'IA dans les arguments du moteur
   const resultat = choisirTrajetConseille(
-    (contexte) as unknown as Parameters<typeof choisirTrajetConseille>[0],
+    contexte as unknown as Parameters<typeof choisirTrajetConseille>[0],
   );
   return {
     n: situation.n,
@@ -620,9 +612,7 @@ describe("CASE-TRAIL-54 — trajet conseillé reproductible sans IA", () => {
     }
 
     expect(evaluations).toBe(jeu.totauxAttendus.evaluations);
-    expect(differences).toBe(
-      jeu.totauxAttendus.resultatsOuTracesDifferents,
-    );
+    expect(differences).toBe(jeu.totauxAttendus.resultatsOuTracesDifferents);
 
     // Aucun appel réseau / IA
     expect(fetchSpy).not.toHaveBeenCalled();

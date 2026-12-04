@@ -59,9 +59,9 @@ const BOUTON_VALIDER = /valider le tracé|valider/i;
  */
 async function connecterJulien(page: Page): Promise<void> {
   await page.goto(CHEMINS.connexion, { waitUntil: "networkidle" });
-  await page.getByLabel(/identifiant|e-?mail|courriel/i).fill(
-    COMPTE_JULIEN.identifiant,
-  );
+  await page
+    .getByLabel(/identifiant|e-?mail|courriel/i)
+    .fill(COMPTE_JULIEN.identifiant);
   await page.getByLabel(/mot de passe/i).fill(COMPTE_JULIEN.motDePasse);
   await page.getByRole("button", { name: /connexion|se connecter/i }).click();
   await page.waitForURL((url) => !url.pathname.includes("/connexion"), {
@@ -105,9 +105,7 @@ function listerFichiers(dossier: string): string[] {
 }
 
 test.describe("CASE-GPX-13 — sans connexion aucun fichier GPX", () => {
-  test("test_CASE_GPX_13_sans_connexion_aucun_fichier", async ({
-    browser,
-  }) => {
+  test("test_CASE_GPX_13_sans_connexion_aucun_fichier", async ({ browser }) => {
     const dossierTelechargements = dossierTelechargementsTemporaire();
     expect(listerFichiers(dossierTelechargements)).toEqual([]);
 
@@ -137,7 +135,10 @@ test.describe("CASE-GPX-13 — sans connexion aucun fichier GPX", () => {
 
     // Alors aucun téléchargement pendant 5 s ; dossier vide ; message REQ-109
     const eventHorsLigne = await downloadHorsLigne;
-    expect(eventHorsLigne, "aucun événement download hors connexion").toBeNull();
+    expect(
+      eventHorsLigne,
+      "aucun événement download hors connexion",
+    ).toBeNull();
     expect(telechargementsCaptures.length).toBe(0);
     expect(listerFichiers(dossierTelechargements)).toEqual([]);
 
@@ -145,10 +146,9 @@ test.describe("CASE-GPX-13 — sans connexion aucun fichier GPX", () => {
     const horsConnexion = page.getByText(LIBELLES_REQ_109.horsConnexion);
     const messageVisible =
       (await invitation.count()) > 0 || (await horsConnexion.count()) > 0;
-    expect(
-      messageVisible,
-      "message REQ-109 invitant à se reconnecter",
-    ).toBe(true);
+    expect(messageVisible, "message REQ-109 invitant à se reconnecter").toBe(
+      true,
+    );
 
     // Quand le navigateur retrouve la connexion
     await context.setOffline(false);
@@ -173,7 +173,9 @@ test.describe("CASE-GPX-13 — sans connexion aucun fichier GPX", () => {
 
     expect(fs.existsSync(cheminLocal)).toBe(true);
     expect(fs.statSync(cheminLocal).size).toBeGreaterThan(0);
-    expect(listerFichiers(dossierTelechargements)).toContain(NOM_FICHIER_ATTENDU);
+    expect(listerFichiers(dossierTelechargements)).toContain(
+      NOM_FICHIER_ATTENDU,
+    );
     // Un seul fichier remis après retour réseau (pas un ancien hors connexion).
     expect(telechargementsCaptures.length).toBe(1);
 

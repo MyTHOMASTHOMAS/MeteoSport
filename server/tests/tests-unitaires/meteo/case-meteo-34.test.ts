@@ -85,7 +85,10 @@ function instant(jour: string, hhMm: string): string {
  * Mesures distinctes par heure — Données.
  * Mafate 11h et 12h : toutes les mesures identiques (parties 3 et 4 séparées).
  */
-function mesuresMafate(heure: number, jour: string): Omit<PrevisionHoraire, "debutIso"> {
+function mesuresMafate(
+  heure: number,
+  jour: string,
+): Omit<PrevisionHoraire, "debutIso"> {
   if (jour === JOUR_SUIVANT && heure === 0) {
     return {
       temperatureC: 16,
@@ -253,32 +256,18 @@ function debutPartie(partie: unknown): string | null {
 function finPartie(partie: unknown): string | null {
   const o = commeObjet(partie);
   return chaine(
-    champMesure(o, [
-      "finIso",
-      "heurePassageFin",
-      "au",
-      "fin",
-      "heureFin",
-    ]),
+    champMesure(o, ["finIso", "heurePassageFin", "au", "fin", "heureFin"]),
   );
 }
 
 function nomZone(partie: unknown): string | null {
   const o = commeObjet(partie);
   if (!o) return null;
-  const brut = champMesure(o, [
-    "zoneId",
-    "nomZone",
-    "zoneNom",
-    "nom",
-    "zone",
-  ]);
+  const brut = champMesure(o, ["zoneId", "nomZone", "zoneNom", "nom", "zone"]);
   if (typeof brut === "string") return brut;
   const nested = commeObjet(brut);
   if (nested) {
-    return chaine(
-      champMesure(nested, ["nom", "identifiant", "zoneId", "id"]),
-    );
+    return chaine(champMesure(nested, ["nom", "identifiant", "zoneId", "id"]));
   }
   return null;
 }
@@ -303,9 +292,7 @@ function heurePrevision(partie: unknown): string | null {
   // Parfois debutIso de la prévision est distinct du début de partie.
   const prev = commeObjet(champMesure(o, ["prevision", "meteo"]));
   if (prev) {
-    return chaine(
-      champMesure(prev, ["debutIso", "heure", "creneau", "debut"]),
-    );
+    return chaine(champMesure(prev, ["debutIso", "heure", "creneau", "debut"]));
   }
   return null;
 }
@@ -313,12 +300,7 @@ function heurePrevision(partie: unknown): string | null {
 function longueurKm(partie: unknown): number | null {
   const o = commeObjet(partie);
   return nombre(
-    champMesure(o, [
-      "longueurKm",
-      "longueur",
-      "distanceKm",
-      "distance",
-    ]),
+    champMesure(o, ["longueurKm", "longueur", "distanceKm", "distance"]),
   );
 }
 
@@ -330,9 +312,8 @@ function mesures(partie: unknown): {
 } {
   const o = commeObjet(partie);
   const source =
-    commeObjet(
-      champMesure(o, ["mesures", "prevision", "meteo", "valeurs"]),
-    ) ?? o;
+    commeObjet(champMesure(o, ["mesures", "prevision", "meteo", "valeurs"])) ??
+    o;
   return {
     temperatureC: nombre(
       champMesure(source, ["temperatureC", "temperature", "tempC"]),
@@ -373,7 +354,7 @@ function calculer(
   previsionsParZone: unknown,
 ): unknown {
   return calculerMeteoAuPassage(
-    (gelerProfond({
+    gelerProfond({
       zoneId: entree.zoneId,
       previsionsParZone,
       heurePassageDebut: entree.debutIso,
@@ -383,7 +364,7 @@ function calculer(
       instant: INSTANT_ISO,
       ageMaxHeures: AGE_MAX_HEURES,
       fuseau: FUSEAU_REUNION,
-    })) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
+    }) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
   );
 }
 
@@ -603,10 +584,7 @@ describe("CASE-METEO-34 — une prévision par heure parcourue", () => {
         n: 4,
         debut: instant(JOUR, "23:30"),
         fin: instant(JOUR_SUIVANT, "00:30"),
-        heures: Object.freeze([
-          creneau(JOUR, 23),
-          creneau(JOUR_SUIVANT, 0),
-        ]),
+        heures: Object.freeze([creneau(JOUR, 23), creneau(JOUR_SUIVANT, 0)]),
       }),
     ]);
 
@@ -635,16 +613,12 @@ describe("CASE-METEO-34 — une prévision par heure parcourue", () => {
       if (cas.n === 1) {
         // 10h00 exclue.
         expect(
-          heuresObtenues.some((h) =>
-            instantEquivalent(h, creneau(JOUR, 10)),
-          ),
+          heuresObtenues.some((h) => instantEquivalent(h, creneau(JOUR, 10))),
         ).toBe(false);
       }
       if (cas.n === 2) {
         expect(
-          heuresObtenues.some((h) =>
-            instantEquivalent(h, creneau(JOUR, 10)),
-          ),
+          heuresObtenues.some((h) => instantEquivalent(h, creneau(JOUR, 10))),
         ).toBe(true);
       }
       if (cas.n === 4) {

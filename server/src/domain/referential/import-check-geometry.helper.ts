@@ -119,9 +119,7 @@ export function motifHorsEmprise(
  * @param sommet - Sommet du tracé.
  * @returns L'altitude, ou `undefined` si absente / non numérique.
  */
-export function lireAltitudeSommet(
-  sommet: unknown,
-): number | undefined {
+export function lireAltitudeSommet(sommet: unknown): number | undefined {
   // Attendu : Coordonnee3d ou PointAltitude, mais la donnée importée n'est pas fiable.
   if (Array.isArray(sommet)) {
     const alt: unknown = (sommet as readonly unknown[])[2];

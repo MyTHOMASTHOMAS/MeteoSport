@@ -565,9 +565,10 @@ function idsPassages(trajet: Record<string, unknown>): string[] {
 }
 
 function sensPassages(trajet: Record<string, unknown>): Sens[] {
-  const passages = (trajet.passages ??
-    trajet.troncons ??
-    []) as Record<string, unknown>[];
+  const passages = (trajet.passages ?? trajet.troncons ?? []) as Record<
+    string,
+    unknown
+  >[];
   return passages.map((p) => {
     const s = enTexte(p.sens ?? p.sensPassage ?? "");
     if (s.includes("retour") || s === String(SENS_PASSAGE_RETOUR)) {
@@ -577,9 +578,7 @@ function sensPassages(trajet: Record<string, unknown>): Sens[] {
   });
 }
 
-function idParcoursResultat(
-  resultat: ResultatTrajetConseille,
-): string | null {
+function idParcoursResultat(resultat: ResultatTrajetConseille): string | null {
   const r = resultat as Record<string, unknown>;
   const trajet =
     (r.trajetConseille as Record<string, unknown> | undefined) ??
@@ -589,11 +588,7 @@ function idParcoursResultat(
     return r.parcoursId != null ? enTexte(r.parcoursId) : null;
   }
   return enTexte(
-    trajet.parcoursId ??
-      trajet.id ??
-      trajet.parcours ??
-      r.parcoursId ??
-      "",
+    trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? r.parcoursId ?? "",
   );
 }
 
@@ -680,9 +675,7 @@ function traceConfirmeEcart(
         ).toBe(true);
       } else {
         const attendSens =
-          situation.motifEcart === "regle_aller"
-            ? "aller"
-            : "retour";
+          situation.motifEcart === "regle_aller" ? "aller" : "retour";
         expect(
           motif.includes("pluie") ||
             motif.includes("règle") ||

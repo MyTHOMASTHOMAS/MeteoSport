@@ -38,8 +38,7 @@ const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
 
 const CHEMIN_FICHIER_ILLISIBLE =
   "server/tests/fixtures/ref/case-ref-18-illisible.json";
-const CHEMIN_FICHIER_VIDE =
-  "server/tests/fixtures/ref/case-ref-18-vide.json";
+const CHEMIN_FICHIER_VIDE = "server/tests/fixtures/ref/case-ref-18-vide.json";
 
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
 
@@ -60,9 +59,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -94,7 +94,6 @@ const GEO_S2 = Object.freeze([
   Object.freeze([55.45, -21.07, 700] as const),
   Object.freeze([55.46, -21.08, 720] as const),
 ] as const);
-
 
 /**
  * Compte rendu d'échec explicite — Résultat attendu CASE / ADR-007
@@ -290,13 +289,17 @@ function creerLecteurImport(
     lireEnvironnementBrut: () => ({}),
     lireFichierTexte: (chemin: string) => {
       if (!fichiersTexte.has(chemin)) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(fichiersTexte.get(chemin) as string);
     },
     lireFichierJson: (chemin: string) => {
       if (!fichiersTexte.has(chemin)) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       const texte = fichiersTexte.get(chemin) as string;
       return Promise.resolve(JSON.parse(texte) as unknown);
@@ -304,7 +307,7 @@ function creerLecteurImport(
     ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
       return Promise.resolve();
-},
+    },
   };
 }
 

@@ -66,9 +66,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -82,7 +83,6 @@ const GEO_S1 = Object.freeze([
   Object.freeze([55.43, -21.05, 800] as const),
   Object.freeze([55.44, -21.06, 820] as const),
 ] as const);
-
 
 type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;
@@ -152,8 +152,7 @@ function creerSourceSimulee(id: string): SourceSimulee {
     atteindreQuota() {
       mode = "quota";
     },
-    etatSimulation: () =>
-      Object.freeze({ mode, dateProducteur }),
+    etatSimulation: () => Object.freeze({ mode, dateProducteur }),
   };
 }
 
@@ -374,7 +373,9 @@ describe("CASE-REF-13 — source externe points d'eau date et péremption", () =
     ) as EtatFraicheurLu | string;
 
     const etatT2 = lireEtatFraicheur(fraicheurT2) ?? lireEtatFraicheur(peT2);
-    expect(etatT2 === ETAT_FRAICHEUR_PERIMEE || etatT2 === "perimee").toBe(true);
+    expect(etatT2 === ETAT_FRAICHEUR_PERIMEE || etatT2 === "perimee").toBe(
+      true,
+    );
     // Signalement explicite de péremption (état `perimee` ou champ dédié).
     expect(
       etatT2 === "perimee" ||

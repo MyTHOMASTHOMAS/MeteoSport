@@ -338,7 +338,9 @@ function formatHeureAffichee(iso: string): RegExp {
   const hh = m?.[1] ?? "";
   const mm = m?.[2] ?? "";
   // Ne dépend pas du fuseau machine (revue CASE) : heure locale Réunion.
-  return new RegExp(`${Number(hh)}\\s*[h:]\\s*${mm === "00" ? "00|" : `${mm}|`}${hh}:${mm}|${hh}h${mm === "00" ? "" : mm}`);
+  return new RegExp(
+    `${Number(hh)}\\s*[h:]\\s*${mm === "00" ? "00|" : `${mm}|`}${hh}:${mm}|${hh}h${mm === "00" ? "" : mm}`,
+  );
 }
 
 function formatMajAffichee(iso: string): RegExp {
@@ -356,7 +358,9 @@ function lignesAffichees(): HTMLElement[] {
   const parRole = screen.queryAllByRole("listitem");
   if (parRole.length > 0) return parRole;
 
-  const parTestId = screen.queryAllByTestId(/meteo-ligne|weather-line|passage/i);
+  const parTestId = screen.queryAllByTestId(
+    /meteo-ligne|weather-line|passage/i,
+  );
   if (parTestId.length > 0) return parTestId;
 
   const region =
@@ -399,10 +403,7 @@ async function revelerToutesLesLignes(
   }
 }
 
-function assertLigneDispo(
-  el: HTMLElement,
-  ligne: LigneMeteo,
-): void {
+function assertLigneDispo(el: HTMLElement, ligne: LigneMeteo): void {
   const texte = el.textContent ?? "";
   expect(texte.includes(ligne.sentier), `L${ligne.n} sentier`).toBe(true);
   expect(
@@ -524,11 +525,13 @@ describe("CASE-METEO-41 — météo de chaque passage affichée", () => {
     globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (/\/api\/session\b/.test(url)) {
-        return Promise.resolve(reponseJson({
-          connecte: true,
-          identifiant: "utilisateur.meteo41@exemple.re",
-          roles: [ROLE_UTILISATEUR],
-        }));
+        return Promise.resolve(
+          reponseJson({
+            connecte: true,
+            identifiant: "utilisateur.meteo41@exemple.re",
+            roles: [ROLE_UTILISATEUR],
+          }),
+        );
       }
       if (/\/api\/trail\//.test(url)) {
         return Promise.resolve(reponseJson(itineraireCourant));

@@ -22,12 +22,7 @@
  * - Route `POST /api/trail/suggestion` ← SRV-CTL-004
  *   (`signature-server-controllers.md`)
  */
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -91,9 +86,7 @@ function reponseSuggestionAcceptee(): Response {
   );
 }
 
-function lireCorpsJson(
-  init?: RequestInit,
-): Promise<Record<string, unknown>> {
+function lireCorpsJson(init?: RequestInit): Promise<Record<string, unknown>> {
   if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
@@ -213,11 +206,7 @@ function typeSortieDepuisCorps(
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replace(/[\s-]+/g, "_");
-  if (
-    texte === "aller_simple" ||
-    texte === "simple" ||
-    texte === "one_way"
-  ) {
+  if (texte === "aller_simple" || texte === "simple" || texte === "one_way") {
     return "aller_simple";
   }
   if (
@@ -376,20 +365,18 @@ function enKm(valeur: unknown): number | null {
 }
 
 function plageDistancePresente(corps: Record<string, unknown>): boolean {
-  return (
-    champPresent(corps, [
-      "distanceMinKm",
-      "distance_min_km",
-      "distanceMin",
-      "distanceMinM",
-      "distance_min_m",
-      "distanceMaxKm",
-      "distance_max_km",
-      "distanceMax",
-      "distanceMaxM",
-      "distance_max_m",
-    ])
-  );
+  return champPresent(corps, [
+    "distanceMinKm",
+    "distance_min_km",
+    "distanceMin",
+    "distanceMinM",
+    "distance_min_m",
+    "distanceMaxKm",
+    "distance_max_km",
+    "distanceMax",
+    "distanceMaxM",
+    "distance_max_m",
+  ]);
 }
 
 function deniveleDepuisCorps(corps: Record<string, unknown>): unknown {
@@ -479,9 +466,7 @@ function assertAucunSelecteurDeDate(): void {
   const selecteurs = screen.queryAllByRole("button", {
     name: /choisir.*date|autre\s+date|calendrier|date\s+de\s+sortie|demain/i,
   });
-  expect(selecteurs.length, "aucun bouton pour choisir une autre date").toBe(
-    0,
-  );
+  expect(selecteurs.length, "aucun bouton pour choisir une autre date").toBe(0);
 }
 
 async function saisirDepart(
@@ -667,8 +652,7 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /suggérer\s+une\s+trace|lancer\s+la\s+recherche|rechercher|suggérer/i,
-    }) ??
-    screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
+    }) ?? screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
   expect(bouton, "bouton de lancement attendu").toBeTruthy();
   await user.click(bouton!);
 }
@@ -772,10 +756,9 @@ describe("CASE-TRAIL-67 — critères envoyés par la suggestion", () => {
     await lancerRecherche(user);
 
     await waitFor(() => {
-      expect(
-        controle.suggestions.length,
-        "une seule recherche (essai 1)",
-      ).toBe(1);
+      expect(controle.suggestions.length, "une seule recherche (essai 1)").toBe(
+        1,
+      );
     });
 
     const envoi1 = controle.suggestions[0]!;
@@ -826,10 +809,9 @@ describe("CASE-TRAIL-67 — critères envoyés par la suggestion", () => {
     await lancerRecherche(user);
 
     await waitFor(() => {
-      expect(
-        controle.suggestions.length,
-        "une seule recherche (essai 2)",
-      ).toBe(1);
+      expect(controle.suggestions.length, "une seule recherche (essai 2)").toBe(
+        1,
+      );
     });
 
     const envoi2 = controle.suggestions[0]!;
@@ -875,10 +857,9 @@ describe("CASE-TRAIL-67 — critères envoyés par la suggestion", () => {
     await lancerRecherche(user);
 
     await waitFor(() => {
-      expect(
-        controle.suggestions.length,
-        "une seule recherche (essai 3)",
-      ).toBe(1);
+      expect(controle.suggestions.length, "une seule recherche (essai 3)").toBe(
+        1,
+      );
     });
 
     const envoi3 = controle.suggestions[0]!;

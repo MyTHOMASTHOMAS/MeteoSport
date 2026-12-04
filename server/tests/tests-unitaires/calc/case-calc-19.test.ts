@@ -67,25 +67,25 @@ function gelerProfond<T>(valeur: T): T {
  */
 function contexteAvecHistoriqueVu(): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-mode: "aller-retour",
-},
-pointsEau: POINTS_DANS_RAYON,
-sourcePointsEau: Object.freeze({
-etat: "disponible" as const,
-fraiche: true,
-}),
-/** Cas limite 3 — consultation préalable / requête répétée. */
-avertissementDejaVu: true,
-session: Object.freeze({
-avertissementDejaVu: true,
-}),
-parametres: {
-distanceMaxPointEauMetres: 500,
-rayonMaxM: 500,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      mode: "aller-retour",
+    },
+    pointsEau: POINTS_DANS_RAYON,
+    sourcePointsEau: Object.freeze({
+      etat: "disponible" as const,
+      fraiche: true,
+    }),
+    /** Cas limite 3 — consultation préalable / requête répétée. */
+    avertissementDejaVu: true,
+    session: Object.freeze({
+      avertissementDejaVu: true,
+    }),
+    parametres: {
+      distanceMaxPointEauMetres: 500,
+      rayonMaxM: 500,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 function idsDuResultat(resultat: ResultatPointsEau): string[] {
@@ -121,11 +121,11 @@ function lireAvertissementR09(resultat: ResultatPointsEau): AvertissementR09Lu {
     resultat.avertissementR09 ??
     resultat.trace?.avertissementObligatoireR09;
 
+  expect(brut, "avertissementObligatoireR09 absent du résultat").toBeDefined();
   expect(
     brut,
-    "avertissementObligatoireR09 absent du résultat",
-  ).toBeDefined();
-  expect(brut, "avertissementObligatoireR09 ne doit pas être null").not.toBeNull();
+    "avertissementObligatoireR09 ne doit pas être null",
+  ).not.toBeNull();
 
   if (typeof brut === "string") {
     return {
@@ -137,12 +137,7 @@ function lireAvertissementR09(resultat: ResultatPointsEau): AvertissementR09Lu {
 
   const obj = brut as Record<string, unknown>;
   const texte = enTexte(
-    obj.texte ??
-      obj.message ??
-      obj.libelle ??
-      obj.contenu ??
-      obj.valeur ??
-      "",
+    obj.texte ?? obj.message ?? obj.libelle ?? obj.contenu ?? obj.valeur ?? "",
   );
   const masquableBrut =
     obj.masquable ?? obj.estMasquable ?? obj.masquableParUtilisateur;

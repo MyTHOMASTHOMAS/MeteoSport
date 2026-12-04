@@ -141,61 +141,61 @@ function passages(options: {
 
 function contexteSousCasA(): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-passages: passages({ meteoT2: null }),
-},
-etatsSentiers: Object.freeze([
-Object.freeze({ sentier: "S1",etat: "ouvert" as const }),
-Object.freeze({ sentier: "S2",etat: "ouvert" as const }),
-]),
-vigilances: Object.freeze([]),
-sourceVigilances: Object.freeze({
-etat: "disponible" as const,
-fraiche: true,
-dateMiseAJour: DATE_MAJ_FRAICHE,
-}),
-pluieRecenteParZone: Object.freeze({
-"Zone A": Object.freeze({ cumul48hMm: 5,fraiche: true }),
-"Zone B": Object.freeze({ cumul48hMm: 5,fraiche: true }),
-}),
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      passages: passages({ meteoT2: null }),
+    },
+    etatsSentiers: Object.freeze([
+      Object.freeze({ sentier: "S1", etat: "ouvert" as const }),
+      Object.freeze({ sentier: "S2", etat: "ouvert" as const }),
+    ]),
+    vigilances: Object.freeze([]),
+    sourceVigilances: Object.freeze({
+      etat: "disponible" as const,
+      fraiche: true,
+      dateMiseAJour: DATE_MAJ_FRAICHE,
+    }),
+    pluieRecenteParZone: Object.freeze({
+      "Zone A": Object.freeze({ cumul48hMm: 5, fraiche: true }),
+      "Zone B": Object.freeze({ cumul48hMm: 5, fraiche: true }),
+    }),
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 /** Sous-cas B : S1 fermé R-02 + même filet altitude. */
 function contexteSousCasB(): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-passages: passages({ meteoT2: null }),
-},
-etatsSentiers: Object.freeze([
-Object.freeze({
-sentier: "S1",
-etat: "ferme" as const,
-motifFermeture: "R-02",
-}),
-Object.freeze({ sentier: "S2",etat: "ouvert" as const }),
-]),
-vigilances: Object.freeze([]),
-sourceVigilances: Object.freeze({
-etat: "disponible" as const,
-fraiche: true,
-dateMiseAJour: DATE_MAJ_FRAICHE,
-}),
-pluieRecenteParZone: Object.freeze({
-"Zone A": Object.freeze({ cumul48hMm: 5,fraiche: true }),
-"Zone B": Object.freeze({ cumul48hMm: 5,fraiche: true }),
-}),
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      passages: passages({ meteoT2: null }),
+    },
+    etatsSentiers: Object.freeze([
+      Object.freeze({
+        sentier: "S1",
+        etat: "ferme" as const,
+        motifFermeture: "R-02",
+      }),
+      Object.freeze({ sentier: "S2", etat: "ouvert" as const }),
+    ]),
+    vigilances: Object.freeze([]),
+    sourceVigilances: Object.freeze({
+      etat: "disponible" as const,
+      fraiche: true,
+      dateMiseAJour: DATE_MAJ_FRAICHE,
+    }),
+    pluieRecenteParZone: Object.freeze({
+      "Zone A": Object.freeze({ cumul48hMm: 5, fraiche: true }),
+      "Zone B": Object.freeze({ cumul48hMm: 5, fraiche: true }),
+    }),
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 function normaliserNiveau(brut: unknown): string {
@@ -219,7 +219,8 @@ function verdictDuResultat(resultat: ResultatVerdict): string {
   const niveau = normaliserNiveau(brut);
   if (niveau === "favorable") return VERDICT_FAVORABLE;
   if (niveau === "defavorable") return VERDICT_DEFAVORABLE;
-  if (niveau === "a_risque" || niveau.includes("risque")) return VERDICT_A_RISQUE;
+  if (niveau === "a_risque" || niveau.includes("risque"))
+    return VERDICT_A_RISQUE;
   return niveau;
 }
 
@@ -231,10 +232,14 @@ function verdictIncomplet(resultat: ResultatVerdict): boolean {
     resultat.trace?.verdictIncomplet;
   if (typeof brut === "boolean") return brut;
   const texte = JSON.stringify(resultat).toLowerCase();
-  return texte.includes("verdict incomplet") || texte.includes("verdict_incomplet");
+  return (
+    texte.includes("verdict incomplet") || texte.includes("verdict_incomplet")
+  );
 }
 
-function criteresDuResultat(resultat: ResultatVerdict): Record<string, unknown>[] {
+function criteresDuResultat(
+  resultat: ResultatVerdict,
+): Record<string, unknown>[] {
   const brut =
     resultat.criteresDeclenches ??
     resultat.criteres ??
@@ -264,7 +269,9 @@ function estNonEvaluable(critere: Record<string, unknown>): boolean {
   );
 }
 
-function criteresHorairesZoneBNonEvaluables(resultat: ResultatVerdict): boolean {
+function criteresHorairesZoneBNonEvaluables(
+  resultat: ResultatVerdict,
+): boolean {
   const criteres = criteresDuResultat(resultat);
   const surZoneBOuT2 = criteres.filter((c) => {
     const texte = JSON.stringify(c).toLowerCase();
@@ -302,7 +309,8 @@ function heurePassageT2(resultat: ResultatVerdict): unknown {
   /** Repli : champ dédié. */
   const dedie =
     (resultat as { heurePassageT2?: unknown }).heurePassageT2 ??
-    (resultat as { trace?: { heurePassageT2?: unknown } }).trace?.heurePassageT2;
+    (resultat as { trace?: { heurePassageT2?: unknown } }).trace
+      ?.heurePassageT2;
   return dedie === undefined ? null : dedie;
 }
 
@@ -318,7 +326,7 @@ function aucuneHeureInventeeZoneB(resultat: ResultatVerdict): void {
   const criteres = criteresDuResultat(resultat);
   for (const c of criteres) {
     const t = JSON.stringify(c).toLowerCase();
-    if (!(t.includes("zone b") || t.includes("\"t2\""))) continue;
+    if (!(t.includes("zone b") || t.includes('"t2"'))) continue;
     if (estNonEvaluable(c)) continue;
     const heureCritere = c.heure ?? c.heurePassage;
     expect(

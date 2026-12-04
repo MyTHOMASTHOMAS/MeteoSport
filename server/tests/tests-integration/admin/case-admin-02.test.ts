@@ -99,7 +99,6 @@ const CORPS_TRAJET_CONSEILLE = Object.freeze({
   deniveleAccepte: 500,
 });
 
-
 type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;
 };

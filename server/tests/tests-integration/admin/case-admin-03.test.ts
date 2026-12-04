@@ -115,7 +115,6 @@ const OPERATIONS_ALERTES = Object.freeze([
   }),
 ]);
 
-
 type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;
 };
@@ -162,7 +161,9 @@ function extraireListeAlertes(corps: unknown): Record<string, unknown>[] {
   if (Array.isArray(corps)) {
     return corps.filter(
       (element): element is Record<string, unknown> =>
-        element !== null && typeof element === "object" && !Array.isArray(element),
+        element !== null &&
+        typeof element === "object" &&
+        !Array.isArray(element),
     );
   }
   if (corps !== null && typeof corps === "object") {
@@ -519,9 +520,8 @@ describe("CASE-ADMIN-03 — gestion alertes rattachements et durée", () => {
     expect(lireActiviteIds(alerte1ListeModifiee!)).toEqual([ID_S1]);
 
     // --- AC-2 cas limites 4 et 5 : rejets 400 (0 alerte créée) ---
-    const compteAvantRejets = await compterAlertesEnCoursEnBase(
-      INSTANT_INITIAL_ISO,
-    );
+    const compteAvantRejets =
+      await compterAlertesEnCoursEnBase(INSTANT_INITIAL_ISO);
 
     const reponseSansActivite = await clientAdmin.fetch("/api/admin/alertes", {
       method: "POST",
@@ -588,10 +588,12 @@ describe("CASE-ADMIN-03 — gestion alertes rattachements et durée", () => {
     );
     expect(idsEnCoursApresEcheance).toContain(idAlerte1!);
     expect(idsEnCoursApresEcheance).not.toContain(idAlerte2!);
-    expect(trouverAlerte(listeApresEcheance.corps, idAlerte2!) === undefined ||
-      alerteMarqueeEnCours(
-        trouverAlerte(listeApresEcheance.corps, idAlerte2!)!,
-      ) === false).toBe(true);
+    expect(
+      trouverAlerte(listeApresEcheance.corps, idAlerte2!) === undefined ||
+        alerteMarqueeEnCours(
+          trouverAlerte(listeApresEcheance.corps, idAlerte2!)!,
+        ) === false,
+    ).toBe(true);
 
     // --- AC-4 : DELETE alerte 1 → plus « en cours » ---
     horloge.fixer(INSTANT_INITIAL_ISO);
@@ -607,9 +609,9 @@ describe("CASE-ADMIN-03 — gestion alertes rattachements et durée", () => {
     const alerte1ApresRetrait = await lireAlerteEnBase(idAlerte1!);
     expect(alerte1ApresRetrait).toBeDefined();
     expect(alerte1ApresRetrait!.retire_le).not.toBeNull();
-    expect(
-      new Date(String(alerte1ApresRetrait!.retire_le)).toISOString(),
-    ).toBe(new Date(INSTANT_INITIAL_ISO).toISOString());
+    expect(new Date(String(alerte1ApresRetrait!.retire_le)).toISOString()).toBe(
+      new Date(INSTANT_INITIAL_ISO).toISOString(),
+    );
 
     expect(await compterAlertesEnCoursEnBase(INSTANT_INITIAL_ISO)).toBe(0);
 

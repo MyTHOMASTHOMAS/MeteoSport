@@ -199,9 +199,9 @@ describe("CASE-ARCH-14 — Composition Root et arrêt gracieux", () => {
         poolFermer: 0,
       };
 
-      const dependances = (creerDependancesTest({
-horloge,
-})) as unknown as Record<string, unknown>;
+      const dependances = creerDependancesTest({
+        horloge,
+      }) as unknown as Record<string, unknown>;
       instrumenterFermetures(dependances, compteurs);
 
       const ressourcesAvantDemarrage = compterRessourcesActives();

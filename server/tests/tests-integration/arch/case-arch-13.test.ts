@@ -85,10 +85,7 @@ type CompteurPort = { appels: number };
 
 type DependancesApplication = Record<NomPortObligatoire, unknown> & {
   accesBdd: {
-    query: (
-      texte: string,
-      valeurs?: readonly unknown[],
-    ) => Promise<unknown>;
+    query: (texte: string, valeurs?: readonly unknown[]) => Promise<unknown>;
   };
 };
 
@@ -165,9 +162,9 @@ describe("CASE-ARCH-13 — inversion de contrôle et doubles de test", () => {
       maintenant: () => new Date(INSTANT_FIXE),
     };
 
-    const dependancesBase = (creerDependancesTest({
+    const dependancesBase = creerDependancesTest({
       horloge,
-    })) as DependancesApplication;
+    }) as DependancesApplication;
 
     for (const nom of PORTS_OBLIGATOIRES) {
       expect(
@@ -192,7 +189,11 @@ describe("CASE-ARCH-13 — inversion de contrôle et doubles de test", () => {
       ...instrumentees,
     } as DependancesApplication;
 
-    const application = creerApplication((dependancesInstrumentees) as unknown as Parameters<typeof creerApplication>[0]);
+    const application = creerApplication(
+      dependancesInstrumentees as unknown as Parameters<
+        typeof creerApplication
+      >[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -268,7 +269,11 @@ describe("CASE-ARCH-13 — inversion de contrôle et doubles de test", () => {
         unknown
       >;
       delete incomplet[nomOmis];
-      expect(() => creerApplication((incomplet) as unknown as Parameters<typeof creerApplication>[0])).toThrow();
+      expect(() =>
+        creerApplication(
+          incomplet as unknown as Parameters<typeof creerApplication>[0],
+        ),
+      ).toThrow();
     }
 
     const client = creerClientTest(adresse);

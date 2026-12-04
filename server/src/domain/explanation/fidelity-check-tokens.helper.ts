@@ -95,7 +95,9 @@ function nom(valeur: string | undefined): JetonBrut {
  * @param faits - Faits.
  * @returns Jetons bruts, dans l'ordre des champs.
  */
-function jetonsAplatis(faits: Readonly<FaitsExplication>): readonly JetonBrut[] {
+function jetonsAplatis(
+  faits: Readonly<FaitsExplication>,
+): readonly JetonBrut[] {
   const base = [
     faits.verdict,
     faits.zone,

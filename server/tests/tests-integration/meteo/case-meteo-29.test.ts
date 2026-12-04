@@ -74,9 +74,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -140,7 +141,6 @@ const COMPTE_ADMIN = Object.freeze({
   motDePasse: "Mafate-2027",
 });
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -157,11 +157,7 @@ type SourceSimulee = Omit<SourceExterne, "collecter"> & {
   dateMaj: string;
   dateReception: string;
   compteurAppels: number;
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   arreterSansEchec: () => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
@@ -305,14 +301,18 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     collecter() {
       source.compteurAppels += 1;
       if (source.mode !== "repondre") {
-        return Promise.resolve(Object.freeze({ ignore: true, motif: "collecte_arretee" }));
+        return Promise.resolve(
+          Object.freeze({ ignore: true, motif: "collecte_arretee" }),
+        );
       }
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: source.payload,
-      }));
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: source.payload,
+        }),
+      );
     },
   };
   return source;
@@ -342,25 +342,25 @@ async function demarrerApplication(): Promise<ContexteApp> {
   marines.repondre(payloadMarines(), MAJ, REC);
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [previsions,marines],
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-[CLE_AGE_PREV]: 6,
-[CLE_AGE_MARINES]: 6,
-}),
-catalogueSources: gelerProfond({
-[previsions.id]: {
-sourceGratuite: true,
-typesDonnees: ["previsions"],
-},
-[marines.id]: {
-sourceGratuite: true,
-typesDonnees: ["marines"],
-},
-}),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [previsions, marines],
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      [CLE_AGE_PREV]: 6,
+      [CLE_AGE_MARINES]: 6,
+    }),
+    catalogueSources: gelerProfond({
+      [previsions.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["previsions"],
+      },
+      [marines.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["marines"],
+      },
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -376,7 +376,9 @@ typesDonnees: ["marines"],
     creerServiceParametres({
       accesBdd: dependances.accesBdd,
       horloge,
-      journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceParametres>[0]["journaliseur"],
+      journaliseur: dependances.journaliseur as Parameters<
+        typeof creerServiceParametres
+      >[0]["journaliseur"],
     });
 
   const application = creerApplication({
@@ -622,8 +624,7 @@ function lirePrevisions(corps: unknown): EtatLecture {
   const date = extraireDate(corps);
   const messageIndispo = signalIndisponible(corps);
   const marqueurPresent = contientMarqueur(corps, MARQUEUR_PREV);
-  const disponible =
-    valeur === TEMP_10H && !messageIndispo && marqueurPresent;
+  const disponible = valeur === TEMP_10H && !messageIndispo && marqueurPresent;
   return {
     disponible,
     valeur,
@@ -638,8 +639,7 @@ function lireMarines(corps: unknown): EtatLecture {
   const date = extraireDate(corps);
   const messageIndispo = signalIndisponible(corps);
   const marqueurPresent = contientMarqueur(corps, MARQUEUR_MAR);
-  const disponible =
-    valeur === HOULE_M && !messageIndispo && marqueurPresent;
+  const disponible = valeur === HOULE_M && !messageIndispo && marqueurPresent;
   return {
     disponible,
     valeur,

@@ -48,7 +48,6 @@ const VALEURS_MODIFICATION = Object.freeze({
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_PROFIL = "/api/moi/profil";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseJson = { statut: number; corps: unknown };
@@ -236,9 +235,7 @@ describe("CASE-AUTH-33 — saisie, modification et effacement du profil", () => 
       etat[champ] = VALEURS_SAISIE[champ];
       const stocke = await lireProfilEnBase(accesBdd, IDENTIFIANT);
       assertProfilCorrespond(stocke, etat, `après saisie « ${champ} »`);
-      expect(compterDonneesEnregistrees(etat)).toBe(
-        CHAMPS.indexOf(champ) + 1,
-      );
+      expect(compterDonneesEnregistrees(etat)).toBe(CHAMPS.indexOf(champ) + 1);
     }
     expect(compterDonneesEnregistrees(etat)).toBe(4);
 
@@ -275,9 +272,7 @@ describe("CASE-AUTH-33 — saisie, modification et effacement du profil", () => 
       etat[champ] = null;
       const stocke = await lireProfilEnBase(accesBdd, IDENTIFIANT);
       assertProfilCorrespond(stocke, etat, `après effacement « ${champ} »`);
-      expect(compterDonneesEnregistrees(etat)).toBe(
-        3 - CHAMPS.indexOf(champ),
-      );
+      expect(compterDonneesEnregistrees(etat)).toBe(3 - CHAMPS.indexOf(champ));
     }
     expect(compterDonneesEnregistrees(etat)).toBe(0);
 

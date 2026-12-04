@@ -51,9 +51,21 @@ type ChampForme = (typeof CHAMPS)[number];
  * Poids : trop petite 29,9 ; trop grandes 250,1 et 500 ; négative -1.
  */
 const VALEURS_REFUSEES = Object.freeze([
-  Object.freeze({ champ: "age" as const, valeur: 14, verifierAttestation: true }),
-  Object.freeze({ champ: "age" as const, valeur: 101, verifierAttestation: false }),
-  Object.freeze({ champ: "age" as const, valeur: -1, verifierAttestation: false }),
+  Object.freeze({
+    champ: "age" as const,
+    valeur: 14,
+    verifierAttestation: true,
+  }),
+  Object.freeze({
+    champ: "age" as const,
+    valeur: 101,
+    verifierAttestation: false,
+  }),
+  Object.freeze({
+    champ: "age" as const,
+    valeur: -1,
+    verifierAttestation: false,
+  }),
   Object.freeze({
     champ: "poids" as const,
     valeur: 29.9,
@@ -120,7 +132,6 @@ const BORNES_ACCEPTEES = Object.freeze([
 
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_PROFIL = "/api/moi/profil";
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 

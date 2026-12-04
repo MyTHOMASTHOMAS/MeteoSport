@@ -615,10 +615,7 @@ function detecterViolationsMatrice(
               }),
             );
           }
-        } else if (
-          fromSub in NIVEAUX_FEATURES &&
-          toSub in NIVEAUX_FEATURES
-        ) {
+        } else if (fromSub in NIVEAUX_FEATURES && toSub in NIVEAUX_FEATURES) {
           const nFrom = NIVEAUX_FEATURES[fromSub as FeatureSub];
           const nTo = NIVEAUX_FEATURES[toSub as FeatureSub];
           // ∥ au même niveau : interdire les imports croisés (comme domain/ / services/)

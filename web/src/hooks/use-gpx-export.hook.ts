@@ -131,7 +131,10 @@ export function useGpxExport(): EtatHookExportGpx {
       setAvertissements([]);
       setTrajetConseilleRecalcule(null);
       try {
-        const reponse = await validerTraceGpx({ type, confirmation: isConfirmation });
+        const reponse = await validerTraceGpx({
+          type,
+          confirmation: isConfirmation,
+        });
         if (reponse.ok) {
           appliquerIssueValidation(reponse.donnees);
           return reponse;

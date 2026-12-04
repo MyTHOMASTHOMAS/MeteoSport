@@ -61,9 +61,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -108,11 +109,7 @@ type CriterePeche = (typeof CRITERES_PECHE)[number];
 type Situation = {
   readonly n: 1 | 2 | 3 | 4 | 5;
   readonly donneeSansSource:
-    | "houle"
-    | "maree"
-    | "etat_sentiers"
-    | "previsions"
-    | "vigilances";
+    "houle" | "maree" | "etat_sentiers" | "previsions" | "vigilances";
   readonly raison: string;
 };
 
@@ -145,14 +142,12 @@ const SITUATIONS: readonly Situation[] = Object.freeze([
 ]);
 
 /** Critères retirés — Gherkin / Résultat attendu. */
-const CRITERES_RETIRES: Readonly<
-  Record<1 | 2 | 4, readonly CriterePeche[]>
-> = Object.freeze({
-  1: Object.freeze(["houle"] as const),
-  2: Object.freeze(["maree"] as const),
-  4: Object.freeze(["vent", "pluie"] as const),
-});
-
+const CRITERES_RETIRES: Readonly<Record<1 | 2 | 4, readonly CriterePeche[]>> =
+  Object.freeze({
+    1: Object.freeze(["houle"] as const),
+    2: Object.freeze(["maree"] as const),
+    4: Object.freeze(["vent", "pluie"] as const),
+  });
 
 type SourceSimulee = SourceExterne & {
   readonly id: string;
@@ -207,11 +202,13 @@ function creerSourceSimulee(
     },
     collecter() {
       source.appels += 1;
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: MAJ_ISO,
-        dateReception: MAJ_ISO,
-        donnees: Object.freeze({ ok: true }),
-      }));
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: MAJ_ISO,
+          dateReception: MAJ_ISO,
+          donnees: Object.freeze({ ok: true }),
+        }),
+      );
     },
   };
   return source as unknown as SourceSimulee;
@@ -300,25 +297,23 @@ function cataloguePourSituation(
   return catalogue;
 }
 
-async function demarrerApplication(
-  situation: Situation,
-): Promise<ContexteApp> {
+async function demarrerApplication(situation: Situation): Promise<ContexteApp> {
   const horloge = creerHorlogePilotable(INSTANT_ISO);
   const sources = assemblerSources(situation);
 
   const dependances = creerDependancesTest({
-horloge,
-parametresMetier: gelerProfond({
-"age_max.previsions": AGE_MAX_HEURES,
-"age_max.marines": AGE_MAX_HEURES,
-"age_max.vigilances": AGE_MAX_HEURES,
-"age_max.etat_sentiers": AGE_MAX_HEURES,
-}),
-catalogueSources: cataloguePourSituation(situation),
-registreSources: sources,
-// Base vide de données externes à chaque démarrage (revue CASE).
-cacheExterneVide: true,
-}) as unknown as {
+    horloge,
+    parametresMetier: gelerProfond({
+      "age_max.previsions": AGE_MAX_HEURES,
+      "age_max.marines": AGE_MAX_HEURES,
+      "age_max.vigilances": AGE_MAX_HEURES,
+      "age_max.etat_sentiers": AGE_MAX_HEURES,
+    }),
+    catalogueSources: cataloguePourSituation(situation),
+    registreSources: sources,
+    // Base vide de données externes à chaque démarrage (revue CASE).
+    cacheExterneVide: true,
+  }) as unknown as {
     accesBdd: AccesBdd;
   } & Record<string, unknown>;
 
@@ -333,7 +328,9 @@ cacheExterneVide: true,
     }
   }
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -541,9 +538,7 @@ function collecterChaines(valeur: unknown, acc: string[] = []): string[] {
   return acc;
 }
 
-function extraireCritères(
-  corps: unknown,
-): ReadonlyArray<{
+function extraireCritères(corps: unknown): ReadonlyArray<{
   nom: string;
   retire?: boolean;
   motif?: string;
@@ -580,18 +575,16 @@ function extraireCritères(
     const nom = enTexte(
       o.nom ?? o.critere ?? o.critère ?? o.id ?? o.code ?? "",
     ).toLowerCase();
-    if (
-      CRITERES_PECHE.some((c) => nom.includes(c) || nom.includes("marée"))
-    ) {
+    if (CRITERES_PECHE.some((c) => nom.includes(c) || nom.includes("marée"))) {
       resultat.push({
         nom: nom.normalize("NFD").replace(/\p{M}/gu, ""),
         retire: Boolean(
           o.retire === true ||
-            o.retireSansSource === true ||
-            o.sansSource === true ||
-            enTexte(o.motif ?? o.statut ?? "")
-              .toLowerCase()
-              .includes("sans source"),
+          o.retireSansSource === true ||
+          o.sansSource === true ||
+          enTexte(o.motif ?? o.statut ?? "")
+            .toLowerCase()
+            .includes("sans source"),
         ),
         motif: enTexte(o.motif ?? o.raison ?? o.statut ?? ""),
         valeur: o.valeur ?? o.value,
@@ -609,10 +602,7 @@ function extraireCritères(
 }
 
 function normaliserNomCritere(nom: string): string {
-  const n = nom
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  const n = nom.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
   if (n.includes("houle")) return "houle";
   if (n.includes("maree") || n.includes("mare")) return "maree";
   if (n.includes("vent")) return "vent";
@@ -692,15 +682,19 @@ describe("CASE-METEO-04 — suites sans source gratuite", () => {
 
       // ---------- Critères de pêche (situations 1, 2, 4) ----------
       if (situation.n === 1 || situation.n === 2 || situation.n === 4) {
-        const reco = await lireJson(clientUtilisateur, "/api/peche/recommandation", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            debut: CRENEAU_PECHE.debut,
-            fin: CRENEAU_PECHE.fin,
-            spotId: ID_SPOT,
-          }),
-        });
+        const reco = await lireJson(
+          clientUtilisateur,
+          "/api/peche/recommandation",
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              debut: CRENEAU_PECHE.debut,
+              fin: CRENEAU_PECHE.fin,
+              spotId: ID_SPOT,
+            }),
+          },
+        );
         expect(reco.statut).toBe(200);
 
         const criteres = extraireCritères(reco.corps);
@@ -845,13 +839,11 @@ describe("CASE-METEO-04 — suites sans source gratuite", () => {
         expect(chaines.includes("indisponible")).toBe(true);
         expect(chaines.includes(ZONE_COTE_OUEST.toLowerCase())).toBe(true);
         expect(
-          chaines.includes(NOM_SPOT.toLowerCase()) ||
-            chaines.includes("spot"),
+          chaines.includes(NOM_SPOT.toLowerCase()) || chaines.includes("spot"),
         ).toBe(true);
 
         const o = spot.corps as Record<string, unknown>;
-        const vig =
-          o.vigilances ?? o.vigilance ?? o.niveauVigilance ?? null;
+        const vig = o.vigilances ?? o.vigilance ?? o.niveauVigilance ?? null;
         expect(
           vig === null ||
             vig === undefined ||

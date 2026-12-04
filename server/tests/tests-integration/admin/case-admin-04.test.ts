@@ -143,7 +143,6 @@ const CORPS_COMPARATEUR = Object.freeze({
   heureDebut: null,
 });
 
-
 type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;
 };
@@ -190,7 +189,9 @@ function extraireListeAlertes(corps: unknown): Record<string, unknown>[] {
   if (Array.isArray(corps)) {
     return corps.filter(
       (element): element is Record<string, unknown> =>
-        element !== null && typeof element === "object" && !Array.isArray(element),
+        element !== null &&
+        typeof element === "object" &&
+        !Array.isArray(element),
     );
   }
   if (corps !== null && typeof corps === "object") {

@@ -123,35 +123,35 @@ function gelerProfond<T>(valeur: T): T {
 
 function contextePointsEau(): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-mode: "aller-retour",
-sentiers: Object.freeze(["Sentier A","Sentier B"]),
-passages: Object.freeze([
-Object.freeze({
-sens: "aller" as const,
-sentiers: Object.freeze(["Sentier A","Sentier B"]),
-}),
-Object.freeze({
-sens: "retour" as const,
-sentiers: Object.freeze(["Sentier A","Branche retour"]),
-}),
-]),
-},
-pointsEau: CANDIDATS_POINTS_EAU,
-sourcePointsEau: Object.freeze({
-etat: "disponible" as const,
-fraiche: true,
-}),
-parametres: {
-/**
-* Distance max point d'eau–tracé (`SPEC-ARCH-05` /
-* `distanceMaxPointEauMetres`, alias CASE `rayonMaxM`).
-*/
-distanceMaxPointEauMetres: RAYON_MAX_M,
-rayonMaxM: RAYON_MAX_M,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      mode: "aller-retour",
+      sentiers: Object.freeze(["Sentier A", "Sentier B"]),
+      passages: Object.freeze([
+        Object.freeze({
+          sens: "aller" as const,
+          sentiers: Object.freeze(["Sentier A", "Sentier B"]),
+        }),
+        Object.freeze({
+          sens: "retour" as const,
+          sentiers: Object.freeze(["Sentier A", "Branche retour"]),
+        }),
+      ]),
+    },
+    pointsEau: CANDIDATS_POINTS_EAU,
+    sourcePointsEau: Object.freeze({
+      etat: "disponible" as const,
+      fraiche: true,
+    }),
+    parametres: {
+      /**
+       * Distance max point d'eau–tracé (`SPEC-ARCH-05` /
+       * `distanceMaxPointEauMetres`, alias CASE `rayonMaxM`).
+       */
+      distanceMaxPointEauMetres: RAYON_MAX_M,
+      rayonMaxM: RAYON_MAX_M,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 type PointLu = {
@@ -169,9 +169,7 @@ function pointsDuResultat(resultat: ResultatPointsEau): PointLu[] {
   expect(Array.isArray(brut)).toBe(true);
 
   return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
-    const identifiant = enTexte(
-      item.identifiant ?? item.id ?? item.code ?? "",
-    );
+    const identifiant = enTexte(item.identifiant ?? item.id ?? item.code ?? "");
     expect(identifiant.length, "point d'eau sans identifiant").toBeGreaterThan(
       0,
     );

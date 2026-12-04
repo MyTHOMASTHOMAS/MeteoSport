@@ -120,7 +120,11 @@ type PointUtm = { readonly est: number; readonly nord: number };
 type JeuGpx19 = {
   readonly contexteAllerSimple: ContexteSimplificationGpx;
   readonly contexteLacets: ContexteSimplificationGpx;
-  readonly pointEauE?: { readonly id: string; readonly est: number; readonly nord: number };
+  readonly pointEauE?: {
+    readonly id: string;
+    readonly est: number;
+    readonly nord: number;
+  };
 };
 
 function gelerProfond<T>(valeur: T): T {
@@ -175,9 +179,7 @@ function idsTrace(resultat: ResultatSimplificationGpx): readonly string[] {
   });
 }
 
-function pointEauE(
-  resultat: ResultatSimplificationGpx,
-): PointUtm | undefined {
+function pointEauE(resultat: ResultatSimplificationGpx): PointUtm | undefined {
   const liste =
     resultat.pointsEau ??
     (resultat as { waypoints?: readonly PointTraceGpx[] }).waypoints ??
@@ -221,8 +223,7 @@ function depassementEcart(resultat: ResultatSimplificationGpx): boolean {
     return resultat.depassementEcart;
   }
   const ind = resultat.indicateursDepassement as
-    | { ecart?: boolean; distance?: boolean }
-    | undefined;
+    { ecart?: boolean; distance?: boolean } | undefined;
   if (ind && typeof ind.ecart === "boolean") {
     return ind.ecart;
   }
@@ -234,8 +235,7 @@ function depassementDistance(resultat: ResultatSimplificationGpx): boolean {
     return resultat.depassementDistance;
   }
   const ind = resultat.indicateursDepassement as
-    | { ecart?: boolean; distance?: boolean }
-    | undefined;
+    { ecart?: boolean; distance?: boolean } | undefined;
   if (ind && typeof ind.distance === "boolean") {
     return ind.distance;
   }
@@ -360,19 +360,19 @@ describe("CASE-GPX-19 — simplification sous plafond, points clés", () => {
       assertIdsExactes(idsTrace(resultat), c.ids, `cas ${c.n} ids`);
 
       // Indicateurs de dépassement (écart / distance).
-      expect(
-        depassementEcart(resultat),
-        `cas ${c.n} dépassement écart`,
-      ).toBe(c.depassementEcart);
+      expect(depassementEcart(resultat), `cas ${c.n} dépassement écart`).toBe(
+        c.depassementEcart,
+      );
       expect(
         depassementDistance(resultat),
         `cas ${c.n} dépassement distance`,
       ).toBe(c.depassementDistance);
 
       // Trace toujours remise (cas 6 : production non bloquée).
-      expect(idsTrace(resultat).length, `cas ${c.n} trace remise`).toBeGreaterThan(
-        0,
-      );
+      expect(
+        idsTrace(resultat).length,
+        `cas ${c.n} trace remise`,
+      ).toBeGreaterThan(0);
     }
 
     // Position de E inchangée dans les cinq premiers cas.
@@ -385,9 +385,9 @@ describe("CASE-GPX-19 — simplification sous plafond, points clés", () => {
 
     // Cas 1 — longueurs et écarts (tolérance 0,01 m).
     const r1 = resultats[0]!;
-    expect(Math.abs(longueurSimplifieeM(r1) - LONGUEUR_CAS_1_M)).toBeLessThanOrEqual(
-      TOLERANCE_LONGUEUR_M,
-    );
+    expect(
+      Math.abs(longueurSimplifieeM(r1) - LONGUEUR_CAS_1_M),
+    ).toBeLessThanOrEqual(TOLERANCE_LONGUEUR_M);
     expect(ecartMaximalM(r1)).toBeCloseTo(ECART_MAX_CAS_1_M, 2);
     expect(ecartDistancePct(r1)).toBeCloseTo(ECART_DISTANCE_CAS_1_PCT, 2);
     // Longueur d'origine documentée (contrôle de cohérence du jeu).

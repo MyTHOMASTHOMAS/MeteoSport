@@ -263,9 +263,7 @@ function extraireRefus(
     readonly erreurs?: readonly DetailRefusEstimation[];
     readonly detailsRefus?: readonly DetailRefusEstimation[];
   };
-  return Object.freeze([
-    ...(r.refus ?? r.erreurs ?? r.detailsRefus ?? []),
-  ]);
+  return Object.freeze([...(r.refus ?? r.erreurs ?? r.detailsRefus ?? [])]);
 }
 
 function estimationsDuResultat(resultat: ResultatEstimationAppels): {
@@ -346,9 +344,9 @@ describe("CASE-METEO-03 — appels estimés sous chaque quota", () => {
       SITUATIONS_PARTAGEES[2]!.limites,
     );
     expect(SITUATIONS_PARTAGEES[1]!.spots).toBe(SITUATIONS_PARTAGEES[2]!.spots);
-    expect(SITUATIONS_PARTAGEES[2]!.zones - SITUATIONS_PARTAGEES[1]!.zones).toBe(
-      1,
-    );
+    expect(
+      SITUATIONS_PARTAGEES[2]!.zones - SITUATIONS_PARTAGEES[1]!.zones,
+    ).toBe(1);
 
     for (const situation of SITUATIONS_PARTAGEES) {
       const resultat = estimerAppelsQuotas(
@@ -420,10 +418,9 @@ describe("CASE-METEO-03 — appels estimés sous chaque quota", () => {
       expect(est.parJour, `situation ${situation.n} : 96 appels/jour`).toBe(
         ESTIMATION_VIGILANCES_JOUR,
       );
-      expect(
-        est.parMinute,
-        `situation ${situation.n} : 1 appel/minute`,
-      ).toBe(ESTIMATION_VIGILANCES_MINUTE);
+      expect(est.parMinute, `situation ${situation.n} : 1 appel/minute`).toBe(
+        ESTIMATION_VIGILANCES_MINUTE,
+      );
 
       if (situation.attendu === "accepte") {
         expect(estAccepte(resultat), `situation ${situation.n} acceptée`).toBe(
@@ -455,8 +452,7 @@ describe("CASE-METEO-03 — appels estimés sous chaque quota", () => {
     // --- Application réelle : découpage / spots / sources / limites lus ---
     // (jamais recopiés) ; le contrôle encapsule strict < chaque limite,
     // plafonds d'équipe et totaux des quotas partagés (P-4, P-15).
-    const configReelle =
-      CONFIGURATION_ESTIMATION_REELLE;
+    const configReelle = CONFIGURATION_ESTIMATION_REELLE;
     expect(
       configReelle.nombreZones,
       "découpage réel : au moins une zone",
@@ -470,9 +466,7 @@ describe("CASE-METEO-03 — appels estimés sous chaque quota", () => {
       "sources réelles : liste non vide",
     ).toBeGreaterThan(0);
 
-    const resultatReel = estimerAppelsQuotas(
-      configReelle,
-    );
+    const resultatReel = estimerAppelsQuotas(configReelle);
 
     expect(
       estAccepte(resultatReel),

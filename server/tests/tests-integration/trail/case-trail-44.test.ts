@@ -39,7 +39,9 @@ import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
 import type {
-  SecteurCollecte, SourceExterne } from "../../../src/types/weather-source.types.js";
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -75,9 +77,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -314,19 +317,23 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return Promise.resolve(gelerProfond({
-          donnees: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        }));
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return Promise.resolve(gelerProfond({
-        donnees: source.payloadDefaut,
-        dateMiseAJour: source.majDefaut,
-        dateReception: source.recDefaut,
-        natureDate: "producteur",
-      }));
+      return Promise.resolve(
+        gelerProfond({
+          donnees: source.payloadDefaut,
+          dateMiseAJour: source.majDefaut,
+          dateReception: source.recDefaut,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -475,14 +482,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
      VALUES ($1, 1, $2), ($3, 1, $4), ($5, 1, $6)
      ON CONFLICT (parcours_id, ordre) DO NOTHING`,
-    [
-      ID_PARCOURS_LPM,
-      ID_S2,
-      ID_PARCOURS_RE,
-      ID_S4,
-      ID_PARCOURS_PN,
-      ID_S5,
-    ],
+    [ID_PARCOURS_LPM, ID_S2, ID_PARCOURS_RE, ID_S4, ID_PARCOURS_PN, ID_S5],
   );
 }
 
@@ -494,33 +494,33 @@ async function demarrerContexte(): Promise<Contexte> {
   const sourceEtat = creerSource("src-etat-trail44", "etat_sentiers");
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [sourcePrevisions,sourceEtat],
-ordreCollecte: [sourcePrevisions.id,sourceEtat.id],
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.previsions": 24,
-"age_max.etat_sentiers": 24,
-// Vitesse de test 5 km/h = VMA 10 × 50 % — Données CASE
-"vma.defaut_kmh": 10,
-"vitesse.facteur_vma": 0.5,
-// Plage niveau « endurant » 8–10 h (paramètre de test)
-"suggestion.plage_duree.endurant_min_min": PLAGE_ENDURANT_MIN_MIN,
-"suggestion.plage_duree.endurant_max_min": PLAGE_ENDURANT_MAX_MIN,
-"nombre_max_chemins_explores": 100,
-}),
-catalogueSources: gelerProfond({
-[sourcePrevisions.id]: {
-sourceGratuite: true,
-typesDonnees: ["previsions"],
-},
-[sourceEtat.id]: {
-sourceGratuite: true,
-typesDonnees: ["etat_sentiers"],
-},
-}),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [sourcePrevisions, sourceEtat],
+    ordreCollecte: [sourcePrevisions.id, sourceEtat.id],
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": 24,
+      "age_max.etat_sentiers": 24,
+      // Vitesse de test 5 km/h = VMA 10 × 50 % — Données CASE
+      "vma.defaut_kmh": 10,
+      "vitesse.facteur_vma": 0.5,
+      // Plage niveau « endurant » 8–10 h (paramètre de test)
+      "suggestion.plage_duree.endurant_min_min": PLAGE_ENDURANT_MIN_MIN,
+      "suggestion.plage_duree.endurant_max_min": PLAGE_ENDURANT_MAX_MIN,
+      nombre_max_chemins_explores: 100,
+    }),
+    catalogueSources: gelerProfond({
+      [sourcePrevisions.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["previsions"],
+      },
+      [sourceEtat.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["etat_sentiers"],
+      },
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -529,7 +529,9 @@ typesDonnees: ["etat_sentiers"],
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -702,10 +704,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function idsSentiersDuCorps(corps: unknown): string[] {
@@ -741,9 +740,7 @@ function idsSentiersDuCorps(corps: unknown): string[] {
   return [...new Set(ids)];
 }
 
-function extraireTrajetChoisi(
-  corps: unknown,
-): Record<string, unknown> | null {
+function extraireTrajetChoisi(corps: unknown): Record<string, unknown> | null {
   if (corps == null || typeof corps !== "object") return null;
   const o = corps as Record<string, unknown>;
   const c =
@@ -797,10 +794,10 @@ function estSuggestionS2DansLaPlage(corps: unknown): boolean {
   if (o.dansLaPlage === false || o.suggestionValide === false) return false;
   if (o.aucuneTraceDansPlage === true) return false;
 
-  const trace = (o.trace ??
-    o.itineraire ??
-    o.trajetChoisi ??
-    o) as Record<string, unknown>;
+  const trace = (o.trace ?? o.itineraire ?? o.trajetChoisi ?? o) as Record<
+    string,
+    unknown
+  >;
   const type = enTexte(trace.type ?? trace.typeTrajet ?? "").toLowerCase();
   if (type.includes("proche")) return false;
   if (trace.dansLaPlage === false || trace.estTraceProche === true) {
@@ -892,8 +889,7 @@ function messageAucunTrajetConseille(corps: unknown): boolean {
   return (
     typeMsg.includes("aucun_trajet_conseille") ||
     t.includes("aucun trajet conseille disponible") ||
-    (t.includes("aucun trajet conseille") &&
-      !t.includes("pour ce parcours"))
+    (t.includes("aucun trajet conseille") && !t.includes("pour ce parcours"))
   );
 }
 
@@ -924,15 +920,15 @@ async function suggererAvecConseille(
 
   expect(sugg.statut, `essai ${essai.n} : suggestion acceptée`).toBe(200);
   const choisi = extraireTrajetChoisi(sugg.corps);
-  expect(choisi, `essai ${essai.n} : trajet choisi issu de la suggestion`).toBeTruthy();
+  expect(
+    choisi,
+    `essai ${essai.n} : trajet choisi issu de la suggestion`,
+  ).toBeTruthy();
 
   let conseille = extraireTrajetConseille(sugg.corps);
   let corpsFinal: unknown = sugg.corps;
 
-  if (
-    conseille == null &&
-    !messageAucunTrajetConseille(sugg.corps)
-  ) {
+  if (conseille == null && !messageAucunTrajetConseille(sugg.corps)) {
     const tc = await lireJson(client, "/api/trail/trajet-conseille", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -944,10 +940,7 @@ async function suggererAvecConseille(
     if (tc.statut === 200 && tc.corps != null) {
       corpsFinal = tc.corps;
       conseille = extraireTrajetConseille(tc.corps);
-      if (
-        conseille == null &&
-        messageAucunTrajetConseille(tc.corps)
-      ) {
+      if (conseille == null && messageAucunTrajetConseille(tc.corps)) {
         conseille = null;
       }
     }
@@ -1002,7 +995,8 @@ describe("CASE-TRAIL-44 — plage de suggestion sans effet sur le conseil", () =
         `SELECT etat FROM etat_sentier_recu WHERE sentier_id = $1 LIMIT 1`,
         [ID_S3],
       );
-      const ligneS3 = (etatS3 as unknown as { rows?: Array<{ etat: string }> }).rows?.[0];
+      const ligneS3 = (etatS3 as unknown as { rows?: Array<{ etat: string }> })
+        .rows?.[0];
       expect(
         normaliserEtat(ligneS3?.etat),
         `essai ${essai.n} : S3 ouvert (précondition)`,
@@ -1029,7 +1023,10 @@ describe("CASE-TRAIL-44 — plage de suggestion sans effet sur le conseil", () =
 
       // État fermé de S2 + alerte de fermeture
       const infoS2 = infoSentier(choisi, ID_S2);
-      expect(infoS2, `essai ${essai.n} : S2 présent dans le choisi`).toBeTruthy();
+      expect(
+        infoS2,
+        `essai ${essai.n} : S2 présent dans le choisi`,
+      ).toBeTruthy();
       expect(
         normaliserEtat(infoS2!.etat ?? infoS2!.etatSentier ?? infoS2!.statut),
         `essai ${essai.n} : S2 fermé`,

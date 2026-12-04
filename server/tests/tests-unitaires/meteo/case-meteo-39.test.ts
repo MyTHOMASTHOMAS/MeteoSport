@@ -94,31 +94,31 @@ function empriseRect(
 
 function zonesOrdre(): readonly ZoneMeteo[] {
   return gelerProfond([
-{
-identifiant: ID_A_HAUT,
-nom: ID_A_HAUT,
-type: TYPE_ZONE_SECTEUR_ALTITUDE,
-emprise: empriseRect(55.38,-21.1,55.5,-21.0),
-altitudeMin: ALT_LIMITE_M,
-altitudeMax: null,
-},
-{
-identifiant: ID_B_EST,
-nom: ID_B_EST,
-type: TYPE_ZONE_STATION,
-emprise: empriseRect(55.5,-21.1,55.58,-21.0),
-altitudeMin: null,
-altitudeMax: null,
-},
-{
-identifiant: ID_C_BAS,
-nom: ID_C_BAS,
-type: TYPE_ZONE_SECTEUR_ALTITUDE,
-emprise: empriseRect(55.38,-21.1,55.5,-21.0),
-altitudeMin: null,
-altitudeMax: ALT_LIMITE_M,
-},
-]) as unknown as readonly ZoneMeteo[];
+    {
+      identifiant: ID_A_HAUT,
+      nom: ID_A_HAUT,
+      type: TYPE_ZONE_SECTEUR_ALTITUDE,
+      emprise: empriseRect(55.38, -21.1, 55.5, -21.0),
+      altitudeMin: ALT_LIMITE_M,
+      altitudeMax: null,
+    },
+    {
+      identifiant: ID_B_EST,
+      nom: ID_B_EST,
+      type: TYPE_ZONE_STATION,
+      emprise: empriseRect(55.5, -21.1, 55.58, -21.0),
+      altitudeMin: null,
+      altitudeMax: null,
+    },
+    {
+      identifiant: ID_C_BAS,
+      nom: ID_C_BAS,
+      type: TYPE_ZONE_SECTEUR_ALTITUDE,
+      emprise: empriseRect(55.38, -21.1, 55.5, -21.0),
+      altitudeMin: null,
+      altitudeMax: ALT_LIMITE_M,
+    },
+  ]) as unknown as readonly ZoneMeteo[];
 }
 
 function point3d(lon: number, lat: number, alt: number): Point3D {
@@ -320,9 +320,10 @@ function assertParties(
     );
 
     // Longueur non nulle.
-    expect(Math.abs(lonFin(p) - lonDebut(p)), `${etiquette} longueur > 0`).toBeGreaterThan(
-      TOL_POS,
-    );
+    expect(
+      Math.abs(lonFin(p) - lonDebut(p)),
+      `${etiquette} longueur > 0`,
+    ).toBeGreaterThan(TOL_POS);
 
     sommeParts += partPct(p);
     sommeMontee += monteeM(p);
@@ -340,7 +341,12 @@ function assertParties(
   }
 
   expectProche(sommeParts, 100, TOL_PART_PCT * 5, `${etiquette} somme parts`);
-  expectProche(sommeMontee, 200, TOL_DENIVELE_M * 2, `${etiquette} montée totale`);
+  expectProche(
+    sommeMontee,
+    200,
+    TOL_DENIVELE_M * 2,
+    `${etiquette} montée totale`,
+  );
   expectProche(
     sommeDescente,
     200,
@@ -368,7 +374,12 @@ describe("CASE-METEO-39 — tronçon coupé à chaque zone", () => {
     const lonsSommets = new Set(traceAller.map((p) => p.longitude));
     expect(lonsSommets.has(55.42)).toBe(false);
     expect(lonsSommets.has(55.46)).toBe(false);
-    expectProche(lonFin(partiesAller[0]!), 55.42, TOL_POS, "1re coupure 55,42°");
+    expectProche(
+      lonFin(partiesAller[0]!),
+      55.42,
+      TOL_POS,
+      "1re coupure 55,42°",
+    );
     expectProche(lonFin(partiesAller[1]!), 55.46, TOL_POS, "2e coupure 55,46°");
 
     expect(JSON.stringify(traceAller)).toBe(snapshotTrace);
@@ -427,7 +438,9 @@ describe("CASE-METEO-39 — tronçon coupé à chaque zone", () => {
     expect(zoneIdPartie(partiesT4[0]!)).toBe(ID_B_EST);
 
     // --- Ordre inverse des zones : parties identiques ---
-    const zonesInverse = gelerProfond([...zones].reverse()) as readonly ZoneMeteo[];
+    const zonesInverse = gelerProfond(
+      [...zones].reverse(),
+    ) as readonly ZoneMeteo[];
     const brutInverse = decouperAreteParZones(
       gelerProfond({ points: pointsT1Aller(), zones: zonesInverse }),
     );

@@ -271,8 +271,7 @@ function dateJour(jour: unknown): string {
 function heuresDuJour(jour: unknown): unknown[] {
   const o = commeObjet(jour);
   if (!o) return [];
-  const heures =
-    o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
+  const heures = o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
   return Array.isArray(heures) ? heures : [];
 }
 
@@ -311,8 +310,7 @@ function champMesure(
 function heureLocale(creneau: unknown): number | null {
   const o = commeObjet(creneau);
   if (!o) return null;
-  const brut =
-    o.heureLocale ?? o.heure ?? o.creneau ?? o.debutIso ?? o.debut;
+  const brut = o.heureLocale ?? o.heure ?? o.creneau ?? o.debutIso ?? o.debut;
   if (typeof brut === "number" && brut >= 0 && brut <= 23) return brut;
   if (typeof brut === "string") {
     if (/^\d{4}-\d{2}-\d{2}T/.test(brut)) {
@@ -360,27 +358,18 @@ function assertSynthese(
   etiquette: string,
 ): void {
   expect(estPartielle(syn), `${etiquette} non partielle`).toBe(false);
-  expect(
-    premiereHeureSynthese(syn),
-    `${etiquette} heure début synthèse`,
-  ).toBe(attendue.premiereHeure);
+  expect(premiereHeureSynthese(syn), `${etiquette} heure début synthèse`).toBe(
+    attendue.premiereHeure,
+  );
   expect(
     nombre(
-      champMesure(syn, [
-        "temperatureMinC",
-        "temperatureMinimale",
-        "tempMinC",
-      ]),
+      champMesure(syn, ["temperatureMinC", "temperatureMinimale", "tempMinC"]),
     ),
     `${etiquette} temp min`,
   ).toBe(attendue.temperatureMinC);
   expect(
     nombre(
-      champMesure(syn, [
-        "temperatureMaxC",
-        "temperatureMaximale",
-        "tempMaxC",
-      ]),
+      champMesure(syn, ["temperatureMaxC", "temperatureMaximale", "tempMaxC"]),
     ),
     `${etiquette} temp max`,
   ).toBe(attendue.temperatureMaxC);
@@ -397,30 +386,19 @@ function assertSynthese(
   ).toBe(attendue.pluieTotaleMm);
   expect(
     nombre(
-      champMesure(syn, [
-        "ventMoyenMaxKmh",
-        "ventMoyenMaximal",
-        "ventMaxKmh",
-      ]),
+      champMesure(syn, ["ventMoyenMaxKmh", "ventMoyenMaximal", "ventMaxKmh"]),
     ),
     `${etiquette} vent`,
   ).toBe(attendue.ventMoyenMaxKmh);
   expect(
     nombre(
-      champMesure(syn, [
-        "rafalesMaxKmh",
-        "rafalesMaximales",
-        "rafalesMax",
-      ]),
+      champMesure(syn, ["rafalesMaxKmh", "rafalesMaximales", "rafalesMax"]),
     ),
     `${etiquette} rafales`,
   ).toBe(attendue.rafalesMaxKmh);
 }
 
-function assertAujourdhui(
-  resultat: unknown,
-  attendue: AttenteHorloge,
-): void {
+function assertAujourdhui(resultat: unknown, attendue: AttenteHorloge): void {
   const jour = jourParDate(resultat, JOUR_15);
   expect(jour, "aujourd'hui présent").toBeDefined();
   const heures = heuresDuJour(jour);
@@ -457,20 +435,12 @@ function assertAutreJourComplet(resultat: unknown, date: string): void {
   expect(estPartielle(syn), `${date} non partielle`).toBe(false);
   expect(
     nombre(
-      champMesure(syn, [
-        "temperatureMinC",
-        "temperatureMinimale",
-        "tempMinC",
-      ]),
+      champMesure(syn, ["temperatureMinC", "temperatureMinimale", "tempMinC"]),
     ),
   ).toBe(24);
   expect(
     nombre(
-      champMesure(syn, [
-        "temperatureMaxC",
-        "temperatureMaximale",
-        "tempMaxC",
-      ]),
+      champMesure(syn, ["temperatureMaxC", "temperatureMaximale", "tempMaxC"]),
     ),
   ).toBe(24);
   expect(
@@ -485,20 +455,12 @@ function assertAutreJourComplet(resultat: unknown, date: string): void {
   ).toBe(12);
   expect(
     nombre(
-      champMesure(syn, [
-        "ventMoyenMaxKmh",
-        "ventMoyenMaximal",
-        "ventMaxKmh",
-      ]),
+      champMesure(syn, ["ventMoyenMaxKmh", "ventMoyenMaximal", "ventMaxKmh"]),
     ),
   ).toBe(12);
   expect(
     nombre(
-      champMesure(syn, [
-        "rafalesMaxKmh",
-        "rafalesMaximales",
-        "rafalesMax",
-      ]),
+      champMesure(syn, ["rafalesMaxKmh", "rafalesMaximales", "rafalesMax"]),
     ),
   ).toBe(25);
 }
@@ -510,14 +472,18 @@ describe("CASE-METEO-14 — heures passées et heure en cours", () => {
 
     const previsions = construirePrevisions();
     // Toutes les heures du jour fournies à chaque calcul (revue).
-    expect(previsions.filter((p) => p.debutIso.startsWith(JOUR_15))).toHaveLength(
-      24,
-    );
+    expect(
+      previsions.filter((p) => p.debutIso.startsWith(JOUR_15)),
+    ).toHaveLength(24);
 
     for (const attente of ATTENTES) {
       const instant = instantHorloge(attente.horloge);
       const resultat = preparerPrevisions(
-        (contexte(instant, previsions, dateMajPourHorloge(attente.horloge))) as Parameters<typeof preparerPrevisions>[0],
+        contexte(
+          instant,
+          previsions,
+          dateMajPourHorloge(attente.horloge),
+        ) as Parameters<typeof preparerPrevisions>[0],
       );
 
       expect(listeJours(resultat).map(dateJour)).toEqual([...JOURS]);
@@ -533,11 +499,11 @@ describe("CASE-METEO-14 — heures passées et heure en cours", () => {
     );
     const attente1040 = ATTENTES.find((a) => a.horloge === "10:40")!;
     const resultatManquant = preparerPrevisions(
-      (contexte(
+      contexte(
         instantHorloge("10:40"),
         sans09,
         dateMajPourHorloge("10:40"),
-      )) as Parameters<typeof preparerPrevisions>[0],
+      ) as Parameters<typeof preparerPrevisions>[0],
     );
     assertAujourdhui(resultatManquant, attente1040);
     assertAutreJourComplet(resultatManquant, JOUR_16);

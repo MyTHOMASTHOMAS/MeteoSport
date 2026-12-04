@@ -111,8 +111,7 @@ function ValeurEnregistree(props: {
   if (props.valeur === null) return null;
   return (
     <span className={styles.readonlyValue}>
-      Valeur enregistrée :{" "}
-      {new Intl.NumberFormat("fr-FR").format(props.valeur)}
+      Valeur enregistrée : {new Intl.NumberFormat("fr-FR").format(props.valeur)}
     </span>
   );
 }

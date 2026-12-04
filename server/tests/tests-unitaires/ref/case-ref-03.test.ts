@@ -150,7 +150,11 @@ const SENTIER_S4: SentierPourGraphe = Object.freeze({
 const JONCTION_J1: JonctionDeclaree = Object.freeze({
   id: J1,
   noeudId: N_B,
-  position: Object.freeze({ longitude: 55.42, latitude: -21.02, altitude: 140 }),
+  position: Object.freeze({
+    longitude: 55.42,
+    latitude: -21.02,
+    altitude: 140,
+  }),
 });
 
 const SENTIERS = Object.freeze([
@@ -171,8 +175,7 @@ function idsNoeudsDuSentier(
   sentierId: string,
 ): ReadonlySet<string> {
   const ids = new Set<string>();
-  const aretes: readonly AreteSentier[] =
-    graphe.aretes ?? graphe.edges ?? [];
+  const aretes: readonly AreteSentier[] = graphe.aretes ?? graphe.edges ?? [];
   for (const arete of aretes) {
     const id =
       arete.sentierId ?? arete.sentier?.id ?? (arete as { id?: string }).id;
@@ -205,8 +208,7 @@ function sentierPresentDansGraphe(
   graphe: GrapheSentiers,
   sentierId: string,
 ): boolean {
-  const aretes: readonly AreteSentier[] =
-    graphe.aretes ?? graphe.edges ?? [];
+  const aretes: readonly AreteSentier[] = graphe.aretes ?? graphe.edges ?? [];
   return aretes.some((arete) => {
     const id =
       arete.sentierId ?? arete.sentier?.id ?? (arete as { id?: string }).id;
@@ -265,17 +267,17 @@ describe("CASE-REF-03 — enchaînement par jonction déclarée et sentier isol�
 
     // Alors — chemin continu S1 -> S2 via J1 (N_B).
     expect(peuventEnchainer(graphe, ID_S1, ID_S2)).toBe(true);
-    expect(nombreJonctionsDeclareesPartagees(graphe, ID_S1, ID_S2)).toBeGreaterThan(
-      0,
-    );
+    expect(
+      nombreJonctionsDeclareesPartagees(graphe, ID_S1, ID_S2),
+    ).toBeGreaterThan(0);
     const noeudsS1 = idsNoeudsDuSentier(graphe, ID_S1);
     const noeudsS2 = idsNoeudsDuSentier(graphe, ID_S2);
-    expect(noeudsS1.has(N_B) || [...noeudsS1].some((n) => noeudsS2.has(n))).toBe(
-      true,
-    );
-    expect(noeudsS2.has(N_B) || [...noeudsS1].some((n) => noeudsS2.has(n))).toBe(
-      true,
-    );
+    expect(
+      noeudsS1.has(N_B) || [...noeudsS1].some((n) => noeudsS2.has(n)),
+    ).toBe(true);
+    expect(
+      noeudsS2.has(N_B) || [...noeudsS1].some((n) => noeudsS2.has(n)),
+    ).toBe(true);
 
     // Et — aucun enchaînement S1 / S3 (0 jonction déclarée malgré croisement).
     expect(peuventEnchainer(graphe, ID_S1, ID_S3)).toBe(false);

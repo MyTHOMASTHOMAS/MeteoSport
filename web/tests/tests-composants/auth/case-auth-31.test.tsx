@@ -87,8 +87,7 @@ function caseAcceptationCgu(): HTMLElement {
   const caseCoche =
     screen.queryByRole("checkbox", {
       name: /accepte.*(cgu|conditions)|conditions d'utilisation/i,
-    }) ??
-    screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
+    }) ?? screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
   expect(caseCoche, "case acceptation CGU attendue").toBeTruthy();
   return caseCoche!;
 }
@@ -145,8 +144,7 @@ function assertPolitiqueEtPasCgu(conteneur: HTMLElement): void {
   const titrePolitique =
     within(conteneur).queryByRole("heading", {
       name: /politique de confidentialité/i,
-    }) ??
-    within(conteneur).queryByText(/politique de confidentialité/i);
+    }) ?? within(conteneur).queryByText(/politique de confidentialité/i);
   expect(titrePolitique, "document affiché = politique").toBeTruthy();
 
   expect(
@@ -202,10 +200,12 @@ function installerFetchCompteConnecte(): typeof fetch {
       return Promise.resolve(json(creerConsentement("non_accorde")));
     }
 
-    return Promise.resolve(new Response(JSON.stringify({}), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    }));
+    return Promise.resolve(
+      new Response(JSON.stringify({}), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
   });
   return fetchOriginal;
 }
@@ -276,8 +276,7 @@ describe("CASE-AUTH-31 — politique consultable inscription et compte", () => {
     const boutonPrecedentVersCgu =
       screen.queryByRole("button", {
         name: /précédent|étape précédente|âge et conditions|cgu/i,
-      }) ??
-      screen.queryByRole("button", { name: /^←/ });
+      }) ?? screen.queryByRole("button", { name: /^←/ });
     expect(
       boutonPrecedentVersCgu,
       "contrôle de retour à l'étape CGU attendu",

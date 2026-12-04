@@ -131,9 +131,8 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_A = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_B = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
 const PT_C = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-const PT_D = Object.freeze({ lon: 55.3700, lat: -20.9520, alt: 250 });
-const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550, alt: 250 });
-
+const PT_D = Object.freeze({ lon: 55.37, lat: -20.952, alt: 250 });
+const PT_S3_M = Object.freeze({ lon: 55.352, lat: -20.955, alt: 250 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -147,9 +146,7 @@ type SourceSimulee = {
 };
 
 type OutcomeTelechargement =
-  | "annulation"
-  | "confirmation_requise"
-  | "fichier_direct";
+  "annulation" | "confirmation_requise" | "fichier_direct";
 
 type Situation = {
   readonly n: number;
@@ -263,7 +260,11 @@ function creerSourceSimulee(id: string): SourceSimulee {
 }
 
 function geoJsonLineStringZ(
-  points: readonly { readonly lon: number; readonly lat: number; readonly alt: number }[],
+  points: readonly {
+    readonly lon: number;
+    readonly lat: number;
+    readonly alt: number;
+  }[],
 ): string {
   return JSON.stringify({
     type: "LineString",
@@ -627,7 +628,12 @@ describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", 
        ON CONFLICT (zone_id) DO NOTHING`,
       [ZONE_CRITERE_S2, GEOJSON_EMPRISE_REUNION],
     );
-    await insererSerieMeteoZone(ZONE_CRITERE_S2, 50, 10, INSTANT_VALIDATION_ISO);
+    await insererSerieMeteoZone(
+      ZONE_CRITERE_S2,
+      50,
+      10,
+      INSTANT_VALIDATION_ISO,
+    );
 
     await accesBdd.query(
       `INSERT INTO critere_securite (
@@ -784,7 +790,12 @@ describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", 
            ON CONFLICT (zone_id) DO NOTHING`,
           [ZONE_CRITERE_S3, GEOJSON_EMPRISE_REUNION],
         );
-        await insererSerieMeteoZone(ZONE_CRITERE_S3, 50, 10, INSTANT_CHANGEMENT_ISO);
+        await insererSerieMeteoZone(
+          ZONE_CRITERE_S3,
+          50,
+          10,
+          INSTANT_CHANGEMENT_ISO,
+        );
 
         await accesBdd.query(
           `INSERT INTO critere_securite (
@@ -834,7 +845,12 @@ describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", 
         );
         break;
       case "verdict_a_risque":
-        await insererSerieMeteoZone(ZONE_SECTEUR, 45, 20, INSTANT_CHANGEMENT_ISO);
+        await insererSerieMeteoZone(
+          ZONE_SECTEUR,
+          45,
+          20,
+          INSTANT_CHANGEMENT_ISO,
+        );
         sourceMeteo.repondre(
           Object.freeze({
             zones: Object.freeze({

@@ -56,7 +56,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   fuitesTechniquesOuSensibles: 0,
 });
 
-
 type ReponseErreur = {
   statut: number;
   corpsTexte: string;

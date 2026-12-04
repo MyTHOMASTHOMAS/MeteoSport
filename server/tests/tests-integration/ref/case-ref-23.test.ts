@@ -25,8 +25,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
 import { creerReferentialImportRepository } from "../../../src/libs/db/referential-import.repository.js";
-import { creerReferentialRepository,
-  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
+import {
+  creerReferentialRepository,
+  type DepotReferentielLecture,
+} from "../../../src/libs/db/referential.repository.js";
 import { creerServiceImportReferentiels } from "../../../src/services/referential/referential-import.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -66,7 +68,6 @@ const TRACE_HORS = Object.freeze([
   Object.freeze([55.5, -21.1, 400] as const),
   Object.freeze([55.51, -21.11, 420] as const),
 ]);
-
 
 type LigneRefus = {
   readonly id?: string;
@@ -206,21 +207,25 @@ function creerLecteurImport(
     lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(JSON.stringify(contenu));
     },
     lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(structuredClone(contenu));
     },
     ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
       return Promise.resolve();
-},
+    },
   };
 }
 

@@ -34,8 +34,7 @@ const CHEMIN_INSCRIPTION_API = "/api/auth/inscription";
 const CHEMIN_SESSION_API = "/api/session";
 
 /** Mailpit API HTTP (ADR-004 / docker-compose port 8025). */
-const MAILPIT_BASE =
-  process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:8025";
+const MAILPIT_BASE = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:8025";
 const MAILPIT_MESSAGES = `${MAILPIT_BASE}/api/v1/messages`;
 const DELAI_MAX_COURRIEL_MS = 30_000;
 
@@ -62,7 +61,9 @@ function baseAppOrigin(): string {
   return new URL(brut).origin;
 }
 
-function destinatairesMessage(message: MessageMailpitResume | MessageMailpitDetail): string[] {
+function destinatairesMessage(
+  message: MessageMailpitResume | MessageMailpitDetail,
+): string[] {
   const destinataires = message.To ?? message.to ?? [];
   return destinataires
     .map((d) => (d.Address ?? d.address ?? "").toLowerCase())
@@ -113,12 +114,7 @@ function extraireLienReinitialisation(
   message: MessageMailpitDetail,
   origineApp: string,
 ): string {
-  const contenu = [
-    message.HTML,
-    message.html,
-    message.Text,
-    message.text,
-  ]
+  const contenu = [message.HTML, message.html, message.Text, message.text]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 
@@ -140,7 +136,9 @@ function extraireLienReinitialisation(
       return match[1].replace(/[>,.);]+$/, "");
     }
   }
-  throw new Error("lien de réinitialisation introuvable dans le courriel Mailpit");
+  throw new Error(
+    "lien de réinitialisation introuvable dans le courriel Mailpit",
+  );
 }
 
 async function preparerCompteSansSession(browser: Browser): Promise<void> {
@@ -202,22 +200,18 @@ test.describe("CASE-AUTH-70 — réinitialisation complète par courriel", () =>
 
     // Quand — « Mot de passe oublié » depuis l'écran de connexion de A (UI seule)
     await pageA.goto(CHEMIN_CONNEXION_UI, { waitUntil: "networkidle" });
-    await pageA
-      .getByRole("link", { name: /mot de passe oublié/i })
-      .click();
+    await pageA.getByRole("link", { name: /mot de passe oublié/i }).click();
     await expect(pageA).toHaveURL(
       new RegExp(`${CHEMIN_DEMANDE_REINIT_UI}|oublie|reinitialis`, "i"),
     );
 
     await pageA.getByLabel(/adresse|identifiant|e-?mail/i).fill(IDENTIFIANT);
-    await pageA
-      .getByRole("button", { name: /envoyer|demander|lien/i })
-      .click();
+    await pageA.getByRole("button", { name: /envoyer|demander|lien/i }).click();
 
     // Alors — confirmation de la demande sur A (formulation exacte hors périmètre)
-    await expect(
-      pageA.getByText(/compte|lien|envoy/i).first(),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(pageA.getByText(/compte|lien|envoy/i).first()).toBeVisible({
+      timeout: 15_000,
+    });
 
     // Et — Mailpit reçoit un seul courriel pour julien@exemple.re
     // (attente bornée, sans pause fixe — ADR-011 §13)
@@ -242,7 +236,9 @@ test.describe("CASE-AUTH-70 — réinitialisation complète par courriel", () =>
     // Lien vers l'application testée (pas une autre adresse)
     const urlLien = new URL(lien);
     expect(urlLien.origin).toBe(origineApp);
-    expect(lien).toMatch(/reinitialis|mot-de-passe|password-reset|jeton|token/i);
+    expect(lien).toMatch(
+      /reinitialis|mot-de-passe|password-reset|jeton|token/i,
+    );
 
     // Quand — ouverture du lien dans B (sans donnée de A)
     const cookiesBAvant = await contextB.cookies();
@@ -255,7 +251,9 @@ test.describe("CASE-AUTH-70 — réinitialisation complète par courriel", () =>
         name: /nouveau mot de passe|réinitialis/i,
       }),
     ).toBeVisible({ timeout: 15_000 });
-    await expect(pageB.getByLabel(/nouveau mot de passe|mot de passe/i).first()).toBeVisible();
+    await expect(
+      pageB.getByLabel(/nouveau mot de passe|mot de passe/i).first(),
+    ).toBeVisible();
 
     // Quand — enregistre Lagon-2027 sur cette page
     await pageB
@@ -266,7 +264,9 @@ test.describe("CASE-AUTH-70 — réinitialisation complète par courriel", () =>
     if ((await champConfirmation.count()) > 0) {
       await champConfirmation.fill(NOUVEAU_MOT_DE_PASSE);
     }
-    await pageB.getByRole("button", { name: /enregistrer|valider|confirmer/i }).click();
+    await pageB
+      .getByRole("button", { name: /enregistrer|valider|confirmer/i })
+      .click();
 
     // Alors — réussite indiquée
     await expect(

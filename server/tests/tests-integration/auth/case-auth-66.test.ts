@@ -85,7 +85,6 @@ const ESSAIS = Object.freeze([
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_PROFIL = "/api/moi/profil";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseJson = { statut: number; corps: unknown };
@@ -210,9 +209,10 @@ function assertProfilDepart(stocke: ProfilStocke, libelle: string): void {
  */
 function assertMessageAgeEntier(corps: unknown): void {
   const message = lireMessage(corps).toLocaleLowerCase("fr-FR");
-  expect(message.length, "message de refus âge décimal non vide").toBeGreaterThan(
-    0,
-  );
+  expect(
+    message.length,
+    "message de refus âge décimal non vide",
+  ).toBeGreaterThan(0);
   expect(message).toMatch(/entier/);
   expect(message).toMatch(/an/);
 }

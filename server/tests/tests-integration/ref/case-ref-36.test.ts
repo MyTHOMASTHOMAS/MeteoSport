@@ -31,8 +31,10 @@ import {
 } from "@meteosport/shared/constants/trail.constants.js";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import { creerReferentialRepository,
-  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
+import {
+  creerReferentialRepository,
+  type DepotReferentielLecture,
+} from "../../../src/libs/db/referential.repository.js";
 import { creerTrailForcingRepository } from "../../../src/libs/db/trail-forcing.repository.js";
 import { forcageEnVigueur } from "../../../src/domain/admin/index.js";
 import {
@@ -80,9 +82,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -93,8 +96,7 @@ const ID_FORCAGE = uuidTest("ref36-forcage-s1");
 const CODE_SOURCE_ETAT = "src-onf";
 const MOTIF_FORCAGE = "Fermeture manuelle secteur Sud";
 
-const LIBELLE_ABSENCE =
-  "aucune information d'état — disponible par défaut";
+const LIBELLE_ABSENCE = "aucune information d'état — disponible par défaut";
 const LIBELLE_INCONNU = "inconnu — source indisponible";
 
 const ID_J_DEP = uuidTest("ref36-jonction-s1-dep");
@@ -103,7 +105,6 @@ const GEO_S1 = Object.freeze([
   Object.freeze([55.43, -21.05, 800] as const),
   Object.freeze([55.44, -21.06, 820] as const),
 ] as const);
-
 
 type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;
@@ -151,7 +152,9 @@ function geoJsonLineStringZ(
   });
 }
 
-function normaliserIso(valeur: string | Date | null | undefined): string | null {
+function normaliserIso(
+  valeur: string | Date | null | undefined,
+): string | null {
   if (valeur === null || valeur === undefined || valeur === "") {
     return null;
   }
@@ -308,7 +311,9 @@ async function lireInfosEtat(
     (await depot.lireInformationsEtatSentier?.(ID_S1)) ??
     (await depot.listerEtatsSourcesSentier?.(ID_S1)) ??
     [];
-  return Array.isArray(infos) ? Object.freeze([...(infos as readonly unknown[])]) : Object.freeze([]);
+  return Array.isArray(infos)
+    ? Object.freeze([...(infos as readonly unknown[])])
+    : Object.freeze([]);
 }
 
 async function lireForcagePourEvaluation(
@@ -328,10 +333,10 @@ function resoudreEtat(entree: {
   readonly instant: Date;
 }): ResultatEtatEtendu {
   const forcageActif = forcageEnVigueur(
-    (Object.freeze({
+    Object.freeze({
       forcage: entree.forcage,
       instant: entree.instant,
-    })) as unknown as Parameters<typeof forcageEnVigueur>[0],
+    }) as unknown as Parameters<typeof forcageEnVigueur>[0],
   );
 
   return evaluerEtatSentier(

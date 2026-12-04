@@ -93,9 +93,7 @@ function reponseSuggestionAcceptee(): Response {
   );
 }
 
-function lireCorpsJson(
-  init?: RequestInit,
-): Promise<Record<string, unknown>> {
+function lireCorpsJson(init?: RequestInit): Promise<Record<string, unknown>> {
   if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
@@ -188,9 +186,13 @@ async function choisirModeParNiveau(
   user: ReturnType<typeof userEvent.setup>,
 ): Promise<void> {
   const choix =
-    screen.queryByRole("radio", { name: /par\s+niveau|niveau\s+souhaité|mode\s+niveau/i }) ??
+    screen.queryByRole("radio", {
+      name: /par\s+niveau|niveau\s+souhaité|mode\s+niveau/i,
+    }) ??
     screen.queryByRole("tab", { name: /niveau/i }) ??
-    screen.queryByRole("button", { name: /par\s+niveau|suggestion\s+par\s+niveau/i }) ??
+    screen.queryByRole("button", {
+      name: /par\s+niveau|suggestion\s+par\s+niveau/i,
+    }) ??
     screen.queryByLabelText(/par\s+niveau|mode\s+.*niveau/i);
   expect(choix, "choix du mode par niveau attendu").toBeTruthy();
   await user.click(choix!);
@@ -222,24 +224,30 @@ function niveauSelectionneAffiche(): string | null {
     checked: true,
   } as never);
   if (radioCoche) {
-    return normaliserNiveau(radioCoche.textContent ?? radioCoche.getAttribute("value"));
+    return normaliserNiveau(
+      radioCoche.textContent ?? radioCoche.getAttribute("value"),
+    );
   }
   const aria = champ.getAttribute("aria-valuetext") ?? champ.textContent;
   return normaliserNiveau(aria);
 }
 
 function avertissementVmaAbsente(): HTMLElement {
-  const candidats = screen.queryAllByRole("alert").concat(
-    Array.from(
-      document.querySelectorAll<HTMLElement>(
-        '[role="status"], .avertissement, [data-testid*="avertissement" i], [data-testid*="warning" i]',
+  const candidats = screen
+    .queryAllByRole("alert")
+    .concat(
+      Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[role="status"], .avertissement, [data-testid*="avertissement" i], [data-testid*="warning" i]',
+        ),
       ),
-    ),
-  );
+    );
   const trouve = candidats.find((el) => {
     const t = (el.textContent ?? "").toLowerCase();
     return (
-      (t.includes("défaut") || t.includes("defaut") || t.includes("par défaut")) &&
+      (t.includes("défaut") ||
+        t.includes("defaut") ||
+        t.includes("par défaut")) &&
       (t.includes("vma") ||
         t.includes("non renseign") ||
         t.includes("absente") ||
@@ -249,8 +257,9 @@ function avertissementVmaAbsente(): HTMLElement {
   // Repli : tout texte visible parlant de défaut + VMA
   if (!trouve) {
     const texte =
-      screen.queryByText(/valeur\s+par\s+défaut.*vma|vma.*pas\s+renseign|vma.*absente|par\s+défaut.*vma\s+n['']est\s+pas/i) ??
-      screen.queryByText(/vma/i);
+      screen.queryByText(
+        /valeur\s+par\s+défaut.*vma|vma.*pas\s+renseign|vma.*absente|par\s+défaut.*vma\s+n['']est\s+pas/i,
+      ) ?? screen.queryByText(/vma/i);
     expect(
       texte,
       "avertissement valeur par défaut / VMA absente attendu",
@@ -269,21 +278,27 @@ function niveauxProposes(): string[] {
   if (champ instanceof HTMLSelectElement) {
     return Array.from(champ.options)
       .map((o) => normaliserNiveau(o.text || o.value))
-      .filter((n): n is string => n != null && NIVEAUX_TEST.includes(n as (typeof NIVEAUX_TEST)[number]));
+      .filter(
+        (n): n is string =>
+          n != null &&
+          NIVEAUX_TEST.includes(n as (typeof NIVEAUX_TEST)[number]),
+      );
   }
   const options = screen.queryAllByRole("option").concat(
-    screen.queryAllByRole("radio", { name: /débutant|intermédiaire|confirmé/i }),
+    screen.queryAllByRole("radio", {
+      name: /débutant|intermédiaire|confirmé/i,
+    }),
   );
   const depuisOptions = options
-    .map((o) =>
-      normaliserNiveau(o.textContent ?? o.getAttribute("value")),
-    )
+    .map((o) => normaliserNiveau(o.textContent ?? o.getAttribute("value")))
     .filter((n): n is string => n != null);
   if (depuisOptions.length > 0) {
     return [...new Set(depuisOptions)];
   }
   // Liste déroulante custom : ouvrir via aria
-  const items = within(champ).queryAllByText(/débutant|intermédiaire|confirmé/i);
+  const items = within(champ).queryAllByText(
+    /débutant|intermédiaire|confirmé/i,
+  );
   return [
     ...new Set(
       items
@@ -306,8 +321,8 @@ async function choisirNiveau(
 
   const champ = champNiveau();
   if (champ instanceof HTMLSelectElement) {
-    const option = Array.from(champ.options).find((o) =>
-      libelle.test(o.text) || libelle.test(o.value),
+    const option = Array.from(champ.options).find(
+      (o) => libelle.test(o.text) || libelle.test(o.value),
     );
     expect(option, `option niveau « ${niveau} » attendue`).toBeTruthy();
     await user.selectOptions(champ, option!.value);
@@ -376,8 +391,7 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /suggérer\s+une\s+trace|lancer\s+la\s+recherche|rechercher|suggérer/i,
-    }) ??
-    screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
+    }) ?? screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
   expect(bouton, "bouton de lancement attendu").toBeTruthy();
   await user.click(bouton!);
 }
@@ -423,11 +437,7 @@ describe("CASE-TRAIL-16 — niveau par défaut signalé et modifiable", () => {
               }),
             );
           }
-          if (
-            method === "PUT" ||
-            method === "PATCH" ||
-            method === "POST"
-          ) {
+          if (method === "PUT" || method === "PATCH" || method === "POST") {
             const corps = await lireCorpsJson(init);
             controle.modificationsProfil.push(
               Object.freeze({
@@ -493,10 +503,7 @@ describe("CASE-TRAIL-16 — niveau par défaut signalé et modifiable", () => {
 
     const proposes1 = niveauxProposes();
     for (const n of NIVEAUX_TEST) {
-      expect(
-        proposes1,
-        `niveau « ${n} » proposé`,
-      ).toContain(n);
+      expect(proposes1, `niveau « ${n} » proposé`).toContain(n);
     }
     expect(proposes1.length).toBeGreaterThanOrEqual(3);
 

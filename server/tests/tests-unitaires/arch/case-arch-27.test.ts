@@ -136,7 +136,10 @@ const ECHANTILLONS_DOMAIN = Object.freeze([
     sousDomaine: "trail",
     module: trailDomaine,
     // Export réel du moteur (utilisé par CASE-TRAIL-*) + nom imaginé.
-    candidats: Object.freeze(["construireTrajetChoisi", "trouverCheminContraint"]),
+    candidats: Object.freeze([
+      "construireTrajetChoisi",
+      "trouverCheminContraint",
+    ]),
   }),
   Object.freeze({
     id: "SRV-DOM-048",
@@ -432,15 +435,18 @@ function detecterMutationsEtReadonlyParametres(
   };
 
   const visiterExports = (node: ts.Node): void => {
-    if (ts.isFunctionDeclaration(node) && node.name && node.modifiers?.some(
-      (m) => m.kind === ts.SyntaxKind.ExportKeyword,
-    )) {
+    if (
+      ts.isFunctionDeclaration(node) &&
+      node.name &&
+      node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+    ) {
       analyserFonction(node, node.name.text);
     }
 
-    if (ts.isVariableStatement(node) && node.modifiers?.some(
-      (m) => m.kind === ts.SyntaxKind.ExportKeyword,
-    )) {
+    if (
+      ts.isVariableStatement(node) &&
+      node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+    ) {
       for (const decl of node.declarationList.declarations) {
         if (
           ts.isIdentifier(decl.name) &&
@@ -453,9 +459,10 @@ function detecterMutationsEtReadonlyParametres(
       }
     }
 
-    if (ts.isClassDeclaration(node) && node.modifiers?.some(
-      (m) => m.kind === ts.SyntaxKind.ExportKeyword,
-    )) {
+    if (
+      ts.isClassDeclaration(node) &&
+      node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+    ) {
       const nomClasse = node.name?.text ?? "<classe>";
       for (const membre of node.members) {
         if (ts.isMethodDeclaration(membre) && membre.name) {
@@ -607,9 +614,7 @@ function assertImmutabiliteRuntime(
     empreinteJson(entree),
     `${libelle} : entrée modifiée après appel`,
   ).toBe(empreinteAvant);
-  expect(Reflect.get(entree, "items"), `${libelle} : ref items`).toBe(
-    refItems,
-  );
+  expect(Reflect.get(entree, "items"), `${libelle} : ref items`).toBe(refItems);
   expect(Reflect.get(entree, "trails"), `${libelle} : ref trails`).toBe(
     refTrails,
   );

@@ -56,7 +56,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -175,7 +174,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -185,7 +188,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -214,7 +223,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -394,7 +403,9 @@ describe("CASE-AUTH-19 — réinitialisation réussie lève le blocage", () => {
     await transportCourriel.attendreEnvoi?.();
     await transportCourriel.synchroniser?.();
     expect(transportCourriel.messages).toHaveLength(1);
-    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(IDENTIFIANT);
+    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(
+      IDENTIFIANT,
+    );
     const jeton = extraireJetonReinitialisation(transportCourriel.messages[0]!);
     expect(jeton.length).toBeGreaterThan(0);
 
@@ -425,10 +436,14 @@ describe("CASE-AUTH-19 — réinitialisation réussie lève le blocage", () => {
 
     // Quand — connexion Lagon-2027 à 10h04 (avant la fin normale du blocage)
     avancerHorloge(instantConnexion);
-    expect(instantConnexion.getTime()).toBeLessThan(finBlocageNormale.getTime());
+    expect(instantConnexion.getTime()).toBeLessThan(
+      finBlocageNormale.getTime(),
+    );
     const avanceMinutes =
       (finBlocageNormale.getTime() - instantConnexion.getTime()) / MINUTE_MS;
-    expect(avanceMinutes).toBe(dureeBlocageMinutes - DECALAGE_CONNEXION_MINUTES);
+    expect(avanceMinutes).toBe(
+      dureeBlocageMinutes - DECALAGE_CONNEXION_MINUTES,
+    );
 
     const connexionApres = await tenterConnexion(MDP_NOUVEAU);
     // Alors — connexion acceptée (blocage levé par la réinitialisation)

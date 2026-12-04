@@ -78,10 +78,7 @@ const RACINE_FIXTURES = join(
 );
 
 type TypeEchec =
-  | "source_en_erreur"
-  | "delai_depasse"
-  | "reponse_illisible"
-  | "quota_refuse";
+  "source_en_erreur" | "delai_depasse" | "reponse_illisible" | "quota_refuse";
 
 type ScenarioEchec = {
   readonly n: number;
@@ -317,7 +314,9 @@ async function repondrePourMeta(
     });
   }
 
-  return HttpResponse.json((corpsSelonMode(meta)) as Parameters<typeof HttpResponse.json>[0]);
+  return HttpResponse.json(
+    corpsSelonMode(meta) as Parameters<typeof HttpResponse.json>[0],
+  );
 }
 
 const gardeReseauMsw = setupServer(
@@ -564,7 +563,9 @@ async function collecter(
         };
 
   if (typeof source.collecter === "function") {
-    return source.collecter((secteur) as unknown as Parameters<typeof source.collecter>[0]);
+    return source.collecter(
+      secteur as unknown as Parameters<typeof source.collecter>[0],
+    );
   }
   if (typeof (source as { fetch?: unknown }).fetch === "function") {
     return (
@@ -634,7 +635,10 @@ function estEchec(resultat: unknown): boolean {
   return typeEchecDe(resultat) !== null || resultat instanceof Error;
 }
 
-function extraireEchec(resultat: unknown, erreur: unknown): {
+function extraireEchec(
+  resultat: unknown,
+  erreur: unknown,
+): {
   type: TypeEchec | null;
   corps: unknown;
 } {
@@ -700,9 +704,9 @@ function assertSuccesNormal(
   const t = texteSerre(resultat);
   const attendu = VALEURS_ATTENDUES[meta.idRegistre];
 
-  expect(t.includes(attendu.element) || t.includes(ID_ZONE) || t.includes(ID_SPOT)).toBe(
-    true,
-  );
+  expect(
+    t.includes(attendu.element) || t.includes(ID_ZONE) || t.includes(ID_SPOT),
+  ).toBe(true);
 
   if (meta.idRegistre === "openMeteoForecast") {
     const a = VALEURS_ATTENDUES.openMeteoForecast;
@@ -898,10 +902,7 @@ describe("CASE-METEO-45 — réponses et erreurs de chaque connecteur", () => {
         );
         expect(typesDistincts.size).toBeGreaterThanOrEqual(4);
 
-        assertPasDeValeurNiDate(
-          corps,
-          `${meta.idRegistre} n° ${scenario.n}`,
-        );
+        assertPasDeValeurNiDate(corps, `${meta.idRegistre} n° ${scenario.n}`);
 
         const reprise = heureRepriseDe(corps);
         if (scenario.repriseIso === null) {

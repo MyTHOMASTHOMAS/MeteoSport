@@ -8,7 +8,13 @@
  * réponses `/api/moi/profil` simulées avec valeur + origine (WEB-API-002).
  * Choix serveur hors portée (`CASE-AUTH-35`) ; effacement en base (`CASE-AUTH-33`).
  */
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -120,7 +126,9 @@ function conteneurDuChamp(libelle: RegExp): HTMLElement {
   return conteneur as HTMLElement;
 }
 
-function lireIndication(conteneur: HTMLElement): "saisie" | "par défaut" | null {
+function lireIndication(
+  conteneur: HTMLElement,
+): "saisie" | "par défaut" | null {
   const zone = within(conteneur);
   const saisie =
     zone.queryByText(/^saisie$/i) ??
@@ -140,7 +148,10 @@ function lireIndication(conteneur: HTMLElement): "saisie" | "par défaut" | null
   if (saisie && parDefaut) {
     // Les deux motifs présents : priorité au libellé d'origine le plus spécifique
     const texte = conteneur.textContent ?? "";
-    if (/par\s*défaut/i.test(texte) && !/saisie/i.test(texte.replace(/par\s*défaut/gi, ""))) {
+    if (
+      /par\s*défaut/i.test(texte) &&
+      !/saisie/i.test(texte.replace(/par\s*défaut/gi, ""))
+    ) {
       return "par défaut";
     }
     if (/\bsaisie\b/i.test(texte)) {
@@ -206,24 +217,30 @@ describe("CASE-AUTH-36 — profil indique saisie ou par défaut", () => {
               : "";
 
         if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-          return Promise.resolve(new Response(JSON.stringify(creerSessionOuverte(IDENTIFIANT)), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          }));
+          return Promise.resolve(
+            new Response(JSON.stringify(creerSessionOuverte(IDENTIFIANT)), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
         }
 
         if (url.includes(CHEMIN_CONSENTEMENT)) {
-          return Promise.resolve(new Response(JSON.stringify(creerConsentement("accorde")), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          }));
+          return Promise.resolve(
+            new Response(JSON.stringify(creerConsentement("accorde")), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
         }
 
         if (url.includes(CHEMIN_PROFIL) && method === "GET") {
-          return Promise.resolve(new Response(JSON.stringify(corpsProfilApi(etat)), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          }));
+          return Promise.resolve(
+            new Response(JSON.stringify(corpsProfilApi(etat)), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
         }
 
         if (url.includes(CHEMIN_PROFIL) && method === "PUT") {
@@ -249,23 +266,29 @@ describe("CASE-AUTH-36 — profil indique saisie ou par défaut", () => {
             }
           }
 
-          return Promise.resolve(new Response(JSON.stringify(corpsProfilApi(etat)), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          }));
+          return Promise.resolve(
+            new Response(JSON.stringify(corpsProfilApi(etat)), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
         }
 
         if (url.includes("/api/moi/")) {
-          return Promise.resolve(new Response(JSON.stringify(corpsProfilApi(etat)), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          }));
+          return Promise.resolve(
+            new Response(JSON.stringify(corpsProfilApi(etat)), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
         }
 
-        return Promise.resolve(new Response(JSON.stringify({}), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }));
+        return Promise.resolve(
+          new Response(JSON.stringify({}), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       },
     );
   });

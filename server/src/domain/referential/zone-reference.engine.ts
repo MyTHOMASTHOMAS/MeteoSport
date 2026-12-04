@@ -88,7 +88,10 @@ function referenceCritere(
  */
 function criteresDesSentiers(
   sentiers: readonly NonNullable<EntreeReferencesZones["sentiers"]>[number][],
-): readonly { readonly critere: Readonly<CritereImportBrut>; readonly sentierId: string | undefined }[] {
+): readonly {
+  readonly critere: Readonly<CritereImportBrut>;
+  readonly sentierId: string | undefined;
+}[] {
   return sentiers.flatMap((sentier) =>
     lireCriteresSentier(sentier).map((critere) => ({
       critere,

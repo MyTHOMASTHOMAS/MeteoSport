@@ -27,10 +27,7 @@ const LIBS_PREFIX = "web/src/libs/";
  * Exception stricte (Données CASE) : fetch et caches uniquement dans ces fichiers.
  */
 const FICHIERS_SW_EXCEPTION = Object.freeze(
-  new Set([
-    "web/src/app/sw.ts",
-    "web/src/app/service-worker.ts",
-  ]),
+  new Set(["web/src/app/sw.ts", "web/src/app/service-worker.ts"]),
 );
 
 /** APIs autorisées dans l'exception SW uniquement. */
@@ -49,7 +46,11 @@ const IDENTIFIANTS_GLOBAUX = Object.freeze([
   "Blob",
 ] as const);
 
-const PREFIXES_GLOBAL = Object.freeze(["window", "globalThis", "self"] as const);
+const PREFIXES_GLOBAL = Object.freeze([
+  "window",
+  "globalThis",
+  "self",
+] as const);
 
 /** Résultat attendu calculé à la main (CASE-ARCH-12). */
 const RESULTAT_ATTENDU = Object.freeze({
@@ -124,7 +125,8 @@ function estReferenceDocument(node: ts.Expression): boolean {
     return true;
   }
   if (
-    (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+    (ts.isPropertyAccessExpression(node) ||
+      ts.isElementAccessExpression(node)) &&
     estIdentifiantPrefixeGlobal(node.expression)
   ) {
     const prop = ts.isPropertyAccessExpression(node)
@@ -140,7 +142,8 @@ function estReferenceNavigator(node: ts.Expression): boolean {
     return true;
   }
   if (
-    (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+    (ts.isPropertyAccessExpression(node) ||
+      ts.isElementAccessExpression(node)) &&
     estIdentifiantPrefixeGlobal(node.expression)
   ) {
     const prop = ts.isPropertyAccessExpression(node)
@@ -190,10 +193,7 @@ function estProprieteNommeeSeulement(node: ts.Identifier): boolean {
   );
 }
 
-function apiAutoriseeDansContexte(
-  symbole: string,
-  relPath: string,
-): boolean {
+function apiAutoriseeDansContexte(symbole: string, relPath: string): boolean {
   if (!estFichierSwException(relPath)) {
     return false;
   }

@@ -232,14 +232,14 @@ function contexteEquipement(
   }[],
 ): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-passages,
-},
-tablesRegles: {
-equipement: GRILLE_EQUIPEMENT,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      passages,
+    },
+    tablesRegles: {
+      equipement: GRILLE_EQUIPEMENT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -313,10 +313,7 @@ function nomsArticles(articles: readonly ArticleLu[]): string[] {
   return articles.map((a) => a.nom);
 }
 
-function articleNomme(
-  articles: readonly ArticleLu[],
-  nom: string,
-): ArticleLu {
+function articleNomme(articles: readonly ArticleLu[], nom: string): ArticleLu {
   const trouve = articles.find((a) => a.nom === nom);
   expect(trouve, `article « ${nom} » absent`).toBeDefined();
   return trouve as ArticleLu;
@@ -394,9 +391,10 @@ describe("CASE-CALC-14 — seuils météo équipement et liste de base", () => {
 
     // Et : aucun ajout météo, motifs vides
     for (const ajout of AJOUTS_METEO_A) {
-      expect(nomsB, `ajout météo indû « ${ajout} » sur cas limite 4`).not.toContain(
-        ajout,
-      );
+      expect(
+        nomsB,
+        `ajout météo indû « ${ajout} » sur cas limite 4`,
+      ).not.toContain(ajout);
     }
     for (const article of articlesB) {
       expect(

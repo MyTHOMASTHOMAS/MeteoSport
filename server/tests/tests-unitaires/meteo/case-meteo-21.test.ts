@@ -210,7 +210,9 @@ function appliquerModification(
 
   // maj_plage : du début inclus à la fin incluse
   const majUtc = reunionVersUtc(mod.majJour, mod.majHhMm);
-  const debutMs = Date.parse(reunionHeureVersUtc(mod.debutJour, mod.debutHeure));
+  const debutMs = Date.parse(
+    reunionHeureVersUtc(mod.debutJour, mod.debutHeure),
+  );
   const finMs = Date.parse(reunionHeureVersUtc(mod.finJour, mod.finHeure));
   return Object.freeze(
     copie.map((e) => {
@@ -457,11 +459,7 @@ function extraire(resultat: unknown): {
   const statut = chaine(champ(o, ["statut", "etat"]));
   const dispo =
     booleanish(champ(o, ["disponible", "evaluable", "complet"])) ??
-    (statut === "disponible"
-      ? true
-      : statut === "indisponible"
-        ? false
-        : null);
+    (statut === "disponible" ? true : statut === "indisponible" ? false : null);
 
   const clesCumul = [
     "cumulMm",
@@ -525,7 +523,9 @@ describe("CASE-METEO-21 — cumul indisponible si heure non valable", () => {
     for (const { mod, attente } of SITUATIONS_UNITAIRES) {
       const historique = appliquerModification(base, mod);
       const resultat = calculerCumulPluies(
-        (contexteCumul(historique, AGE_MAX_DEFAUT)) as Parameters<typeof calculerCumulPluies>[0],
+        contexteCumul(historique, AGE_MAX_DEFAUT) as Parameters<
+          typeof calculerCumulPluies
+        >[0],
       );
       verifierResultat(resultat, attente, `n°${attente.n}`);
     }
@@ -534,7 +534,9 @@ describe("CASE-METEO-21 — cumul indisponible si heure non valable", () => {
     for (const { mod, attente, heuresTropAnciennes } of SITUATIONS_ARRET) {
       const historique = appliquerModification(base, mod);
       const resultat = calculerCumulPluies(
-        (contexteCumul(historique, AGE_MAX_DEFAUT)) as Parameters<typeof calculerCumulPluies>[0],
+        contexteCumul(historique, AGE_MAX_DEFAUT) as Parameters<
+          typeof calculerCumulPluies
+        >[0],
       );
       verifierResultat(
         resultat,
@@ -552,7 +554,9 @@ describe("CASE-METEO-21 — cumul indisponible si heure non valable", () => {
       majHhMm: "20:59",
     });
     const histoN10 = appliquerModification(base, modN10);
-    const resultat7h = calculerCumulPluies((contexteCumul(histoN10, 7)) as Parameters<typeof calculerCumulPluies>[0]);
+    const resultat7h = calculerCumulPluies(
+      contexteCumul(histoN10, 7) as Parameters<typeof calculerCumulPluies>[0],
+    );
     verifierResultat(
       resultat7h,
       Object.freeze({ n: 10, disponible: true as const, cumulMm: 12 }),

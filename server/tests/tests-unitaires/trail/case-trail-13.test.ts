@@ -218,9 +218,7 @@ function diagnostiquer(
   return resultat;
 }
 
-function codesContraintes(
-  resultat: ResultatContraintesBloquantes,
-): string[] {
+function codesContraintes(resultat: ResultatContraintesBloquantes): string[] {
   const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
@@ -253,9 +251,10 @@ function deniveleMinimalNecessaireM(
   }
   if (typeof o.deniveleMinimalM === "number") return o.deniveleMinimalM;
 
-  const liste = (o.contraintes ??
-    o.contraintesBloquantes ??
-    []) as Record<string, unknown>[];
+  const liste = (o.contraintes ?? o.contraintesBloquantes ?? []) as Record<
+    string,
+    unknown
+  >[];
   for (const c of liste) {
     if (typeof c?.deniveleMinimalNecessaireM === "number") {
       return c.deniveleMinimalNecessaireM;
@@ -268,9 +267,7 @@ function deniveleMinimalNecessaireM(
   return undefined;
 }
 
-function champParcoursProche(
-  resultat: ResultatContraintesBloquantes,
-): unknown {
+function champParcoursProche(resultat: ResultatContraintesBloquantes): unknown {
   const o = resultat as unknown as Record<string, unknown>;
   if ("parcoursProche" in o) return o.parcoursProche;
   if ("parcours_proche" in o) return o.parcours_proche;
@@ -297,7 +294,7 @@ function indiqueAucunParcoursProche(
   ).toLowerCase();
   if (
     msg.includes("aucun parcours proche") ||
-    msg.includes("parcours proche") && msg.includes("trouv")
+    (msg.includes("parcours proche") && msg.includes("trouv"))
   ) {
     return true;
   }
@@ -354,8 +351,7 @@ function assertAucunTraceNiParcoursProche(
   const proche = champParcoursProche(diagnostic);
   expect(
     proche == null ||
-      (typeof proche === "object" &&
-        Object.keys(proche).length === 0),
+      (typeof proche === "object" && Object.keys(proche).length === 0),
     `${libelle} : pas de parcours proche`,
   ).toBe(true);
 
@@ -381,8 +377,7 @@ describe("CASE-TRAIL-13 — aucun parcours proche, aucun tracé", () => {
     const trajet1 = tenterTrajetChoisi(graphe1, opts1);
     expect(
       trajet1 == null ||
-        (typeof trajet1 === "object" &&
-          idsSentiersOrdre(trajet1).length === 0),
+        (typeof trajet1 === "object" && idsSentiersOrdre(trajet1).length === 0),
       "recherche 1 : aucun trajet choisi",
     ).toBe(true);
 
@@ -407,8 +402,7 @@ describe("CASE-TRAIL-13 — aucun parcours proche, aucun tracé", () => {
     const trajet2 = tenterTrajetChoisi(graphe2, opts2);
     expect(
       trajet2 == null ||
-        (typeof trajet2 === "object" &&
-          idsSentiersOrdre(trajet2).length === 0),
+        (typeof trajet2 === "object" && idsSentiersOrdre(trajet2).length === 0),
       "recherche 2 : aucun trajet choisi",
     ).toBe(true);
 
@@ -434,8 +428,7 @@ describe("CASE-TRAIL-13 — aucun parcours proche, aucun tracé", () => {
     const trajet3 = tenterTrajetChoisi(graphe3, opts3);
     expect(
       trajet3 == null ||
-        (typeof trajet3 === "object" &&
-          idsSentiersOrdre(trajet3).length === 0),
+        (typeof trajet3 === "object" && idsSentiersOrdre(trajet3).length === 0),
       "recherche 3 : aucun trajet choisi jusqu'à C",
     ).toBe(true);
 

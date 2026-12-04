@@ -88,10 +88,7 @@ const LISTE_BASE = Object.freeze([
   "Trousse de secours",
 ]);
 
-const AJOUTS_ZONE1 = Object.freeze([
-  "Veste imperméable",
-  "Protection de sac",
-]);
+const AJOUTS_ZONE1 = Object.freeze(["Veste imperméable", "Protection de sac"]);
 
 const SOUS_CAS = Object.freeze([
   Object.freeze({
@@ -135,37 +132,37 @@ function contextePourZone2(zone2: {
   readonly etatFraicheur: "indisponible" | "perimee";
 }): ContexteCalcul {
   return gelerProfond({
-instant: HORLOGE.maintenant(),
-trajet: {
-type: "choisi",
-passages: [
-Object.freeze({
-identifiant: "P1",
-zone: "Zone 1",
-sens: "aller" as const,
-heurePassage: "08:00",
-pluieMmh: 1.5,
-dateCollecte: COLLECTE_ZONE1_ISO,
-etatFraicheur: "courante" as const,
-}),
-Object.freeze({
-identifiant: "P2",
-zone: "Zone 2",
-sens: "aller" as const,
-heurePassage: "10:00",
-pluieMmh: zone2.pluieMmh,
-dateCollecte: zone2.dateCollecte,
-etatFraicheur: zone2.etatFraicheur,
-}),
-],
-},
-parametres: {
-ageMaxPrevisionMinutes: AGE_MAX_PREVISION_MIN,
-},
-tablesRegles: {
-equipement: GRILLE_EQUIPEMENT,
-},
-}) as unknown as ContexteCalcul;
+    instant: HORLOGE.maintenant(),
+    trajet: {
+      type: "choisi",
+      passages: [
+        Object.freeze({
+          identifiant: "P1",
+          zone: "Zone 1",
+          sens: "aller" as const,
+          heurePassage: "08:00",
+          pluieMmh: 1.5,
+          dateCollecte: COLLECTE_ZONE1_ISO,
+          etatFraicheur: "courante" as const,
+        }),
+        Object.freeze({
+          identifiant: "P2",
+          zone: "Zone 2",
+          sens: "aller" as const,
+          heurePassage: "10:00",
+          pluieMmh: zone2.pluieMmh,
+          dateCollecte: zone2.dateCollecte,
+          etatFraicheur: zone2.etatFraicheur,
+        }),
+      ],
+    },
+    parametres: {
+      ageMaxPrevisionMinutes: AGE_MAX_PREVISION_MIN,
+    },
+    tablesRegles: {
+      equipement: GRILLE_EQUIPEMENT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -302,10 +299,13 @@ describe("CASE-CALC-17 — équipement prévision absente ou périmée par zone"
         const article = articles.find((a) => a.nom === ajout);
         expect(article, `[${sousCas.id}] article « ${ajout} »`).toBeDefined();
         const motif = (article as ArticleLu).motifsTexte;
-        expect(motif, `[${sousCas.id}] motif « ${ajout} »`).toMatch(/Zone\s*1/i);
-        expect(motif, `[${sousCas.id}] motif « ${ajout} » sans 08:00`).toContain(
-          "08:00",
+        expect(motif, `[${sousCas.id}] motif « ${ajout} »`).toMatch(
+          /Zone\s*1/i,
         );
+        expect(
+          motif,
+          `[${sousCas.id}] motif « ${ajout} » sans 08:00`,
+        ).toContain("08:00");
         // Zone 1 non polluée : pas d'imputation à Zone 2
         expect(
           motif,

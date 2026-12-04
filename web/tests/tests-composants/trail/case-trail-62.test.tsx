@@ -122,8 +122,7 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /construire\s+l['']itinéraire|lancer\s+la\s+recherche|rechercher/i,
-    }) ??
-    screen.queryByRole("button", { name: /itinéraire|recherche/i });
+    }) ?? screen.queryByRole("button", { name: /itinéraire|recherche/i });
   expect(bouton, "bouton lancement").toBeTruthy();
   await user.click(bouton!);
 }
@@ -200,7 +199,10 @@ function messageDuChamp(champ: HTMLElement): string {
 
 function champEstSignale(champ: HTMLElement): boolean {
   if (champ.getAttribute("aria-invalid") === "true") return true;
-  if (champ.classList.contains("error") || champ.classList.contains("invalid")) {
+  if (
+    champ.classList.contains("error") ||
+    champ.classList.contains("invalid")
+  ) {
     return true;
   }
   const msg = messageDuChamp(champ);
@@ -234,30 +236,39 @@ describe("CASE-TRAIL-62 — erreurs signalées dans le formulaire", () => {
         const method = (init?.method ?? "GET").toUpperCase();
 
         if (url.includes("/api/session") && method === "GET") {
-          return Promise.resolve(reponseJson(
-            Object.freeze({
-              connecte: true,
-              identifiant: "utilisateur-test@exemple.re",
-              roles: [ROLE_UTILISATEUR],
-            }),
-          ));
+          return Promise.resolve(
+            reponseJson(
+              Object.freeze({
+                connecte: true,
+                identifiant: "utilisateur-test@exemple.re",
+                roles: [ROLE_UTILISATEUR],
+              }),
+            ),
+          );
         }
 
         if (url.includes(CHEMIN_RECHERCHE) && method === "POST") {
           controle.recherches += 1;
           if (controle.mode === "refus_lieu") {
-            return Promise.resolve(reponseJson(Object.freeze({ message: MSG_REFUS_SERVEUR }), 400));
+            return Promise.resolve(
+              reponseJson(Object.freeze({ message: MSG_REFUS_SERVEUR }), 400),
+            );
           }
-          return Promise.resolve(reponseJson(
-            Object.freeze({
-              acceptee: true,
-              itineraires: Object.freeze([]),
-            }),
-          ));
+          return Promise.resolve(
+            reponseJson(
+              Object.freeze({
+                acceptee: true,
+                itineraires: Object.freeze([]),
+              }),
+            ),
+          );
         }
 
-        if (method === "GET") return Promise.resolve(reponseJson(Object.freeze({})));
-        return Promise.resolve(reponseJson(Object.freeze({ message: "non prévu" }), 404));
+        if (method === "GET")
+          return Promise.resolve(reponseJson(Object.freeze({})));
+        return Promise.resolve(
+          reponseJson(Object.freeze({ message: "non prévu" }), 404),
+        );
       },
     );
   });
@@ -392,9 +403,9 @@ describe("CASE-TRAIL-62 — erreurs signalées dans le formulaire", () => {
               return;
             }
             if (champ.value !== "beaucoup" && champ.type === "number") {
-              expect(champ.value === "" || Number.isNaN(champ.valueAsNumber)).toBe(
-                true,
-              );
+              expect(
+                champ.value === "" || Number.isNaN(champ.valueAsNumber),
+              ).toBe(true);
             }
           }
         },
@@ -477,7 +488,12 @@ describe("CASE-TRAIL-62 — erreurs signalées dans le formulaire", () => {
     });
 
     expect(
-      screen.getByText(new RegExp(MSG_REFUS_SERVEUR.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")),
+      screen.getByText(
+        new RegExp(
+          MSG_REFUS_SERVEUR.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+          "i",
+        ),
+      ),
     ).toBeTruthy();
 
     expect((champParRole("depart") as HTMLInputElement).value).toBe(
@@ -495,8 +511,6 @@ describe("CASE-TRAIL-62 — erreurs signalées dans le formulaire", () => {
         screen.queryByRole("region", { name: /itinéraire|trajet/i }),
       "aucun itinéraire affiché",
     ).toBeNull();
-    expect(
-      screen.queryByText(/trajet choisi|itinéraire trouvé/i),
-    ).toBeNull();
+    expect(screen.queryByText(/trajet choisi|itinéraire trouvé/i)).toBeNull();
   });
 });

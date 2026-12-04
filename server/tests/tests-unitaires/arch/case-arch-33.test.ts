@@ -37,8 +37,7 @@ const DOSSIERS_EXCLUS = Object.freeze(
 const DOSSIER_SIGNATURES = "tdd/docs/signature";
 const BALISE_INVENTAIRE_DEBUT = "<!-- SIGNATURE-INVENTORY-START -->";
 const BALISE_INVENTAIRE_FIN = "<!-- SIGNATURE-INVENTORY-END -->";
-const LIGNE_INVENTAIRE =
-  /^\|\s*([A-Z]+-[A-Z]+-\d+)\s*\|\s*([^|\s]+)\s*\|/u;
+const LIGNE_INVENTAIRE = /^\|\s*([A-Z]+-[A-Z]+-\d+)\s*\|\s*([^|\s]+)\s*\|/u;
 
 /** Balises tolérées avec motif non vide (Données CASE). */
 // Motif non vide sur la même ligne que la balise : `\s+` ne doit pas franchir
@@ -132,7 +131,10 @@ function collecterFichiersTs(dirAbs: string): string[] {
   return fichiers;
 }
 
-function aMotifNonVide(contenu: string, tag: "pendingAudit" | "deprecated"): boolean {
+function aMotifNonVide(
+  contenu: string,
+  tag: "pendingAudit" | "deprecated",
+): boolean {
   const re = tag === "pendingAudit" ? MOTIF_PENDING_AUDIT : MOTIF_DEPRECATED;
   return re.test(contenu);
 }
@@ -270,7 +272,8 @@ describe("CASE-ARCH-33 — Gouvernance transitions @pendingAudit / @deprecated",
     // Cas synthétiques (revue CASE / Données) : AVERTISSEMENT sans échec.
     const pendingHorsLdoc = classifierTransition({
       cheminRelatif: "server/src/libs/exemple-nouveau.lib.ts",
-      contenu: "/**\n * @pendingAudit en cours d'homologation signature\n */\nexport {};\n",
+      contenu:
+        "/**\n * @pendingAudit en cours d'homologation signature\n */\nexport {};\n",
       dansLdoc: false,
     });
     expect(pendingHorsLdoc.statut).toBe("AVERTISSEMENT");
@@ -278,7 +281,8 @@ describe("CASE-ARCH-33 — Gouvernance transitions @pendingAudit / @deprecated",
 
     const deprecatedHorsLdoc = classifierTransition({
       cheminRelatif: "shared/src/utils/ancien.utils.ts",
-      contenu: "/**\n * @deprecated remplacé par display-rounding.utils\n */\nexport {};\n",
+      contenu:
+        "/**\n * @deprecated remplacé par display-rounding.utils\n */\nexport {};\n",
       dansLdoc: false,
     });
     expect(deprecatedHorsLdoc.statut).toBe("AVERTISSEMENT");

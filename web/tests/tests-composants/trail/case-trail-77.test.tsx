@@ -17,13 +17,7 @@
  * - Schémas itinéraire / assessment ← SHD-SCH-006/007
  *   (`signature-shared.md`)
  */
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
@@ -44,10 +38,7 @@ const ARRIVEE_3_UTC = "2027-01-15T13:00:00.000Z"; // 17h00 Réunion
 
 const DEPART_ISO = "2027-01-15T13:00:00.000Z"; // pour durée 3 h selon le cas
 
-type Signalement =
-  | "apres_coucher_soleil"
-  | "apres_minuit"
-  | null;
+type Signalement = "apres_coucher_soleil" | "apres_minuit" | null;
 
 type ReponseServeur = {
   n: number;
@@ -82,9 +73,7 @@ function corpsReponse(r: ReponseServeur): unknown {
     jour: JOUR,
     heureDepart: DEPART_ISO,
     trajetChoisi: creerTrajet({
-      sentiers: [
-        { id: "S-plat", nom: "Sentier plat 15 km", etat: "ouvert" },
-      ],
+      sentiers: [{ id: "S-plat", nom: "Sentier plat 15 km", etat: "ouvert" }],
       longueurTotaleM: 15_000,
       verdict: "favorable",
       heureDepart: DEPART_ISO,
@@ -102,9 +91,7 @@ function afficherReponse(corps: unknown): void {
   trailSearchStore.mettreAJour?.({ resultat: corps });
   // Si l'API du store est différente, passer aussi en prop
   cleanup();
-  render(
-    <TrailResultPage resultat={corps as never} />,
-  );
+  render(<TrailResultPage resultat={corps as never} />);
 }
 
 function texteEcran(): string {
@@ -143,7 +130,8 @@ function messageMinuitPresent(): boolean {
 
 function trajetChoisiVisible(): boolean {
   return (
-    screen.queryAllByText(/trajet choisi|itinéraire|sentier plat/i).length > 0 ||
+    screen.queryAllByText(/trajet choisi|itinéraire|sentier plat/i).length >
+      0 ||
     screen.queryAllByRole("region", { name: /trajet|itinéraire|résultat/i })
       .length > 0 ||
     /sentier plat|15\s*km|favorable/i.test(document.body.textContent ?? "")
@@ -196,9 +184,10 @@ describe("CASE-TRAIL-77 — arrivée tardive affichée sans bloquer", () => {
       afficherReponse(corpsReponse(REPONSES[0]!));
     });
 
-    expect(confirmationPourAfficher(), "pas de confirmation pour afficher").toBe(
-      false,
-    );
+    expect(
+      confirmationPourAfficher(),
+      "pas de confirmation pour afficher",
+    ).toBe(false);
     expect(arriveeAfficheeContient("20h00")).toBe(true);
     expect(messageCoucherPresent(), "message coucher du soleil").toBe(true);
     expect(messageMinuitPresent(), "pas le message minuit").toBe(false);
@@ -219,8 +208,9 @@ describe("CASE-TRAIL-77 — arrivée tardive affichée sans bloquer", () => {
       "01h00 avec date 16/01/2027 (pas la veille UTC)",
     ).toBe(true);
     expect(
-      /15\/01\/2027.*01h00|01h00.*15\/01/.test(document.body.textContent ?? "") &&
-        !/16\/01/.test(document.body.textContent ?? ""),
+      /15\/01\/2027.*01h00|01h00.*15\/01/.test(
+        document.body.textContent ?? "",
+      ) && !/16\/01/.test(document.body.textContent ?? ""),
       "ne doit pas afficher seulement la date UTC du 15/01 pour 01h00",
     ).toBe(false);
     expect(messageMinuitPresent(), "message après minuit / hors journée").toBe(

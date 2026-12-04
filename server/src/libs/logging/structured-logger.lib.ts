@@ -65,7 +65,7 @@ export interface OptionsJournaliseurStructure {
  * @returns La fonction d'écriture du port `Journaliseur`.
  */
 function creerEcriture(logger: Logger, niveau: NiveauJournal): EcritureJournal {
-  return ((champsOuMessage: string | ChampsJournal, message?: string): void => {
+  return (champsOuMessage: string | ChampsJournal, message?: string): void => {
     if (typeof champsOuMessage === "string") {
       logger[niveau](champsOuMessage);
       return;
@@ -76,7 +76,7 @@ function creerEcriture(logger: Logger, niveau: NiveauJournal): EcritureJournal {
       return;
     }
     logger[niveau](masques, message);
-  });
+  };
 }
 
 /**

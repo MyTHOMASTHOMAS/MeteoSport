@@ -80,7 +80,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   connexionSarah: "acceptee",
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
@@ -141,7 +140,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -244,9 +243,7 @@ function connexionAcceptee(reponse: {
   corps: unknown;
 }): boolean {
   return (
-    reponse.statut >= 200 &&
-    reponse.statut < 300 &&
-    estConnecte(reponse.corps)
+    reponse.statut >= 200 && reponse.statut < 300 && estConnecte(reponse.corps)
   );
 }
 
@@ -396,10 +393,7 @@ describe("CASE-AUTH-59 — changement mots de passe erronés comptés", () => {
 
     // ——— Julien : 3 changements erronés + 2 connexions échouées ———
     await tenterChangementsErrones(clientJulien, ECHECS_CHANGEMENT_JULIEN);
-    await tenterConnexionsErronees(
-      JULIEN.identifiant,
-      ECHECS_CONNEXION_JULIEN,
-    );
+    await tenterConnexionsErronees(JULIEN.identifiant, ECHECS_CONNEXION_JULIEN);
 
     // Alors — connexion avec le bon mot de passe refusée (nouveau client)
     // (0 minute écoulée < 15 : compte encore bloqué — horloge fixe)

@@ -152,7 +152,6 @@ const COMPTE_ADMIN = Object.freeze({
   motDePasse: "Mafate-2025",
 });
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type SourceSimulee = {
@@ -299,7 +298,11 @@ function trouverSpot(
   return undefined;
 }
 
-function compterOccurrencesSpot(corps: unknown, spotId: string, nom: string): number {
+function compterOccurrencesSpot(
+  corps: unknown,
+  spotId: string,
+  nom: string,
+): number {
   let compte = 0;
   for (const noeud of collecterNoeuds(corps)) {
     if (noeud === null || typeof noeud !== "object" || Array.isArray(noeud)) {
@@ -319,9 +322,7 @@ function compterOccurrencesSpot(corps: unknown, spotId: string, nom: string): nu
   return compte;
 }
 
-function extraireListeAlertes(
-  conteneur: unknown,
-): Record<string, unknown>[] {
+function extraireListeAlertes(conteneur: unknown): Record<string, unknown>[] {
   if (Array.isArray(conteneur)) {
     return conteneur.filter(
       (element): element is Record<string, unknown> =>
@@ -353,7 +354,9 @@ function extraireListeAlertes(
 }
 
 function presenceInvitationReglementaire(corps: unknown): boolean {
-  if (texteAgrege(corps).toLocaleLowerCase("fr-FR").includes(INVITATION_FRAGMENT)) {
+  if (
+    texteAgrege(corps).toLocaleLowerCase("fr-FR").includes(INVITATION_FRAGMENT)
+  ) {
     return true;
   }
   for (const noeud of collecterNoeuds(corps)) {
@@ -574,7 +577,9 @@ function alertePrioritaireR19Presente(spot: Record<string, unknown>): boolean {
   const texteSpot = texteAgrege(spot).toLocaleLowerCase("fr-FR");
   return (
     texteSpot.includes("vigilance") &&
-    (texteSpot.includes("orange") || texteSpot.includes("r-19") || texteSpot.includes("majeure"))
+    (texteSpot.includes("orange") ||
+      texteSpot.includes("r-19") ||
+      texteSpot.includes("majeure"))
   );
 }
 
@@ -764,7 +769,9 @@ async function preparerReferentielComplet(): Promise<void> {
   const valeursMarines: unknown[] = [];
   for (let h = 0; h < 24; h += 1) {
     const creneauIso = `${DATE_JOUR_MEME}T${String(h).padStart(2, "0")}:00:00.000+04:00`;
-    const spotsMarines: ReadonlyArray<readonly [string, number, number, number]> = [
+    const spotsMarines: ReadonlyArray<
+      readonly [string, number, number, number]
+    > = [
       [ID_SP1, 0.8, 15, 0.6],
       [ID_SP2, 1.0, 15, 0.4],
       [ID_SP3, 0.6, 15, 0.5],
@@ -794,7 +801,9 @@ async function preparerReferentielComplet(): Promise<void> {
   );
 }
 
-async function creerAlerteLittoralSp1(clientAdmin: ClientTest): Promise<string> {
+async function creerAlerteLittoralSp1(
+  clientAdmin: ClientTest,
+): Promise<string> {
   const reponse = await clientAdmin.fetch("/api/admin/alertes", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -826,14 +835,12 @@ async function viderSpotsLaReunion(): Promise<void> {
     `DELETE FROM alias_source WHERE activite_id = ANY($1::uuid[])`,
     [ids],
   );
-  await accesBdd.query(
-    `DELETE FROM spot_peche WHERE id = ANY($1::uuid[])`,
-    [ids],
-  );
-  await accesBdd.query(
-    `DELETE FROM activite WHERE id = ANY($1::uuid[])`,
-    [ids],
-  );
+  await accesBdd.query(`DELETE FROM spot_peche WHERE id = ANY($1::uuid[])`, [
+    ids,
+  ]);
+  await accesBdd.query(`DELETE FROM activite WHERE id = ANY($1::uuid[])`, [
+    ids,
+  ]);
 }
 
 describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et accès", () => {
@@ -981,7 +988,10 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
     ).toBeUndefined();
 
     // ========== AC-1 / AC-2 — Créneau A (défaut heure courante) ==========
-    const reponseA = await postRecommandation(clientUtilisateur, CORPS_CRENEAU_A);
+    const reponseA = await postRecommandation(
+      clientUtilisateur,
+      CORPS_CRENEAU_A,
+    );
     expect(reponseA.statut).toBe(200);
     expect(lireDateEvaluee(reponseA.corps)).toBe(DATE_JOUR_MEME);
     const fenetreA = lireFenetreCreneau(reponseA.corps);
@@ -995,9 +1005,9 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
     expect(spotSp1).toBeDefined();
     expect(spotSp2).toBeDefined();
     expect(spotSp3).toBeDefined();
-    expect(compterOccurrencesSpot(reponseA.corps, ID_SP_HORS, NOM_SP_HORS)).toBe(
-      0,
-    );
+    expect(
+      compterOccurrencesSpot(reponseA.corps, ID_SP_HORS, NOM_SP_HORS),
+    ).toBe(0);
 
     const dist1 = lireDistanceKm(spotSp1!);
     const dist2 = lireDistanceKm(spotSp2!);
@@ -1021,18 +1031,19 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
       const critereDistance = texteAgrege(reponseA.corps).toLocaleLowerCase(
         "fr-FR",
       );
-      expect(
-        critereDistance.includes("distance") ||
-          dist1 !== dist3,
-      ).toBe(true);
+      expect(critereDistance.includes("distance") || dist1 !== dist3).toBe(
+        true,
+      );
     }
 
     // ========== AC-4 — Alertes littoral SP1 + invitation ; SP3 sans alerte ==========
     const alertesSp1 = extraireListeAlertes(spotSp1!);
     expect(alertesSp1.length).toBeGreaterThan(0);
-    expect(texteAgrege(spotSp1!).includes("requin") || texteAgrege(spotSp1!).includes("Réserve") || texteAgrege(spotSp1!).includes("Reserve")).toBe(
-      true,
-    );
+    expect(
+      texteAgrege(spotSp1!).includes("requin") ||
+        texteAgrege(spotSp1!).includes("Réserve") ||
+        texteAgrege(spotSp1!).includes("Reserve"),
+    ).toBe(true);
     expect(presenceInvitationReglementaire(spotSp1!)).toBe(true);
 
     const alertesSp3 = extraireListeAlertes(spotSp3!);
@@ -1100,7 +1111,10 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
     }
 
     // ========== AC-1 / AC-2 — Créneau B (15:00, trajet 35 min non déduit) ==========
-    const reponseB = await postRecommandation(clientUtilisateur, CORPS_CRENEAU_B);
+    const reponseB = await postRecommandation(
+      clientUtilisateur,
+      CORPS_CRENEAU_B,
+    );
     expect(reponseB.statut).toBe(200);
     expect(lireDateEvaluee(reponseB.corps)).toBe(DATE_JOUR_MEME);
     const fenetreB = lireFenetreCreneau(reponseB.corps);
@@ -1185,8 +1199,8 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
     expect(compterOccurrencesSpot(reponseVide.corps, ID_SP1, NOM_SP1)).toBe(0);
     expect(compterOccurrencesSpot(reponseVide.corps, ID_SP2, NOM_SP2)).toBe(0);
     expect(compterOccurrencesSpot(reponseVide.corps, ID_SP3, NOM_SP3)).toBe(0);
-    expect(compterOccurrencesSpot(reponseVide.corps, ID_SP_HORS, NOM_SP_HORS)).toBe(
-      0,
-    );
+    expect(
+      compterOccurrencesSpot(reponseVide.corps, ID_SP_HORS, NOM_SP_HORS),
+    ).toBe(0);
   });
 });

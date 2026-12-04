@@ -308,8 +308,9 @@ function avertissements(resultat: unknown): {
       else if (a != null && typeof a === "object") {
         const x = a as Record<string, unknown>;
         textes.push(
-          enTexte(x.type ?? x.code ?? x.motif ?? x.message ?? x.kind ?? "")
-            .toLowerCase(),
+          enTexte(
+            x.type ?? x.code ?? x.motif ?? x.message ?? x.kind ?? "",
+          ).toLowerCase(),
         );
         textes.push(enTexte(x.cible ?? x.champ ?? "").toLowerCase());
       }

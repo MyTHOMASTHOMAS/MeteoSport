@@ -69,9 +69,7 @@ function clesDuSchema(schema: ZodTypeAny): readonly string[] {
   return Object.freeze([]);
 }
 
-function clesTechniquesPresentes(
-  cles: readonly string[],
-): readonly string[] {
+function clesTechniquesPresentes(cles: readonly string[]): readonly string[] {
   const proscrites = new Set<string>(CLES_TECHNIQUE_PROSCRITES);
   return Object.freeze(cles.filter((cle) => proscrites.has(cle)));
 }
@@ -137,8 +135,7 @@ describe("CASE-REF-07 — spot pêche sans attribut de technique", () => {
           0;
       const accepteTechniqueImport =
         parseSegmenteImport.success &&
-        clesTechniquesPresentes(clesObjet(parseSegmenteImport.data)).length >
-          0;
+        clesTechniquesPresentes(clesObjet(parseSegmenteImport.data)).length > 0;
 
       expect(accepteTechniquePartage).toBe(false);
       expect(accepteTechniqueImport).toBe(false);

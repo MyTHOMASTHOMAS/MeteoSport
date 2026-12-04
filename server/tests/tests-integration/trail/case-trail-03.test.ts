@@ -32,7 +32,9 @@ import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
 import type {
-  SecteurCollecte, SourceExterne } from "../../../src/types/weather-source.types.js";
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -73,9 +75,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -104,7 +107,6 @@ const COMPTE = Object.freeze({
 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
-
 
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
@@ -139,10 +141,22 @@ type ExempleDate = {
 };
 
 const EXEMPLES: readonly ExempleDate[] = Object.freeze([
-  Object.freeze({ dateDemandee: "14/01/2027", emplacement: "adresse" as const }),
-  Object.freeze({ dateDemandee: "14/01/2027", emplacement: "contenu" as const }),
-  Object.freeze({ dateDemandee: "16/01/2027", emplacement: "adresse" as const }),
-  Object.freeze({ dateDemandee: "16/01/2027", emplacement: "contenu" as const }),
+  Object.freeze({
+    dateDemandee: "14/01/2027",
+    emplacement: "adresse" as const,
+  }),
+  Object.freeze({
+    dateDemandee: "14/01/2027",
+    emplacement: "contenu" as const,
+  }),
+  Object.freeze({
+    dateDemandee: "16/01/2027",
+    emplacement: "adresse" as const,
+  }),
+  Object.freeze({
+    dateDemandee: "16/01/2027",
+    emplacement: "contenu" as const,
+  }),
 ]);
 
 function gelerProfond<T>(valeur: T): T {
@@ -279,28 +293,38 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
         Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
     ) {
       if (source.mode === "panne") {
-        return Promise.reject(Object.assign(new Error(`panne ${source.id}`), {
-          code: "SOURCE_INDISPONIBLE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`panne ${source.id}`), {
+            code: "SOURCE_INDISPONIBLE",
+          }),
+        );
       }
       const sid = String(
-        secteur.zoneId ?? secteur.spotId ?? secteur.sentierId ?? secteur.id ?? "",
+        secteur.zoneId ??
+          secteur.spotId ??
+          secteur.sentierId ??
+          secteur.id ??
+          "",
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return Promise.resolve(gelerProfond({
-          donnees: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        }));
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return Promise.resolve(gelerProfond({
-        donnees: source.payloadDefaut,
-        dateMiseAJour: source.majDefaut,
-        dateReception: source.recDefaut,
-        natureDate: "producteur",
-      }));
+      return Promise.resolve(
+        gelerProfond({
+          donnees: source.payloadDefaut,
+          dateMiseAJour: source.majDefaut,
+          dateReception: source.recDefaut,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -364,23 +388,23 @@ async function demarrerContexte(): Promise<Contexte> {
   );
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [previsions],
-ordreCollecte: [previsions.id],
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.previsions": 24,
-"vma.defaut_kmh": 10,
-"vitesse.facteur_vma": 0.5,
-}),
-catalogueSources: gelerProfond({
-[previsions.id]: {
-sourceGratuite: true,
-typesDonnees: ["previsions"],
-},
-}),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [previsions],
+    ordreCollecte: [previsions.id],
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": 24,
+      "vma.defaut_kmh": 10,
+      "vitesse.facteur_vma": 0.5,
+    }),
+    catalogueSources: gelerProfond({
+      [previsions.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["previsions"],
+      },
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -389,7 +413,9 @@ typesDonnees: ["previsions"],
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -513,7 +539,12 @@ function estAcceptee(statut: number, corps: unknown): boolean {
   if (corps == null || typeof corps !== "object") return false;
   const o = corps as Record<string, unknown>;
   if (o.acceptee === false) return false;
-  if ("message" in o && o.itineraire == null && o.itineraires == null && o.trajetChoisi == null) {
+  if (
+    "message" in o &&
+    o.itineraire == null &&
+    o.itineraires == null &&
+    o.trajetChoisi == null
+  ) {
     // Refus métier éventuel sous 2xx avec seulement un message
     if (o.erreur === true || o.refusee === true) return false;
   }
@@ -608,10 +639,19 @@ function pluieDuPassage(passage: Record<string, unknown>): number | null {
   const meteo = passage.meteo;
   if (meteo && typeof meteo === "object") {
     const m = meteo as Record<string, unknown>;
-    for (const cle of ["pluieMmH", "precipitationMmH", "pluie", "precipitations"]) {
+    for (const cle of [
+      "pluieMmH",
+      "precipitationMmH",
+      "pluie",
+      "precipitations",
+    ]) {
       const v = m[cle];
       if (typeof v === "number") return v;
-      if (typeof v === "string" && v.trim() !== "" && !Number.isNaN(Number(v))) {
+      if (
+        typeof v === "string" &&
+        v.trim() !== "" &&
+        !Number.isNaN(Number(v))
+      ) {
         return Number(v);
       }
     }
@@ -665,10 +705,9 @@ function assertPassagesJourMemeEtPluie2(corps: unknown): void {
 
     const pluie = pluieDuPassage(p);
     if (pluie != null) {
-      expect(
-        pluie,
-        "pluie prévue du 15/01 = 2 mm/h (pas 5 ni 9)",
-      ).toBe(PLUIE_15);
+      expect(pluie, "pluie prévue du 15/01 = 2 mm/h (pas 5 ni 9)").toBe(
+        PLUIE_15,
+      );
       expect(pluie).not.toBe(PLUIE_14);
       expect(pluie).not.toBe(PLUIE_16);
     }

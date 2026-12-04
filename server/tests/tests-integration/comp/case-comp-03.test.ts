@@ -138,7 +138,6 @@ const CORPS_COMPARATEUR = Object.freeze({
 
 const CHEMIN_COMPARATEUR = "/api/comparateur";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type SourceSimulee = {
@@ -706,11 +705,7 @@ describe("CASE-COMP-03 — équivalence et départage sports favoris", () => {
       75,
     );
     expect(
-      lireChamp(
-        reponseAPeche.corps,
-        "departageFavoris",
-        "departage_favoris",
-      ),
+      lireChamp(reponseAPeche.corps, "departageFavoris", "departage_favoris"),
     ).toBe(ACTIVITE_PECHE);
 
     const clientTrailDabord = creerClientTest(adresse);
@@ -730,11 +725,7 @@ describe("CASE-COMP-03 — équivalence et départage sports favoris", () => {
       75,
     );
     expect(
-      lireChamp(
-        reponseATrail.corps,
-        "departageFavoris",
-        "departage_favoris",
-      ),
+      lireChamp(reponseATrail.corps, "departageFavoris", "departage_favoris"),
     ).toBe(ACTIVITE_TRAIL);
 
     // ========== Scénario B (AC-2, cas limite 1) — écart = 25, pas de départage ==========

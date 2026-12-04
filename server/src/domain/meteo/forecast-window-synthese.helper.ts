@@ -55,7 +55,9 @@ export function synthetiserJour(
  * @param valeurs - Mesures ou `null`.
  * @returns Nombres présents.
  */
-function mesuresPresentes(valeurs: readonly (number | null)[]): readonly number[] {
+function mesuresPresentes(
+  valeurs: readonly (number | null)[],
+): readonly number[] {
   return valeurs.filter((v): v is number => v !== null);
 }
 

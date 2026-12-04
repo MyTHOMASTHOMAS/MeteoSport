@@ -41,10 +41,7 @@ const CLASSEMENT_JULIEN_INSCRIPTION = Object.freeze([
   "peche",
 ] as const);
 /** Classement de Sarah à l'inscription : 1. pêche, 2. trail. */
-const CLASSEMENT_SARAH_INSCRIPTION = Object.freeze([
-  "peche",
-  "trail",
-] as const);
+const CLASSEMENT_SARAH_INSCRIPTION = Object.freeze(["peche", "trail"] as const);
 /** Nouveau classement de Julien : 1. pêche, 2. trail. */
 const CLASSEMENT_JULIEN_NOUVEAU = Object.freeze(["peche", "trail"] as const);
 /** Nouveau classement de Sarah : 1. trail, 2. pêche. */
@@ -53,7 +50,6 @@ const CLASSEMENT_SARAH_NOUVEAU = Object.freeze(["trail", "peche"] as const);
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CLASSEMENT = "/api/moi/classement";
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -189,16 +185,16 @@ async function lireClassementEnBase(
   if (resultat.rows.length === 0) {
     return undefined;
   }
-  return normaliserClassement(
-    resultat.rows.map((ligne) => ligne.code_sport),
-  );
+  return normaliserClassement(resultat.rows.map((ligne) => ligne.code_sport));
 }
 
 /**
  * Classement lu via le profil (GET /api/moi/profil — SRV-CTL-002 / revue CASE :
  * relecture du profil, sans repli export hors périmètre de ce cas).
  */
-async function lireClassementProfil(client: ClientTest): Promise<string[] | undefined> {
+async function lireClassementProfil(
+  client: ClientTest,
+): Promise<string[] | undefined> {
   const profilApi = await getJson(client, CHEMIN_PROFIL);
   expect(profilApi.statut).toBe(200);
   return normaliserClassement(lireClassementDepuisCorps(profilApi.corps));
@@ -311,15 +307,15 @@ describe("CASE-AUTH-37 — classement enregistré et modifiable", () => {
 
     // Et — classement enregistré (base) et profil : 1. pêche, 2. trail ;
     //      les deux classements en base après la modification
-    expect(
-      await lireClassementEnBase(accesBdd, JULIEN.identifiant),
-    ).toEqual([...CLASSEMENT_JULIEN_NOUVEAU]);
+    expect(await lireClassementEnBase(accesBdd, JULIEN.identifiant)).toEqual([
+      ...CLASSEMENT_JULIEN_NOUVEAU,
+    ]);
     expect(await lireClassementProfil(clientJulien)).toEqual([
       ...CLASSEMENT_JULIEN_NOUVEAU,
     ]);
-    expect(
-      await lireClassementEnBase(accesBdd, SARAH.identifiant),
-    ).toEqual([...CLASSEMENT_SARAH_INSCRIPTION]);
+    expect(await lireClassementEnBase(accesBdd, SARAH.identifiant)).toEqual([
+      ...CLASSEMENT_SARAH_INSCRIPTION,
+    ]);
 
     // Quand — Sarah choisit 1. trail, 2. pêche depuis son profil
     const majSarah = await putJson(clientSarah, CHEMIN_CLASSEMENT, {
@@ -331,17 +327,17 @@ describe("CASE-AUTH-37 — classement enregistré et modifiable", () => {
     modificationsAcceptees += 1;
 
     // Et — classement enregistré et profil de Sarah : 1. trail, 2. pêche
-    expect(
-      await lireClassementEnBase(accesBdd, SARAH.identifiant),
-    ).toEqual([...CLASSEMENT_SARAH_NOUVEAU]);
+    expect(await lireClassementEnBase(accesBdd, SARAH.identifiant)).toEqual([
+      ...CLASSEMENT_SARAH_NOUVEAU,
+    ]);
     expect(await lireClassementProfil(clientSarah)).toEqual([
       ...CLASSEMENT_SARAH_NOUVEAU,
     ]);
 
     // Et — le classement de Julien reste 1. pêche, 2. trail
-    expect(
-      await lireClassementEnBase(accesBdd, JULIEN.identifiant),
-    ).toEqual([...CLASSEMENT_JULIEN_NOUVEAU]);
+    expect(await lireClassementEnBase(accesBdd, JULIEN.identifiant)).toEqual([
+      ...CLASSEMENT_JULIEN_NOUVEAU,
+    ]);
     expect(await lireClassementProfil(clientJulien)).toEqual([
       ...CLASSEMENT_JULIEN_NOUVEAU,
     ]);

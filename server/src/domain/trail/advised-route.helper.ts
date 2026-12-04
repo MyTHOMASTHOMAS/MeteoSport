@@ -317,7 +317,9 @@ export function evaluerAdmissibiliteCandidat(
   }
   for (const raw of candidat.passages ?? []) {
     const passage = commePassage(raw);
-    const indispo = passage ? indisponibilitePassageBrut(entree, passage) : null;
+    const indispo = passage
+      ? indisponibilitePassageBrut(entree, passage)
+      : null;
     if (indispo) return { admissible: false, ...indispo };
   }
   const motifEtat = motifRejetPassagesEtEtats(candidat, entree, ids);

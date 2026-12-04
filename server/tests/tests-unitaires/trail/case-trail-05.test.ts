@@ -127,7 +127,10 @@ function construireGrapheTest(): GrapheSentiers {
       jonctions: JONCTIONS,
     }),
   );
-  expect(graphe, "graphe construit à partir de S1, S2 et jonctions").toBeTruthy();
+  expect(
+    graphe,
+    "graphe construit à partir de S1, S2 et jonctions",
+  ).toBeTruthy();
   return graphe;
 }
 
@@ -176,7 +179,9 @@ function pointsDuTrajet(trajet: TrajetChoisi): Point3d[] {
     return o.points as Point3d[];
   }
   // Concaténer les géométries des passages dans l'ordre
-  const passages = (trajet.passages ?? trajet.troncons ?? []) as PassageTrajet[];
+  const passages = (trajet.passages ??
+    trajet.troncons ??
+    []) as PassageTrajet[];
   const points: Point3d[] = [];
   for (const p of passages) {
     const g =
@@ -281,9 +286,7 @@ describe("CASE-TRAIL-05 — deux passages par sentier en aller-retour", () => {
     expect(points.length, "géométrie du trajet non vide").toBeGreaterThan(1);
 
     // Séparer aller (jusqu'à C) et retour (après C)
-    const idxC = points.findIndex(
-      (p, i) => i > 0 && pointsEgaux(p, PT_C),
-    );
+    const idxC = points.findIndex((p, i) => i > 0 && pointsEgaux(p, PT_C));
     expect(idxC, "point C présent dans le tracé").toBeGreaterThan(0);
 
     const allerPts = points.slice(0, idxC + 1);

@@ -215,13 +215,11 @@ function resoudreVersLibsAi(
   specifier: string,
   fromAbs: string,
 ): string | undefined {
-  if (
-    !(
-      specifier.startsWith("./") ||
-      specifier.startsWith("../") ||
-      path.isAbsolute(specifier)
-    )
-  ) {
+  if (!(
+    specifier.startsWith("./") ||
+    specifier.startsWith("../") ||
+    path.isAbsolute(specifier)
+  )) {
     return undefined;
   }
   const brut = specifier.replace(/\.js$/u, "");
@@ -309,9 +307,7 @@ function analyserFichier(
     appelsNonDeterministes: Object.freeze(
       detecterAppelsNonDeterministes(sourceFile, relPath),
     ),
-    importsIa: Object.freeze(
-      detecterImportsIa(sourceFile, absPath, relPath),
-    ),
+    importsIa: Object.freeze(detecterImportsIa(sourceFile, absPath, relPath)),
   });
 }
 

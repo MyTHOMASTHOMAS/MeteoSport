@@ -161,7 +161,9 @@ function gelerProfond<T>(valeur: T): T {
   return Object.freeze(valeur);
 }
 
-function passagesDepuisIds(idsAller: readonly string[]): readonly PassageEntree[] {
+function passagesDepuisIds(
+  idsAller: readonly string[],
+): readonly PassageEntree[] {
   return Object.freeze(
     idsAller.map((id) => {
       const s = SENTIERS_PAR_ID[id as keyof typeof SENTIERS_PAR_ID] as {
@@ -239,15 +241,18 @@ function passagesDuResultat(
 ): readonly Record<string, unknown>[] {
   const o = resultat as Record<string, unknown>;
   const liste = (o.passages ?? o.troncons ?? o.sentiersEmpruntes ?? []) as
-    | unknown[]
-    | undefined;
+    unknown[] | undefined;
   expect(Array.isArray(liste), "passages / sentiers du résultat").toBe(true);
   return liste as Record<string, unknown>[];
 }
 
 function idSentierPassage(passage: Record<string, unknown>): string {
   return enTexte(
-    passage.sentierId ?? passage.sentier ?? passage.idSentier ?? passage.id ?? "",
+    passage.sentierId ??
+      passage.sentier ??
+      passage.idSentier ??
+      passage.id ??
+      "",
   );
 }
 
@@ -314,18 +319,28 @@ function estCalculPartiel(resultat: ResultatDifficulteParcours): boolean {
   if (signal && typeof signal === "object") {
     const s = signal as Record<string, unknown>;
     const t = enTexte(s.type ?? s.code ?? s.texte ?? "").toLowerCase();
-    if (t.includes("partiel") || t.includes("manque") || t.includes("incomplet")) {
+    if (
+      t.includes("partiel") ||
+      t.includes("manque") ||
+      t.includes("incomplet")
+    ) {
       return true;
     }
   }
   if (typeof signal === "string") {
     const t = signal.toLowerCase();
-    if (t.includes("partiel") || t.includes("manque") || t.includes("sans tous")) {
+    if (
+      t.includes("partiel") ||
+      t.includes("manque") ||
+      t.includes("sans tous")
+    ) {
       return true;
     }
   }
 
-  const typeMention = enTexte(o.typeMention ?? o.mentionType ?? "").toLowerCase();
+  const typeMention = enTexte(
+    o.typeMention ?? o.mentionType ?? "",
+  ).toLowerCase();
   if (typeMention.includes("partiel") || typeMention.includes("incomplet")) {
     return true;
   }
@@ -352,7 +367,9 @@ function aMentionDifficulteDedduite(
   const mention = o.mention ?? o.mentionDifficulte;
   if (mention && typeof mention === "object") {
     const m = mention as Record<string, unknown>;
-    const t = enTexte(m.type ?? m.code ?? m.texte ?? m.libelle ?? "").toLowerCase();
+    const t = enTexte(
+      m.type ?? m.code ?? m.texte ?? m.libelle ?? "",
+    ).toLowerCase();
     if (t.includes("deduit") || t.includes("déduit")) return true;
   }
   if (typeof mention === "string") {
@@ -392,7 +409,7 @@ describe("CASE-TRAIL-25 — cotation absente jamais déduite", () => {
     for (const id of [ID_S2, ID_S4]) {
       const p = passagesDepuisIds([id])[0]!;
       expect(
-        "cotation" in p && (p).cotation != null,
+        "cotation" in p && p.cotation != null,
         `${id} : cotation absente des données`,
       ).toBe(false);
     }

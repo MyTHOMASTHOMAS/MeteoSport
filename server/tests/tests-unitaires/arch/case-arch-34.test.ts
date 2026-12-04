@@ -82,7 +82,9 @@ function lireJsonRapport(racine: string): unknown {
 }
 
 function estObjet(valeur: unknown): valeur is Record<string, unknown> {
-  return typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
+  return (
+    typeof valeur === "object" && valeur !== null && !Array.isArray(valeur)
+  );
 }
 
 describe("CASE-ARCH-34 — Génération reports/rapport-arch.md et arch-report.json", () => {

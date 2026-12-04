@@ -19,13 +19,7 @@
  * - Route `POST /api/trail/recherche` ← SRV-CTL-004
  *   (`signature-server-controllers.md`)
  */
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -86,9 +80,7 @@ function reponseRechercheAcceptee(): Response {
   );
 }
 
-function lireCorpsJson(
-  init?: RequestInit,
-): Promise<Record<string, unknown>> {
+function lireCorpsJson(init?: RequestInit): Promise<Record<string, unknown>> {
   if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
@@ -252,10 +244,7 @@ function assertAucunSelecteurDeDate(): void {
   const selecteurs = screen.queryAllByRole("button", {
     name: /choisir.*date|autre\s+date|calendrier|date\s+de\s+sortie|demain/i,
   });
-  expect(
-    selecteurs.length,
-    "aucun bouton pour choisir une autre date",
-  ).toBe(0);
+  expect(selecteurs.length, "aucun bouton pour choisir une autre date").toBe(0);
 
   const champsDate = screen.queryAllByLabelText(
     /date\s+de\s+(la\s+)?sortie|date\s+de\s+départ|choisir\s+une\s+date/i,
@@ -311,8 +300,7 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /construire\s+l['']itinéraire|lancer\s+la\s+recherche|rechercher/i,
-    }) ??
-    screen.queryByRole("button", { name: /itinéraire|recherche/i });
+    }) ?? screen.queryByRole("button", { name: /itinéraire|recherche/i });
   expect(bouton, "bouton de lancement de la recherche attendu").toBeTruthy();
   await user.click(bouton!);
 }
@@ -340,15 +328,14 @@ async function saisirHeure(
       // eslint-disable-next-line @typescript-eslint/require-await -- act async : vide les promesses en attente (React)
       await act(async () => {
         champ.dispatchEvent(new Event("focus", { bubbles: true }));
-        (champ).value = valeurInput;
+        champ.value = valeurInput;
         champ.dispatchEvent(new Event("input", { bubbles: true }));
         champ.dispatchEvent(new Event("change", { bubbles: true }));
       });
     }
-    expect(
-      normaliserHeureHhMm((champ).value),
-      `heure saisie ${heure}`,
-    ).toBe(heure);
+    expect(normaliserHeureHhMm(champ.value), `heure saisie ${heure}`).toBe(
+      heure,
+    );
     return;
   }
   await user.clear(champ);

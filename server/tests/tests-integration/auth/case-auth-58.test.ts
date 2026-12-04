@@ -66,7 +66,6 @@ const CLES_DUREE_LIEN = Object.freeze([
   "password_reset.link_ttl_minutes",
 ] as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -188,7 +187,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -198,7 +201,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -228,7 +237,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -473,11 +482,12 @@ describe("CASE-AUTH-58 — lien antérieur annulé par changement", () => {
     expect(ageLiensMinutes).toBe(DECALAGE_ESSAIS_MINUTES);
     expect(ageLiensMinutes).toBeLessThan(dureeLienMinutes);
 
-    const reinitJulien = await confirmerReinit(jetonJulien, MDP_JULIEN_VIA_LIEN);
+    const reinitJulien = await confirmerReinit(
+      jetonJulien,
+      MDP_JULIEN_VIA_LIEN,
+    );
     // Alors — la réinitialisation est refusée (pas de code HTTP inventé)
-    expect(
-      reinitJulien.statut < 200 || reinitJulien.statut >= 300,
-    ).toBe(true);
+    expect(reinitJulien.statut < 200 || reinitJulien.statut >= 300).toBe(true);
 
     // Et — connexion Julien avec Volcan-2028 refusée
     const connexionVolcan = await tenterConnexion(

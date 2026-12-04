@@ -117,27 +117,27 @@ function contexteBase(options: {
   readonly sourceVigilances: Record<string, unknown> | null;
 }): ContexteCalcul {
   return gelerProfond({
-horloge: HORLOGE,
-instantReference: INSTANT_ISO,
-trajet: {
-type: "choisi",
-passages: PASSAGES_C1_C2,
-communesTraversees: Object.freeze(["C1","C2"]),
-},
-etatsSentiers: Object.freeze([
-Object.freeze({ sentier: "Sentier C1",etat: "ouvert" as const }),
-Object.freeze({ sentier: "Sentier C2",etat: "ouvert" as const }),
-]),
-vigilances: options.vigilances,
-sourceVigilances: options.sourceVigilances,
-parametres: {
-ageMaxVigilanceMinutes: AGE_MAX_VIGILANCE_MIN,
-},
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    horloge: HORLOGE,
+    instantReference: INSTANT_ISO,
+    trajet: {
+      type: "choisi",
+      passages: PASSAGES_C1_C2,
+      communesTraversees: Object.freeze(["C1", "C2"]),
+    },
+    etatsSentiers: Object.freeze([
+      Object.freeze({ sentier: "Sentier C1", etat: "ouvert" as const }),
+      Object.freeze({ sentier: "Sentier C2", etat: "ouvert" as const }),
+    ]),
+    vigilances: options.vigilances,
+    sourceVigilances: options.sourceVigilances,
+    parametres: {
+      ageMaxVigilanceMinutes: AGE_MAX_VIGILANCE_MIN,
+    },
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 /** V1 — vigilance orange fraîche sur C2 (parcours). */
@@ -249,7 +249,8 @@ function verdictDuResultat(resultat: ResultatVerdict): string {
   const niveau = normaliserNiveau(brut);
   if (niveau === "favorable") return VERDICT_FAVORABLE;
   if (niveau === "defavorable") return VERDICT_DEFAVORABLE;
-  if (niveau === "a_risque" || niveau.includes("risque")) return VERDICT_A_RISQUE;
+  if (niveau === "a_risque" || niveau.includes("risque"))
+    return VERDICT_A_RISQUE;
   return niveau;
 }
 
@@ -257,7 +258,9 @@ function texteIntegral(resultat: ResultatVerdict): string {
   return JSON.stringify(resultat);
 }
 
-function alertesDuResultat(resultat: ResultatVerdictInspecte): Record<string, unknown>[] {
+function alertesDuResultat(
+  resultat: ResultatVerdictInspecte,
+): Record<string, unknown>[] {
   const brut =
     resultat.alertes ??
     resultat.alertesPrioritaires ??
@@ -274,7 +277,9 @@ function alertesDuResultat(resultat: ResultatVerdictInspecte): Record<string, un
   return [];
 }
 
-function alertePrioritaireEnTete(resultat: ResultatVerdict): Record<string, unknown> | null {
+function alertePrioritaireEnTete(
+  resultat: ResultatVerdict,
+): Record<string, unknown> | null {
   const alertes = alertesDuResultat(resultat);
   if (alertes.length > 0) {
     return alertes[0] ?? null;
@@ -301,7 +306,9 @@ function verdictIncomplet(resultat: ResultatVerdict): boolean {
     resultat.trace?.verdictIncomplet;
   if (typeof brut === "boolean") return brut;
   const texte = texteIntegral(resultat).toLowerCase();
-  return texte.includes("verdict incomplet") || texte.includes("verdict_incomplet");
+  return (
+    texte.includes("verdict incomplet") || texte.includes("verdict_incomplet")
+  );
 }
 
 function inviteBulletinsOfficiels(resultat: ResultatVerdict): boolean {

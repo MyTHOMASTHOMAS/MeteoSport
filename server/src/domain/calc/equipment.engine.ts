@@ -93,9 +93,7 @@ function appliquerGrillePassage(
  * @param passage - Passage brut.
  * @returns `true` si non évaluable.
  */
-function isPassageNonEvaluable(
-  passage: Readonly<PassageEquipement>,
-): boolean {
+function isPassageNonEvaluable(passage: Readonly<PassageEquipement>): boolean {
   const altitudesAbsentes =
     passage.altitudes === null ||
     (Array.isArray(passage.altitudes) && passage.altitudes.length === 0);

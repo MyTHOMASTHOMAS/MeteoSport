@@ -82,9 +82,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -169,7 +170,6 @@ const SPOTS: readonly SpotAttendu[] = Object.freeze([
     absenceVigilanceConfirmee: false,
   }),
 ]);
-
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -285,9 +285,7 @@ function featureZone(options: {
 }
 
 /** Zones Gherkin (bords compris, sans chevauchement). */
-function decoupageZones(
-  ordreInverse = false,
-): FeatureCollection {
+function decoupageZones(ordreInverse = false): FeatureCollection {
   const features: FeatureZone[] = [
     featureZone({
       id: "a-haut",
@@ -373,10 +371,7 @@ function creerLecteur(fichier: FichierDecoupage): LecteurDonneesDemarrage {
   };
 }
 
-function creerSource(
-  id: string,
-  typeDonnee: TypeDonneeSource,
-): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -396,19 +391,19 @@ function creerSource(
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
-        payload && typeof payload === "object"
-          ? (payload)[zoneId]
-          : undefined;
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateMaj,
-        donnees: Object.freeze({
-          zoneId,
-          ...(parZone !== undefined
-            ? { valeur: parZone }
-            : { valeur: payload }),
+        payload && typeof payload === "object" ? payload[zoneId] : undefined;
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateMaj,
+          donnees: Object.freeze({
+            zoneId,
+            ...(parZone !== undefined
+              ? { valeur: parZone }
+              : { valeur: payload }),
+          }),
         }),
-      }));
+      );
     },
   };
   return source;
@@ -444,26 +439,26 @@ async function demarrerApplication(options: {
   const lecteur = creerLecteur(options.fichier);
 
   const dependances = creerDependancesTest({
-horloge,
-accesBdd: options.accesBddExistant,
-lecteurDonnees: lecteur,
-registreSources: [options.sourcePrev,options.sourceVig],
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_HEURES,
-"age_max.vigilances": AGE_MAX_HEURES,
-"altitude_spot_m": ALTITUDE_SPOT_M,
-}),
-catalogueSources: Object.freeze({
-[ID_SRC_PREV]: Object.freeze({
-sourceGratuite: true,
-typesDonnees: Object.freeze(["previsions"]),
-}),
-[ID_SRC_VIG]: Object.freeze({
-sourceGratuite: true,
-typesDonnees: Object.freeze(["vigilances"]),
-}),
-}),
-}) as unknown as {
+    horloge,
+    accesBdd: options.accesBddExistant,
+    lecteurDonnees: lecteur,
+    registreSources: [options.sourcePrev, options.sourceVig],
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_HEURES,
+      "age_max.vigilances": AGE_MAX_HEURES,
+      altitude_spot_m: ALTITUDE_SPOT_M,
+    }),
+    catalogueSources: Object.freeze({
+      [ID_SRC_PREV]: Object.freeze({
+        sourceGratuite: true,
+        typesDonnees: Object.freeze(["previsions"]),
+      }),
+      [ID_SRC_VIG]: Object.freeze({
+        sourceGratuite: true,
+        typesDonnees: Object.freeze(["vigilances"]),
+      }),
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -474,7 +469,9 @@ typesDonnees: Object.freeze(["vigilances"]),
     await preparerSpots(dependances.accesBdd);
   }
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -614,7 +611,9 @@ function vigilanceMajeureAffichee(corps: unknown): boolean {
           const i = item as Record<string, unknown>;
           return (
             i.majeure === true ||
-            enTexte(i.niveau ?? "").toLowerCase().includes("majeur")
+            enTexte(i.niveau ?? "")
+              .toLowerCase()
+              .includes("majeur")
           );
         }
         return false;

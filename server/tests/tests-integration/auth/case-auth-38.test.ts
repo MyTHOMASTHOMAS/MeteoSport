@@ -58,7 +58,6 @@ const EXEMPLES_MEME_RANG = Object.freeze([
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_CLASSEMENT = "/api/moi/classement";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseJson = { statut: number; corps: unknown };
@@ -106,7 +105,7 @@ async function putJson(
 
 function lireMessage(corps: unknown): string {
   if (corps !== null && typeof corps === "object" && "message" in corps) {
-    const message = (corps).message;
+    const message = corps.message;
     return typeof message === "string" ? message : "";
   }
   return "";
@@ -190,9 +189,7 @@ async function lireClassementEnBase(
   if (resultat.rows.length === 0) {
     return undefined;
   }
-  return normaliserClassement(
-    resultat.rows.map((ligne) => ligne.code_sport),
-  );
+  return normaliserClassement(resultat.rows.map((ligne) => ligne.code_sport));
 }
 
 describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
@@ -275,7 +272,9 @@ describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
         inscriptionJulien.statut,
         `inscription refusée (${exemple.libelle})`,
       ).toBe(400);
-      expect(inscriptionJulien.corps).toEqual({ message: expect.any(String) as unknown });
+      expect(inscriptionJulien.corps).toEqual({
+        message: expect.any(String) as unknown,
+      });
       expect(
         messageConcerneRangsDifferents(lireMessage(inscriptionJulien.corps)),
         `message inscription concerne les rangs (${exemple.libelle})`,
@@ -291,11 +290,12 @@ describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
       });
 
       // Alors — modification refusée ; message sur rangs différents
-      expect(
-        majSarah.statut,
-        `modification refusée (${exemple.libelle})`,
-      ).toBe(400);
-      expect(majSarah.corps).toEqual({ message: expect.any(String) as unknown });
+      expect(majSarah.statut, `modification refusée (${exemple.libelle})`).toBe(
+        400,
+      );
+      expect(majSarah.corps).toEqual({
+        message: expect.any(String) as unknown,
+      });
       expect(
         messageConcerneRangsDifferents(lireMessage(majSarah.corps)),
         `message profil concerne les rangs (${exemple.libelle})`,
@@ -303,9 +303,9 @@ describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
       demandesRefusees += 1;
 
       // Et — classement de Sarah inchangé : 1. pêche, 2. trail
-      expect(
-        await lireClassementEnBase(accesBdd, SARAH.identifiant),
-      ).toEqual([...CLASSEMENT_SARAH]);
+      expect(await lireClassementEnBase(accesBdd, SARAH.identifiant)).toEqual([
+        ...CLASSEMENT_SARAH,
+      ]);
       // Et — toujours aucun compte Julien
       expect(await compteExiste(accesBdd, JULIEN.identifiant)).toBe(false);
     }

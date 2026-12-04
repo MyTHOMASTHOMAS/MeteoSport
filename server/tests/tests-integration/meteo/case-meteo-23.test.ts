@@ -53,7 +53,6 @@ const PLUIE_BASE_MM = 0.5;
 const ID_ZONE = "Z1";
 const ID_SOURCE = "src-previsions-meteo23";
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
 /**
@@ -155,9 +154,11 @@ function creerSourceSimulee(): SourceSimulee {
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        return Promise.reject(Object.assign(new Error(`zone ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`zone ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
       const reponse: Record<string, unknown> = {
         dateReception: source.dateReception,
@@ -359,17 +360,23 @@ async function lireViaDepot(
       (d.lireHistoriquePluies as (z: string) => Promise<unknown>)?.(zoneId),
     async () =>
       (d.listerPluiesZone as (z: string) => Promise<unknown>)?.(zoneId),
-    async () =>
-      (d.lireHistorique as (z: string) => Promise<unknown>)?.(zoneId),
+    async () => (d.lireHistorique as (z: string) => Promise<unknown>)?.(zoneId),
   ];
   for (const essai of essais) {
     try {
       const brut = await essai();
       if (brut === undefined || brut === null) continue;
-      if (Array.isArray(brut)) return Object.freeze(brut as readonly Record<string, unknown>[]);
+      if (Array.isArray(brut))
+        return Object.freeze(brut as readonly Record<string, unknown>[]);
       if (typeof brut === "object") {
         const o = brut as Record<string, unknown>;
-        for (const k of ["heures", "pluies", "creneaux", "historique", "entrees"]) {
+        for (const k of [
+          "heures",
+          "pluies",
+          "creneaux",
+          "historique",
+          "entrees",
+        ]) {
           if (Array.isArray(o[k])) {
             return Object.freeze(o[k] as Record<string, unknown>[]);
           }
@@ -389,19 +396,19 @@ async function demarrerServices(options: {
   const source = creerSourceSimulee();
 
   const dependances = creerDependancesTest({
-horloge,
-registreSources: [source],
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_HEURES,
-"pluies.duree_conservation": DUREE_CONSERVATION_HEURES,
-}),
-catalogueSources: Object.freeze({
-[ID_SOURCE]: Object.freeze({
-sourceGratuite: true,
-typesDonnees: Object.freeze(["previsions"]),
-}),
-}),
-}) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
+    horloge,
+    registreSources: [source],
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_HEURES,
+      "pluies.duree_conservation": DUREE_CONSERVATION_HEURES,
+    }),
+    catalogueSources: Object.freeze({
+      [ID_SOURCE]: Object.freeze({
+        sourceGratuite: true,
+        typesDonnees: Object.freeze(["previsions"]),
+      }),
+    }),
+  }) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   if (options.reinitialiser) {
     await reinitialiserBaseTest(dependances.accesBdd);
@@ -410,12 +417,22 @@ typesDonnees: Object.freeze(["previsions"]),
 
   const depot = resoudreDepot(dependances, dependances.accesBdd);
   const serviceCollecte = creerServiceCollecteMeteo({
-    horloge: (dependances.horloge ?? horloge) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["horloge"],
-    configValidee: (dependances.configValidee) as Parameters<typeof creerServiceCollecteMeteo>[0]["configValidee"],
-    registreSources: (dependances.registreSources ?? [source]) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
+    horloge: (dependances.horloge ?? horloge) as unknown as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["horloge"],
+    configValidee: dependances.configValidee as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["configValidee"],
+    registreSources: (dependances.registreSources ?? [
+      source,
+    ]) as unknown as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["registreSources"],
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
+    journaliseur: dependances.journaliseur as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["journaliseur"],
   });
 
   const collecterMaintenant = async (): Promise<void> => {
@@ -507,11 +524,7 @@ function extraireCumul(resultat: unknown): {
   const statut = chaine(champ(o, ["statut", "etat"]));
   const dispo =
     booleanish(champ(o, ["disponible", "evaluable", "complet"])) ??
-    (statut === "disponible"
-      ? true
-      : statut === "indisponible"
-        ? false
-        : null);
+    (statut === "disponible" ? true : statut === "indisponible" ? false : null);
   const cumulMm = nombre(
     champ(o, ["cumulMm", "cumul", "pluieMm", "totalMm", "valeur"]),
   );

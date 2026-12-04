@@ -56,7 +56,9 @@ import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Vue d'inspection permissive de `ValidateurXsdGpx` : variantes de noms de champs tolérées par le CASE. */
 type ValidateurXsdGpxInspecte = Partial<ValidateurXsdGpx> & {
-  readonly validerXml?: (xml: string) => Promise<ResultatValidationXsdGpxInspecte>;
+  readonly validerXml?: (
+    xml: string,
+  ) => Promise<ResultatValidationXsdGpxInspecte>;
 };
 
 /** Vue d'inspection permissive de `ResultatValidationXsdGpx` : variantes de noms de champs tolérées par le CASE. */
@@ -146,7 +148,7 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 
 /**
@@ -171,7 +173,6 @@ const XML_SANS_LAT = Object.freeze(
     `<trkpt lon="${PT_POSSESSION.lon}"></trkpt>`,
   ),
 );
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -316,7 +317,13 @@ function contientBaliseGpx(texte: string): boolean {
 function extraireMessageErreur(texte: string): string {
   try {
     const json = JSON.parse(texte) as Record<string, unknown>;
-    for (const cle of ["message", "erreur", "error", "detail", "motif"] as const) {
+    for (const cle of [
+      "message",
+      "erreur",
+      "error",
+      "detail",
+      "motif",
+    ] as const) {
       if (typeof json[cle] === "string" && json[cle].trim() !== "") {
         return json[cle];
       }
@@ -377,10 +384,10 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     const ecrivainReel = creerEcrivainXmlGpx();
     const ecrivainTest = creerEcrivainRetirantLat(ecrivainReel);
 
-    const dependancesFalsifiees = (creerDependancesTest({
+    const dependancesFalsifiees = creerDependancesTest({
       horloge,
       journaliseur,
-    })) as DependancesTest;
+    }) as DependancesTest;
     dependancesFalsifiees.journaliseur = journaliseur;
     dependancesFalsifiees.ecrivainXmlGpx = ecrivainTest;
     dependancesFalsifiees.ecrivainGpx = ecrivainTest;
@@ -420,10 +427,10 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     // --- 3. Témoin : vraie écriture XML → fichier remis ---
     const journalTemoin: EntreeJournal[] = [];
     const journaliseurTemoin = creerJournaliseurMemoire(journalTemoin);
-    const dependancesReelles = (creerDependancesTest({
+    const dependancesReelles = creerDependancesTest({
       horloge,
       journaliseur: journaliseurTemoin,
-    })) as DependancesTest;
+    }) as DependancesTest;
     dependancesReelles.journaliseur = journaliseurTemoin;
     // Pas de double : vraie écriture SRV-LIB-026.
     delete dependancesReelles.ecrivainXmlGpx;

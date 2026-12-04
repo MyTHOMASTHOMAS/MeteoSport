@@ -196,10 +196,7 @@ describe("CASE-CALC-35 — isolation modification paramètre vmaDefaut", () => {
     const u1P1 = executerBundle(contextePour(profilU1P1, VMA_DEFAUT_P1_KM_H));
     const u2P1 = executerBundle(contextePour(profilU2P1, VMA_DEFAUT_P1_KM_H));
 
-    expect(minutesTotales(u1P1.temps)).toBeCloseTo(
-      RESULTAT_ATTENDU.u1P1Min,
-      2,
-    );
+    expect(minutesTotales(u1P1.temps)).toBeCloseTo(RESULTAT_ATTENDU.u1P1Min, 2);
     expect(minutesTotales(u2P1.temps)).toBeCloseTo(RESULTAT_ATTENDU.u2Min, 2);
 
     // --- P2 : vmaDefaut = 10 km/h (même code, seuls les paramètres injectés) ---
@@ -215,10 +212,7 @@ describe("CASE-CALC-35 — isolation modification paramètre vmaDefaut", () => {
     // modifiés sans toucher au code (Gherkin Alors + Ce que ce cas protège).
     // Pas d'exigence d'écart de « niveau » : 9 et 10 km/h restent dans le
     // même palier provisoire (Résultat attendu = durées seules).
-    expect(minutesTotales(u1P2.temps)).toBeCloseTo(
-      RESULTAT_ATTENDU.u1P2Min,
-      2,
-    );
+    expect(minutesTotales(u1P2.temps)).toBeCloseTo(RESULTAT_ATTENDU.u1P2Min, 2);
     expect(minutesTotales(u1P2.temps)).not.toBeCloseTo(
       RESULTAT_ATTENDU.u1P1Min,
       2,

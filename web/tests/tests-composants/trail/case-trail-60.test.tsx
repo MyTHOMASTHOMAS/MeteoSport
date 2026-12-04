@@ -228,10 +228,7 @@ function monterEcran(corps: unknown): void {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 /**
@@ -308,10 +305,7 @@ function contientVerdict(texte: string, verdict: Verdict): boolean {
   );
 }
 
-function compterOccurrencesVerdict(
-  texte: string,
-  verdict: Verdict,
-): number {
+function compterOccurrencesVerdict(texte: string, verdict: Verdict): number {
   const t = sansAccents(texte);
   if (verdict === VERDICT_A_RISQUE) {
     const m = t.match(/a\s*risque/g);
@@ -339,7 +333,10 @@ async function ouvrirDetailConseille(
     }) ??
     screen.queryByTestId("ouvrir-trajet-conseille") ??
     screen.queryByTestId("detail-trajet-conseille");
-  expect(action, "action pour ouvrir le détail du trajet conseillé").toBeTruthy();
+  expect(
+    action,
+    "action pour ouvrir le détail du trajet conseillé",
+  ).toBeTruthy();
   await user.click(action!);
 
   await waitFor(() => {
@@ -422,9 +419,7 @@ describe("CASE-TRAIL-60 — verdicts des deux trajets visibles", () => {
         const texteBloc = texteZone(bloc!);
         expect(
           sansAccents(texteBloc).includes("roche") ||
-            sansAccents(texteBloc).includes(
-              sansAccents(NOM_ROCHE),
-            ),
+            sansAccents(texteBloc).includes(sansAccents(NOM_ROCHE)),
           `essai ${essai.n} : « Roche Écrite » dans le bloc`,
         ).toBe(true);
         expect(
@@ -476,8 +471,7 @@ describe("CASE-TRAIL-60 — verdicts des deux trajets visibles", () => {
         expect(
           within(detail).queryAllByText(
             motifVerdict(essai.verdictConseille),
-          )[0] ??
-            contientVerdict(texteZone(detail), essai.verdictConseille),
+          )[0] ?? contientVerdict(texteZone(detail), essai.verdictConseille),
         ).toBeTruthy();
       } else {
         // Essais 4 et 5 : absence du bloc, pas seulement du verdict

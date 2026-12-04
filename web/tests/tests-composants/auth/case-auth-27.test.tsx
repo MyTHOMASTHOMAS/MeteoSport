@@ -162,16 +162,20 @@ describe("CASE-AUTH-27 — consentement jamais pré-coché", () => {
 
         // Consentement de Julien au départ : refusé à l'inscription
         if (url.includes("/api/moi/profil")) {
-          return Promise.resolve(json(creerProfil({ consentementActif: false })));
+          return Promise.resolve(
+            json(creerProfil({ consentementActif: false })),
+          );
         }
         if (url.includes(CHEMIN_CONSENTEMENT)) {
           return Promise.resolve(json(creerConsentement("non_accorde")));
         }
 
-        return Promise.resolve(new Response(JSON.stringify({}), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }));
+        return Promise.resolve(
+          new Response(JSON.stringify({}), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       },
     );
   });

@@ -75,9 +75,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -109,7 +110,6 @@ const COMPTE_ADMIN = Object.freeze({
   identifiant: "admin.meteo22@exemple.re",
   motDePasse: "Mafate-2027",
 });
-
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -172,12 +172,7 @@ function variantesNombre(n: number): string[] {
   const virgule = point.replace(".", ",");
   const arrondi1 = (Math.round(n * 10) / 10).toFixed(1);
   const arrondi1Virgule = arrondi1.replace(".", ",");
-  return Object.freeze([
-    point,
-    virgule,
-    arrondi1,
-    arrondi1Virgule,
-  ]) as string[];
+  return Object.freeze([point, virgule, arrondi1, arrondi1Virgule]) as string[];
 }
 
 const VALEURS_RECHERCHEES: readonly string[] = Object.freeze([
@@ -222,19 +217,23 @@ function creerSourceSimulee(): SourceSimulee {
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        return Promise.reject(Object.assign(new Error(`zone ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`zone ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: INSTANT_ISO,
-        natureDate: "producteur",
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: parZone,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: INSTANT_ISO,
+          natureDate: "producteur",
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: parZone,
+          }),
         }),
-      }));
+      );
     },
   };
   return source;
@@ -423,21 +422,21 @@ async function demarrerApplication(): Promise<ContexteApp> {
   const source = creerSourceSimulee();
 
   const dependances = creerDependancesTest({
-horloge,
-registreSources: [source],
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_HEURES,
-"pluies.duree_conservation": 72,
-"clarte.seuil_mauvaise_mm": 30,
-"clarte.periode_heures": DUREE_CUMUL_H,
-}),
-catalogueSources: Object.freeze({
-[ID_SOURCE]: Object.freeze({
-sourceGratuite: true,
-typesDonnees: Object.freeze(["previsions"]),
-}),
-}),
-}) as unknown as Record<string, unknown> & {
+    horloge,
+    registreSources: [source],
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_HEURES,
+      "pluies.duree_conservation": 72,
+      "clarte.seuil_mauvaise_mm": 30,
+      "clarte.periode_heures": DUREE_CUMUL_H,
+    }),
+    catalogueSources: Object.freeze({
+      [ID_SOURCE]: Object.freeze({
+        sourceGratuite: true,
+        typesDonnees: Object.freeze(["previsions"]),
+      }),
+    }),
+  }) as unknown as Record<string, unknown> & {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -452,7 +451,9 @@ typesDonnees: Object.freeze(["previsions"]),
     INSTANT_ISO,
   );
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -860,8 +861,7 @@ function routeLitHistoriqueOuCumul(route: DefinitionRouteInspecte): boolean {
   return (
     /historique.*pluie|pluie.*historique|cumul.*pluie|pluie.*cumul|rain[-_ ]history/.test(
       chemin,
-    ) ||
-    /historique.*pluie|cumul.*pluie|rain[-_ ]history/.test(desc)
+    ) || /historique.*pluie|cumul.*pluie|rain[-_ ]history/.test(desc)
   );
 }
 
@@ -954,8 +954,12 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
     // --- Chaque route : demande valide + succès + aucune valeur interdite ---
     const demandes = catalogueDemandesValides();
     for (const route of registre) {
-      const methode = String(route.methode ?? (route as { readonly method?: unknown }).method ?? "").toUpperCase();
-      const cheminModele = String(route.chemin ?? (route as { readonly path?: unknown }).path ?? "");
+      const methode = String(
+        route.methode ?? (route as { readonly method?: unknown }).method ?? "",
+      ).toUpperCase();
+      const cheminModele = String(
+        route.chemin ?? (route as { readonly path?: unknown }).path ?? "",
+      );
       const cle = cleRoute(methode, cheminModele);
       const demande = demandes.get(cle);
       expect(
@@ -1039,8 +1043,12 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
     // toute route registre sans entrée = déjà assertée ci-dessus).
     for (const cle of demandes.keys()) {
       const presente = registre.some((r) => {
-        const m = String(r.methode ?? (r as { readonly method?: unknown }).method ?? "").toUpperCase();
-        const c = String(r.chemin ?? (r as { readonly path?: unknown }).path ?? "");
+        const m = String(
+          r.methode ?? (r as { readonly method?: unknown }).method ?? "",
+        ).toUpperCase();
+        const c = String(
+          r.chemin ?? (r as { readonly path?: unknown }).path ?? "",
+        );
         return cleRoute(m, c) === cle;
       });
       expect(presente, `entrée catalogue orpheline ${cle}`).toBe(true);
@@ -1048,7 +1056,11 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
 
     // Niveaux d'accès du registre couverts (public / utilisateur / admin).
     const niveaux = new Set(
-      registre.map((r) => r.niveauAcces ?? (r as { readonly accessLevel?: unknown }).accessLevel),
+      registre.map(
+        (r) =>
+          r.niveauAcces ??
+          (r as { readonly accessLevel?: unknown }).accessLevel,
+      ),
     );
     expect(niveaux.has(NIVEAU_ACCES_PUBLIC)).toBe(true);
     expect(niveaux.has(NIVEAU_ACCES_UTILISATEUR)).toBe(true);

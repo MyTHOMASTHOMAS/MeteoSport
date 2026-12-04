@@ -319,14 +319,21 @@ function extraireTraceProche(
   return proche as TraceSuggeree;
 }
 
-function assertAucunTracet(resultat: ResultatSuggestion, libelle: string): void {
+function assertAucunTracet(
+  resultat: ResultatSuggestion,
+  libelle: string,
+): void {
   expect(
     indiqueAucuneTraceProche(resultat),
     `${libelle} : aucune trace proche`,
   ).toBe(true);
   expect(champTraceProche(resultat), `${libelle} : pas de tracé`).toBeFalsy();
   const o = resultat as unknown as Record<string, unknown>;
-  if (o.trace != null && o.suggestionValide !== false && o.dansLaPlage !== false) {
+  if (
+    o.trace != null &&
+    o.suggestionValide !== false &&
+    o.dansLaPlage !== false
+  ) {
     // Si un champ trace existe, il ne doit pas porter de géométrie de parcours
     const t = o.trace as TraceSuggeree;
     expect(

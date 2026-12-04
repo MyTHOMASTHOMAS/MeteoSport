@@ -76,7 +76,10 @@ function empriseRectangulaire(
   latMin: number,
   lonMax: number,
   latMax: number,
-): { readonly type: "Polygon"; readonly coordinates: readonly [CoordonneesPolygone] } {
+): {
+  readonly type: "Polygon";
+  readonly coordinates: readonly [CoordonneesPolygone];
+} {
   return gelerProfond({
     type: "Polygon" as const,
     coordinates: [
@@ -97,39 +100,39 @@ function empriseRectangulaire(
  */
 function zonesDansLOrdre(): readonly ZoneMeteo[] {
   return gelerProfond([
-{
-identifiant: ID_A_HAUT,
-nom: ID_A_HAUT,
-type: TYPE_ZONE_SECTEUR_ALTITUDE,
-emprise: empriseRectangulaire(55.4,-21.1,55.5,-21.0),
-altitudeMin: ALTITUDE_LIMITE_M,
-altitudeMax: null,
-},
-{
-identifiant: ID_B_EST,
-nom: ID_B_EST,
-type: TYPE_ZONE_STATION,
-emprise: empriseRectangulaire(55.5,-21.1,55.6,-21.0),
-altitudeMin: null,
-altitudeMax: null,
-},
-{
-identifiant: ID_C_BAS,
-nom: ID_C_BAS,
-type: TYPE_ZONE_SECTEUR_ALTITUDE,
-emprise: empriseRectangulaire(55.4,-21.1,55.5,-21.0),
-altitudeMin: null,
-altitudeMax: ALTITUDE_LIMITE_M,
-},
-{
-identifiant: ID_D_NORD,
-nom: ID_D_NORD,
-type: TYPE_ZONE_COMMUNE,
-emprise: empriseRectangulaire(55.4,-21.0,55.6,-20.9),
-altitudeMin: null,
-altitudeMax: null,
-},
-]) as unknown as readonly ZoneMeteo[];
+    {
+      identifiant: ID_A_HAUT,
+      nom: ID_A_HAUT,
+      type: TYPE_ZONE_SECTEUR_ALTITUDE,
+      emprise: empriseRectangulaire(55.4, -21.1, 55.5, -21.0),
+      altitudeMin: ALTITUDE_LIMITE_M,
+      altitudeMax: null,
+    },
+    {
+      identifiant: ID_B_EST,
+      nom: ID_B_EST,
+      type: TYPE_ZONE_STATION,
+      emprise: empriseRectangulaire(55.5, -21.1, 55.6, -21.0),
+      altitudeMin: null,
+      altitudeMax: null,
+    },
+    {
+      identifiant: ID_C_BAS,
+      nom: ID_C_BAS,
+      type: TYPE_ZONE_SECTEUR_ALTITUDE,
+      emprise: empriseRectangulaire(55.4, -21.1, 55.5, -21.0),
+      altitudeMin: null,
+      altitudeMax: ALTITUDE_LIMITE_M,
+    },
+    {
+      identifiant: ID_D_NORD,
+      nom: ID_D_NORD,
+      type: TYPE_ZONE_COMMUNE,
+      emprise: empriseRectangulaire(55.4, -21.0, 55.6, -20.9),
+      altitudeMin: null,
+      altitudeMax: null,
+    },
+  ]) as unknown as readonly ZoneMeteo[];
 }
 
 /** Même découpage, ordre inverse — Gherkin « zones fournies dans l'ordre inverse ». */
@@ -311,9 +314,7 @@ describe("CASE-METEO-07 — au plus une zone par point de tracé", () => {
       ID_A_HAUT,
     ]);
     const resultatsInverse = rattacherTousLesPoints(zonesInverse);
-    expect(resultatsInverse).toEqual(
-      POINTS_ATTENDUS.map((p) => p.zoneId),
-    );
+    expect(resultatsInverse).toEqual(POINTS_ATTENDUS.map((p) => p.zoneId));
     expect(resultatsInverse).toEqual(resultats);
   });
 });

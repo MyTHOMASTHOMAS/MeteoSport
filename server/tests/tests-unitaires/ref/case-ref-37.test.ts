@@ -67,7 +67,9 @@ type ResultatEtatEtendu = ResultatEtatSentier & {
   readonly estForcageAdmin?: boolean;
 };
 
-function normaliserIso(valeur: string | Date | null | undefined): string | null {
+function normaliserIso(
+  valeur: string | Date | null | undefined,
+): string | null {
   if (valeur === null || valeur === undefined || valeur === "") {
     return null;
   }
@@ -100,11 +102,7 @@ function estMarqueForcage(resultat: ResultatEtatEtendu): boolean {
   return resultat.estForcageAdmin === true || resultat.estForcage === true;
 }
 
-function info(
-  sourceId: string,
-  etat: string,
-  date: string,
-): InfoEtat {
+function info(sourceId: string, etat: string, date: string): InfoEtat {
   return Object.freeze({
     sourceId,
     etat,
@@ -122,10 +120,10 @@ function evaluer(
     forcage === null
       ? null
       : forcageEnVigueur(
-          (Object.freeze({
+          Object.freeze({
             forcage,
             instant,
-          })) as unknown as Parameters<typeof forcageEnVigueur>[0],
+          }) as unknown as Parameters<typeof forcageEnVigueur>[0],
         );
 
   return evaluerEtatSentier(

@@ -26,14 +26,7 @@
  */
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { ROLE_ADMINISTRATEUR } from "@meteosport/shared/constants/role.constants.js";
 
@@ -92,7 +85,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   fauxPositifsFrontiereContigue: 0,
 });
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type EntreeParametre = {
@@ -104,7 +96,9 @@ type EntreeParametre = {
 type ResultatDemarrage = unknown;
 
 function estEnregistrement(valeur: unknown): valeur is Record<string, unknown> {
-  return typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
+  return (
+    typeof valeur === "object" && valeur !== null && !Array.isArray(valeur)
+  );
 }
 
 function extraireMotifRefus(erreur: unknown): string {
@@ -495,12 +489,8 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
     }
     expect(refusChevauchement.accepte).toBe(false);
     expect(refusChevauchement.motif.length).toBeGreaterThan(0);
-    expect(refusChevauchement.motif).toMatch(
-      new RegExp(ZONE_CHEVAUCHE_A, "i"),
-    );
-    expect(refusChevauchement.motif).toMatch(
-      new RegExp(ZONE_CHEVAUCHE_B, "i"),
-    );
+    expect(refusChevauchement.motif).toMatch(new RegExp(ZONE_CHEVAUCHE_A, "i"));
+    expect(refusChevauchement.motif).toMatch(new RegExp(ZONE_CHEVAUCHE_B, "i"));
 
     // ------------------------------------------------------------------
     // 3) Paramètre métier invalide via admin → HTTP 400, ancienne valeur
@@ -513,7 +503,7 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
     });
     expect(lectureInitiale.status).toBe(200);
     const catalogueInitial = extraireListeParametres(
-      (await lectureInitiale.json()),
+      await lectureInitiale.json(),
     );
     const ageMaxP0 = lireValeurParametre(
       catalogueInitial,
@@ -540,11 +530,11 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
       casInvalidesAcceptes += 1;
     }
     expect(refusAgeMax.status).toBe(400);
-    const corpsAgeMax = (await refusAgeMax.json());
+    const corpsAgeMax = await refusAgeMax.json();
     expect(corpsAgeMax).toEqual({ message: expect.any(String) as unknown });
-    expect(
-      (corpsAgeMax as { message: string }).message.length,
-    ).toBeGreaterThan(0);
+    expect((corpsAgeMax as { message: string }).message.length).toBeGreaterThan(
+      0,
+    );
     expect((corpsAgeMax as { message: string }).message).toMatch(
       new RegExp(CLE_AGE_MAX_PREVISIONS, "i"),
     );
@@ -569,7 +559,7 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
       casInvalidesAcceptes += 1;
     }
     expect(refusVma.status).toBe(400);
-    const corpsVma = (await refusVma.json());
+    const corpsVma = await refusVma.json();
     expect(corpsVma).toEqual({ message: expect.any(String) as unknown });
     expect((corpsVma as { message: string }).message.length).toBeGreaterThan(0);
     expect((corpsVma as { message: string }).message).toMatch(
@@ -582,12 +572,10 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
       method: "GET",
     });
     expect(lectureApres.status).toBe(200);
-    const catalogueApres = extraireListeParametres(
-      (await lectureApres.json()),
+    const catalogueApres = extraireListeParametres(await lectureApres.json());
+    expect(lireValeurParametre(catalogueApres, CLE_AGE_MAX_PREVISIONS)).toEqual(
+      ageMaxP0,
     );
-    expect(
-      lireValeurParametre(catalogueApres, CLE_AGE_MAX_PREVISIONS),
-    ).toEqual(ageMaxP0);
     expect(lireValeurParametre(catalogueApres, CLE_PALIERS_VMA)).toEqual(
       paliersVmaP0,
     );
@@ -610,8 +598,7 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
       env: envTechniqueValide(),
       decoupageGeoJson: decoupageTranchesAltitudeContigues(),
     });
-    const acceptAltitude =
-      await tenterChargementConfiguration(lecteurAltitude);
+    const acceptAltitude = await tenterChargementConfiguration(lecteurAltitude);
     if (!acceptAltitude.accepte) {
       fauxPositifsFrontiere += 1;
     }

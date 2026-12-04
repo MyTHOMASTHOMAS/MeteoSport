@@ -39,7 +39,6 @@ const EXEMPLES_CONSENTEMENT = Object.freeze([
 
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type PreuvesCompte = {

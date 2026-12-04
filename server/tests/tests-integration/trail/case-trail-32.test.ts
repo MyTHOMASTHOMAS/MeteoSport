@@ -38,14 +38,14 @@ import {
 } from "@meteosport/shared/constants/trail.constants.js";
 
 import { evaluerRegles } from "../../../src/domain/rules/index.js";
-import {
-  evaluerEtatSentier,
-} from "../../../src/domain/trail/index.js";
+import { evaluerEtatSentier } from "../../../src/domain/trail/index.js";
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
 import type {
-  SecteurCollecte, SourceExterne } from "../../../src/types/weather-source.types.js";
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -80,9 +80,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -300,19 +301,23 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return Promise.resolve(gelerProfond({
-          donnees: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        }));
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return Promise.resolve(gelerProfond({
-        donnees: source.payloadDefaut,
-        dateMiseAJour: source.majDefaut,
-        dateReception: source.recDefaut,
-        natureDate: "producteur",
-      }));
+      return Promise.resolve(
+        gelerProfond({
+          donnees: source.payloadDefaut,
+          dateMiseAJour: source.majDefaut,
+          dateReception: source.recDefaut,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -414,17 +419,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
        ($3, $8), ($4, $8),
        ($5, $9), ($6, $9)
      ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
-    [
-      ID_A,
-      ID_B,
-      ID_RE_A,
-      ID_RE_B,
-      ID_PN_A,
-      ID_PN_B,
-      ID_S2,
-      ID_S4,
-      ID_S5,
-    ],
+    [ID_A, ID_B, ID_RE_A, ID_RE_B, ID_PN_A, ID_PN_B, ID_S2, ID_S4, ID_S5],
   );
 
   await accesBdd.query(
@@ -443,14 +438,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
      VALUES ($1, 1, $2), ($3, 1, $4), ($5, 1, $6)
      ON CONFLICT (parcours_id, ordre) DO NOTHING`,
-    [
-      ID_PARCOURS_LPM,
-      ID_S2,
-      ID_PARCOURS_RE,
-      ID_S4,
-      ID_PARCOURS_PN,
-      ID_S5,
-    ],
+    [ID_PARCOURS_LPM, ID_S2, ID_PARCOURS_RE, ID_S4, ID_PARCOURS_PN, ID_S5],
   );
 
   await accesBdd.query(
@@ -481,28 +469,28 @@ async function demarrerContexte(): Promise<Contexte> {
   const sourceEtat = creerSource("src-etat-trail32", "etat_sentiers");
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [sourcePrevisions,sourceEtat],
-ordreCollecte: [sourcePrevisions.id,sourceEtat.id],
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.previsions": 24,
-"age_max.etat_sentiers": 24,
-"vma.defaut_kmh": 10,
-"vitesse.facteur_vma": 0.5,
-}),
-catalogueSources: gelerProfond({
-[sourcePrevisions.id]: {
-sourceGratuite: true,
-typesDonnees: ["previsions"],
-},
-[sourceEtat.id]: {
-sourceGratuite: true,
-typesDonnees: ["etat_sentiers"],
-},
-}),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [sourcePrevisions, sourceEtat],
+    ordreCollecte: [sourcePrevisions.id, sourceEtat.id],
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": 24,
+      "age_max.etat_sentiers": 24,
+      "vma.defaut_kmh": 10,
+      "vitesse.facteur_vma": 0.5,
+    }),
+    catalogueSources: gelerProfond({
+      [sourcePrevisions.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["previsions"],
+      },
+      [sourceEtat.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["etat_sentiers"],
+      },
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -511,7 +499,9 @@ typesDonnees: ["etat_sentiers"],
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -667,10 +657,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireTrajetChoisi(corps: unknown): Record<string, unknown> {
@@ -679,8 +666,7 @@ function extraireTrajetChoisi(corps: unknown): Record<string, unknown> {
     (o.trajetChoisi as Record<string, unknown> | undefined) ??
     (o.itineraire as Record<string, unknown> | undefined) ??
     ((o.resultat as Record<string, unknown> | undefined)?.trajetChoisi as
-      | Record<string, unknown>
-      | undefined) ??
+      Record<string, unknown> | undefined) ??
     o;
   expect(choisi, "trajet choisi").toBeTruthy();
   return choisi;
@@ -908,7 +894,7 @@ function estRocheEcrite(trajet: Record<string, unknown>): boolean {
  */
 function controlerDisponibilite07hSansApi(): void {
   const evaluation = evaluerRegles(
-    (gelerProfond({
+    gelerProfond({
       criteres: Object.freeze([
         gelerProfond({
           id: ID_REGLE,
@@ -937,7 +923,7 @@ function controlerDisponibilite07hSansApi(): void {
         ageMaxPrevisionsHeures: 24,
         instant: new Date(HORLOGE_ISO),
       }),
-    })) as unknown as Parameters<typeof evaluerRegles>[0],
+    }) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   const resultat = evaluerEtatSentier(
@@ -974,16 +960,17 @@ function controlerDisponibilite07hSansApi(): void {
     (resultat as Record<string, unknown>).etat ??
       (resultat as Record<string, unknown>).etatSentier,
   );
-  expect(
-    etat,
-    "contrôle 07h00 hors API : S2 disponible (2 ≤ 10 mm/h)",
-  ).toBe("ouvert");
+  expect(etat, "contrôle 07h00 hors API : S2 disponible (2 ≤ 10 mm/h)").toBe(
+    "ouvert",
+  );
   expect(etat).not.toBe("desactive");
 }
 
-async function rechercherEtConseille(
-  client: ClientTest,
-): Promise<{ corps: unknown; choisi: Record<string, unknown>; conseille: Record<string, unknown> | null }> {
+async function rechercherEtConseille(client: ClientTest): Promise<{
+  corps: unknown;
+  choisi: Record<string, unknown>;
+  conseille: Record<string, unknown> | null;
+}> {
   const r = await lireJson(client, "/api/trail/recherche", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -1109,10 +1096,7 @@ describe("CASE-TRAIL-32 — aucun autre horaire de départ proposé", () => {
       "essai 2 : S2 désactivé",
     ).toBe("desactive");
 
-    expect(
-      essai2.conseille,
-      "essai 2 : aucun trajet conseillé",
-    ).toBeNull();
+    expect(essai2.conseille, "essai 2 : aucun trajet conseillé").toBeNull();
     expect(
       messageAucunConseille(essai2.corps),
       "essai 2 : message aucun trajet conseillé disponible",

@@ -52,12 +52,11 @@ const EXEMPLES_ACCEPTATION = Object.freeze([
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_SESSION = "/api/session";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 function lireMessage(corps: unknown): string {
   if (corps !== null && typeof corps === "object" && "message" in corps) {
-    const message = (corps).message;
+    const message = corps.message;
     return typeof message === "string" ? message : "";
   }
   return "";
@@ -181,7 +180,9 @@ describe("CASE-AUTH-02 — CGU non acceptées, aucun compte", () => {
 
       // Alors — inscription refusée (400 entrée invalide, SRV-CTL-001)
       expect(inscription.statut).toBe(400);
-      expect(inscription.corps).toEqual({ message: expect.any(String) as unknown });
+      expect(inscription.corps).toEqual({
+        message: expect.any(String) as unknown,
+      });
 
       // Et — motif vise l'acceptation des CGU (pas un autre élément)
       const message = lireMessage(inscription.corps).toLocaleLowerCase("fr-FR");
@@ -195,9 +196,9 @@ describe("CASE-AUTH-02 — CGU non acceptées, aucun compte", () => {
         false,
       );
       expect(message.includes("consentement")).toBe(false);
-      expect(message.includes("mot de passe") || message.includes("password")).toBe(
-        false,
-      );
+      expect(
+        message.includes("mot de passe") || message.includes("password"),
+      ).toBe(false);
 
       // Et — aucun compte créé
       expect(await compterComptes(accesBdd)).toBe(0);

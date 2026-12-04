@@ -55,7 +55,6 @@ const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 const MOTIF_REFAIRE_DEMANDE =
   /demande|lien|expir|renouvel|refaire|nouveau\s+lien|réinitialis/i;
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -123,7 +122,13 @@ function lireMessage(corps: unknown): string {
     return typeof corps === "string" ? corps : "";
   }
   const enregistre = corps as Record<string, unknown>;
-  for (const cle of ["message", "motif", "erreur", "detail", "invitation"] as const) {
+  for (const cle of [
+    "message",
+    "motif",
+    "erreur",
+    "detail",
+    "invitation",
+  ] as const) {
     const valeur = enregistre[cle];
     if (typeof valeur === "string" && valeur.length > 0) {
       return valeur;
@@ -178,7 +183,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -188,7 +197,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -218,7 +233,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -487,7 +502,10 @@ describe("CASE-AUTH-17 — lien expiré ou déjà utilisé refusé", () => {
     expect(reinitSarahOk.statut).toBeLessThan(300);
 
     // Quand — elle réutilise ce lien à 10h29 pour Volcan-2028 (déjà utilisé, pas expiré)
-    const reinitSarahReuse = await confirmerReinit(jetonSarah, MDP_ESSAIS_REFUSES);
+    const reinitSarahReuse = await confirmerReinit(
+      jetonSarah,
+      MDP_ESSAIS_REFUSES,
+    );
     // Alors — refusée ; mot de passe reste Lagon-2027
     expect(reinitSarahReuse.statut).toBe(400);
 
@@ -503,7 +521,10 @@ describe("CASE-AUTH-17 — lien expiré ou déjà utilisé refusé", () => {
     );
     expect(connexionSarahRefuseVolcan.acceptee).toBe(false);
 
-    const connexionSarahAncien = await tenterConnexion(ADRESSE_SARAH, MDP_SARAH);
+    const connexionSarahAncien = await tenterConnexion(
+      ADRESSE_SARAH,
+      MDP_SARAH,
+    );
     expect(connexionSarahAncien.acceptee).toBe(false);
 
     // Quand — Julien choisit Volcan-2028 avec son lien à 10h31 (âge = durée + 1, jamais utilisé)

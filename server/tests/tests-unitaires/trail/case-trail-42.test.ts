@@ -345,11 +345,7 @@ describe("CASE-TRAIL-42 — distance la plus proche du milieu", () => {
     );
 
     const t1SansFiltreInv = suggererDistance(graphe1Inv);
-    assertTraceUnique(
-      t1SansFiltreInv,
-      ID_S2,
-      "réseau 1 inversé sans filtre",
-    );
+    assertTraceUnique(t1SansFiltreInv, ID_S2, "réseau 1 inversé sans filtre");
     expect(idsSentiers(t1SansFiltreInv)).toEqual(idsSentiers(t1SansFiltre));
 
     const t1MoyenInv = suggererDistance(graphe1Inv, {

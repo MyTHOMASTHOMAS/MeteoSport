@@ -160,7 +160,8 @@ describe("CASE-CALC-07 — niveau défaut sans VMA et avertissement R-17", () =>
       expect(signaux).toMatch(/VMA/i);
 
       const estDefaut =
-        estDefautVmaDuResultat(resultat) ?? estDefautVmaDuResultat(profilResolu);
+        estDefautVmaDuResultat(resultat) ??
+        estDefautVmaDuResultat(profilResolu);
       expect(estDefaut, "estDefautVma attendu à true").toBe(true);
     },
   );

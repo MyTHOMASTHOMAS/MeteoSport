@@ -279,9 +279,7 @@ describe("CASE-CALC-12 — défauts et avertissements poids/VMA ravitaillement",
       );
 
       // Durée issue de la VMA effective (défaut ou renseignée) × % rando 55 %.
-      const resultatTemps = calculerTempsParcours(
-        contexteTemps(profilResolu),
-      );
+      const resultatTemps = calculerTempsParcours(contexteTemps(profilResolu));
       expect(resultatTemps.tempsTotalMinutes).not.toBeNull();
       const dureeH = (resultatTemps.tempsTotalMinutes as number) / 60;
       expect(dureeH).toBeCloseTo(cas.dureeAttendueH, 2);
@@ -305,8 +303,7 @@ describe("CASE-CALC-12 — défauts et avertissements poids/VMA ravitaillement",
         cas.kcalArrondieAttendue,
       );
 
-      const signaux =
-        `${texteAvertissements(profilResolu)} ${texteAvertissements(resultatQuantites)} ${texteAvertissements(resultatTemps)}`;
+      const signaux = `${texteAvertissements(profilResolu)} ${texteAvertissements(resultatQuantites)} ${texteAvertissements(resultatTemps)}`;
 
       // Avertissement nomme exactement les champs substitués (revue AC-4).
       for (const champ of cas.champsAverti) {
@@ -329,7 +326,9 @@ describe("CASE-CALC-12 — défauts et avertissements poids/VMA ravitaillement",
 
       if (cas.id === "B_r13_poids_et_vma_null") {
         expect(profilResolu.vma).toBe(VMA_DEFAUT_KM_H);
-        expect(profilResolu.poidsKg ?? profilResolu.poids).toBe(POIDS_DEFAUT_KG);
+        expect(profilResolu.poidsKg ?? profilResolu.poids).toBe(
+          POIDS_DEFAUT_KG,
+        );
       }
 
       if (cas.id === "C_age_taille_null_seuls") {

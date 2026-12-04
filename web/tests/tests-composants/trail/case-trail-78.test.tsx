@@ -20,12 +20,7 @@
  * - `POST /api/trail/suggestion` ← SRV-CTL-004
  *   (`signature-server-controllers.md`)
  */
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -81,9 +76,7 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
-function lireCorpsJson(
-  init?: RequestInit,
-): Promise<Record<string, unknown>> {
+function lireCorpsJson(init?: RequestInit): Promise<Record<string, unknown>> {
   if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
@@ -250,13 +243,12 @@ async function deplierOptionsSiBesoin(
   const denivele =
     screen.queryByLabelText(/dénivelé/i) ??
     screen.queryByRole("spinbutton", { name: /dénivelé/i });
-  if (denivele && (denivele).offsetParent !== null) return;
+  if (denivele && denivele.offsetParent !== null) return;
 
   const bouton =
     screen.queryByRole("button", {
       name: /options|filtres|plus\s+d['']options|afficher\s+les\s+filtres/i,
-    }) ??
-    screen.queryByRole("button", { name: /dénivelé|difficulté/i });
+    }) ?? screen.queryByRole("button", { name: /dénivelé|difficulté/i });
   if (bouton) await user.click(bouton);
 }
 
@@ -308,19 +300,13 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /suggérer\s+une\s+trace|lancer\s+la\s+recherche|rechercher|suggérer/i,
-    }) ??
-    screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
+    }) ?? screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
   expect(bouton, "bouton lancement").toBeTruthy();
   await user.click(bouton!);
 }
 
 type RoleChamp =
-  | "depart"
-  | "heure"
-  | "denivele"
-  | "distanceMin"
-  | "distanceMax"
-  | "plage";
+  "depart" | "heure" | "denivele" | "distanceMin" | "distanceMax" | "plage";
 
 function champParRole(role: RoleChamp): HTMLElement {
   if (role === "plage") {
@@ -352,9 +338,7 @@ function champParRole(role: RoleChamp): HTMLElement {
       (role === "heure"
         ? document.querySelector<HTMLElement>('input[type="time"]')
         : role === "distanceMin"
-          ? document.querySelector<HTMLElement>(
-              'input[name*="distanceMin" i]',
-            )
+          ? document.querySelector<HTMLElement>('input[name*="distanceMin" i]')
           : role === "distanceMax"
             ? document.querySelector<HTMLElement>(
                 'input[name*="distanceMax" i]',
@@ -406,7 +390,10 @@ function messageDuChamp(champ: HTMLElement): string {
 
 function champEstSignale(champ: HTMLElement): boolean {
   if (champ.getAttribute("aria-invalid") === "true") return true;
-  if (champ.classList.contains("error") || champ.classList.contains("invalid")) {
+  if (
+    champ.classList.contains("error") ||
+    champ.classList.contains("invalid")
+  ) {
     return true;
   }
   const msg = messageDuChamp(champ);
@@ -780,10 +767,9 @@ describe("CASE-TRAIL-78 — erreurs du formulaire de suggestion", () => {
         controle.suggestions.length,
         `essai ${essai.n} plage : aucune recherche`,
       ).toBe(avant);
-      expect(
-        plageEstSignalee(),
-        `essai ${essai.n} : plage signalée`,
-      ).toBe(true);
+      expect(plageEstSignalee(), `essai ${essai.n} : plage signalée`).toBe(
+        true,
+      );
       expect(
         messagePlage().trim().length,
         `essai ${essai.n} : message plage`,
@@ -844,9 +830,9 @@ describe("CASE-TRAIL-78 — erreurs du formulaire de suggestion", () => {
     expect(contientDistance(envoiMasque.corps)).toBe(false);
     expect(
       plageEstSignalee() &&
-        screen.queryAllByRole("alert").some((a) =>
-          /distance|plage/i.test(a.textContent ?? ""),
-        ),
+        screen
+          .queryAllByRole("alert")
+          .some((a) => /distance|plage/i.test(a.textContent ?? "")),
       "aucune erreur de distance affichée",
     ).toBe(false);
 
@@ -887,18 +873,16 @@ describe("CASE-TRAIL-78 — erreurs du formulaire de suggestion", () => {
     expect((champParRole("depart") as HTMLInputElement).value).toBe(
       valeursAvant.depart || DEPART,
     );
-    expect(
-      (champParRole("heure") as HTMLInputElement).value,
-    ).toContain("08");
+    expect((champParRole("heure") as HTMLInputElement).value).toContain("08");
     expect((champParRole("denivele") as HTMLInputElement).value).toContain(
       "500",
     );
-    expect(
-      (champParRole("distanceMin") as HTMLInputElement).value,
-    ).toContain("40");
-    expect(
-      (champParRole("distanceMax") as HTMLInputElement).value,
-    ).toContain("50");
+    expect((champParRole("distanceMin") as HTMLInputElement).value).toContain(
+      "40",
+    );
+    expect((champParRole("distanceMax") as HTMLInputElement).value).toContain(
+      "50",
+    );
 
     // Correction : autre départ, recherche acceptée
     controle.mode = "accepte";

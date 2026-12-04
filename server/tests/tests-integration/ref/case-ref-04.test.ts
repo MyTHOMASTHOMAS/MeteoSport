@@ -21,8 +21,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import { creerReferentialRepository,
-  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
+import {
+  creerReferentialRepository,
+  type DepotReferentielLecture,
+} from "../../../src/libs/db/referential.repository.js";
 import { creerServiceGrapheSentiers } from "../../../src/services/referential/trail-graph.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -48,9 +50,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -88,7 +91,6 @@ const EMPRISE_SECTEUR = Object.freeze({
   maxLongitude: 55.5,
   maxLatitude: -21.05,
 });
-
 
 type SentierLu = {
   readonly id: string;
@@ -184,7 +186,7 @@ async function findTrailById(
   id: string,
 ): Promise<SentierLu | null> {
   const lu = await depot.lireSentier(id);
-  return (lu) ?? null;
+  return lu ?? null;
 }
 
 describe("CASE-REF-04 — sentier absent jamais proposé et homonymes distincts par id", () => {
@@ -237,8 +239,8 @@ describe("CASE-REF-04 — sentier absent jamais proposé et homonymes distincts 
 
     // Et — liste du secteur : cardinal 2, uniquement les deux pitons.
     const listeSecteur = (await depotReferentiel.rechercherSentiersParSecteur(
-EMPRISE_SECTEUR
-)) as unknown as SentierLu[];
+      EMPRISE_SECTEUR,
+    )) as unknown as SentierLu[];
 
     expect(Array.isArray(listeSecteur)).toBe(true);
     expect(listeSecteur.length).toBe(2);

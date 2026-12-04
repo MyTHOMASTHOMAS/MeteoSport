@@ -60,7 +60,6 @@ const CHEMIN_CONNEXION = "/api/auth/connexion";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CONSENTEMENT = "/api/moi/consentement";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseJson = { statut: number; corps: unknown };
@@ -233,15 +232,11 @@ async function lireEvenementsConsentement(
 }
 
 function datesAccord(evenements: readonly EvenementConsentement[]): string[] {
-  return evenements
-    .filter((e) => e.type === "accord")
-    .map((e) => e.dateJour);
+  return evenements.filter((e) => e.type === "accord").map((e) => e.dateJour);
 }
 
 function datesRetrait(evenements: readonly EvenementConsentement[]): string[] {
-  return evenements
-    .filter((e) => e.type === "retrait")
-    .map((e) => e.dateJour);
+  return evenements.filter((e) => e.type === "retrait").map((e) => e.dateJour);
 }
 
 describe("CASE-AUTH-30 — retrait conserve compte et preuves", () => {
@@ -341,7 +336,10 @@ describe("CASE-AUTH-30 — retrait conserve compte et preuves", () => {
 
     // Alors — date d'accord = 15/01/2027 pour chaque compte (AC-1, avant retrait)
     for (const identifiant of [JULIEN.identifiant, SARAH.identifiant]) {
-      const evenements = await lireEvenementsConsentement(accesBdd, identifiant);
+      const evenements = await lireEvenementsConsentement(
+        accesBdd,
+        identifiant,
+      );
       expect(datesAccord(evenements)).toEqual([DATE_ACCORD]);
       expect(datesRetrait(evenements)).toEqual([]);
     }
@@ -399,7 +397,10 @@ describe("CASE-AUTH-30 — retrait conserve compte et preuves", () => {
     // Et — accord du 15/01 et retrait du 20/01 pour chaque compte (4 dates)
     let datesEnregistrees = 0;
     for (const identifiant of [JULIEN.identifiant, SARAH.identifiant]) {
-      const evenements = await lireEvenementsConsentement(accesBdd, identifiant);
+      const evenements = await lireEvenementsConsentement(
+        accesBdd,
+        identifiant,
+      );
       expect(
         datesAccord(evenements),
         `${identifiant} : date d'accord conservée après retrait`,

@@ -62,9 +62,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -82,7 +83,6 @@ const ID_PE_TROP_LOIN = uuidTest("PE_TROP_LOIN");
 const MOTIF_SENTIER_MANQUANT = "sentier manquant";
 const MOTIF_SENTIER_INTROUVABLE = "sentier de rattachement introuvable";
 const MOTIF_DISTANCE_DEPASSEE = "distance maximale dépassée";
-
 
 /** Compteurs — Résultat attendu (points d'eau). */
 const AJOUTES_POINTS_EAU = 1;
@@ -112,7 +112,6 @@ const POS_PE_TROP_LOIN = Object.freeze({
   lon: 55.435,
   lat: -21.05 + 1_200 / 111_320,
 });
-
 
 type LigneRefus = {
   readonly id?: string;
@@ -248,21 +247,25 @@ function creerLecteurImport(
     lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(JSON.stringify(contenu));
     },
     lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(structuredClone(contenu));
     },
     ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
       return Promise.resolve();
-},
+    },
   };
 }
 

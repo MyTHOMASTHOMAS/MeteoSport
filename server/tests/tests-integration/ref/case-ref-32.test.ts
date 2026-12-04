@@ -26,8 +26,10 @@ import { ETAT_SENTIER_FERME } from "@meteosport/shared/constants/trail.constants
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { Journaliseur } from "../../../src/types/logger.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
-import { creerReferentialRepository,
-  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
+import {
+  creerReferentialRepository,
+  type DepotReferentielLecture,
+} from "../../../src/libs/db/referential.repository.js";
 import { creerServiceGrapheSentiers } from "../../../src/services/referential/trail-graph.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -59,9 +61,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -93,7 +96,6 @@ const GEO_S1 = Object.freeze([
   Object.freeze([55.44, -21.06, 820] as const),
 ] as const);
 
-
 type EntreeJournal = {
   niveau: string;
   message: string;
@@ -109,9 +111,7 @@ type SourceSimulee = SourceExterne & {
 
 type ServiceGrapheSentiers = {
   rattacherDonneesExternes?: (entree: unknown) => unknown;
-  traiterInformationsEtatExternes?: (
-    entree: unknown,
-  ) => unknown;
+  traiterInformationsEtatExternes?: (entree: unknown) => unknown;
   rattacherInformationsEtat?: (entree: unknown) => unknown;
 };
 
@@ -236,14 +236,22 @@ async function chargerUniquementS1(accesBdd: AccesBdd): Promise<void> {
   // Explicitement : aucun alias « SENTIER_EXTERNE_INCONNU », aucun état externe.
 }
 
-function texteJournalContient(entree: EntreeJournal, fragment: string): boolean {
-  if (entree.texteBrut.includes(fragment) || entree.message.includes(fragment)) {
+function texteJournalContient(
+  entree: EntreeJournal,
+  fragment: string,
+): boolean {
+  if (
+    entree.texteBrut.includes(fragment) ||
+    entree.message.includes(fragment)
+  ) {
     return true;
   }
   return JSON.stringify(entree.champs).includes(fragment);
 }
 
-async function lireInfosEtatS1(depot: DepotReferentielInspecte): Promise<unknown[]> {
+async function lireInfosEtatS1(
+  depot: DepotReferentielInspecte,
+): Promise<unknown[]> {
   const viaLire =
     (await depot.lireInformationsEtatSentier?.(ID_S1)) ??
     (await depot.listerEtatsSourcesSentier?.(ID_S1)) ??
@@ -264,9 +272,11 @@ function invoquerRattachement(
   if (typeof service.rattacherInformationsEtat === "function") {
     return Promise.resolve(service.rattacherInformationsEtat(entree));
   }
-  return Promise.reject(new Error(
-    "Service graphe : méthode de rattachement d'état externe introuvable",
-  ));
+  return Promise.reject(
+    new Error(
+      "Service graphe : méthode de rattachement d'état externe introuvable",
+    ),
+  );
 }
 
 describe("CASE-REF-32 — info externe sans correspondance ignorée et consignée", () => {

@@ -208,9 +208,7 @@ function tenterTrajetChoisi(
   );
 }
 
-function diagnostiquer(
-  graphe: GrapheSentiers,
-): ResultatContraintesBloquantes {
+function diagnostiquer(graphe: GrapheSentiers): ResultatContraintesBloquantes {
   const resultat = identifierContraintesBloquantes(
     gelerProfond({
       graphe,
@@ -226,9 +224,7 @@ function diagnostiquer(
   return resultat;
 }
 
-function codesContraintes(
-  resultat: ResultatContraintesBloquantes,
-): string[] {
+function codesContraintes(resultat: ResultatContraintesBloquantes): string[] {
   const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
@@ -263,9 +259,10 @@ function deniveleMinimalNecessaireM(
     return o.deniveleMinimalM as number | null | undefined;
   }
 
-  const liste = (o.contraintes ??
-    o.contraintesBloquantes ??
-    []) as Record<string, unknown>[];
+  const liste = (o.contraintes ?? o.contraintesBloquantes ?? []) as Record<
+    string,
+    unknown
+  >[];
   for (const c of liste) {
     if (c && "deniveleMinimalNecessaireM" in c) {
       return c.deniveleMinimalNecessaireM as number | null | undefined;
@@ -343,7 +340,10 @@ function finParcoursId(parcours: TrajetChoisi): string {
 
   const passages = passagesDuParcours(parcours);
   expect(passages.length, "au moins un passage").toBeGreaterThan(0);
-  const dernier = passages[passages.length-1] as unknown as Record<string, unknown>;
+  const dernier = passages[passages.length - 1] as unknown as Record<
+    string,
+    unknown
+  >;
   return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
@@ -399,10 +399,9 @@ describe("CASE-TRAIL-12 — points non reliés avec parcours proche", () => {
       typeof trajet === "object" &&
       (finParcoursId(trajet) === ID_C ||
         idsSentiersOrdre(trajet).includes(ID_S4));
-    expect(
-      construitJusquaC,
-      "aucun trajet choisi construit jusqu'à C",
-    ).toBe(false);
+    expect(construitJusquaC, "aucun trajet choisi construit jusqu'à C").toBe(
+      false,
+    );
 
     const diagnostic = diagnostiquer(graphe);
 
@@ -414,9 +413,7 @@ describe("CASE-TRAIL-12 — points non reliés avec parcours proche", () => {
       ).toBe(false);
       // Pas de passage inventé entre les deux réseaux
       const ids = idsSentiersOrdre(depuisDiagnostic as TrajetChoisi);
-      expect(ids.includes(ID_S4) && ids.some((id) => id !== ID_S4)).toBe(
-        false,
-      );
+      expect(ids.includes(ID_S4) && ids.some((id) => id !== ID_S4)).toBe(false);
     }
 
     // Liste : seulement « non reliés » — pas le dénivelé, pas hors référentiel

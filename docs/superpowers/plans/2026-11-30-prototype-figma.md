@@ -46,6 +46,7 @@ Les états intermédiaires de la page sont gardés dans ces fichiers, car un scr
 **Files:** créer `reference.json`, `registre.json` et `liens.json` ; dans Figma, créer la page « Prototype ».
 
 **Interfaces:**
+
 - Consumes: les identifiants de la conception.
 - Produces: `pageId`, les clones `19:651` et `43:4588`, et la méthode retenue pour poser un lien sur un calque d'instance.
 
@@ -61,6 +62,7 @@ Les états intermédiaires de la page sont gardés dans ces fichiers, car un scr
 **Files:** compléter `registre.json` ; dans Figma, compléter la page « Prototype ».
 
 **Interfaces:**
+
 - Consumes: `pageId` et les deux clones de la tâche 1, à réutiliser.
 - Produces: `registre.json` complet, avec 64 clés uniques.
 
@@ -76,6 +78,7 @@ Les états intermédiaires de la page sont gardés dans ces fichiers, car un scr
 **Files:** compléter `liens.json` ; dans Figma, modifier les clones des sections Visiteur et Compte, ainsi que les onglets des écrans utilisateur.
 
 **Interfaces:**
+
 - Consumes: `registre.json` et la méthode de lien de la tâche 1.
 - Produces: les liens de ces sections et tous les onglets utilisateur.
 
@@ -89,6 +92,7 @@ Les états intermédiaires de la page sont gardés dans ces fichiers, car un scr
 **Files:** compléter `liens.json` ; dans Figma, modifier les clones de ces sections et les clones hors administration qui affichent 9:41.
 
 **Interfaces:**
+
 - Consumes: `registre.json`, l'audit et les onglets de la tâche 3.
 - Produces: le scénario corrigé et les liens des trois sections.
 
@@ -109,6 +113,7 @@ Les états intermédiaires de la page sont gardés dans ces fichiers, car un scr
 **Files:** compléter `liens.json` ; dans Figma, modifier les clones de la section Administration et les points de départ de la page.
 
 **Interfaces:**
+
 - Consumes: `registre.json` et l'audit.
 - Produces: les liens de l'administration et les trois points de départ.
 
@@ -121,6 +126,7 @@ Les états intermédiaires de la page sont gardés dans ces fichiers, car un scr
 **Files:** lire les trois fichiers de travail ; dans Figma, corriger seulement les clones en écart avec la conception.
 
 **Interfaces:**
+
 - Consumes: tous les résultats précédents.
 - Produces: le lien de la page, les résultats des contrôles et les points non vérifiés.
 

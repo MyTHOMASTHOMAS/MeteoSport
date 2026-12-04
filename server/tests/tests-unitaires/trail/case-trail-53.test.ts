@@ -126,9 +126,7 @@ type JeuReference = {
   readonly sentiers: readonly SentierJeu[];
   readonly resultatsAttendus: Readonly<Record<string, AttenduSentier>>;
   readonly tracesAttendues: Readonly<Record<string, Record<string, unknown>>>;
-  readonly resultatsAttendusSeuil15: Readonly<
-    Record<string, AttenduSentier>
-  >;
+  readonly resultatsAttendusSeuil15: Readonly<Record<string, AttenduSentier>>;
   readonly totauxAttendus: {
     readonly seuil10: { readonly desactives: number; readonly ids: string[] };
     readonly seuil15: { readonly desactives: number; readonly ids: string[] };
@@ -189,14 +187,12 @@ function snapshotDonnees(jeu: JeuReference): string {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
-  if (Array.isArray(brut)) return Object.freeze([...(brut as readonly IssueLue[])]);
+  if (Array.isArray(brut))
+    return Object.freeze([...(brut as readonly IssueLue[])]);
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
       readonly issues?: readonly IssueLue[];
@@ -234,10 +230,7 @@ function normaliserEtat(brut: string): string {
   if (t.includes("inconnu") || t.includes("source indisponible")) {
     return "inconnu";
   }
-  if (
-    t.includes("aucune information") ||
-    t.includes("disponible par defaut")
-  ) {
+  if (t.includes("aucune information") || t.includes("disponible par defaut")) {
     return "defaut";
   }
   if (t.includes("desactiv") || t.includes("regle de securite")) {
@@ -324,8 +317,7 @@ function informationsEtat(sentier: SentierJeu): readonly unknown[] {
   return Object.freeze(
     sentier.informationsEtat.map((i) =>
       Object.freeze({
-        etat:
-          i.etat === "ferme" ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
+        etat: i.etat === "ferme" ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
         date: i.date,
         dateInfoEtat: i.date,
         aJour: i.aJour ?? true,
@@ -336,10 +328,7 @@ function informationsEtat(sentier: SentierJeu): readonly unknown[] {
   );
 }
 
-function construireForcage(
-  sentier: SentierJeu,
-  instant: Date,
-): unknown {
+function construireForcage(sentier: SentierJeu, instant: Date): unknown {
   if (!sentier.forcage) return null;
   const f = sentier.forcage;
   const candidat = Object.freeze({
@@ -387,8 +376,7 @@ function evaluerUnSentier(
   if (options.ordrePrevisionsInverse) {
     const zone = observations[sentier.zoneId] as Record<string, unknown>;
     const pluieParHeure = zone.pluieParHeure as
-      | Record<string, number>
-      | undefined;
+      Record<string, number> | undefined;
     if (pluieParHeure) {
       const entrees = Object.entries(pluieParHeure).reverse();
       observations = Object.freeze({
@@ -413,7 +401,7 @@ function evaluerUnSentier(
     : null;
 
   const evaluation = evaluerRegles(
-    (Object.freeze({
+    Object.freeze({
       criteres,
       contexte: Object.freeze({
         sentierId: sentier.id,
@@ -437,20 +425,18 @@ function evaluerUnSentier(
         // Aucun clientIa — les moteurs ne doivent pas en dépendre.
         instant,
       }),
-    })) as unknown as Parameters<typeof evaluerRegles>[0],
+    }) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   const issues = extraireIssues(evaluation);
-  const criteresDeclenches = Object.freeze(
-    [
-      ...new Set(
-        issues
-          .filter((i) => issueDe(i) === ISSUE_DECLENCHEE)
-          .map((i) => idIssue(i))
-          .filter((id): id is string => typeof id === "string"),
-      ),
-    ],
-  );
+  const criteresDeclenches = Object.freeze([
+    ...new Set(
+      issues
+        .filter((i) => issueDe(i) === ISSUE_DECLENCHEE)
+        .map((i) => idIssue(i))
+        .filter((id): id is string => typeof id === "string"),
+    ),
+  ]);
 
   const forcage = construireForcage(sentier, instant);
 
@@ -553,10 +539,9 @@ function assertCorrespondAttendu(
   idRegle: string,
   label: string,
 ): void {
-  expect(
-    normaliserEtat(lireEtat(evaluation.resultat)),
-    `${label} : état`,
-  ).toBe(normaliserAttenduEtat(attendu.etat));
+  expect(normaliserEtat(lireEtat(evaluation.resultat)), `${label} : état`).toBe(
+    normaliserAttenduEtat(attendu.etat),
+  );
   expect(issueRegleDe(evaluation, idRegle), `${label} : règle`).toBe(
     issueRegleAttendue(attendu.reglePluie),
   );

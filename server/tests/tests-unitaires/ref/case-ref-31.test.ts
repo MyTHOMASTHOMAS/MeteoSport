@@ -69,7 +69,9 @@ type RattachementLu = {
   readonly date?: string | Date | null;
 };
 
-function normaliserIso(valeur: string | Date | null | undefined): string | null {
+function normaliserIso(
+  valeur: string | Date | null | undefined,
+): string | null {
   if (valeur === null || valeur === undefined || valeur === "") {
     return null;
   }
@@ -131,7 +133,11 @@ describe("CASE-REF-31 — rattachement externe multi-sentiers avec date", () => 
   it("test_CASE_REF_31_rattachement_externe_multi_sentiers_avec_date_et_sans_date", () => {
     // Étant donné — S1, S2, S3 ; lot « arrêté secteur Sud » ferme [S1, S2] ;
     // aucune info pour S3 (Données CASE, cas limite 1).
-    expect(SENTIERS_REFERENTIEL.map((s) => s.id)).toEqual([ID_S1, ID_S2, ID_S3]);
+    expect(SENTIERS_REFERENTIEL.map((s) => s.id)).toEqual([
+      ID_S1,
+      ID_S2,
+      ID_S3,
+    ]);
     expect(LOT_INFORMATIONS_ETAT[0]?.sentierIds).toEqual([ID_S1, ID_S2]);
 
     // Quand — moteur de rattachement (Horloge = 08:00+04:00, TZ=UTC).
@@ -150,8 +156,9 @@ describe("CASE-REF-31 — rattachement externe multi-sentiers avec date", () => 
       Object.fromEntries(
         rattachements
           .map((r) => [idSentier(r), r] as const)
-          .filter((entree): entree is readonly [string, RattachementLu] =>
-            typeof entree[0] === "string",
+          .filter(
+            (entree): entree is readonly [string, RattachementLu] =>
+              typeof entree[0] === "string",
           ),
       ),
     );

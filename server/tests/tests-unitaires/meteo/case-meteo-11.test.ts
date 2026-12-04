@@ -139,11 +139,9 @@ function valeursJour(
   heure: number,
 ): Omit<PrevisionHoraire, "debutIso"> {
   if (jour === JOUR_AUJOURDHUI) {
-    const temperatureC =
-      heure === 0 ? 19 : heure === 23 ? 28 : 22;
+    const temperatureC = heure === 0 ? 19 : heure === 23 ? 28 : 22;
     const pluieMm = heure === 0 ? 1 : heure === 23 ? 2.5 : 0;
-    const ventMoyenKmh =
-      heure === 0 ? 25 : heure === 23 ? 10 : 10;
+    const ventMoyenKmh = heure === 0 ? 25 : heure === 23 ? 10 : 10;
     const rafalesKmh =
       heure === 0 || heure === 23 ? 20 : heure === 16 ? 45 : 20;
     return {
@@ -155,10 +153,8 @@ function valeursJour(
     };
   }
   if (jour === JOUR_DEMAIN) {
-    const temperatureC =
-      heure === 0 ? 17 : heure === 23 ? 27 : 21;
-    const ventMoyenKmh =
-      heure === 0 ? 15 : heure === 23 ? 30 : 15;
+    const temperatureC = heure === 0 ? 17 : heure === 23 ? 27 : 21;
+    const ventMoyenKmh = heure === 0 ? 15 : heure === 23 ? 30 : 15;
     const rafalesKmh =
       heure === 0 || heure === 23 ? 30 : heure === 10 ? 50 : 30;
     return {
@@ -275,8 +271,7 @@ function heuresDuJour(jour: unknown): unknown[] {
   if (!o) {
     return [];
   }
-  const heures =
-    o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
+  const heures = o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
   return Array.isArray(heures) ? heures : [];
 }
 
@@ -336,12 +331,7 @@ function heureLocale(creneau: unknown): number | null {
     return null;
   }
   const brut =
-    o.heureLocale ??
-    o.heure ??
-    o.creneau ??
-    o.debutIso ??
-    o.debut ??
-    o.instant;
+    o.heureLocale ?? o.heure ?? o.creneau ?? o.debutIso ?? o.debut ?? o.instant;
   if (typeof brut === "number" && brut >= 0 && brut <= 23) {
     return brut;
   }
@@ -508,9 +498,9 @@ function assertVuesIdentiques(a: unknown, b: unknown): void {
 function assertPrevisionsCompletes(resultat: unknown): void {
   const jours = listeJours(resultat);
   expect(jours, "exactement 3 jours").toHaveLength(3);
-  expect(typeof HORIZON_PREVISIONS_JOURS === "number"
-    ? HORIZON_PREVISIONS_JOURS
-    : 3).toBe(3);
+  expect(
+    typeof HORIZON_PREVISIONS_JOURS === "number" ? HORIZON_PREVISIONS_JOURS : 3,
+  ).toBe(3);
 
   const dates = jours.map(dateJour);
   expect(dates).toEqual([...JOURS_ATTENDUS]);
@@ -631,12 +621,16 @@ describe("CASE-METEO-11 — prévisions 3 jours par heure et par jour", () => {
     expect(FUSEAU_REUNION).toBe("Indian/Reunion");
 
     const horairesChrono = construirePrevisionsHoraires("chrono");
-    const resultatChrono = preparerPrevisions((contexte(horairesChrono)) as Parameters<typeof preparerPrevisions>[0]);
+    const resultatChrono = preparerPrevisions(
+      contexte(horairesChrono) as Parameters<typeof preparerPrevisions>[0],
+    );
     assertPrevisionsCompletes(resultatChrono);
 
     // Ordre inverse : même vues, sans réutiliser le premier résultat.
     const horairesInverse = construirePrevisionsHoraires("inverse");
-    const resultatInverse = preparerPrevisions((contexte(horairesInverse)) as Parameters<typeof preparerPrevisions>[0]);
+    const resultatInverse = preparerPrevisions(
+      contexte(horairesInverse) as Parameters<typeof preparerPrevisions>[0],
+    );
     assertPrevisionsCompletes(resultatInverse);
     assertVuesIdentiques(resultatChrono, resultatInverse);
   });

@@ -366,10 +366,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireTrajetConseille(
@@ -449,16 +446,12 @@ describe("CASE-TRAIL-30 — sans sentier désactivé, rien à conseiller", () =>
         expect(etatSource?.etat).toBe(s.etat);
       }
       if (essai.alerteTravauxSurP1) {
-        const alerte = (contexte.alertes)[0];
+        const alerte = contexte.alertes[0];
         expect(alerte?.desactiveSentier).toBe(false);
-        expect(
-          (contexte.trajetChoisi).verdict,
-        ).toBe(VERDICT_FAVORABLE);
+        expect(contexte.trajetChoisi.verdict).toBe(VERDICT_FAVORABLE);
       }
 
-      const resultat = choisirTrajetConseille(
-        contexte,
-      );
+      const resultat = choisirTrajetConseille(contexte);
 
       const conseille = extraireTrajetConseille(resultat);
       const msgs = messagesAbsence(resultat);

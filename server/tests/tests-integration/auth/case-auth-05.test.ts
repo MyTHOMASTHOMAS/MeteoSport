@@ -41,7 +41,6 @@ const CHEMIN_CONSENTEMENT = "/api/moi/consentement";
 /** Quatre données de forme (Données / résultat attendu). */
 const CHAMPS_FORME = Object.freeze(["age", "poids", "taille", "vma"] as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 function valeurAbsenteOuNulle(valeur: unknown): boolean {

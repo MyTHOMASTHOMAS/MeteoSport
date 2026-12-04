@@ -78,8 +78,7 @@ async function terminerInscriptionValide(
   const acceptationCgu =
     screen.queryByRole("checkbox", {
       name: /accepte.*(cgu|conditions)|conditions d'utilisation/i,
-    }) ??
-    screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
+    }) ?? screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
   expect(acceptationCgu).toBeTruthy();
   if (!(acceptationCgu as HTMLInputElement).checked) {
     await user.click(acceptationCgu!);
@@ -89,8 +88,7 @@ async function terminerInscriptionValide(
   const consentementAccorde =
     screen.queryByRole("radio", {
       name: /accorde|accepte.*consentement|oui/i,
-    }) ??
-    screen.queryByLabelText(/consentement.*accorde|j'accepte.*données/i);
+    }) ?? screen.queryByLabelText(/consentement.*accorde|j'accepte.*données/i);
   expect(consentementAccorde).toBeTruthy();
   await user.click(consentementAccorde!);
   await allerEtapeSuivante(user);
@@ -171,37 +169,43 @@ describe("CASE-AUTH-71 — profil facultatif après inscription", () => {
 
         if (url.includes(CHEMIN_INSCRIPTION) && method === "POST") {
           // Réponse simulée : compte créé et utilisateur connecté
-          return Promise.resolve(new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: [ROLE_UTILISATEUR],
-            }),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          ));
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                connecte: true,
+                identifiant: IDENTIFIANT,
+                roles: [ROLE_UTILISATEUR],
+              }),
+              {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              },
+            ),
+          );
         }
 
         if (url.includes("/api/session") && method === "GET") {
-          return Promise.resolve(new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: [ROLE_UTILISATEUR],
-            }),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          ));
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                connecte: true,
+                identifiant: IDENTIFIANT,
+                roles: [ROLE_UTILISATEUR],
+              }),
+              {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              },
+            ),
+          );
         }
 
-        return Promise.resolve(new Response(JSON.stringify({}), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }));
+        return Promise.resolve(
+          new Response(JSON.stringify({}), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       },
     );
   });

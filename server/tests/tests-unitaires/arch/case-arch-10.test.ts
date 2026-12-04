@@ -204,7 +204,9 @@ function analyserFichier(
 
 function auditerProcessEnvCwdHorsLibsEnv(): readonly ArchitectureViolation[] {
   const violations: ArchitectureViolation[] = [];
-  const fichiers = collecterFichiersTs(path.join(RACINE_PROJET, SERVER_SRC_REL));
+  const fichiers = collecterFichiersTs(
+    path.join(RACINE_PROJET, SERVER_SRC_REL),
+  );
 
   for (const absPath of fichiers) {
     const relPath = versRelatifPosix(absPath);

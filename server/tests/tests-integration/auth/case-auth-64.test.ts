@@ -54,7 +54,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -163,7 +162,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -173,7 +176,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -202,7 +211,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -458,7 +467,10 @@ describe("CASE-AUTH-64 — lien valable après refus jusqu'à expiration", () =>
 
     // Quand — Julien choisit Court-7 à 10h05 → refus (MDP trop court)
     avancerHorloge(instantJulienCourt);
-    const refusJulienCourt = await confirmerReinit(jetonJulien, MDP_NON_CONFORME);
+    const refusJulienCourt = await confirmerReinit(
+      jetonJulien,
+      MDP_NON_CONFORME,
+    );
     expect(refusJulienCourt.statut).toBe(400);
 
     // Quand — même lien + Lagon-2027 à durée − 1 (encore valable après refus)

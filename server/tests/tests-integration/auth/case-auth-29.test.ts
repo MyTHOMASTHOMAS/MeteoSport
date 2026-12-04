@@ -82,7 +82,6 @@ const CLES_VMA_DEFAUT = Object.freeze([
   "profil.vmaDefaut",
 ] as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
@@ -253,7 +252,7 @@ function parametresDefaut() {
  */
 function preparerProfilCalcul(stocke: ProfilStocke): ProfilEffectif {
   return appliquerDefautsProfil(
-    (gelerProfond({
+    gelerProfond({
       profil: {
         age: stocke.age,
         poids: stocke.poids,
@@ -263,18 +262,18 @@ function preparerProfilCalcul(stocke: ProfilStocke): ProfilEffectif {
         vma: stocke.vma,
       },
       parametres: parametresDefaut(),
-    })) as unknown as Parameters<typeof appliquerDefautsProfil>[0],
+    }) as unknown as Parameters<typeof appliquerDefautsProfil>[0],
   );
 }
 
 function champsSignalesParDefaut(profil: ProfilEffectif): string[] {
   const parties = [
-    ...((profil as { defautsAppliques?: readonly unknown[] }).defautsAppliques ??
-      []),
+    ...((profil as { defautsAppliques?: readonly unknown[] })
+      .defautsAppliques ?? []),
     ...((profil as { avertissements?: readonly unknown[] }).avertissements ??
       []),
-    ...(((profil as { trace?: { defautsAppliques?: readonly unknown[] } })
-      .trace?.defautsAppliques ?? [])),
+    ...((profil as { trace?: { defautsAppliques?: readonly unknown[] } }).trace
+      ?.defautsAppliques ?? []),
   ];
   const texte = JSON.stringify(parties).toLocaleLowerCase("fr-FR");
   const signales: string[] = [];

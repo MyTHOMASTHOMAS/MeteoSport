@@ -195,8 +195,10 @@ function nombreTrajets(resultat: unknown): number {
   if (typeof resultat !== "object") return 0;
   const o = resultat as Record<string, unknown>;
   if (Array.isArray(o.itineraires) || Array.isArray(o.trajets)) {
-    return (o.itineraires as unknown[] | undefined)?.length ??
-      (o.trajets as unknown[]).length;
+    return (
+      (o.itineraires as unknown[] | undefined)?.length ??
+      (o.trajets as unknown[]).length
+    );
   }
   if (o.trajetChoisi != null || o.passages != null || o.troncons != null) {
     return 1;
@@ -243,9 +245,13 @@ function construire(
 describe("CASE-TRAIL-57 — itinéraire le plus court choisi", () => {
   it("test_CASE_TRAIL_57_itineraire_le_plus_court_choisi", () => {
     // Préconditions revue : S4 plus court mais pas plus plat ni plus facile
-    expect(SENTIER_S4.longueurM).toBeLessThan(SENTIER_S2.longueurM! + SENTIER_S3.longueurM!);
+    expect(SENTIER_S4.longueurM).toBeLessThan(
+      SENTIER_S2.longueurM! + SENTIER_S3.longueurM!,
+    );
     expect(SENTIER_S4.longueurM).toBeLessThan(SENTIER_S1.longueurM!);
-    expect(SENTIER_S4.denivelePositifM).toBeGreaterThan(SENTIER_S1.denivelePositifM!);
+    expect(SENTIER_S4.denivelePositifM).toBeGreaterThan(
+      SENTIER_S1.denivelePositifM!,
+    );
     expect(SENTIER_S4.denivelePositifM).toBeGreaterThan(
       SENTIER_S2.denivelePositifM! + SENTIER_S3.denivelePositifM!,
     );
@@ -254,7 +260,9 @@ describe("CASE-TRAIL-57 — itinéraire le plus court choisi", () => {
     // S5 / S6 : même longueur exacte ; S5 plus dur (id seul départage)
     expect(SENTIER_S5.longueurM).toBe(SENTIER_S6.longueurM);
     expect(SENTIER_S5.longueurM).toBe(5000);
-    expect(SENTIER_S5.denivelePositifM).toBeGreaterThan(SENTIER_S6.denivelePositifM!);
+    expect(SENTIER_S5.denivelePositifM).toBeGreaterThan(
+      SENTIER_S6.denivelePositifM!,
+    );
     expect(SENTIER_S5.cotation).toBe(COTATION_DIFFICILE);
     expect(SENTIER_S6.cotation).toBe(COTATION_FACILE);
     expect(ID_S5 < ID_S6).toBe(true);

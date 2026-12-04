@@ -47,7 +47,6 @@ const CHEMIN_CONNEXION = "/api/auth/connexion";
 const CHEMIN_SESSION = "/api/session";
 const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 function estConnecte(corps: unknown): boolean {
@@ -182,7 +181,9 @@ describe("CASE-AUTH-68 — nouveau mot de passe identique accepté", () => {
   it("test_CASE_AUTH_68_nouveau_mot_de_passe_identique_accepte", async () => {
     // Données — Sentier-2026 conforme (12 ≥ 8) et identique à l'actuel
     expect(NOUVEAU_MOT_DE_PASSE.length).toBe(12);
-    expect(NOUVEAU_MOT_DE_PASSE.length).toBeGreaterThanOrEqual(LONGUEUR_MINIMALE);
+    expect(NOUVEAU_MOT_DE_PASSE.length).toBeGreaterThanOrEqual(
+      LONGUEUR_MINIMALE,
+    );
     expect(NOUVEAU_MOT_DE_PASSE).toBe(MOT_DE_PASSE_ACTUEL);
 
     // Étant donné — julien@exemple.re, connecté et non bloqué

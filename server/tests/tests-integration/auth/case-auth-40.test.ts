@@ -106,7 +106,6 @@ const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 const CHEMIN_EXPORT = "/api/moi/export";
 const CHEMIN_SUPPRESSION = "/api/moi/suppression";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type OperationId =
@@ -374,10 +373,9 @@ function reponseContientDonneeJulien(
   reponse: ReponseHttp,
   idJulien: string,
 ): boolean {
-  const corpus = [
-    reponse.texteBrut,
-    ...collecterChaines(reponse.corps),
-  ].join("\n");
+  const corpus = [reponse.texteBrut, ...collecterChaines(reponse.corps)].join(
+    "\n",
+  );
 
   if (corpus.includes(JULIEN.identifiant)) {
     return true;
@@ -406,10 +404,9 @@ function reponseContientDonneeJulien(
 }
 
 function reponseContientAdressePaul(reponse: ReponseHttp): boolean {
-  const corpus = [
-    reponse.texteBrut,
-    ...collecterChaines(reponse.corps),
-  ].join("\n");
+  const corpus = [reponse.texteBrut, ...collecterChaines(reponse.corps)].join(
+    "\n",
+  );
   return corpus.includes(PAUL.identifiant);
 }
 
@@ -418,9 +415,13 @@ function routesAdministrateur(
 ): DefinitionRoute[] {
   return registre.filter((route) => {
     const niveau = String(
-      route.niveauAcces ?? (route as { accessLevel?: unknown }).accessLevel ?? "",
+      route.niveauAcces ??
+        (route as { accessLevel?: unknown }).accessLevel ??
+        "",
     );
-    const chemin = String(route.chemin ?? (route as { readonly path?: unknown }).path ?? "");
+    const chemin = String(
+      route.chemin ?? (route as { readonly path?: unknown }).path ?? "",
+    );
     return (
       niveau === NIVEAU_ACCES_ADMINISTRATEUR ||
       niveau === "administrateur" ||
@@ -496,7 +497,10 @@ async function appeler(
   return parseReponse(await client.fetch(chemin, init));
 }
 
-async function getJson(client: ClientTest, chemin: string): Promise<ReponseHttp> {
+async function getJson(
+  client: ClientTest,
+  chemin: string,
+): Promise<ReponseHttp> {
   return appeler(client, "GET", chemin, null);
 }
 
@@ -717,14 +721,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
          0,
          0
        )`,
-    [
-      ID_SENTIER_NADIA,
-      55.3352,
-      -20.9305,
-      55.3402,
-      -20.9355,
-      ID_SENTIER_PAUL,
-    ],
+    [ID_SENTIER_NADIA, 55.3352, -20.9305, 55.3402, -20.9355, ID_SENTIER_PAUL],
   );
   await accesBdd.query(
     `INSERT INTO jonction_sentier (jonction_id, sentier_id)
@@ -1056,9 +1053,9 @@ async function assertFacon2SurNadiaSeulement(params: {
   expect(empreintesIdentiques(julienApres, empreinteJulienAvant)).toBe(true);
 
   if (operationId === "consulter_profil" || operationId === "exporter") {
-    expect(
-      reponseContientDonneeJulien(reponse, empreinteJulienAvant.id),
-    ).toBe(false);
+    expect(reponseContientDonneeJulien(reponse, empreinteJulienAvant.id)).toBe(
+      false,
+    );
     const ages = collecterChampsAgeEtDates(reponse.corps).ages;
     if (ages.length > 0) {
       expect(ages).toContain(NADIA.age);
@@ -1249,9 +1246,7 @@ describe("CASE-AUTH-40 — administrateur sans accès données personnelles", ()
       if (reponseContientDonneeJulien(reponse, etat.idJulien)) {
         reponsesAvecDonneeJulien += 1;
       }
-      expect(
-        reponseContientDonneeJulien(reponse, etat.idJulien),
-      ).toBe(false);
+      expect(reponseContientDonneeJulien(reponse, etat.idJulien)).toBe(false);
 
       if (reponseContientAdressePaul(reponse)) {
         reponsesAdminAvecPaul += 1;
@@ -1272,9 +1267,9 @@ describe("CASE-AUTH-40 — administrateur sans accès données personnelles", ()
       if (!empreintesIdentiques(julienApres, etat.empreinteJulien)) {
         comptesJulienModifies += 1;
       }
-      expect(
-        empreintesIdentiques(julienApres, etat.empreinteJulien),
-      ).toBe(true);
+      expect(empreintesIdentiques(julienApres, etat.empreinteJulien)).toBe(
+        true,
+      );
       const sessionJulien = await getJson(etat.clientJulien, CHEMIN_SESSION);
       expect(estConnecte(sessionJulien.corps)).toBe(true);
     }

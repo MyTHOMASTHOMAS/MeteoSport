@@ -143,10 +143,7 @@ function construireGrapheTest(): GrapheSentiers {
   return graphe;
 }
 
-function rattacher(
-  graphe: GrapheSentiers,
-  point: Point3d,
-): PointRattache {
+function rattacher(graphe: GrapheSentiers, point: Point3d): PointRattache {
   return rattacherPoint(
     gelerProfond({
       graphe,
@@ -173,9 +170,7 @@ function noeudRattacheId(rattache: PointRattache): string {
   );
 }
 
-function codesContraintes(
-  resultat: ResultatContraintesBloquantes,
-): string[] {
+function codesContraintes(resultat: ResultatContraintesBloquantes): string[] {
   const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
@@ -244,7 +239,10 @@ function finParcoursId(parcours: TrajetChoisi): string {
   if (direct != null && enTexte(direct) !== "") return enTexte(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
-  const dernier = passages[passages.length-1] as unknown as Record<string, unknown>;
+  const dernier = passages[passages.length - 1] as unknown as Record<
+    string,
+    unknown
+  >;
   return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
@@ -299,10 +297,7 @@ function indiqueAucunParcoursProche(
   if (o.aucunParcoursProche === true) return true;
   if (o.parcoursProcheTrouve === false) return true;
   const msg = enTexte(
-    o.messageParcoursProche ??
-      o.messageAucunParcoursProche ??
-      o.message ??
-      "",
+    o.messageParcoursProche ?? o.messageAucunParcoursProche ?? o.message ?? "",
   ).toLowerCase();
   if (msg.includes("aucun parcours proche")) return true;
   return parcoursProcheDuResultat(resultat) == null;
@@ -358,7 +353,7 @@ function diagnostiquerDepuisPoints(
   arrivee: Point3d,
 ): ResultatContraintesBloquantes {
   const resultat = identifierContraintesBloquantes(
-    (gelerProfond({
+    gelerProfond({
       graphe,
       depart,
       arrivee,
@@ -367,7 +362,7 @@ function diagnostiquerDepuisPoints(
       deniveleAccepteM: DENIVELE_ACCEPTE_M,
       difficulteMaximale: null,
       distanceMaximaleRattachementM: DISTANCE_MAX_RATTACHEMENT_M,
-    })) as unknown as Parameters<typeof identifierContraintesBloquantes>[0],
+    }) as unknown as Parameters<typeof identifierContraintesBloquantes>[0],
   );
   expect(resultat, "diagnostic").toBeTruthy();
   return resultat;

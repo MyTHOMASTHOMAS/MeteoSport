@@ -211,7 +211,9 @@ function snapshotCanonique(trajet: TrajetChoisi): string {
   return JSON.stringify(trajet);
 }
 
-function motifRefus(resultat: unknown): "hors_referentiel" | "trajet_discontinu" | null {
+function motifRefus(
+  resultat: unknown,
+): "hors_referentiel" | "trajet_discontinu" | null {
   if (resultat == null || typeof resultat !== "object") return null;
   const o = resultat as Record<string, unknown>;
   const candidats = [
@@ -378,7 +380,8 @@ describe("CASE-TRAIL-10 — ajustement invalide refusé", () => {
     );
 
     expect(estRefuse(valide), "ajustement S3 accepté").toBe(false);
-    const trajetApres = trajetDuResultat(valide) ?? (valide as unknown as TrajetChoisi);
+    const trajetApres =
+      trajetDuResultat(valide) ?? (valide as unknown as TrajetChoisi);
     expect(idsSentiers(trajetApres)).toEqual([ID_S1, ID_S3]);
     expect(longueurKm(trajetApres)).toBe(7);
     expect(snapshotCanonique(trajetApres)).not.toBe(snapshotDepart);

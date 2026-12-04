@@ -157,10 +157,7 @@ function passage(
   const trouve = resultat.passages.find(
     (p) => p.identifiant === identifiant && p.sens === sens,
   );
-  expect(
-    trouve,
-    `passage ${identifiant}/${sens} absent`,
-  ).toBeDefined();
+  expect(trouve, `passage ${identifiant}/${sens} absent`).toBeDefined();
   return trouve!;
 }
 
@@ -177,18 +174,38 @@ describe("CASE-CALC-04 — heures de passage aller/retour et coucher du soleil",
     const t2Retour = passage(nominal, "T2", "retour");
     const t1Retour = passage(nominal, "T1", "retour");
 
-    expect(hhmmLocalReunion(t1Aller.entree)).toBe(PLAGES_ATTENDUES.t1Aller.entree);
-    expect(hhmmLocalReunion(t1Aller.sortie)).toBe(PLAGES_ATTENDUES.t1Aller.sortie);
-    expect(hhmmLocalReunion(t2Aller.entree)).toBe(PLAGES_ATTENDUES.t2Aller.entree);
-    expect(hhmmLocalReunion(t2Aller.sortie)).toBe(PLAGES_ATTENDUES.t2Aller.sortie);
-    expect(hhmmLocalReunion(t2Aller.sortie)).toBe(PLAGES_ATTENDUES.arriveeAller);
+    expect(hhmmLocalReunion(t1Aller.entree)).toBe(
+      PLAGES_ATTENDUES.t1Aller.entree,
+    );
+    expect(hhmmLocalReunion(t1Aller.sortie)).toBe(
+      PLAGES_ATTENDUES.t1Aller.sortie,
+    );
+    expect(hhmmLocalReunion(t2Aller.entree)).toBe(
+      PLAGES_ATTENDUES.t2Aller.entree,
+    );
+    expect(hhmmLocalReunion(t2Aller.sortie)).toBe(
+      PLAGES_ATTENDUES.t2Aller.sortie,
+    );
+    expect(hhmmLocalReunion(t2Aller.sortie)).toBe(
+      PLAGES_ATTENDUES.arriveeAller,
+    );
 
     // Retour commence à l'arrivée aller ; durées retour Données (dénivelé inverse).
-    expect(hhmmLocalReunion(t2Retour.entree)).toBe(PLAGES_ATTENDUES.t2Retour.entree);
-    expect(hhmmLocalReunion(t2Retour.sortie)).toBe(PLAGES_ATTENDUES.t2Retour.sortie);
-    expect(hhmmLocalReunion(t1Retour.entree)).toBe(PLAGES_ATTENDUES.t1Retour.entree);
-    expect(hhmmLocalReunion(t1Retour.sortie)).toBe(PLAGES_ATTENDUES.t1Retour.sortie);
-    expect(hhmmLocalReunion(t1Retour.sortie)).toBe(PLAGES_ATTENDUES.retourAuDepart);
+    expect(hhmmLocalReunion(t2Retour.entree)).toBe(
+      PLAGES_ATTENDUES.t2Retour.entree,
+    );
+    expect(hhmmLocalReunion(t2Retour.sortie)).toBe(
+      PLAGES_ATTENDUES.t2Retour.sortie,
+    );
+    expect(hhmmLocalReunion(t1Retour.entree)).toBe(
+      PLAGES_ATTENDUES.t1Retour.entree,
+    );
+    expect(hhmmLocalReunion(t1Retour.sortie)).toBe(
+      PLAGES_ATTENDUES.t1Retour.sortie,
+    );
+    expect(hhmmLocalReunion(t1Retour.sortie)).toBe(
+      PLAGES_ATTENDUES.retourAuDepart,
+    );
 
     // Aucune pause intégrée : durée totale exacte 345 min.
     expect(nominal.dureeTotaleMinutes).toBe(DUREES.totalAllerRetour);

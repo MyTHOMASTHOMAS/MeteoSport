@@ -172,9 +172,7 @@ export function calculerTempsParcours(
   const troncons: readonly TronconCalcul[] = tronconsBruts;
   const parametres = contexte.parametres ?? {};
   const regle = contexte.tablesRegles?.effortEquivalent;
-  const paliers =
-    parametres.paliersVma ??
-    (contexte.tablesRegles?.paliersVma);
+  const paliers = parametres.paliersVma ?? contexte.tablesRegles?.paliersVma;
 
   const { vma, estDefaut } = resoudreVmaEffective(contexte.profil, parametres);
 

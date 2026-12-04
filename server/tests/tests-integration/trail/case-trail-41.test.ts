@@ -64,9 +64,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -88,7 +89,6 @@ const COMPTE = Object.freeze({
 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
-
 
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
@@ -242,21 +242,23 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
 async function demarrerContexte(): Promise<Contexte> {
   const horloge = creerHorloge(HORLOGE_ISO);
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [],
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"vma.defaut_kmh": 10,
-"vitesse.facteur_vma": 0.5,
-"nombre_max_chemins_explores": 100,
-}),
-}) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [],
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "vma.defaut_kmh": 10,
+      "vitesse.facteur_vma": 0.5,
+      nombre_max_chemins_explores: 100,
+    }),
+  }) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -484,7 +486,12 @@ function idsSentiersDuCorps(corps: unknown): string[] {
   const ids: string[] = [];
   const visites = new Set<unknown>();
   const visiter = (n: unknown, profondeur: number): void => {
-    if (n == null || typeof n !== "object" || visites.has(n) || profondeur > 10) {
+    if (
+      n == null ||
+      typeof n !== "object" ||
+      visites.has(n) ||
+      profondeur > 10
+    ) {
       return;
     }
     visites.add(n);
@@ -495,7 +502,11 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
     if (typeof sid === "string" && /^S\d+$/.test(sid)) ids.push(sid);
-    if (typeof o.id === "string" && /^S\d+$/.test(o.id) && o.longueurM != null) {
+    if (
+      typeof o.id === "string" &&
+      /^S\d+$/.test(o.id) &&
+      o.longueurM != null
+    ) {
       ids.push(o.id);
     }
     for (const v of Object.values(o)) visiter(v, profondeur + 1);
@@ -530,7 +541,8 @@ function estSuggestionValideDansLaPlage(corps: unknown): boolean {
   >;
   const type = enTexte(trace.type ?? trace.typeTrajet ?? "").toLowerCase();
   if (type.includes("proche")) return false;
-  if (trace.dansLaPlage === false || trace.estTraceProche === true) return false;
+  if (trace.dansLaPlage === false || trace.estTraceProche === true)
+    return false;
 
   return idsSentiersDuCorps(corps).includes(ID_S1);
 }

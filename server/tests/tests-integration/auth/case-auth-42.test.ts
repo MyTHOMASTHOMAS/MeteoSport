@@ -83,11 +83,7 @@ const MOTIFS_CLES_AUTORISES: Readonly<
     /^dateinscription$/,
   ]),
   attestation: Object.freeze([/attestation/, /15.?ans/]),
-  dateAcceptationCgu: Object.freeze([
-    /cgu/,
-    /acceptation.*cgu/,
-    /cgu.*accept/,
-  ]),
+  dateAcceptationCgu: Object.freeze([/cgu/, /acceptation.*cgu/, /cgu.*accept/]),
   etatConsentement: Object.freeze([
     /^consentement$/,
     /etat.*consent/,
@@ -121,7 +117,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   infosNonPrevues: 0,
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest> & {
   cookies?: Map<string, string> | Record<string, string>;
   lireCookies?: () => Record<string, string>;
@@ -152,10 +147,7 @@ type ReponseExport = {
 };
 
 function cleNormalisee(cle: string): string {
-  return cle
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("fr-FR");
+  return cle.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR");
 }
 
 function estEnregistrement(v: unknown): v is Record<string, unknown> {
@@ -309,7 +301,9 @@ function chercherParCles(
     }
     return undefined;
   }
-  for (const [cle, valeur] of Object.entries(noeud as Record<string, unknown>)) {
+  for (const [cle, valeur] of Object.entries(
+    noeud as Record<string, unknown>,
+  )) {
     const cleN = cleNormalisee(cle);
     if (predicats.some((p) => p(cleN))) {
       return valeur;
@@ -356,11 +350,7 @@ function compterChampsNonPrevus(corps: unknown): {
     }
     if (Array.isArray(noeud)) {
       noeud.forEach((element, index) => {
-        visiter(
-          element,
-          `${chemin}[${index}]`,
-          sousInformationAutorisee,
-        );
+        visiter(element, `${chemin}[${index}]`, sousInformationAutorisee);
       });
       return;
     }
@@ -456,7 +446,9 @@ function infosPresentesDansExport(corps: unknown): InfoAutorisee[] {
     presentes.push("historiqueConsentement");
   }
 
-  if (chercherParCles(corps, [(c) => c === "age" || c === "âge"]) !== undefined) {
+  if (
+    chercherParCles(corps, [(c) => c === "age" || c === "âge"]) !== undefined
+  ) {
     presentes.push("age");
   }
   if (chercherParCles(corps, [(c) => c === "poids"]) !== undefined) {
@@ -608,8 +600,7 @@ async function lireEmpreinteJeton(
     throw new Error(`jeton / empreinte introuvable pour ${identifiant}`);
   }
 
-  const empreinte =
-    typeof ligne.empreinte === "string" ? ligne.empreinte : "";
+  const empreinte = typeof ligne.empreinte === "string" ? ligne.empreinte : "";
   if (empreinte.length === 0) {
     throw new Error(`empreinte vide pour ${identifiant}`);
   }
@@ -772,9 +763,9 @@ describe("CASE-AUTH-42 — export sans mot de passe ni secret", () => {
     ).toBe(true);
 
     // Alors — aucun des 7 secrets (brut + encodé URL)
-    expect(
-      compterSecretsDansTexte(exportApi.texteBrut, secrets),
-    ).toBe(RESULTAT_ATTENDU.secretsTrouves);
+    expect(compterSecretsDansTexte(exportApi.texteBrut, secrets)).toBe(
+      RESULTAT_ATTENDU.secretsTrouves,
+    );
 
     // Et — uniquement les 11 informations prévues
     const presentes = infosPresentesDansExport(exportApi.corps);

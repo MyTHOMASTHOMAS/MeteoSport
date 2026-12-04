@@ -50,7 +50,10 @@ type EmprisePolygone = {
 
 type SituationY = {
   readonly n: number;
-  readonly type: typeof TYPE_ZONE_SECTEUR_ALTITUDE | typeof TYPE_ZONE_COMMUNE | typeof TYPE_ZONE_STATION;
+  readonly type:
+    | typeof TYPE_ZONE_SECTEUR_ALTITUDE
+    | typeof TYPE_ZONE_COMMUNE
+    | typeof TYPE_ZONE_STATION;
   readonly emprise: EmprisePolygone;
   readonly altitudeMin: number | null;
   readonly altitudeMax: number | null;
@@ -116,13 +119,13 @@ function zoneMeteo(options: {
   altitudeMax: number | null;
 }): ZoneMeteo {
   return gelerProfond({
-identifiant: options.identifiant,
-nom: options.identifiant,
-type: options.type,
-emprise: options.emprise,
-altitudeMin: options.altitudeMin,
-altitudeMax: options.altitudeMax,
-}) as unknown as ZoneMeteo;
+    identifiant: options.identifiant,
+    nom: options.identifiant,
+    type: options.type,
+    emprise: options.emprise,
+    altitudeMin: options.altitudeMin,
+    altitudeMax: options.altitudeMax,
+  }) as unknown as ZoneMeteo;
 }
 
 /** Zone X — Gherkin (secteur 55,40–55,50 / −21,10–−21,00 ; [500, 1500[). */
@@ -381,7 +384,9 @@ describe("CASE-METEO-09 — zones qui se chevauchent", () => {
     ]);
 
     // Ordre inverse des zones : mêmes paires, une seule fois chacune.
-    const zonesInverse = gelerProfond([...zones].reverse()) as readonly ZoneMeteo[];
+    const zonesInverse = gelerProfond(
+      [...zones].reverse(),
+    ) as readonly ZoneMeteo[];
     const pairesInverse = listerChevauchementsZones(zonesInverse);
     expect(duosTries(pairesInverse)).toEqual([
       ["A", "B"],

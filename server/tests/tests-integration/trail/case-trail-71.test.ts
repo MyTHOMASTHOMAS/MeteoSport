@@ -39,7 +39,9 @@ import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
 import type {
-  SecteurCollecte, SourceExterne } from "../../../src/types/weather-source.types.js";
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -77,9 +79,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -315,19 +318,23 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return Promise.resolve(gelerProfond({
-          donnees: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        }));
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return Promise.resolve(gelerProfond({
-        donnees: source.payloadDefaut,
-        dateMiseAJour: source.majDefaut,
-        dateReception: source.recDefaut,
-        natureDate: "producteur",
-      }));
+      return Promise.resolve(
+        gelerProfond({
+          donnees: source.payloadDefaut,
+          dateMiseAJour: source.majDefaut,
+          dateReception: source.recDefaut,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -429,17 +436,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
        ($3, $8), ($4, $8),
        ($5, $9), ($6, $9)
      ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
-    [
-      ID_A,
-      ID_B,
-      ID_RE_A,
-      ID_RE_B,
-      ID_PN_A,
-      ID_PN_B,
-      ID_S2,
-      ID_S4,
-      ID_S5,
-    ],
+    [ID_A, ID_B, ID_RE_A, ID_RE_B, ID_PN_A, ID_PN_B, ID_S2, ID_S4, ID_S5],
   );
 
   await accesBdd.query(
@@ -458,14 +455,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
      VALUES ($1, 1, $2), ($3, 1, $4), ($5, 1, $6)
      ON CONFLICT (parcours_id, ordre) DO NOTHING`,
-    [
-      ID_PARCOURS_LPM,
-      ID_S2,
-      ID_PARCOURS_RE,
-      ID_S4,
-      ID_PARCOURS_PN,
-      ID_S5,
-    ],
+    [ID_PARCOURS_LPM, ID_S2, ID_PARCOURS_RE, ID_S4, ID_PARCOURS_PN, ID_S5],
   );
 
   // Règle « pluie forte » sur S2 — Données CASE
@@ -499,32 +489,32 @@ async function demarrerContexte(): Promise<Contexte> {
   const sourceEtat = creerSource("src-etat-trail71", "etat_sentiers");
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [sourcePrevisions,sourceEtat],
-ordreCollecte: [sourcePrevisions.id,sourceEtat.id],
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.previsions": 24,
-"age_max.etat_sentiers": 24,
-// Vitesse 5 km/h = VMA 10 × 50 % — Données CASE
-"vma.defaut_kmh": 10,
-"vitesse.facteur_vma": 0.5,
-// Veste de pluie au-delà de 10 mm/h
-"equipement.veste_pluie.seuil_pluie_mmh": SEUIL_PLUIE_MMH,
-"ia.active": false,
-}),
-catalogueSources: gelerProfond({
-[sourcePrevisions.id]: {
-sourceGratuite: true,
-typesDonnees: ["previsions"],
-},
-[sourceEtat.id]: {
-sourceGratuite: true,
-typesDonnees: ["etat_sentiers"],
-},
-}),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [sourcePrevisions, sourceEtat],
+    ordreCollecte: [sourcePrevisions.id, sourceEtat.id],
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": 24,
+      "age_max.etat_sentiers": 24,
+      // Vitesse 5 km/h = VMA 10 × 50 % — Données CASE
+      "vma.defaut_kmh": 10,
+      "vitesse.facteur_vma": 0.5,
+      // Veste de pluie au-delà de 10 mm/h
+      "equipement.veste_pluie.seuil_pluie_mmh": SEUIL_PLUIE_MMH,
+      "ia.active": false,
+    }),
+    catalogueSources: gelerProfond({
+      [sourcePrevisions.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["previsions"],
+      },
+      [sourceEtat.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["etat_sentiers"],
+      },
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -533,7 +523,9 @@ typesDonnees: ["etat_sentiers"],
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -699,10 +691,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function idsSentiersDuCorps(corps: unknown): string[] {
@@ -731,9 +720,7 @@ function idsSentiersDuCorps(corps: unknown): string[] {
   return [...new Set(ids)];
 }
 
-function extraireTrajetChoisi(
-  corps: unknown,
-): Record<string, unknown> {
+function extraireTrajetChoisi(corps: unknown): Record<string, unknown> {
   const o = corps as Record<string, unknown>;
   const c =
     o.trajetChoisi ??
@@ -831,16 +818,23 @@ function pluieDuPassage(
   return null;
 }
 
-function heuresPassage(
-  info: Record<string, unknown>,
-): { debut: string | null; fin: string | null } {
+function heuresPassage(info: Record<string, unknown>): {
+  debut: string | null;
+  fin: string | null;
+} {
   return {
-    debut: info.debut != null ? enTexte(info.debut) : info.heureDebut != null
-      ? enTexte(info.heureDebut)
-      : null,
-    fin: info.fin != null ? enTexte(info.fin) : info.heureFin != null
-      ? enTexte(info.heureFin)
-      : null,
+    debut:
+      info.debut != null
+        ? enTexte(info.debut)
+        : info.heureDebut != null
+          ? enTexte(info.heureDebut)
+          : null,
+    fin:
+      info.fin != null
+        ? enTexte(info.fin)
+        : info.heureFin != null
+          ? enTexte(info.heureFin)
+          : null,
   };
 }
 
@@ -848,9 +842,7 @@ function contientHeure(texte: string, h: number): boolean {
   const t = normaliser(texte);
   const hh = String(h).padStart(2, "0");
   return (
-    t.includes(`${hh}:00`) ||
-    t.includes(`${hh}h00`) ||
-    t.includes(`t${hh}:00`)
+    t.includes(`${hh}:00`) || t.includes(`${hh}h00`) || t.includes(`t${hh}:00`)
   );
 }
 
@@ -864,8 +856,9 @@ function aVestePluie(corps: unknown): boolean {
   ];
   const texte = normaliser(sources.map((s) => texteAgrege(s)).join(" "));
   return (
-    texte.includes("veste") && texte.includes("pluie")
-  ) || texte.includes(normaliser(LIBELLE_VESTE));
+    (texte.includes("veste") && texte.includes("pluie")) ||
+    texte.includes(normaliser(LIBELLE_VESTE))
+  );
 }
 
 function explicationMentionnePluieForte(corps: unknown): boolean {
@@ -888,7 +881,6 @@ function explicationMentionnePluieForte(corps: unknown): boolean {
     (texte.includes("pluie") && texte.includes("forte") && texte.includes("s2"))
   );
 }
-
 
 /**
  * Recherche + éventuels appels conseillé / explication
@@ -966,7 +958,10 @@ async function rechercherComplet(
   expect(infoS2, "S2 dans le trajet choisi").toBeTruthy();
   const heures = heuresPassage(infoS2!);
   const etat = normaliserEtat(
-    infoS2!.etat ?? infoS2!.etatSentier ?? infoS2!.etatAffiche ?? infoS2!.statut,
+    infoS2!.etat ??
+      infoS2!.etatSentier ??
+      infoS2!.etatAffiche ??
+      infoS2!.statut,
   );
   const verdict = lireVerdict(corps, choisi);
   const pluie = pluieDuPassage(infoS2!, corps);
@@ -999,10 +994,9 @@ function assertSnapshot09h(
     ).toBe(true);
   }
   if (s.passageFin != null) {
-    expect(
-      contientHeure(s.passageFin, 10),
-      `${label} : fin passage 10h`,
-    ).toBe(true);
+    expect(contientHeure(s.passageFin, 10), `${label} : fin passage 10h`).toBe(
+      true,
+    );
   }
   expect(s.pluieMmH, `${label} : pluie 12 mm/h`).toBe(PLUIE_FORTE);
   expect(s.etatS2, `${label} : S2 désactivé`).toBe("desactive");
@@ -1022,10 +1016,9 @@ function assertSnapshot09h(
       "",
   );
   if (dep.length > 0) {
-    expect(
-      contientHeure(dep, 9),
-      `${label} : conseillé départ 09h00`,
-    ).toBe(true);
+    expect(contientHeure(dep, 9), `${label} : conseillé départ 09h00`).toBe(
+      true,
+    );
   }
 }
 
@@ -1037,26 +1030,20 @@ function assertSnapshot07h(s: SnapshotMetier, label: string): void {
     ).toBe(true);
   }
   if (s.passageFin != null) {
-    expect(
-      contientHeure(s.passageFin, 8),
-      `${label} : fin passage 08h`,
-    ).toBe(true);
+    expect(contientHeure(s.passageFin, 8), `${label} : fin passage 08h`).toBe(
+      true,
+    );
   }
   expect(s.pluieMmH, `${label} : pluie 1 mm/h`).toBe(PLUIE_FAIBLE);
   expect(s.etatS2, `${label} : S2 ouvert`).toBe("ouvert");
   expect(s.verdict, `${label} : verdict favorable`).toBe(VERDICT_FAVORABLE);
-  expect(s.explicationPluieForte, `${label} : pas de pluie forte`).toBe(
-    false,
-  );
+  expect(s.explicationPluieForte, `${label} : pas de pluie forte`).toBe(false);
   expect(s.vestePluie, `${label} : pas de veste`).toBe(false);
   expect(s.conseilleRoche, `${label} : aucun conseillé`).toBe(false);
 }
 
 /** Compare snapshots métier (hors éléments techniques de réponse). */
-function snapshotsIdentiques(
-  a: SnapshotMetier,
-  b: SnapshotMetier,
-): boolean {
+function snapshotsIdentiques(a: SnapshotMetier, b: SnapshotMetier): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 

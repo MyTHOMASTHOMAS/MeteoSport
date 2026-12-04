@@ -68,20 +68,20 @@ async function mesurerDebordementHorizontal(
  * Attend l'enregistrement du Service Worker (`web/src/app/sw.ts` /
  * WEB-LIB-007 / WEB-SVC-004 / WEB-APP-003) sans erreur.
  */
-async function attendreEnregistrementServiceWorker(page: Page): Promise<string> {
+async function attendreEnregistrementServiceWorker(
+  page: Page,
+): Promise<string> {
   const scriptUrl = await page.waitForFunction(() => {
-    return navigator.serviceWorker
-      .getRegistration()
-      .then((enregistrement) => {
-        if (enregistrement === undefined) {
-          return null;
-        }
-        const actif =
-          enregistrement.active ??
-          enregistrement.waiting ??
-          enregistrement.installing;
-        return actif?.scriptURL ?? null;
-      });
+    return navigator.serviceWorker.getRegistration().then((enregistrement) => {
+      if (enregistrement === undefined) {
+        return null;
+      }
+      const actif =
+        enregistrement.active ??
+        enregistrement.waiting ??
+        enregistrement.installing;
+      return actif?.scriptURL ?? null;
+    });
   });
   const url = await scriptUrl.jsonValue();
   if (typeof url !== "string" || url.length === 0) {
@@ -128,10 +128,9 @@ test.describe("CASE-ARCH-20 — mobile-first et PWA connectée", () => {
       await page.goto(ecran.chemin, { waitUntil: "networkidle" });
 
       const viewport = page.viewportSize();
-      expect(
-        viewport?.width,
-        `viewport largeur pour « ${ecran.nom} »`,
-      ).toBe(VIEWPORT_MOBILE.width);
+      expect(viewport?.width, `viewport largeur pour « ${ecran.nom} »`).toBe(
+        VIEWPORT_MOBILE.width,
+      );
 
       const mesure = await mesurerDebordementHorizontal(page);
       if (mesure.scrollWidth > mesure.innerWidth) {
@@ -146,10 +145,7 @@ test.describe("CASE-ARCH-20 — mobile-first et PWA connectée", () => {
 
     // --- Manifeste Web App servi avec icônes et métadonnées d'installation ---
     const reponseManifeste = await page.request.get(CHEMIN_MANIFESTE);
-    expect(
-      reponseManifeste.ok(),
-      "manifest.webmanifest HTTP OK",
-    ).toBe(true);
+    expect(reponseManifeste.ok(), "manifest.webmanifest HTTP OK").toBe(true);
 
     const typeContenu = reponseManifeste.headers()["content-type"] ?? "";
     expect(
@@ -184,9 +180,10 @@ test.describe("CASE-ARCH-20 — mobile-first et PWA connectée", () => {
     // --- Service Worker enregistré ; précache sans aucune URL /api/ ---
     await page.goto("/", { waitUntil: "networkidle" });
     const scriptSw = await attendreEnregistrementServiceWorker(page);
-    expect(scriptSw.length, "SW enregistré sans erreur (scriptURL)").toBeGreaterThan(
-      0,
-    );
+    expect(
+      scriptSw.length,
+      "SW enregistré sans erreur (scriptURL)",
+    ).toBeGreaterThan(0);
 
     await page.waitForFunction(async () => {
       const noms = await caches.keys();

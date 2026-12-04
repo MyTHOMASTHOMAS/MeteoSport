@@ -21,12 +21,7 @@
  *   `formaterDateHeureReunion` ← SHD-UTL-001 (`signature-shared.md`)
  * - Schéma itinéraire ← SHD-SCH-006 (`signature-shared.md`)
  */
-import {
-  cleanup,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -139,10 +134,7 @@ function monterListe(): void {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 /**
@@ -217,7 +209,10 @@ function aInviteVerifier(texte: string): boolean {
 
 function aSourceIndisponible(texte: string): boolean {
   const t = sansAccents(texte);
-  return t.includes("source indisponible") || t.includes(sansAccents(LIBELLE_INCONNU));
+  return (
+    t.includes("source indisponible") ||
+    t.includes(sansAccents(LIBELLE_INCONNU))
+  );
 }
 
 describe("CASE-TRAIL-68 — états, dates et messages affichés", () => {
@@ -259,9 +254,7 @@ describe("CASE-TRAIL-68 — états, dates et messages affichés", () => {
     // Comparaison exacte du libellé inconnu (revue CASE).
     expect(t4).toContain(LIBELLE_INCONNU);
     // S5 : sens « disponible par défaut », distinct d'ouvert et d'inconnu.
-    expect(sansAccents(t5)).toMatch(
-      /aucune information|disponible par defaut/,
-    );
+    expect(sansAccents(t5)).toMatch(/aucune information|disponible par defaut/);
     expect(sansAccents(t5)).not.toMatch(/^ouvert$/);
     expect(t5).not.toContain(LIBELLE_INCONNU);
     expect(sansAccents(t6)).toMatch(/ouvert/);
@@ -350,7 +343,8 @@ describe("CASE-TRAIL-68 — états, dates et messages affichés", () => {
     expect(avecNonEvaluable).toHaveLength(1);
 
     const sansAlerteNiIndispo = [t1, t5].filter(
-      (t) => !aAlerteFermeture(t) && !aSourceIndisponible(t) && !aInviteVerifier(t),
+      (t) =>
+        !aAlerteFermeture(t) && !aSourceIndisponible(t) && !aInviteVerifier(t),
     );
     expect(sansAlerteNiIndispo).toHaveLength(2);
 

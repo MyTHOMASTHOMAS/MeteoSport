@@ -283,10 +283,7 @@ function construireGrapheTest(): GrapheSentiers {
       jonctions: [...JONCTIONS],
     }),
   );
-  expect(
-    graphe,
-    "graphe construit : S1..S4, jonction A commune",
-  ).toBeTruthy();
+  expect(graphe, "graphe construit : S1..S4, jonction A commune").toBeTruthy();
   return graphe;
 }
 
@@ -427,10 +424,9 @@ describe("CASE-TRAIL-15 — suggestion par niveau selon la durée", () => {
       });
 
       const idsAller = idsSentiersAller(trace);
-      expect(
-        idsAller,
-        `demande ${demande.n} : sentier(s) aller`,
-      ).toEqual([demande.sentierAttendu]);
+      expect(idsAller, `demande ${demande.n} : sentier(s) aller`).toEqual([
+        demande.sentierAttendu,
+      ]);
 
       // Durée calculée par le moteur (avant arrondi), plage du niveau choisi
       const dureeMin = dureeEstimeeMinutes(trace);
@@ -512,9 +508,9 @@ describe("CASE-TRAIL-15 — suggestion par niveau selon la durée", () => {
     if (passages5.length >= 2) {
       expect(aUnRetour || passages5.length >= 2).toBe(true);
     }
-    expect(passages5.map(idSentier).filter((id) => id === ID_S1).length).toBeGreaterThanOrEqual(
-      1,
-    );
+    expect(
+      passages5.map(idSentier).filter((id) => id === ID_S1).length,
+    ).toBeGreaterThanOrEqual(1);
 
     // Demande 6 : niveau « débutant » choisi ≠ palier VMA « confirmé » ;
     // vitesse liée à la VMA 20 (10 km/h) → S2 en 2 h (milieu plage débutant)

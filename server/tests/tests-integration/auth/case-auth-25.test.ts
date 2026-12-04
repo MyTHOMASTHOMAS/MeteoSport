@@ -63,7 +63,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   lignesJournalMin: 1,
 });
 
-
 type ClientTest = ReturnType<typeof creerClientTest> & {
   cookies?: Map<string, string> | Record<string, string>;
   lireCookies?: () => Record<string, string>;
@@ -414,7 +413,12 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
 
     // ——— 1. Inscription Court-7 — refusée ———
     enregistrerCapture(
-      await requeteJson(client, "POST", CHEMIN_INSCRIPTION, corpsInscription(MDP_COURT)),
+      await requeteJson(
+        client,
+        "POST",
+        CHEMIN_INSCRIPTION,
+        corpsInscription(MDP_COURT),
+      ),
       "ko",
     );
 

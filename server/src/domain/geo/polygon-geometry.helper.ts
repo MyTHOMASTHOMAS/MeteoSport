@@ -76,7 +76,11 @@ function pointDansAnneauFrontiere(
   for (let i = 1; i < anneau.length; i += 1) {
     const a = anneau[i - 1];
     const b = anneau[i];
-    if (a !== undefined && b !== undefined && estSurSegment(point, xyDe(a), xyDe(b))) {
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      estSurSegment(point, xyDe(a), xyDe(b))
+    ) {
       return true;
     }
   }
@@ -251,9 +255,9 @@ export function segmentsSeCroisent(
 function segmentsAnneau(
   anneau: readonly (readonly number[])[],
 ): readonly (readonly [Position2d, Position2d])[] {
-  return anneau.slice(1).map((b, i) =>
-    Object.freeze([xyDe(anneau[i]!), xyDe(b)] as const),
-  );
+  return anneau
+    .slice(1)
+    .map((b, i) => Object.freeze([xyDe(anneau[i]!), xyDe(b)] as const));
 }
 
 /**
@@ -266,6 +270,8 @@ export function segmentsEmprise(
   emprise: Readonly<Emprise2d>,
 ): readonly (readonly [Position2d, Position2d])[] {
   return Object.freeze(
-    polygonesDe(emprise).flatMap((polygone) => polygone.flatMap(segmentsAnneau)),
+    polygonesDe(emprise).flatMap((polygone) =>
+      polygone.flatMap(segmentsAnneau),
+    ),
   );
 }

@@ -11,13 +11,7 @@
  * - purge/redirection sur 401 ← WEB-LIB-003 / WEB-SVC-003 (ADR-006), sans
  *   appeler la purge directement depuis le test
  */
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  act,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -140,8 +134,9 @@ function ecranConnexionVisible(): boolean {
 
 function lienInscriptionPresent(): boolean {
   const lien =
-    screen.queryByRole("link", { name: /inscription|créer.*compte|s'inscrire/i }) ??
-    screen.queryByRole("link", { name: /inscrire/i });
+    screen.queryByRole("link", {
+      name: /inscription|créer.*compte|s'inscrire/i,
+    }) ?? screen.queryByRole("link", { name: /inscrire/i });
   if (!lien) {
     return false;
   }
@@ -299,9 +294,10 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     monterApplication(CHEMIN_PROFIL_UI);
 
     await waitFor(() => {
-      expect(texteVisibleContientJulien(), "profil Julien avant déconnexion").toBe(
-        true,
-      );
+      expect(
+        texteVisibleContientJulien(),
+        "profil Julien avant déconnexion",
+      ).toBe(true);
     });
     expect(screen.getByText(/17[,.]3/)).toBeTruthy();
 
@@ -325,9 +321,10 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     monterApplication(CHEMIN_PROFIL_UI);
 
     await waitFor(() => {
-      expect(ecranConnexionVisible(), "connexion après déconnexion + /profil").toBe(
-        true,
-      );
+      expect(
+        ecranConnexionVisible(),
+        "connexion après déconnexion + /profil",
+      ).toBe(true);
     });
     expect(
       texteVisibleContientJulien(),
@@ -417,8 +414,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
       expect(ecranConnexionVisible()).toBe(true);
     });
     expect(
-      screen.queryByText(/session expir/i) ??
-        screen.queryByText(/reconnect/i),
+      screen.queryByText(/session expir/i) ?? screen.queryByText(/reconnect/i),
       "invite à se reconnecter (WEB-CST-002, formulation non figée)",
     ).toBeTruthy();
     expect(texteVisibleContientJulien()).toBe(false);

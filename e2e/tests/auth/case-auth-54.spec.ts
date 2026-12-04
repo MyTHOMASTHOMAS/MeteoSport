@@ -209,22 +209,25 @@ async function inspecterStockages(page: Page): Promise<EtatStockages> {
  * (précache coquille compris).
  */
 async function cachesContiennentDonneesCompte(page: Page): Promise<boolean> {
-  return page.evaluate(async (marqueurs) => {
-    for (const nom of await caches.keys()) {
-      const cache = await caches.open(nom);
-      for (const requete of await cache.keys()) {
-        const reponse = await cache.match(requete);
-        const texte = (await reponse?.text()) ?? "";
-        const url = requete.url;
-        for (const marqueur of marqueurs) {
-          if (texte.includes(marqueur) || url.includes(marqueur)) {
-            return true;
+  return page.evaluate(
+    async (marqueurs) => {
+      for (const nom of await caches.keys()) {
+        const cache = await caches.open(nom);
+        for (const requete of await cache.keys()) {
+          const reponse = await cache.match(requete);
+          const texte = (await reponse?.text()) ?? "";
+          const url = requete.url;
+          for (const marqueur of marqueurs) {
+            if (texte.includes(marqueur) || url.includes(marqueur)) {
+              return true;
+            }
           }
         }
       }
-    }
-    return false;
-  }, [...MARQUEURS_COMPTE]);
+      return false;
+    },
+    [...MARQUEURS_COMPTE],
+  );
 }
 
 async function preparerJulienSurA(appareil: Appareil): Promise<void> {
@@ -280,8 +283,10 @@ function assertTemoinsComplets(etat: EtatTemoins, libelle: string): void {
   expect(etat.cacheTemoin, `${libelle} cache témoin`).toBe(true);
 }
 
-
-async function assertNavigateurVide(appareil: Appareil, libelle: string): Promise<void> {
+async function assertNavigateurVide(
+  appareil: Appareil,
+  libelle: string,
+): Promise<void> {
   const stockages = await inspecterStockages(appareil.page);
   expect(stockages.localStorage, `${libelle} localStorage`).toBe(
     RESULTAT_ATTENDU.entreesStockageFin,
@@ -307,9 +312,10 @@ async function assertNavigateurVide(appareil: Appareil, libelle: string): Promis
   }
 
   const cookies = await appareil.context.cookies();
-  expect(cookies.length, `${libelle} cookies Playwright (HttpOnly inclus)`).toBe(
-    RESULTAT_ATTENDU.cookiesFin,
-  );
+  expect(
+    cookies.length,
+    `${libelle} cookies Playwright (HttpOnly inclus)`,
+  ).toBe(RESULTAT_ATTENDU.cookiesFin);
 
   expect(
     await cachesContiennentDonneesCompte(appareil.page),
@@ -331,9 +337,7 @@ async function supprimerCompteDepuisInterface(
     { timeout: 30_000 },
   );
 
-  await page
-    .getByRole("button", { name: /supprimer (mon )?compte/i })
-    .click();
+  await page.getByRole("button", { name: /supprimer (mon )?compte/i }).click();
 
   const champMotDePasse = page.getByLabel(/mot de passe/i);
   if ((await champMotDePasse.count()) > 0) {
@@ -429,9 +433,7 @@ test.describe("CASE-AUTH-54 — suppression sans donnée dans les navigateurs", 
       await supprimerCompteDepuisInterface(appareilA.page, MOT_DE_PASSE);
 
       // Et que l'écran de connexion est affiché dans A
-      await expect(appareilA.page).toHaveURL(
-        new RegExp(CHEMIN_CONNEXION_UI),
-      );
+      await expect(appareilA.page).toHaveURL(new RegExp(CHEMIN_CONNEXION_UI));
 
       // Alors les cinq données témoins de A ont disparu
       await expect
@@ -460,9 +462,7 @@ test.describe("CASE-AUTH-54 — suppression sans donnée dans les navigateurs", 
       await demanderProfilDepuisInterface(appareilB.page);
 
       // Et que l'écran de connexion est affiché dans B
-      await expect(appareilB.page).toHaveURL(
-        new RegExp(CHEMIN_CONNEXION_UI),
-      );
+      await expect(appareilB.page).toHaveURL(new RegExp(CHEMIN_CONNEXION_UI));
 
       // Alors les cinq données témoins de B ont disparu
       await expect

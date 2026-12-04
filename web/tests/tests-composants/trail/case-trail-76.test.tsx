@@ -221,7 +221,9 @@ function installerFetch(): void {
     vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (url.includes(CHEMIN_CONSEILLE)) {
-        return Promise.resolve(reponseJson(corpsDetailConseille(reponseCourante), 200));
+        return Promise.resolve(
+          reponseJson(corpsDetailConseille(reponseCourante), 200),
+        );
       }
       if (url.includes(CHEMIN_RECHERCHE)) {
         return Promise.resolve(reponseJson(corpsReponse(reponseCourante), 200));
@@ -258,10 +260,7 @@ function elementPage(corps: unknown): ReactElement {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function texteEcran(): string {
@@ -319,8 +318,7 @@ function detecterAvertissementConseille(
   avecPiton: boolean;
   element: HTMLElement | null;
 } {
-  const scope =
-    racine === document ? screen : within(racine as HTMLElement);
+  const scope = racine === document ? screen : within(racine as HTMLElement);
 
   const parTestId =
     scope.queryByTestId("avertissement-trajet-conseille") ??
@@ -342,7 +340,10 @@ function detecterAvertissementConseille(
 
   // Bandeaux / textes d'avertissement (WEB-UI-008)
   const tous = Array.from(
-    (racine === document ? document : (racine as HTMLElement)).querySelectorAll<HTMLElement>(
+    (racine === document
+      ? document
+      : (racine as HTMLElement)
+    ).querySelectorAll<HTMLElement>(
       "[data-avertissement], [role='status'], .alert-banner, [data-testid*='avert']",
     ),
   );
@@ -354,13 +355,11 @@ function detecterAvertissementConseille(
 
   // Fallback : nœud dont le texte combine avertissement + Piton
   if (candidats.length === 0) {
-    const texte = racine === document
-      ? texteEcran()
-      : ((racine as HTMLElement).textContent ?? "");
-    if (
-      MOTIF_AVERTISSEMENT.test(texte) &&
-      /piton/i.test(texte)
-    ) {
+    const texte =
+      racine === document
+        ? texteEcran()
+        : ((racine as HTMLElement).textContent ?? "");
+    if (MOTIF_AVERTISSEMENT.test(texte) && /piton/i.test(texte)) {
       // Chercher un élément localisé
       const nœud =
         scope.queryByText(MOTIF_AVERTISSEMENT) ??
@@ -398,8 +397,7 @@ function contientVerdictARisque(texte: string): boolean {
 function trouverActionValidation(
   racine: HTMLElement | Document = document,
 ): HTMLElement | null {
-  const scope =
-    racine === document ? screen : within(racine as HTMLElement);
+  const scope = racine === document ? screen : within(racine as HTMLElement);
 
   return (
     scope.queryByRole("button", {

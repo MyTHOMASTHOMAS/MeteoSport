@@ -253,12 +253,7 @@ function longueurKm(trajet: TrajetChoisi): number | null {
 function noeudRattacheId(rattache: PointRattache): string {
   const o = rattache as unknown as Record<string, unknown>;
   return enTexte(
-    o.jonctionId ??
-      o.noeudId ??
-      o.pointId ??
-      o.id ??
-      o.extremiteId ??
-      "",
+    o.jonctionId ?? o.noeudId ?? o.pointId ?? o.id ?? o.extremiteId ?? "",
   );
 }
 
@@ -275,7 +270,8 @@ function construireTrajetVersD(
   );
   expect(rattachement, "rattachement du départ saisi").toBeTruthy();
   expect(
-    (rattachement as unknown as Record<string, unknown>).horsReferentiel === true ||
+    (rattachement as unknown as Record<string, unknown>).horsReferentiel ===
+      true ||
       (rattachement as unknown as Record<string, unknown>).contrainte ===
         "hors_referentiel",
     "40 m ≤ 200 m : pas hors référentiel",
@@ -304,10 +300,11 @@ function construireTrajetVersD(
 
 function assertTrajetSurReferentiel(trajet: TrajetChoisi): void {
   const ordre = idsSentiersOrdre(trajet);
-  expect(
-    ordre,
-    "sentiers empruntés dans l'ordre : S1, S2, S3",
-  ).toEqual([ID_S1, ID_S2, ID_S3]);
+  expect(ordre, "sentiers empruntés dans l'ordre : S1, S2, S3").toEqual([
+    ID_S1,
+    ID_S2,
+    ID_S3,
+  ]);
   expect(ordre).not.toContain(ID_S4);
 
   // Tous les tronçons appartiennent à S1, S2 ou S3
@@ -342,13 +339,10 @@ function assertTrajetSurReferentiel(trajet: TrajetChoisi): void {
 
   const pts = pointsDuTrajet(trajet);
   expect(pts.length, "tracé non vide").toBeGreaterThan(1);
-  expect(pointsEgaux(pts[0]!, PT_A), "tracé commence en A, sur S1").toBe(
+  expect(pointsEgaux(pts[0]!, PT_A), "tracé commence en A, sur S1").toBe(true);
+  expect(pointsEgaux(pts[pts.length - 1]!, PT_D), "tracé se termine en D").toBe(
     true,
   );
-  expect(
-    pointsEgaux(pts[pts.length - 1]!, PT_D),
-    "tracé se termine en D",
-  ).toBe(true);
 
   // Point saisi hors sentier absent du tracé (pas de ligne droite ajoutée)
   expect(

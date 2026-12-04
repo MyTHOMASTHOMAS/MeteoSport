@@ -86,24 +86,26 @@ function gelerProfond<T>(valeur: T): T {
   return Object.freeze(valeur);
 }
 
-function contextePourSousCas(sousCas: (typeof SOUS_CAS)[number]): ContexteCalcul {
+function contextePourSousCas(
+  sousCas: (typeof SOUS_CAS)[number],
+): ContexteCalcul {
   return gelerProfond({
-horloge: HORLOGE,
-instant: HORLOGE.maintenant(),
-trajet: {
-type: "choisi",
-nom: ITINERAIRE,
-sentiers: Object.freeze([ITINERAIRE]),
-libelle: ITINERAIRE,
-},
-pointsEau: sousCas.pointsEau,
-sourcePointsEau: sousCas.sourcePointsEau,
-parametres: {
-ageMaxPointsEauJours: AGE_MAX_POINTS_EAU_JOURS,
-distanceMaxPointEauMetres: 500,
-rayonMaxM: 500,
-},
-}) as unknown as ContexteCalcul;
+    horloge: HORLOGE,
+    instant: HORLOGE.maintenant(),
+    trajet: {
+      type: "choisi",
+      nom: ITINERAIRE,
+      sentiers: Object.freeze([ITINERAIRE]),
+      libelle: ITINERAIRE,
+    },
+    pointsEau: sousCas.pointsEau,
+    sourcePointsEau: sousCas.sourcePointsEau,
+    parametres: {
+      ageMaxPointsEauJours: AGE_MAX_POINTS_EAU_JOURS,
+      distanceMaxPointEauMetres: 500,
+      rayonMaxM: 500,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 function pointsDuResultat(resultat: ResultatPointsEau): unknown[] {
@@ -146,11 +148,11 @@ function texteAvertissementR09(resultat: ResultatPointsEau): string {
     resultat.avertissementR09 ??
     resultat.trace?.avertissementObligatoireR09;
 
+  expect(avis, "avertissementObligatoireR09 absent du résultat").toBeDefined();
   expect(
     avis,
-    "avertissementObligatoireR09 absent du résultat",
-  ).toBeDefined();
-  expect(avis, "avertissementObligatoireR09 ne doit pas être null").not.toBeNull();
+    "avertissementObligatoireR09 ne doit pas être null",
+  ).not.toBeNull();
 
   if (typeof avis === "string") {
     return avis;

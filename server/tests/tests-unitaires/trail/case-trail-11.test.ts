@@ -249,9 +249,7 @@ function diagnostiquer(
   return resultat;
 }
 
-function codesContraintes(
-  resultat: ResultatContraintesBloquantes,
-): string[] {
+function codesContraintes(resultat: ResultatContraintesBloquantes): string[] {
   const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
@@ -284,9 +282,10 @@ function deniveleMinimalNecessaireM(
   }
   if (typeof o.deniveleMinimalM === "number") return o.deniveleMinimalM;
 
-  const liste = (o.contraintes ??
-    o.contraintesBloquantes ??
-    []) as Record<string, unknown>[];
+  const liste = (o.contraintes ?? o.contraintesBloquantes ?? []) as Record<
+    string,
+    unknown
+  >[];
   for (const c of liste) {
     if (typeof c?.deniveleMinimalNecessaireM === "number") {
       return c.deniveleMinimalNecessaireM;
@@ -366,7 +365,7 @@ function finParcoursId(parcours: TrajetChoisi): string {
 
   const aller = passagesAller(parcours);
   expect(aller.length, "au moins un passage aller").toBeGreaterThan(0);
-  const dernier = aller[aller.length-1] as unknown as Record<string, unknown>;
+  const dernier = aller[aller.length - 1] as unknown as Record<string, unknown>;
   return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
@@ -401,10 +400,9 @@ function assertAucunTrajetJusquaB(
     (finParcoursId(trajet) === ID_B ||
       idsSentiersAller(trajet).includes(ID_S2) ||
       idsSentiersAller(trajet).includes(ID_S5));
-  expect(
-    construitJusquaB,
-    "aucun trajet choisi construit jusqu'à B",
-  ).toBe(false);
+  expect(construitJusquaB, "aucun trajet choisi construit jusqu'à B").toBe(
+    false,
+  );
 
   const depuisDiagnostic = trajetChoisiDuResultat(diagnostic);
   if (depuisDiagnostic != null && typeof depuisDiagnostic === "object") {
@@ -425,9 +423,9 @@ describe("CASE-TRAIL-11 — dénivelé insuffisant avec parcours proche", () => 
     expect(DIST_M_B_M).toBeLessThan(DIST_P_B_M);
 
     // Préconditions métier (S1+S2 = 1 800 ; S5 = 2 000 ; AR S4 = 1 300)
-    expect(
-      SENTIER_S1.denivelePositifM! + SENTIER_S2.denivelePositifM!,
-    ).toBe(DENIVELE_MIN_ALLER_M);
+    expect(SENTIER_S1.denivelePositifM! + SENTIER_S2.denivelePositifM!).toBe(
+      DENIVELE_MIN_ALLER_M,
+    );
     expect(SENTIER_S5.denivelePositifM).toBe(2_000);
     expect(DENIVELE_MIN_ALLER_M).toBeLessThan(SENTIER_S5.denivelePositifM!);
     expect(
@@ -435,9 +433,9 @@ describe("CASE-TRAIL-11 — dénivelé insuffisant avec parcours proche", () => 
         SENTIER_S1.deniveleNegatifM! +
         SENTIER_S2.deniveleNegatifM!,
     ).toBe(DENIVELE_MIN_AR_M);
-    expect(
-      SENTIER_S4.denivelePositifM! + SENTIER_S4.deniveleNegatifM!,
-    ).toBe(DENIVELE_PROCHE_AR_M);
+    expect(SENTIER_S4.denivelePositifM! + SENTIER_S4.deniveleNegatifM!).toBe(
+      DENIVELE_PROCHE_AR_M,
+    );
 
     const graphe = construireGrapheTest();
 

@@ -30,14 +30,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { ROLE_ADMINISTRATEUR } from "@meteosport/shared/constants/role.constants.js";
 
@@ -90,7 +83,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   scenarioCPriseEffetPostCreerApplication: true,
 });
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type EntreeParametre = {
@@ -122,7 +114,9 @@ type DependancesApplication = {
 };
 
 function estEnregistrement(valeur: unknown): valeur is Record<string, unknown> {
-  return typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
+  return (
+    typeof valeur === "object" && valeur !== null && !Array.isArray(valeur)
+  );
 }
 
 function extraireListeParametres(corps: unknown): EntreeParametre[] {
@@ -218,10 +212,7 @@ function clonerConfig(config: AppConfig): AppConfig {
   return structuredClone(config);
 }
 
-function avecDecoupageZones(
-  config: AppConfig,
-  zoneId: string,
-): AppConfig {
+function avecDecoupageZones(config: AppConfig, zoneId: string): AppConfig {
   const clone = clonerConfig(config);
   const decoupage = {
     type: "FeatureCollection",
@@ -265,7 +256,9 @@ function avecDecoupageZones(
 async function demarrerApplicationSurPort(
   dependances: DependancesApplication,
 ): Promise<{ adresse: string; fermer: () => Promise<void>; serveur: Server }> {
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -295,9 +288,9 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    dependancesBase = (creerDependancesTest({
-horloge,
-})) as unknown as DependancesApplication;
+    dependancesBase = creerDependancesTest({
+      horloge,
+    }) as unknown as DependancesApplication;
     accesBdd = dependancesBase.accesBdd;
   });
 
@@ -384,14 +377,15 @@ horloge,
     return { clientAdmin, clientUsager };
   }
 
-  async function lireCatalogueParametres(
-    clientAdmin: ClientTest,
-  ): Promise<{ parametres: EntreeParametre[]; historique: EntreeHistorique[] }> {
+  async function lireCatalogueParametres(clientAdmin: ClientTest): Promise<{
+    parametres: EntreeParametre[];
+    historique: EntreeHistorique[];
+  }> {
     const reponse = await clientAdmin.fetch(CHEMIN_ADMIN_PARAMETRES, {
       method: "GET",
     });
     expect(reponse.status).toBe(200);
-    const corps = (await reponse.json());
+    const corps = await reponse.json();
     return {
       parametres: extraireListeParametres(corps),
       historique: extraireHistorique(corps),
@@ -432,7 +426,7 @@ horloge,
         }),
       ),
     });
-    const corps = (await reponse.json());
+    const corps = await reponse.json();
     return {
       statut: reponse.status,
       corps,
@@ -715,9 +709,7 @@ horloge,
     );
     expect(meteoObsolete.status).toBe(404);
 
-    expect(RESULTAT_ATTENDU.scenarioCPriseEffetPostCreerApplication).toBe(
-      true,
-    );
+    expect(RESULTAT_ATTENDU.scenarioCPriseEffetPostCreerApplication).toBe(true);
     expect(RESULTAT_ATTENDU.recompilationsRequises).toBe(0);
   });
 });

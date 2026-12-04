@@ -151,7 +151,10 @@ function diagnostiquerContraintesConnectees(
   // P-4 : minimum avec la difficulté saisie s'il existe ; sinon (aucune
   // contrainte ne suffit seule) minimum calculé sans le filtre de difficulté.
   if (deniveleSuffit) {
-    return { contraintes, deniveleMinimalNecessaireM: cheminAvecDiff.costDPlusM };
+    return {
+      contraintes,
+      deniveleMinimalNecessaireM: cheminAvecDiff.costDPlusM,
+    };
   }
   if (difficulteSuffit) {
     return { contraintes, deniveleMinimalNecessaireM: null };
@@ -185,7 +188,8 @@ function resultatHorsReferentiel(
 ): ResultatContraintesBloquantes {
   const contraintes: ContrainteBloquante[] = [];
   if (dep.horsReferentiel) contraintes.push(CONTRAINTE_DEPART_HORS_REFERENTIEL);
-  if (arr.horsReferentiel) contraintes.push(CONTRAINTE_ARRIVEE_HORS_REFERENTIEL);
+  if (arr.horsReferentiel)
+    contraintes.push(CONTRAINTE_ARRIVEE_HORS_REFERENTIEL);
   const cible = arr.idPlusProche;
   const parcoursProche =
     dep.horsReferentiel || dep.id === null || cible === null
@@ -194,7 +198,10 @@ function resultatHorsReferentiel(
           graphe: entree.graphe,
           departId: dep.id,
           arriveeId: cible,
-          allerRetour: estSortieAllerRetour(entree.typeSortie, entree.allerRetour),
+          allerRetour: estSortieAllerRetour(
+            entree.typeSortie,
+            entree.allerRetour,
+          ),
           deniveleAccepteM: entree.deniveleAccepteM ?? null,
           difficulteMaximale: entree.difficulteMaximale ?? null,
           echelleCotation: entree.echelleCotation,

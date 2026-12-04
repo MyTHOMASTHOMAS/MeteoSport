@@ -63,9 +63,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -137,7 +138,6 @@ const ZONES_ITINERAIRE = Object.freeze(["Z1", "Z2", "Z3"] as const);
 const HEURES_PAR_ZONE = 64;
 const SYNTHESES_ITINERAIRE = 9;
 const SYNTHESES_SPOT = 3;
-
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -253,8 +253,7 @@ function previsionsHorairesZone(
   const heures: Record<string, unknown>[] = [];
   for (const jour of jours) {
     for (let h = 0; h < 24; h += 1) {
-      const temperatureC =
-        h === 9 ? temps09[jour]! : 10 + (temps09[jour]! % 5);
+      const temperatureC = h === 9 ? temps09[jour]! : 10 + (temps09[jour]! % 5);
       heures.push(
         gelerProfond({
           debutIso: debutCreneau(jour, h),
@@ -338,23 +337,27 @@ function creerSourceSimulee(): SourceSimulee {
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        return Promise.reject(Object.assign(new Error(`zone inconnue ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`zone inconnue ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
       const bloc = parZone as {
         dateMiseAJour: string;
         previsionsHoraires: unknown;
       };
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: bloc.dateMiseAJour,
-        dateReception: RECEPTION_ISO,
-        natureDate: "producteur",
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: bloc.previsionsHoraires,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: bloc.dateMiseAJour,
+          dateReception: RECEPTION_ISO,
+          natureDate: "producteur",
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: bloc.previsionsHoraires,
+          }),
         }),
-      }));
+      );
     },
   };
   return source;
@@ -442,19 +445,19 @@ async function demarrerApplication(options: {
   const lecteur = creerLecteur(decoupageQuatreZones());
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: lecteur,
-registreSources: [options.source],
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_HEURES,
-}),
-catalogueSources: Object.freeze({
-[ID_SOURCE]: Object.freeze({
-sourceGratuite: true,
-typesDonnees: Object.freeze(["previsions"]),
-}),
-}),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: lecteur,
+    registreSources: [options.source],
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_HEURES,
+    }),
+    catalogueSources: Object.freeze({
+      [ID_SOURCE]: Object.freeze({
+        sourceGratuite: true,
+        typesDonnees: Object.freeze(["previsions"]),
+      }),
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -463,7 +466,9 @@ typesDonnees: Object.freeze(["previsions"]),
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -598,8 +603,7 @@ function heuresDuJour(jour: unknown): unknown[] {
   if (!o) {
     return [];
   }
-  const heures =
-    o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
+  const heures = o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
   return Array.isArray(heures) ? heures : [];
 }
 

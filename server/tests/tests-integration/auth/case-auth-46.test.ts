@@ -54,7 +54,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   echecsAvantSuppression: 0,
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseHttp = {
@@ -98,9 +97,7 @@ function estConnecte(corps: unknown): boolean {
 
 function connexionAcceptee(reponse: ReponseHttp): boolean {
   return (
-    reponse.statut >= 200 &&
-    reponse.statut < 300 &&
-    estConnecte(reponse.corps)
+    reponse.statut >= 200 && reponse.statut < 300 && estConnecte(reponse.corps)
   );
 }
 
@@ -145,10 +142,7 @@ async function postJson(
   );
 }
 
-function corpsInscription(compte: {
-  identifiant: string;
-  motDePasse: string;
-}) {
+function corpsInscription(compte: { identifiant: string; motDePasse: string }) {
   return gelerProfond({
     identifiant: compte.identifiant,
     motDePasse: compte.motDePasse,

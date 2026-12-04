@@ -65,9 +65,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -90,7 +91,6 @@ const HEURES_INITIALES = Object.freeze([
   Object.freeze({ jour: JOUR_14, heure: 12, majJour: JOUR_14, majHeure: 12 }),
   Object.freeze({ jour: JOUR_15, heure: 9, majJour: JOUR_15, majHeure: 9 }),
 ]);
-
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
@@ -159,9 +159,13 @@ type Contexte = {
   depot: DepotMeteo;
   dependances: Record<string, unknown>;
   purger: () => Promise<{ supprimees: number }>;
-  modifierConservation: (heures: number) => Promise<{ accepte: boolean; motif?: string }>;
+  modifierConservation: (
+    heures: number,
+  ) => Promise<{ accepte: boolean; motif?: string }>;
   lirePluies: (zoneId: string) => Promise<readonly PluieStockee[]>;
-  lirePrevisions: (zoneId: string) => Promise<readonly Record<string, unknown>[]>;
+  lirePrevisions: (
+    zoneId: string,
+  ) => Promise<readonly Record<string, unknown>[]>;
   fermer?: () => Promise<void>;
 };
 
@@ -169,7 +173,11 @@ function resoudreDepot(
   dependances: Record<string, unknown>,
   accesBdd: AccesBdd,
 ): DepotMeteo {
-  for (const cle of ["depotMeteo", "depotCacheMeteo", "weatherCacheRepository"]) {
+  for (const cle of [
+    "depotMeteo",
+    "depotCacheMeteo",
+    "weatherCacheRepository",
+  ]) {
     const c = dependances[cle];
     if (c !== null && typeof c === "object") return c as DepotMeteo;
   }
@@ -221,7 +229,13 @@ async function insererPluiesInitiales(accesBdd: AccesBdd): Promise<void> {
            hauteur = EXCLUDED.hauteur,
            source = EXCLUDED.source,
            maj_le = EXCLUDED.maj_le`,
-        [zoneId, debutIso, pluiePour(zoneId, h.jour, h.heure), ID_SOURCE, majIso],
+        [
+          zoneId,
+          debutIso,
+          pluiePour(zoneId, h.jour, h.heure),
+          ID_SOURCE,
+          majIso,
+        ],
       );
     }
   }
@@ -288,15 +302,15 @@ async function demarrerContexte(options: {
   };
 
   const dependances = creerDependancesTest({
-horloge,
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_HEURES,
-"pluies.duree_conservation": options.conservationHeures,
-"verdict.periode_pluie_heures": periodes.verdict,
-"clarte.periode_heures": periodes.clarte,
-"critere_sentier.periode_pluie_max_heures": periodes.critereSentier,
-}),
-}) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
+    horloge,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_HEURES,
+      "pluies.duree_conservation": options.conservationHeures,
+      "verdict.periode_pluie_heures": periodes.verdict,
+      "clarte.periode_heures": periodes.clarte,
+      "critere_sentier.periode_pluie_max_heures": periodes.critereSentier,
+    }),
+  }) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerZones(dependances.accesBdd);
@@ -306,25 +320,35 @@ parametresMetier: Object.freeze({
     horloge,
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: (dependances.journaliseur) as Parameters<typeof creerServicePurgeHistoriquePluies>[0]["journaliseur"],
-    parametres: (dependances.parametres ?? dependances.serviceParametres) as Parameters<typeof creerServicePurgeHistoriquePluies>[0]["parametres"],
+    journaliseur: dependances.journaliseur as Parameters<
+      typeof creerServicePurgeHistoriquePluies
+    >[0]["journaliseur"],
+    parametres: (dependances.parametres ??
+      dependances.serviceParametres) as Parameters<
+      typeof creerServicePurgeHistoriquePluies
+    >[0]["parametres"],
   });
   const serviceParametres =
-    (dependances.serviceParametres as ReturnType<typeof creerServiceParametres>) ??
+    (dependances.serviceParametres as ReturnType<
+      typeof creerServiceParametres
+    >) ??
     creerServiceParametres({
       accesBdd: dependances.accesBdd,
       horloge,
-      journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceParametres>[0]["journaliseur"],
+      journaliseur: dependances.journaliseur as Parameters<
+        typeof creerServiceParametres
+      >[0]["journaliseur"],
     });
 
   const purger = async (): Promise<{ supprimees: number }> => {
     const svc = servicePurge as {
       executer?: () => Promise<{ supprimees?: number } | number | void>;
       purger?: () => Promise<{ supprimees?: number } | number | void>;
-      supprimerTropAnciennes?: () => Promise<{ supprimees?: number } | number | void>;
+      supprimerTropAnciennes?: () => Promise<
+        { supprimees?: number } | number | void
+      >;
     };
-    const run =
-      svc.executer ?? svc.purger ?? svc.supprimerTropAnciennes;
+    const run = svc.executer ?? svc.purger ?? svc.supprimerTropAnciennes;
     if (typeof run !== "function") {
       throw new Error("point d'entrée purge manquant (SRV-SVC-022)");
     }
@@ -372,7 +396,9 @@ parametresMetier: Object.freeze({
     }
   };
 
-  const lirePluies = async (zoneId: string): Promise<readonly PluieStockee[]> => {
+  const lirePluies = async (
+    zoneId: string,
+  ): Promise<readonly PluieStockee[]> => {
     const resultat = await dependances.accesBdd.query(
       `SELECT zone_id, creneau AS debut_heure, hauteur AS pluie_mm, maj_le AS date_mise_a_jour
          FROM historique_pluie WHERE zone_id = $1
@@ -416,7 +442,9 @@ parametresMetier: Object.freeze({
 
   let fermer: (() => Promise<void>) | undefined;
   if (options.avecHttp) {
-    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+    const application = creerApplication(
+      dependances as unknown as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -548,7 +576,9 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
     }
     // 0 mm gardée (Z2 @ 15/01 09h)
     const z2 = await ctx.lirePluies(ID_ZONE_2);
-    const zero = z2.find((p) => cleHeure(p.debutIso) === cleHeure(creneau(JOUR_15, 9)));
+    const zero = z2.find(
+      (p) => cleHeure(p.debutIso) === cleHeure(creneau(JOUR_15, 9)),
+    );
     expect(zero?.pluieMm).toBe(0);
 
     // Étape 2 — même durée, mêmes pluies (0 suppression)
@@ -608,10 +638,9 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
       ctx.horloge.fixer(instant(JOUR_15, lim.horloge));
       await ctx.purger();
       const pluies = await ctx.lirePluies(ID_ZONE_1);
-      expect(
-        premiereHeureGardee(pluies),
-        `limite @ ${lim.horloge}`,
-      ).toBe(lim.premiere);
+      expect(premiereHeureGardee(pluies), `limite @ ${lim.horloge}`).toBe(
+        lim.premiere,
+      );
 
       const cumul = calculerCumulPluies(
         gelerProfond({
@@ -716,13 +745,17 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
     // n°5 / n°6 — critère sentier à l'import
     const serviceImport =
       (ctxP21.dependances.serviceImportReferentiel as {
-        importer?: (d: unknown) => Promise<{ accepte?: boolean; ok?: boolean; motif?: string }>;
+        importer?: (
+          d: unknown,
+        ) => Promise<{ accepte?: boolean; ok?: boolean; motif?: string }>;
       }) ??
-      (creerServiceImportReferentiel({
+      creerServiceImportReferentiel({
         accesBdd: ctxP21.accesBdd,
         horloge: ctxP21.horloge,
-        journaliseur: (ctxP21.dependances.journaliseur) as Parameters<typeof creerServiceImportReferentiel>[0]["journaliseur"],
-      }));
+        journaliseur: ctxP21.dependances.journaliseur as Parameters<
+          typeof creerServiceImportReferentiel
+        >[0]["journaliseur"],
+      });
 
     const importerCritere = async (
       periodeH: number,

@@ -65,9 +65,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -119,11 +120,7 @@ const SCENARIOS = Object.freeze([
   }),
   Object.freeze({
     typeDonnee: "marines",
-    reponses: Object.freeze([
-      "recommandation",
-      "spots",
-      "comparateur",
-    ]),
+    reponses: Object.freeze(["recommandation", "spots", "comparateur"]),
   }),
   Object.freeze({
     typeDonnee: "vigilances",
@@ -206,7 +203,6 @@ const ATTENDU_PREV_MARINES: Readonly<Record<Situation, Attendu>> =
     }),
   });
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -228,11 +224,7 @@ type SourceSimulee = Omit<SourceExterne, "collecter"> & {
   dateMaj: string;
   dateReception: string;
   compteurAppels: number;
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   etreEnPanne: () => void;
   arreterSansEchec: () => void;
   atteindreQuota: () => void;
@@ -373,11 +365,7 @@ function payloadMarines(houleM: number, marqueur: string, spotId: string) {
   return gelerProfond({ spotId, houleM, marqueur, ventCotierKmh: 12 });
 }
 
-function payloadVigilances(
-  niveau: string,
-  marqueur: string,
-  zoneId: string,
-) {
+function payloadVigilances(niveau: string, marqueur: string, zoneId: string) {
   return gelerProfond({
     zoneId,
     niveau,
@@ -448,12 +436,16 @@ function creerSource(id: string, typeDonnee: TypeDonnee): SourceSimulee {
     collecter(secteur: { zoneId?: string; spotId?: string; id?: string }) {
       source.compteurAppels += 1;
       if (source.mode === "panne") {
-        return Promise.reject(Object.assign(new Error(`panne ${source.id}`), {
-          code: "SOURCE_INDISPONIBLE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`panne ${source.id}`), {
+            code: "SOURCE_INDISPONIBLE",
+          }),
+        );
       }
       if (source.mode === "arretee") {
-        return Promise.resolve(Object.freeze({ ignore: true, motif: "collecte_arretee" }));
+        return Promise.resolve(
+          Object.freeze({ ignore: true, motif: "collecte_arretee" }),
+        );
       }
       // Payload éventuellement re-généré par secteur
       let donnees = source.payload;
@@ -491,12 +483,14 @@ function creerSource(id: string, typeDonnee: TypeDonnee): SourceSimulee {
           String(secteur.zoneId ?? secteur.id ?? ID_ZONE_A),
         );
       }
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees,
-      }));
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees,
+        }),
+      );
     },
   };
   return source;
@@ -595,7 +589,15 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
        ($3, 'spot_peche', $4, $7::timestamptz),
        ($5, 'spot_peche', $6, $7::timestamptz)
      ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-    [ID_SENTIER_AB, NOM_SENTIER_AB, ID_SPOT_A, "spot-a", ID_SPOT_B, "spot-b", MAJ_1],
+    [
+      ID_SENTIER_AB,
+      NOM_SENTIER_AB,
+      ID_SPOT_A,
+      "spot-a",
+      ID_SPOT_B,
+      "spot-b",
+      MAJ_1,
+    ],
   );
   await accesBdd.query(
     `INSERT INTO sentier (
@@ -650,17 +652,19 @@ async function demarrerApplication(
   }
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: sources,
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_H,
-"age_max.marines": AGE_MAX_H,
-"age_max.vigilances": AGE_MAX_H,
-}),
-catalogueSources: (gelerProfond(catalogue)) as unknown as NonNullable<Parameters<typeof creerDependancesTest>[0]>["catalogueSources"],
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: sources,
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_H,
+      "age_max.marines": AGE_MAX_H,
+      "age_max.vigilances": AGE_MAX_H,
+    }),
+    catalogueSources: gelerProfond(catalogue) as unknown as NonNullable<
+      Parameters<typeof creerDependancesTest>[0]
+    >["catalogueSources"],
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -675,7 +679,9 @@ catalogueSources: (gelerProfond(catalogue)) as unknown as NonNullable<Parameters
       ? dependances.serviceRegistre.lister()
       : lireRegistreDepuisService(sources);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -805,9 +811,9 @@ async function consulterToutesReponses(
     expect(r.statut).not.toBe(401);
     // Pas d'écran « hors connexion » (cas limite 8)
     const texte = JSON.stringify(r.corps).toLowerCase();
-    expect(texte.includes("hors connexion") || texte.includes("hors-connexion")).toBe(
-      false,
-    );
+    expect(
+      texte.includes("hors connexion") || texte.includes("hors-connexion"),
+    ).toBe(false);
     expect(texte.includes("mode avion")).toBe(false);
   }
 
@@ -1028,7 +1034,13 @@ async function executerSituation(
         ctx.horloge.fixer(HORLOGE_2);
       } else if (situation === 3) {
         // Essais horaires jusqu'à 13h01 (péremption)
-        for (const h of ["09:05", "10:05", "11:05", "12:05", "13:01"] as const) {
+        for (const h of [
+          "09:05",
+          "10:05",
+          "11:05",
+          "12:05",
+          "13:01",
+        ] as const) {
           ctx.horloge.fixer(iso(h));
           cible.etreEnPanne();
           await ctx.declencherCollecte();
@@ -1078,10 +1090,9 @@ async function executerSituation(
     // Dates
     const toutesDates = fusion.flatMap((c) => datesPourType(c, type));
     if (attendu.date === "aucune") {
-      expect(
-        toutesDates.length,
-        `sit.${situation} ${type} aucune date`,
-      ).toBe(0);
+      expect(toutesDates.length, `sit.${situation} ${type} aucune date`).toBe(
+        0,
+      );
     } else if (attendu.date === "07h00") {
       expect(toutesDates.length).toBeGreaterThan(0);
       for (const d of toutesDates) {

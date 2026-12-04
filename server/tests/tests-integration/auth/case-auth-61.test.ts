@@ -110,7 +110,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   messagesDistincts: 2,
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -240,7 +239,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -340,7 +339,13 @@ async function putJsonComplet(
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -587,12 +592,12 @@ describe("CASE-AUTH-61 — changement refusé pendant un blocage", () => {
     expect(
       estConnecte((await getJson(clientJulien, CHEMIN_SESSION)).corps),
     ).toBe(true);
-    expect(estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
-    expect(estConnecte((await getJson(clientNadia, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
+    expect(
+      estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps),
+    ).toBe(true);
+    expect(
+      estConnecte((await getJson(clientNadia, CHEMIN_SESSION)).corps),
+    ).toBe(true);
 
     // Julien : bon mot de passe actuel
     const refusJulienBon = await putJsonComplet(
@@ -654,9 +659,9 @@ describe("CASE-AUTH-61 — changement refusé pendant un blocage", () => {
     expect(
       estConnecte((await getJson(clientJulien, CHEMIN_SESSION)).corps),
     ).toBe(true);
-    expect(estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
+    expect(
+      estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps),
+    ).toBe(true);
 
     // ——— Fin normale du blocage (10h15) ———
     avancerHorloge(instantFinBlocage);

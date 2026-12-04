@@ -118,17 +118,16 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 
-const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800, alt: 200 });
+const PT_BRULE = Object.freeze({ lon: 55.425, lat: -20.98, alt: 200 });
 /** Point repère S5-m — Données CASE (tracé Julien). */
-const PT_S5_M = Object.freeze({ lon: 55.4300, lat: -20.9850, alt: 300 });
-const PT_S5_P3 = Object.freeze({ lon: 55.4350, lat: -20.9900, alt: 400 });
-const PT_ROCHE = Object.freeze({ lon: 55.4400, lat: -20.9950, alt: 500 });
+const PT_S5_M = Object.freeze({ lon: 55.43, lat: -20.985, alt: 300 });
+const PT_S5_P3 = Object.freeze({ lon: 55.435, lat: -20.99, alt: 400 });
+const PT_ROCHE = Object.freeze({ lon: 55.44, lat: -20.995, alt: 500 });
 
 const TOLERANCE_COORD = 1e-5;
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -182,7 +181,10 @@ function extrairePointsTraceGpx(xml: string): PointWgs[] {
   return points;
 }
 
-function contientRepere(points: readonly PointWgs[], repere: PointWgs): boolean {
+function contientRepere(
+  points: readonly PointWgs[],
+  repere: PointWgs,
+): boolean {
   return points.some(
     (p) =>
       Math.abs(p.lat - repere.lat) <= TOLERANCE_COORD &&
@@ -338,7 +340,14 @@ describe("CASE-GPX-15 — tracé d'un autre utilisateur refusé", () => {
          ($3, $4, $5, $6::timestamptz)
        ON CONFLICT (sentier_id, source) DO UPDATE
          SET etat = EXCLUDED.etat, maj_le = EXCLUDED.maj_le`,
-      [ID_S1, ID_S2, ID_S5, SOURCE_ETATS_SENTIERS, ETAT_SENTIER_OUVERT, INSTANT_ISO],
+      [
+        ID_S1,
+        ID_S2,
+        ID_S5,
+        SOURCE_ETATS_SENTIERS,
+        ETAT_SENTIER_OUVERT,
+        INSTANT_ISO,
+      ],
     );
   }
 
@@ -575,14 +584,25 @@ describe("CASE-GPX-15 — tracé d'un autre utilisateur refusé", () => {
       expect(chemin).not.toMatch(MOTIF_PARAM_COMPTE_OU_TRACE);
 
       const schemaParams =
-        (route as { schema?: unknown; schemaParams?: unknown; parametres?: unknown })
-          .schemaParams ??
+        (
+          route as {
+            schema?: unknown;
+            schemaParams?: unknown;
+            parametres?: unknown;
+          }
+        ).schemaParams ??
         (route as { parametres?: unknown }).parametres ??
         (route as { schema?: { params?: unknown } }).schema?.params;
 
       const texteParams = JSON.stringify(schemaParams ?? {});
       expect(texteParams).not.toMatch(MOTIF_PARAM_COMPTE_OU_TRACE);
-      for (const nom of ["compte", "utilisateur", "trace", "userId", "compteId"]) {
+      for (const nom of [
+        "compte",
+        "utilisateur",
+        "trace",
+        "userId",
+        "compteId",
+      ]) {
         expect(
           new RegExp(`"${nom}"`, "i").test(texteParams),
           `registre : pas de paramètre « ${nom} » sur le téléchargement`,

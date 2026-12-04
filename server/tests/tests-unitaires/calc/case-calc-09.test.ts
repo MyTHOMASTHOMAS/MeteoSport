@@ -194,7 +194,9 @@ function eauDuResultat(resultat: ResultatQuantitesInspecte): number | null {
   return eau as number | null;
 }
 
-function caloriesDuResultat(resultat: ResultatQuantitesInspecte): number | null {
+function caloriesDuResultat(
+  resultat: ResultatQuantitesInspecte,
+): number | null {
   const calories =
     resultat.caloriesKcal ??
     resultat.calories ??
@@ -270,9 +272,9 @@ describe("CASE-CALC-09 — quantités eau/nourriture A-R, arrondis, filet altitu
     expect(sommeManuelle).toBeCloseTo(RESULTAT_ATTENDU.eauTotaleBruteL, 5);
 
     // --- Cas limite 5 : juste au-dessus d'un palier → toujours au supérieur ---
-    expect(
-      arrondirEauAffichage(RESULTAT_ATTENDU.casLimite5EauBruteL),
-    ).toBe(RESULTAT_ATTENDU.casLimite5EauAfficheeL);
+    expect(arrondirEauAffichage(RESULTAT_ATTENDU.casLimite5EauBruteL)).toBe(
+      RESULTAT_ATTENDU.casLimite5EauAfficheeL,
+    );
     expect(
       arrondirEnergieAffichage(RESULTAT_ATTENDU.casLimite5CaloriesBrutesKcal),
     ).toBe(RESULTAT_ATTENDU.casLimite5CaloriesAfficheesKcal);

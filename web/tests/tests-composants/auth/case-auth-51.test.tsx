@@ -95,8 +95,7 @@ describe("CASE-AUTH-51 — CGU en vigueur depuis le compte", () => {
     const titreOuEntete =
       within(cgu).queryByRole("heading", {
         name: /conditions d'utilisation|\bcgu\b/i,
-      }) ??
-      within(cgu).queryByText(/conditions d'utilisation|\bcgu\b/i);
+      }) ?? within(cgu).queryByText(/conditions d'utilisation|\bcgu\b/i);
     expect(titreOuEntete, "document affiché = CGU").toBeTruthy();
 
     expect(

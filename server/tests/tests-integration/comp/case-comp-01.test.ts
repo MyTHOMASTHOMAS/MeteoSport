@@ -212,7 +212,6 @@ const IDS_CANDIDATS = Object.freeze([
   ID_SP4,
 ]);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 /**
@@ -407,11 +406,9 @@ function lireCandidatsEvaluesEtEcartes(corps: unknown): {
       ? (racine.trace as Record<string, unknown>)
       : {};
 
-  const evaluesBrut =
-    racine.candidatsEvalues ??
+  const evaluesBrut = racine.candidatsEvalues ??
     racine.candidatsÉvalues ??
-    trace.candidatsEvalues ??
-    [
+    trace.candidatsEvalues ?? [
       ...(lireListeIdentifiants(
         racine.candidatsTrailEvalues ?? trace.candidatsTrailEvalues,
       ) ?? []),
@@ -859,7 +856,9 @@ async function preparerReferentielComplet(): Promise<void> {
   const valeursMarines: unknown[] = [];
   for (let h = 0; h < 24; h += 1) {
     const creneauIso = `${DATE_EVALUEE}T${String(h).padStart(2, "0")}:00:00.000+04:00`;
-    const spotsMarines: ReadonlyArray<readonly [string, number, number, number]> = [
+    const spotsMarines: ReadonlyArray<
+      readonly [string, number, number, number]
+    > = [
       [ID_SP1, 0.5, 45, 0.6],
       [ID_SP2, 2.5, 45, 0.7],
       [ID_SP_HORS, 0.2, 15, 0.4],
@@ -920,29 +919,31 @@ describe("CASE-COMP-01 — score comparatif candidats proches, sources et accès
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
     configurerSourcesNominales();
 
-    const dependances = (creerDependancesTest({
-horloge,
-registreSources: {
-meteo: sourceMeteo,
-marines: sourceMarines,
-vigilances: sourceVigilances,
-},
-tablesRegles: {
-comparateur: TABLE_COMPARATEUR_TEST,
-},
-parametresMetier: Object.freeze({
-"comparateur.rayon_proches_km": RAYON_PROCHES_KM,
-"comparateur.seuil_equivalence_r12": SEUIL_EQUIVALENCE_R12,
-"comparateur.peche_defavorable_sous": SEUIL_PECHE_DEFAVORABLE,
-"trail.seuil_vent_inconfort_kmh": SEUIL_VENT_INCONFORT_KMH,
-fuseau: FUSEAU_REUNION,
-}),
-})) as unknown as DependancesComp & Record<string, unknown>;
+    const dependances = creerDependancesTest({
+      horloge,
+      registreSources: {
+        meteo: sourceMeteo,
+        marines: sourceMarines,
+        vigilances: sourceVigilances,
+      },
+      tablesRegles: {
+        comparateur: TABLE_COMPARATEUR_TEST,
+      },
+      parametresMetier: Object.freeze({
+        "comparateur.rayon_proches_km": RAYON_PROCHES_KM,
+        "comparateur.seuil_equivalence_r12": SEUIL_EQUIVALENCE_R12,
+        "comparateur.peche_defavorable_sous": SEUIL_PECHE_DEFAVORABLE,
+        "trail.seuil_vent_inconfort_kmh": SEUIL_VENT_INCONFORT_KMH,
+        fuseau: FUSEAU_REUNION,
+      }),
+    }) as unknown as DependancesComp & Record<string, unknown>;
 
     dependancesCourantes = dependances;
     accesBdd = dependances.accesBdd;
 
-    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+    const application = creerApplication(
+      dependances as unknown as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -978,7 +979,9 @@ fuseau: FUSEAU_REUNION,
     // AC-7 / cas limite 9 — R-16
     expect(reponse.statut).toBe(401);
     assertCorpsMessageSeul(reponse.corps);
-    expect(lireChamp(reponse.corps, "scoreTrail", "scorePeche")).toBeUndefined();
+    expect(
+      lireChamp(reponse.corps, "scoreTrail", "scorePeche"),
+    ).toBeUndefined();
     expect(
       lireChamp(reponse.corps, "activiteLaPlusPropice", "comparaison"),
     ).toBeUndefined();
@@ -991,7 +994,11 @@ fuseau: FUSEAU_REUNION,
     await connecter(client);
 
     // --- Créneau A : heureDebut null → [09:00 ; 11:00[ (AC-1, R-18, cas limite 2) ---
-    const reponseA = await postJson(client, CHEMIN_COMPARATEUR, CORPS_CRENEAU_A);
+    const reponseA = await postJson(
+      client,
+      CHEMIN_COMPARATEUR,
+      CORPS_CRENEAU_A,
+    );
     expect(reponseA.statut).toBe(200);
 
     expect(lireChamp(reponseA.corps, "dateEvaluee", "date_evaluee")).toBe(
@@ -1032,7 +1039,11 @@ fuseau: FUSEAU_REUNION,
     expect(lireChamp(reponseA.corps, "scoreTrail", "score_trail")).toBe(100);
     expect(lireChamp(reponseA.corps, "scorePeche", "score_peche")).toBe(75);
     expect(
-      lireChamp(reponseA.corps, "activiteLaPlusPropice", "activite_la_plus_propice"),
+      lireChamp(
+        reponseA.corps,
+        "activiteLaPlusPropice",
+        "activite_la_plus_propice",
+      ),
     ).toBe(ACTIVITE_TRAIL);
 
     // Justification non vide, critères explicatifs (AC-1) ; aucun nom/id candidat (AC-3)
@@ -1067,7 +1078,11 @@ fuseau: FUSEAU_REUNION,
     }
 
     // --- Créneau B : heureDebut 15:00 → [15:00 ; 17:00[ ---
-    const reponseB = await postJson(client, CHEMIN_COMPARATEUR, CORPS_CRENEAU_B);
+    const reponseB = await postJson(
+      client,
+      CHEMIN_COMPARATEUR,
+      CORPS_CRENEAU_B,
+    );
     expect(reponseB.statut).toBe(200);
     expect(lireChamp(reponseB.corps, "dateEvaluee", "date_evaluee")).toBe(
       DATE_EVALUEE,
@@ -1110,7 +1125,9 @@ fuseau: FUSEAU_REUNION,
         message.includes("réunion") ||
         message.includes("reunion"),
     ).toBe(true);
-    expect(lireChamp(reponse.corps, "scoreTrail", "scorePeche")).toBeUndefined();
+    expect(
+      lireChamp(reponse.corps, "scoreTrail", "scorePeche"),
+    ).toBeUndefined();
     expect(
       lireChamp(reponse.corps, "activiteLaPlusPropice", "recommandation"),
     ).toBeUndefined();
@@ -1158,7 +1175,11 @@ fuseau: FUSEAU_REUNION,
     // E1 — marines indisponibles, dernière MAJ 2026-06-14T20:00+04:00 (AC-5)
     sourceMarines.etreEnPanne(MAJ_MARINES_PERIMEE_ISO);
 
-    const reponseE1 = await postJson(client, CHEMIN_COMPARATEUR, CORPS_CRENEAU_A);
+    const reponseE1 = await postJson(
+      client,
+      CHEMIN_COMPARATEUR,
+      CORPS_CRENEAU_A,
+    );
     expect(reponseE1.statut).toBe(200);
 
     const messageE1 = texteAgrege(reponseE1.corps);
@@ -1179,18 +1200,22 @@ fuseau: FUSEAU_REUNION,
       const liste = lireListeIdentifiants(criteresPartiels).map((c) =>
         c.toLocaleLowerCase("fr-FR"),
       );
-      expect(liste).toContain(
-        String(CRITERE_HOULE).toLocaleLowerCase("fr-FR"),
-      );
+      expect(liste).toContain(String(CRITERE_HOULE).toLocaleLowerCase("fr-FR"));
     }
     expect(messageE1).not.toMatch(/houleM\s*[:=]\s*\d/i);
-    expect(lireChamp(reponseE1.corps, "houleInventee", "houleM")).toBeUndefined();
+    expect(
+      lireChamp(reponseE1.corps, "houleInventee", "houleM"),
+    ).toBeUndefined();
 
     // E2 — marines + météo OUEST-COTIER indisponibles → pêche non évaluable
     sourceMarines.etreEnPanne(MAJ_MARINES_PERIMEE_ISO);
     sourceMeteo.etreEnPanne(null);
 
-    const reponseE2 = await postJson(client, CHEMIN_COMPARATEUR, CORPS_CRENEAU_A);
+    const reponseE2 = await postJson(
+      client,
+      CHEMIN_COMPARATEUR,
+      CORPS_CRENEAU_A,
+    );
     expect(reponseE2.statut).toBe(200);
 
     const peche = lirePeche(reponseE2.corps);

@@ -92,7 +92,10 @@ function gelerProfond<T>(valeur: T): T {
 function texteAvertissements(resultat: {
   avertissements?: readonly unknown[];
   defautsAppliques?: readonly unknown[];
-  trace?: { avertissements?: readonly unknown[]; defautsAppliques?: readonly unknown[] };
+  trace?: {
+    avertissements?: readonly unknown[];
+    defautsAppliques?: readonly unknown[];
+  };
 }): string {
   const parties = [
     ...(resultat.avertissements ?? []),

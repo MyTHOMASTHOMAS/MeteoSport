@@ -143,10 +143,12 @@ function installerFetch(): void {
 
       if (url.includes(CHEMIN_AJUSTEMENT)) {
         // Ne doit jamais être appelé dans ce CASE
-        return Promise.resolve(reponseJson(
-          gelerProfond({ accepte: false, message: "ajustement inattendu" }),
-          400,
-        ));
+        return Promise.resolve(
+          reponseJson(
+            gelerProfond({ accepte: false, message: "ajustement inattendu" }),
+            400,
+          ),
+        );
       }
       if (url.includes(CHEMIN_CONSEILLE)) {
         return Promise.resolve(reponseJson(corpsDetailConseille(), 200));
@@ -174,22 +176,15 @@ function monterEcranChoisi(corps: unknown = corpsPrincipal()): void {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
-const MOTIF_AJUSTER =
-  /ajuster|remplacer|modifier\s+le\s+trajet|ajustement/i;
+const MOTIF_AJUSTER = /ajuster|remplacer|modifier\s+le\s+trajet|ajustement/i;
 
 function trouverActionAjustement(
   racine: HTMLElement | Document = document,
 ): HTMLElement | null {
-  const scope =
-    racine === document
-      ? screen
-      : within(racine as HTMLElement);
+  const scope = racine === document ? screen : within(racine as HTMLElement);
 
   const candidats = [
     scope.queryByRole("button", { name: MOTIF_AJUSTER }),
@@ -230,10 +225,7 @@ function trouverActionAjustement(
 function trouverActionValidation(
   racine: HTMLElement | Document = document,
 ): HTMLElement | null {
-  const scope =
-    racine === document
-      ? screen
-      : within(racine as HTMLElement);
+  const scope = racine === document ? screen : within(racine as HTMLElement);
 
   return (
     scope.queryByRole("button", {
@@ -373,18 +365,18 @@ describe("CASE-TRAIL-72 — ajustement du trajet choisi seulement", () => {
       (ajusterGlobal != null &&
         (detail.contains(ajusterGlobal) ||
           sansAccents(ajusterGlobal.textContent ?? "").includes("roche") ||
-          sansAccents(
-            ajusterGlobal.getAttribute("aria-label") ?? "",
-          ).includes("conseill")));
+          sansAccents(ajusterGlobal.getAttribute("aria-label") ?? "").includes(
+            "conseill",
+          )));
 
     expect(
-      dansDetailConseille ? ajusterConseille ?? ajusterGlobal : null,
+      dansDetailConseille ? (ajusterConseille ?? ajusterGlobal) : null,
       "détail Roche Écrite : aucune action d'ajustement (y compris désactivée / menu)",
     ).toBeNull();
 
     // Validation disponible pour Roche Écrite
-    const valider = trouverActionValidation(detail) ??
-      trouverActionValidation(document);
+    const valider =
+      trouverActionValidation(detail) ?? trouverActionValidation(document);
     expect(
       valider,
       "détail Roche Écrite : action de validation disponible",

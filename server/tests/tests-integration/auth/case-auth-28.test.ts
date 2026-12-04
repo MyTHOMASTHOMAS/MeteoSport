@@ -56,7 +56,6 @@ const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CONSENTEMENT = "/api/moi/consentement";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseJson = { statut: number; corps: unknown };
@@ -192,7 +191,11 @@ async function consentementEnCours(
   }
 
   const api = await getJson(client, CHEMIN_CONSENTEMENT);
-  if (api.statut === 200 && api.corps !== null && typeof api.corps === "object") {
+  if (
+    api.statut === 200 &&
+    api.corps !== null &&
+    typeof api.corps === "object"
+  ) {
     const corps = api.corps as Record<string, unknown>;
     const accorde =
       corps.accorde ?? corps.consentement ?? corps.consentementAccorde;
@@ -332,7 +335,11 @@ describe("CASE-AUTH-28 — aucune donnée de forme sans consentement", () => {
 
         // Et — aucun consentement en cours (envoyer ≠ accorder)
         expect(
-          await consentementEnCours(accesBdd, compte.client, compte.identifiant),
+          await consentementEnCours(
+            accesBdd,
+            compte.client,
+            compte.identifiant,
+          ),
         ).toBe(false);
       }
     }

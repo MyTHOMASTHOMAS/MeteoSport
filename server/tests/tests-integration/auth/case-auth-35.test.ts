@@ -78,7 +78,6 @@ const CLES_VMA_DEFAUT = Object.freeze([
   "profil.vmaDefaut",
 ] as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
@@ -174,7 +173,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -314,7 +313,7 @@ function preparerProfilCalcul(
   parametres: ParametresDefautProfil,
 ): ProfilEffectif {
   return appliquerDefautsProfil(
-    (gelerProfond({
+    gelerProfond({
       profil: {
         age: stocke.age,
         poids: stocke.poids,
@@ -324,18 +323,18 @@ function preparerProfilCalcul(
         vma: stocke.vma,
       },
       parametres,
-    })) as unknown as Parameters<typeof appliquerDefautsProfil>[0],
+    }) as unknown as Parameters<typeof appliquerDefautsProfil>[0],
   );
 }
 
 function champsSignalesParDefaut(profil: ProfilEffectif): string[] {
   const parties = [
-    ...((profil as { defautsAppliques?: readonly unknown[] }).defautsAppliques ??
-      []),
+    ...((profil as { defautsAppliques?: readonly unknown[] })
+      .defautsAppliques ?? []),
     ...((profil as { avertissements?: readonly unknown[] }).avertissements ??
       []),
-    ...(((profil as { trace?: { defautsAppliques?: readonly unknown[] } })
-      .trace?.defautsAppliques ?? [])),
+    ...((profil as { trace?: { defautsAppliques?: readonly unknown[] } }).trace
+      ?.defautsAppliques ?? []),
   ];
   const texte = JSON.stringify(parties).toLocaleLowerCase("fr-FR");
   const signales: string[] = [];
@@ -567,7 +566,10 @@ describe("CASE-AUTH-35 — données absentes remplacées et signalées", () => {
     expect(nombre(stockePaulApres.poids)).toBe(PROFIL_PARTIEL.poids);
     expect(nombre(stockePaulApres.taille)).toBe(PROFIL_PARTIEL.taille);
 
-    const calculPaulApres = preparerProfilCalcul(stockePaulApres, parametresLus);
+    const calculPaulApres = preparerProfilCalcul(
+      stockePaulApres,
+      parametresLus,
+    );
 
     // Alors — VMA 12 par défaut pour Paul, seule cette valeur signalée
     assertProfilCalcul(

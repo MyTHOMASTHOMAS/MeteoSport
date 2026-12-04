@@ -76,9 +76,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -152,7 +153,6 @@ const CLES_INFO = Object.freeze([
   "points_eau",
 ] as const satisfies readonly CleInfo[]);
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -181,11 +181,7 @@ type SourceSimulee = SourceExterne & {
   dateMaj: string;
   dateReception: string;
   compteurAppels: number;
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
 };
@@ -401,16 +397,20 @@ function creerSourceSimulee(
     collecter() {
       source.compteurAppels += 1;
       if (source.mode === "panne") {
-        return Promise.reject(Object.assign(new Error(`source ${id} en panne`), {
-          code: "SOURCE_INDISPONIBLE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`source ${id} en panne`), {
+            code: "SOURCE_INDISPONIBLE",
+          }),
+        );
       }
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: source.payload,
-      }));
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: source.payload,
+        }),
+      );
     },
   };
   return source;
@@ -424,31 +424,41 @@ function creerCinqSources(): SourceSimulee[] {
 
 function configurerSourcesAJour(sources: SourceSimulee[]): void {
   const parType = new Map(sources.map((s) => [s.typeDonnee, s]));
-  parType.get("previsions")!.repondre(
-    payloadPrevisions(),
-    INFOS.previsions.majIso,
-    INFOS.previsions.receptionIso,
-  );
-  parType.get("vigilances")!.repondre(
-    payloadVigilances(),
-    INFOS.vigilances.majIso,
-    INFOS.vigilances.receptionIso,
-  );
-  parType.get("marines")!.repondre(
-    payloadMarines(),
-    INFOS.marines.majIso,
-    INFOS.marines.receptionIso,
-  );
-  parType.get("etat_sentiers")!.repondre(
-    payloadEtat(),
-    INFOS.etat_sentiers.majIso,
-    INFOS.etat_sentiers.receptionIso,
-  );
-  parType.get("points_eau")!.repondre(
-    payloadPointsEau(),
-    INFOS.points_eau.majIso,
-    INFOS.points_eau.receptionIso,
-  );
+  parType
+    .get("previsions")!
+    .repondre(
+      payloadPrevisions(),
+      INFOS.previsions.majIso,
+      INFOS.previsions.receptionIso,
+    );
+  parType
+    .get("vigilances")!
+    .repondre(
+      payloadVigilances(),
+      INFOS.vigilances.majIso,
+      INFOS.vigilances.receptionIso,
+    );
+  parType
+    .get("marines")!
+    .repondre(
+      payloadMarines(),
+      INFOS.marines.majIso,
+      INFOS.marines.receptionIso,
+    );
+  parType
+    .get("etat_sentiers")!
+    .repondre(
+      payloadEtat(),
+      INFOS.etat_sentiers.majIso,
+      INFOS.etat_sentiers.receptionIso,
+    );
+  parType
+    .get("points_eau")!
+    .repondre(
+      payloadPointsEau(),
+      INFOS.points_eau.majIso,
+      INFOS.points_eau.receptionIso,
+    );
 }
 
 function mettreSourcesEnPanne(sources: SourceSimulee[]): void {
@@ -535,19 +545,19 @@ async function demarrerApplication(options: {
   }
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: lecteur,
-registreSources: options.sources,
-cacheExterneVide: options.cacheExterneVide,
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_PREV_H,
-"age_max.marines": AGE_MARINES_H,
-"age_max.vigilances": AGE_VIG_H,
-"age_max.etat_sentiers": AGE_ETAT_H,
-"age_max.points_eau": AGE_EAU_H,
-}),
-catalogueSources: gelerProfond(catalogue),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: lecteur,
+    registreSources: options.sources,
+    cacheExterneVide: options.cacheExterneVide,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_PREV_H,
+      "age_max.marines": AGE_MARINES_H,
+      "age_max.vigilances": AGE_VIG_H,
+      "age_max.etat_sentiers": AGE_ETAT_H,
+      "age_max.points_eau": AGE_EAU_H,
+    }),
+    catalogueSources: gelerProfond(catalogue),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -572,7 +582,9 @@ catalogueSources: gelerProfond(catalogue),
     );
   }
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -629,7 +641,6 @@ async function creerEtConnecter(adresse: string): Promise<ClientTest> {
   return client;
 }
 
-
 async function lireJson(
   client: ClientTest,
   chemin: string,
@@ -648,9 +659,7 @@ async function lireJson(
   return { statut: reponse.status, corps };
 }
 
-async function consulterTroisReponses(
-  client: ClientTest,
-): Promise<{
+async function consulterTroisReponses(client: ClientTest): Promise<{
   itineraire: unknown;
   previsionsZone: unknown;
   spot: unknown;
@@ -772,7 +781,9 @@ function signalIndisponible(o: Record<string, unknown>): boolean {
   const statut = chaine(
     o.statut ?? o.etatFraicheur ?? o.fraicheur ?? o.etat ?? o.disponibilite,
   ).toLowerCase();
-  const motif = chaine(o.motif ?? o.message ?? o.libelle ?? o.code).toLowerCase();
+  const motif = chaine(
+    o.motif ?? o.message ?? o.libelle ?? o.code,
+  ).toLowerCase();
   const texte = JSON.stringify(o).toLowerCase();
   return (
     statut.includes("indisponible") ||
@@ -824,10 +835,7 @@ function aValeurMetier(o: Record<string, unknown>, cle: CleInfo): boolean {
 }
 
 /** Localise le bloc de chaque type dans une ou plusieurs réponses. */
-function extraireBloc(
-  reponses: readonly unknown[],
-  cle: CleInfo,
-): BlocDate {
+function extraireBloc(reponses: readonly unknown[], cle: CleInfo): BlocDate {
   const type = INFOS[cle].typeDonnee;
   const noeuds = reponses.flatMap((rep) =>
     chercherNoeuds(rep, (o) => {
@@ -956,8 +964,10 @@ function datesDansReponses(
 }
 
 function ageHeures(majIso: string, maintenantIso: string): number {
-  return (new Date(maintenantIso).getTime() - new Date(majIso).getTime()) /
-    (1000 * 60 * 60);
+  return (
+    (new Date(maintenantIso).getTime() - new Date(majIso).getTime()) /
+    (1000 * 60 * 60)
+  );
 }
 
 describe("CASE-METEO-25 — date de chaque information externe", () => {
@@ -1054,9 +1064,10 @@ describe("CASE-METEO-25 — date de chaque information externe", () => {
     // Prévisions et vigilances : même date dans toutes les réponses qui les
     // contiennent (Gherkin).
     const datesPrev = datesDansReponses(reponses1, "previsions");
-    expect(datesPrev.length, "prévisions présentes ≥ 1 réponse").toBeGreaterThan(
-      0,
-    );
+    expect(
+      datesPrev.length,
+      "prévisions présentes ≥ 1 réponse",
+    ).toBeGreaterThan(0);
     expect(
       new Set(datesPrev.map((d) => d.slice(0, 16))).size,
       "prévisions : une seule date partout",
@@ -1135,10 +1146,7 @@ describe("CASE-METEO-25 — date de chaque information externe", () => {
       ).toBe(false);
 
       // Aucune date de réception
-      expect(
-        bloc.dateReception,
-        `${cle} sans date de réception`,
-      ).toBeNull();
+      expect(bloc.dateReception, `${cle} sans date de réception`).toBeNull();
       expect(
         estDateVideOuInventee(bloc.dateReception),
         `${cle} pas de réception inventée`,

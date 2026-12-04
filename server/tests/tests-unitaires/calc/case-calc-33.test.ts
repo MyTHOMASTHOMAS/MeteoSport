@@ -111,8 +111,16 @@ const REGLE_RAVITAILLEMENT = Object.freeze({
   pasArrondiCaloriesKcal: 100,
   coefficientsThermiquesEau: Object.freeze([
     Object.freeze({ temperatureMinC: 0, temperatureMaxC: 25, coefficient: 1 }),
-    Object.freeze({ temperatureMinC: 25, temperatureMaxC: 32, coefficient: 1.2 }),
-    Object.freeze({ temperatureMinC: 32, temperatureMaxC: 50, coefficient: 1.5 }),
+    Object.freeze({
+      temperatureMinC: 25,
+      temperatureMaxC: 32,
+      coefficient: 1.2,
+    }),
+    Object.freeze({
+      temperatureMinC: 32,
+      temperatureMaxC: 50,
+      coefficient: 1.5,
+    }),
   ]),
 });
 
@@ -395,7 +403,7 @@ function minutesBrutes(resultat: ResultatTempsParcours): number | null {
     resultat.tempsTotalMinutes ??
     resultat.dureeTotaleMinutes ??
     resultat.trace?.tempsTotalMinutes;
-  return brut === undefined ? null : (brut);
+  return brut === undefined ? null : brut;
 }
 
 function eauBrute(resultat: ResultatQuantitesInspecte): number | null {
@@ -467,10 +475,30 @@ describe("CASE-CALC-33 — reproductibilité absolue et invariance IA_ACTIVE", (
     const e2 = executerPipeline(contexteE2);
 
     // Ordre d'entrée bien distinct (préconditions du scénario).
-    expect((contexteE1.previsions as readonly { readonly identifiant?: string }[] | undefined)?.[0]?.identifiant).toBe("prev-zone-A");
-    expect((contexteE2.previsions as readonly { readonly identifiant?: string }[] | undefined)?.[0]?.identifiant).toBe("prev-zone-B");
-    expect((contexteE1.criteres as readonly { readonly identifiant?: string }[] | undefined)?.[0]?.identifiant).toBe("critere-vent-A");
-    expect((contexteE2.criteres as readonly { readonly identifiant?: string }[] | undefined)?.[0]?.identifiant).toBe("critere-temp-B");
+    expect(
+      (
+        contexteE1.previsions as
+          readonly { readonly identifiant?: string }[] | undefined
+      )?.[0]?.identifiant,
+    ).toBe("prev-zone-A");
+    expect(
+      (
+        contexteE2.previsions as
+          readonly { readonly identifiant?: string }[] | undefined
+      )?.[0]?.identifiant,
+    ).toBe("prev-zone-B");
+    expect(
+      (
+        contexteE1.criteres as
+          readonly { readonly identifiant?: string }[] | undefined
+      )?.[0]?.identifiant,
+    ).toBe("critere-vent-A");
+    expect(
+      (
+        contexteE2.criteres as
+          readonly { readonly identifiant?: string }[] | undefined
+      )?.[0]?.identifiant,
+    ).toBe("critere-temp-B");
     expect(contexteE1.iaActive).toBe(false);
     expect(contexteE2.iaActive).toBe(true);
 

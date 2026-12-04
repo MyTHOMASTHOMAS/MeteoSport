@@ -322,13 +322,7 @@ function construireContexte(essai: Essai) {
       essai.roche,
       "re",
     ),
-    construireCandidat(
-      ID_PARCOURS_PN,
-      NOM_PN,
-      ID_P1,
-      essai.piton,
-      "pn",
-    ),
+    construireCandidat(ID_PARCOURS_PN, NOM_PN, ID_P1, essai.piton, "pn"),
     construireCandidatX1(),
   ]);
 
@@ -448,10 +442,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireTrajetConseille(
@@ -544,9 +535,7 @@ function idsTrajetChoisi(trajet: Record<string, unknown>): string[] {
     return (trajet.sentierIds as unknown[]).map(String);
   }
   const passages = (trajet.passages ?? []) as Record<string, unknown>[];
-  return passages.map((p) =>
-    enTexte(p.sentierId ?? p.sentier ?? p.id ?? ""),
-  );
+  return passages.map((p) => enTexte(p.sentierId ?? p.sentier ?? p.id ?? ""));
 }
 
 describe("CASE-TRAIL-31 — aucun candidat, aucun tracé inventé", () => {
@@ -577,17 +566,13 @@ describe("CASE-TRAIL-31 — aucun candidat, aucun tracé inventé", () => {
       );
       expect(String(x1!.cotation)).toBe(COTATION_FACILE);
 
-      const resultat = choisirTrajetConseille(
-        contexte,
-      );
+      const resultat = choisirTrajetConseille(contexte);
 
       const conseille = extraireTrajetConseille(resultat);
       const msgs = analyserMessage(resultat);
       const choisiApres =
         ((resultat as Record<string, unknown>).trajetChoisi as
-          | Record<string, unknown>
-          | undefined) ??
-        (contexte.trajetChoisi);
+          Record<string, unknown> | undefined) ?? contexte.trajetChoisi;
 
       if (essai.messageAucunCandidat) {
         expect(
@@ -632,8 +617,6 @@ describe("CASE-TRAIL-31 — aucun candidat, aucun tracé inventé", () => {
 
     // Essai 5 : RE convient quand disponible (revue)
     expect(ESSAIS.find((e) => e.n === 5)!.roche).toBe("ok");
-    expect(ESSAIS.find((e) => e.n === 5)!.parcoursAttendu).toBe(
-      ID_PARCOURS_RE,
-    );
+    expect(ESSAIS.find((e) => e.n === 5)!.parcoursAttendu).toBe(ID_PARCOURS_RE);
   });
 });

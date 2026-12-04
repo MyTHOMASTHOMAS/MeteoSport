@@ -114,9 +114,8 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -189,8 +188,10 @@ async function lireDureeInactiviteMs(
   const candidats: unknown[] = [
     dependances.dureeInactiviteSessionMs,
     dependances.dureeInactiviteSessionJours,
-    (dependances.configSession as { dureeInactiviteJours?: unknown } | undefined)
-      ?.dureeInactiviteJours,
+    (
+      dependances.configSession as
+        { dureeInactiviteJours?: unknown } | undefined
+    )?.dureeInactiviteJours,
     (dependances.configSession as { maxAgeMs?: unknown } | undefined)?.maxAgeMs,
   ];
 
@@ -220,8 +221,8 @@ async function lireDureeInactiviteMs(
       continue;
     }
     const objet =
-      typeof brut === "object" && brut !== null && "valeur" in (brut)
-        ? (brut).valeur
+      typeof brut === "object" && brut !== null && "valeur" in brut
+        ? brut.valeur
         : brut;
     const nombre =
       typeof objet === "number"
@@ -261,18 +262,17 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
       maintenant: () => new Date(instantCourant.getTime()),
     };
 
-    dependances = (creerDependancesTest({
-horloge,
-dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
-configSession: Object.freeze({
-dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
-}),
-})) as unknown as Record<string, unknown>;
+    dependances = creerDependancesTest({
+      horloge,
+      dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
+      configSession: Object.freeze({
+        dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
+      }),
+    }) as unknown as Record<string, unknown>;
 
     accesBdd = dependances.accesBdd as AccesBdd;
     serviceParametres = dependances.serviceParametres as
-      | ServiceParametresTest
-      | undefined;
+      ServiceParametresTest | undefined;
 
     const ecrivain = serviceParametres?.ecrire ?? serviceParametres?.definir;
     if (ecrivain && serviceParametres) {
@@ -283,7 +283,9 @@ dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
       );
     }
 
-    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+    const application = creerApplication(
+      dependances as unknown as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -473,7 +475,9 @@ dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
   async function telecharger(
     client: ClientTest,
   ): Promise<ReponseTelechargement> {
-    const reponse = await client.fetch(CHEMIN_TELECHARGEMENT, { method: "GET" });
+    const reponse = await client.fetch(CHEMIN_TELECHARGEMENT, {
+      method: "GET",
+    });
     return {
       statut: reponse.status,
       texte: await reponse.text(),
@@ -493,8 +497,12 @@ dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
     expect(dureeMs / MINUTE_MS).toBe(10_080);
 
     const instantValidation = new Date(INSTANT_VALIDATION_ISO);
-    const instantA = new Date(instantValidation.getTime() + dureeMs - MINUTE_MS);
-    const instantB = new Date(instantValidation.getTime() + dureeMs + MINUTE_MS);
+    const instantA = new Date(
+      instantValidation.getTime() + dureeMs - MINUTE_MS,
+    );
+    const instantB = new Date(
+      instantValidation.getTime() + dureeMs + MINUTE_MS,
+    );
     // Contrôle des dates CASE (22/01/2027 09:59 et 10:01 La Réunion)
     expect(instantA.toISOString()).toBe(
       new Date("2027-01-22T09:59:00.000+04:00").toISOString(),

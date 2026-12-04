@@ -34,7 +34,6 @@ const CORPS_INSCRIPTION_COMPLETE = Object.freeze({
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_SESSION = "/api/session";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type EtatSession = {
@@ -123,9 +122,7 @@ async function compterComptes(accesBdd: AccesBdd): Promise<number> {
   return typeof total === "number" ? total : Number(total);
 }
 
-async function lireIdentifiantsComptes(
-  accesBdd: AccesBdd,
-): Promise<string[]> {
+async function lireIdentifiantsComptes(accesBdd: AccesBdd): Promise<string[]> {
   const resultat = await accesBdd.query(
     `SELECT email FROM compte ORDER BY email`,
   );
@@ -201,8 +198,10 @@ describe("CASE-AUTH-01 — inscription complète compte créé et connecté", ()
     expect(sessionSecond.statut).toBe(200);
     const etatSecond = lireEtatSession(sessionSecond.corps);
     expect(etatSecond.connecte).toBe(false);
-    expect(etatSecond.identifiant === null || etatSecond.identifiant === undefined || etatSecond.identifiant === "").toBe(
-      true,
-    );
+    expect(
+      etatSecond.identifiant === null ||
+        etatSecond.identifiant === undefined ||
+        etatSecond.identifiant === "",
+    ).toBe(true);
   });
 });

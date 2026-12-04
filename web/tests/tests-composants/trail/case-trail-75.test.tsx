@@ -272,7 +272,9 @@ async function ouvrirTrajetConseille(
   expect(action, "action pour ouvrir le trajet conseillé").toBeTruthy();
   await user.click(action!);
   await waitFor(() => {
-    expect(screen.queryAllByText(new RegExp(ID_S4, "i")).length).toBeGreaterThan(0);
+    expect(
+      screen.queryAllByText(new RegExp(ID_S4, "i")).length,
+    ).toBeGreaterThan(0);
   });
 }
 
@@ -291,7 +293,9 @@ async function voirParcoursProche(
   await user.click(action!);
   appliquerResultat(corpsParcoursProcheCommeChoisi());
   await waitFor(() => {
-    expect(screen.queryAllByText(new RegExp(ID_S8, "i")).length).toBeGreaterThan(0);
+    expect(
+      screen.queryAllByText(new RegExp(ID_S8, "i")).length,
+    ).toBeGreaterThan(0);
   });
 }
 

@@ -131,7 +131,6 @@ const CORPS_COMPARATEUR = Object.freeze({
 
 const CHEMIN_COMPARATEUR = "/api/comparateur";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type SourceSimulee = {
@@ -686,7 +685,9 @@ function assertPasDeLibellePropiceOuFavorable(corps: unknown): void {
 function assertPasSansVigilanceInventee(corps: unknown): void {
   const texte = texteAgrege(corps).toLocaleLowerCase("fr-FR");
   expect(texte.includes("sans vigilance")).toBe(false);
-  expect(lireChamp(corps, "sansVigilance", "statutSansVigilance")).toBeUndefined();
+  expect(
+    lireChamp(corps, "sansVigilance", "statutSansVigilance"),
+  ).toBeUndefined();
 }
 
 describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité partielle", () => {
@@ -765,7 +766,9 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
     // AC-6 / cas limite 7
     expect(reponse.statut).toBe(401);
     assertCorpsMessageSeul(reponse.corps);
-    expect(lireChamp(reponse.corps, "scoreTrail", "scorePeche")).toBeUndefined();
+    expect(
+      lireChamp(reponse.corps, "scoreTrail", "scorePeche"),
+    ).toBeUndefined();
     expect(
       lireChamp(reponse.corps, "alertePrioritaire", "aucuneSortieRecommandee"),
     ).toBeUndefined();
@@ -784,10 +787,18 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
     await injecterForcage(ID_T2, ETAT_SENTIER_FERME, "CASE-COMP-02 scénario B");
     await injecterPeche(3, 4);
 
-    const reponseB = await postJson(client, CHEMIN_COMPARATEUR, CORPS_COMPARATEUR);
+    const reponseB = await postJson(
+      client,
+      CHEMIN_COMPARATEUR,
+      CORPS_COMPARATEUR,
+    );
     expect(reponseB.statut).toBe(200);
     expect(
-      lireBooleen(reponseB.corps, "aucuneSortieRecommandee", "aucune_sortie_recommandee"),
+      lireBooleen(
+        reponseB.corps,
+        "aucuneSortieRecommandee",
+        "aucune_sortie_recommandee",
+      ),
     ).toBe(true);
     const messageB = texteAgrege(reponseB.corps).toLocaleLowerCase("fr-FR");
     expect(
@@ -796,7 +807,11 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
         (messageB.includes("défavorables") && messageB.includes("deux")),
     ).toBe(true);
     expect(
-      lireChamp(reponseB.corps, "activiteLaPlusPropice", "activite_la_plus_propice"),
+      lireChamp(
+        reponseB.corps,
+        "activiteLaPlusPropice",
+        "activite_la_plus_propice",
+      ),
     ).toBeNull();
     expect(
       lireChamp(reponseB.corps, "departageFavoris", "departage_favoris"),
@@ -838,8 +853,12 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
         "activite_la_plus_propice",
       ),
     ).toBeNull();
-    expect(lireChamp(reponseBPrime.corps, "scoreTrail", "score_trail")).toBe(25);
-    expect(lireChamp(reponseBPrime.corps, "scorePeche", "score_peche")).toBe(25);
+    expect(lireChamp(reponseBPrime.corps, "scoreTrail", "score_trail")).toBe(
+      25,
+    );
+    expect(lireChamp(reponseBPrime.corps, "scorePeche", "score_peche")).toBe(
+      25,
+    );
 
     // ========== Scénario C — une seule activité défavorable (cas limite 1) ==========
     await reinitialiserBaseTest(accesBdd);
@@ -848,13 +867,25 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
     await injecterForcage(ID_T2, ETAT_SENTIER_FERME, "CASE-COMP-02 scénario C");
     await injecterPeche(3, 4);
 
-    const reponseC = await postJson(client, CHEMIN_COMPARATEUR, CORPS_COMPARATEUR);
+    const reponseC = await postJson(
+      client,
+      CHEMIN_COMPARATEUR,
+      CORPS_COMPARATEUR,
+    );
     expect(reponseC.statut).toBe(200);
     expect(
-      lireBooleen(reponseC.corps, "aucuneSortieRecommandee", "aucune_sortie_recommandee"),
+      lireBooleen(
+        reponseC.corps,
+        "aucuneSortieRecommandee",
+        "aucune_sortie_recommandee",
+      ),
     ).toBe(false);
     expect(
-      lireChamp(reponseC.corps, "activiteLaPlusPropice", "activite_la_plus_propice"),
+      lireChamp(
+        reponseC.corps,
+        "activiteLaPlusPropice",
+        "activite_la_plus_propice",
+      ),
     ).toBe(ACTIVITE_TRAIL);
     const messageC = texteAgrege(reponseC.corps).toLocaleLowerCase("fr-FR");
     expect(messageC.includes("aucune sortie recommandée")).toBe(false);
@@ -999,7 +1030,11 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
     await reinitialiserBaseTest(accesBdd);
     await preparerReferentielBase();
     await injecterCriteresTrail({ t1Defavorables: 3 });
-    await injecterForcage(ID_T2, ETAT_SENTIER_FERME, "CASE-COMP-02 scénario E3");
+    await injecterForcage(
+      ID_T2,
+      ETAT_SENTIER_FERME,
+      "CASE-COMP-02 scénario E3",
+    );
     sourceMeteo.repondre(
       Object.freeze({
         zones: Object.freeze({

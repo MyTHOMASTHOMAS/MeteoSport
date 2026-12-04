@@ -52,7 +52,10 @@ import type {
 import type { Horloge } from "../../src/types/clock.types.js";
 import type { AccesBdd } from "../../src/types/database.types.js";
 import type { LecteurDonneesDemarrage } from "../../src/types/file-store.types.js";
-import type { Journaliseur, NiveauJournal } from "../../src/types/logger.types.js";
+import type {
+  Journaliseur,
+  NiveauJournal,
+} from "../../src/types/logger.types.js";
 import type { SourceExterne } from "../../src/types/weather-source.types.js";
 import {
   assurerSchema,
@@ -180,7 +183,10 @@ function construireConfigTest(options: OptionsDependancesTest): AppConfig {
     SMTP_PORT: "1025",
     IA_ACTIVE: options.iaActive === true ? "true" : "false",
     OLLAMA_BASE_URL: "http://127.0.0.1:11434",
-    WEATHER_ZONES_GEOJSON_PATH: path.join(RACINE_SERVEUR, "data/weather-zones.geojson"),
+    WEATHER_ZONES_GEOJSON_PATH: path.join(
+      RACINE_SERVEUR,
+      "data/weather-zones.geojson",
+    ),
     RULE_TABLES_DIR: path.join(RACINE_SERVEUR, "data/regles"),
     GPX_XSD_PATH: path.join(RACINE_SERVEUR, "assets/gpx/gpx-1.1.xsd"),
     REPORTS_DIR: path.join(os.tmpdir(), "meteosport-rapports-test"),
@@ -272,15 +278,20 @@ function ordonnerSources(
 function parametresDeGraine(
   options: OptionsDependancesTest,
 ): Readonly<Record<string, unknown>> {
-  const seuil = options.configAuth?.seuilEchecsConnexion ?? options.seuilEchecsConnexion;
-  const blocage = options.configAuth?.dureeBlocageMinutes ?? options.dureeBlocageMinutes;
+  const seuil =
+    options.configAuth?.seuilEchecsConnexion ?? options.seuilEchecsConnexion;
+  const blocage =
+    options.configAuth?.dureeBlocageMinutes ?? options.dureeBlocageMinutes;
   const inactivite =
-    options.configSession?.dureeInactiviteJours ?? options.dureeInactiviteSessionJours;
+    options.configSession?.dureeInactiviteJours ??
+    options.dureeInactiviteSessionJours;
   return {
     ...options.parametresMetier,
     ...(seuil === undefined ? {} : { "AUTH.seuil_echecs_connexion": seuil }),
     ...(blocage === undefined ? {} : { "AUTH.duree_blocage_min": blocage }),
-    ...(inactivite === undefined ? {} : { "AUTH.duree_inactivite_session_j": inactivite }),
+    ...(inactivite === undefined
+      ? {}
+      : { "AUTH.duree_inactivite_session_j": inactivite }),
   };
 }
 
@@ -291,7 +302,10 @@ function parametresDeGraine(
  * @param preparer - Préparation, exécutée une seule fois.
  * @returns L'accès enveloppé.
  */
-function envelopperAcces(base: AccesBdd, preparer: () => Promise<void>): AccesBdd {
+function envelopperAcces(
+  base: AccesBdd,
+  preparer: () => Promise<void>,
+): AccesBdd {
   let preparation: Promise<void> | null = null;
   const pret = (): Promise<void> => {
     preparation ??= preparer();
@@ -365,8 +379,7 @@ export function creerDependancesTest(
         creerServiceRegistreSources({
           sources: sourcesSimulees,
           catalogueSources: options.catalogueSources as
-            | Readonly<Record<string, DescripteurCatalogueSource>>
-            | undefined,
+            Readonly<Record<string, DescripteurCatalogueSource>> | undefined,
         }));
 
   const parametresMetier = Object.freeze({ ...options.parametresMetier });

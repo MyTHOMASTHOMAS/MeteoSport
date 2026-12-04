@@ -130,96 +130,96 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteItineraireA(): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-passages: Object.freeze([
-Object.freeze({
-identifiant: "NP1-P1",
-zone: "Zone A",
-sentier: "NP1",
-sens: "aller" as const,
-passage: "aller" as const,
-heurePassage: "08:00",
-...METEO_CLEMENTE,
-}),
-]),
-},
-etatsSentiers: Object.freeze([
-Object.freeze({
-sentier: "NP1",
-etat: "ouvert" as const,
-estPilote: false,
-}),
-]),
-/** Aucune règle R-06 sur NP1 (hors panel). */
-reglesPropresSentiers: Object.freeze([]),
-criteresSentiersPilotes: Object.freeze([]),
-pluieRecenteParZone: Object.freeze({
-"Zone A": Object.freeze({
-cumul48hMm: CUMUL_PLUIE_48H_MM,
-fenetreHeures: 48,
-}),
-}),
-vigilances: Object.freeze([]),
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      passages: Object.freeze([
+        Object.freeze({
+          identifiant: "NP1-P1",
+          zone: "Zone A",
+          sentier: "NP1",
+          sens: "aller" as const,
+          passage: "aller" as const,
+          heurePassage: "08:00",
+          ...METEO_CLEMENTE,
+        }),
+      ]),
+    },
+    etatsSentiers: Object.freeze([
+      Object.freeze({
+        sentier: "NP1",
+        etat: "ouvert" as const,
+        estPilote: false,
+      }),
+    ]),
+    /** Aucune règle R-06 sur NP1 (hors panel). */
+    reglesPropresSentiers: Object.freeze([]),
+    criteresSentiersPilotes: Object.freeze([]),
+    pluieRecenteParZone: Object.freeze({
+      "Zone A": Object.freeze({
+        cumul48hMm: CUMUL_PLUIE_48H_MM,
+        fenetreHeures: 48,
+      }),
+    }),
+    vigilances: Object.freeze([]),
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 function contexteItineraireB(): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-passages: Object.freeze([
-Object.freeze({
-identifiant: "S1-P1",
-zone: "Zone A",
-sentier: "S1",
-sens: "aller" as const,
-passage: "aller" as const,
-heurePassage: "08:00",
-...METEO_CLEMENTE,
-}),
-Object.freeze({
-identifiant: "NP1-P2",
-zone: "Zone A",
-sentier: "NP1",
-sens: "aller" as const,
-passage: "aller" as const,
-heurePassage: "09:00",
-...METEO_CLEMENTE,
-}),
-]),
-},
-etatsSentiers: Object.freeze([
-Object.freeze({
-sentier: "S1",
-etat: "ouvert" as const,
-estPilote: true,
-}),
-Object.freeze({
-sentier: "NP1",
-etat: "ouvert" as const,
-estPilote: false,
-}),
-]),
-/** Règles propres uniquement sur S1 (pilote). */
-reglesPropresSentiers: Object.freeze([REGLE_PROPRE_S1_RADIER]),
-criteresSentiersPilotes: Object.freeze([REGLE_PROPRE_S1_RADIER]),
-pluieRecenteParZone: Object.freeze({
-"Zone A": Object.freeze({
-cumul48hMm: CUMUL_PLUIE_48H_MM,
-fenetreHeures: 48,
-}),
-}),
-vigilances: Object.freeze([]),
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      passages: Object.freeze([
+        Object.freeze({
+          identifiant: "S1-P1",
+          zone: "Zone A",
+          sentier: "S1",
+          sens: "aller" as const,
+          passage: "aller" as const,
+          heurePassage: "08:00",
+          ...METEO_CLEMENTE,
+        }),
+        Object.freeze({
+          identifiant: "NP1-P2",
+          zone: "Zone A",
+          sentier: "NP1",
+          sens: "aller" as const,
+          passage: "aller" as const,
+          heurePassage: "09:00",
+          ...METEO_CLEMENTE,
+        }),
+      ]),
+    },
+    etatsSentiers: Object.freeze([
+      Object.freeze({
+        sentier: "S1",
+        etat: "ouvert" as const,
+        estPilote: true,
+      }),
+      Object.freeze({
+        sentier: "NP1",
+        etat: "ouvert" as const,
+        estPilote: false,
+      }),
+    ]),
+    /** Règles propres uniquement sur S1 (pilote). */
+    reglesPropresSentiers: Object.freeze([REGLE_PROPRE_S1_RADIER]),
+    criteresSentiersPilotes: Object.freeze([REGLE_PROPRE_S1_RADIER]),
+    pluieRecenteParZone: Object.freeze({
+      "Zone A": Object.freeze({
+        cumul48hMm: CUMUL_PLUIE_48H_MM,
+        fenetreHeures: 48,
+      }),
+    }),
+    vigilances: Object.freeze([]),
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 function normaliserNiveau(brut: unknown): string {
@@ -243,7 +243,8 @@ function verdictDuResultat(resultat: ResultatVerdict): string {
   const niveau = normaliserNiveau(brut);
   if (niveau === "favorable") return VERDICT_FAVORABLE;
   if (niveau === "defavorable") return VERDICT_DEFAVORABLE;
-  if (niveau === "a_risque" || niveau.includes("risque")) return VERDICT_A_RISQUE;
+  if (niveau === "a_risque" || niveau.includes("risque"))
+    return VERDICT_A_RISQUE;
   return niveau;
 }
 
@@ -272,7 +273,10 @@ function mentionIndicativePresente(resultat: ResultatVerdict): boolean {
   for (const c of champs) {
     if (typeof c === "string") {
       const s = c.toLowerCase();
-      if (s.includes(mentionNormalisee) || (s.includes("indicatif") && s.includes("non calibr"))) {
+      if (
+        s.includes(mentionNormalisee) ||
+        (s.includes("indicatif") && s.includes("non calibr"))
+      ) {
         return true;
       }
     }
@@ -292,7 +296,9 @@ function mentionIndicativePresente(resultat: ResultatVerdict): boolean {
   return false;
 }
 
-function mentionsParSentier(resultat: ResultatVerdictInspecte): Record<string, unknown>[] {
+function mentionsParSentier(
+  resultat: ResultatVerdictInspecte,
+): Record<string, unknown>[] {
   const brut =
     resultat.mentionsParSentier ??
     resultat.mentionsParTroncon ??
@@ -389,15 +395,16 @@ describe("CASE-CALC-24 — hors panel / mixte et mention indicative", () => {
 
     // --- Itinéraire A : NP1 pur ---
     const resultatA = calculerVerdict(contexteItineraireA());
-    expect(verdictDuResultat(resultatA), "itinéraire A").toBe(VERDICT_FAVORABLE);
+    expect(verdictDuResultat(resultatA), "itinéraire A").toBe(
+      VERDICT_FAVORABLE,
+    );
     expect(
       mentionIndicativePresente(resultatA),
       `A : mention « ${MENTION_INDICATIF} » obligatoire`,
     ).toBe(true);
-    expect(
-      mentionRattacheeANp1(resultatA),
-      "A : mention rattachée à NP1",
-    ).toBe(true);
+    expect(mentionRattacheeANp1(resultatA), "A : mention rattachée à NP1").toBe(
+      true,
+    );
     expect(
       aucunCritereReglePropreSurNp1(resultatA),
       "A : aucune règle R-06 sur NP1 (grille générale seule)",
@@ -405,11 +412,12 @@ describe("CASE-CALC-24 — hors panel / mixte et mention indicative", () => {
 
     // --- Itinéraire B : S1 + NP1 (cas limite 6) ---
     const resultatB = calculerVerdict(contexteItineraireB());
-    expect(verdictDuResultat(resultatB), "itinéraire B").toBe(VERDICT_FAVORABLE);
-    expect(
-      mentionRattacheeANp1(resultatB),
-      "B : mention rattachée à NP1",
-    ).toBe(true);
+    expect(verdictDuResultat(resultatB), "itinéraire B").toBe(
+      VERDICT_FAVORABLE,
+    );
+    expect(mentionRattacheeANp1(resultatB), "B : mention rattachée à NP1").toBe(
+      true,
+    );
     expect(
       estMixteNonCalibre(resultatB),
       "B : estMixteNonCalibre = true (nuance le verdict global)",

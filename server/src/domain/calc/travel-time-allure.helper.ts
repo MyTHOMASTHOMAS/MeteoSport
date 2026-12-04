@@ -129,7 +129,9 @@ export function deduireModeAllure(
   paliers: readonly PalierVmaCalcul[] | undefined,
 ): ModeAllure {
   // Variable typée : Array.isArray sur un tableau readonly réduit les éléments à any.
-  const liste: readonly PalierVmaCalcul[] = Array.isArray(paliers) ? paliers : [];
+  const liste: readonly PalierVmaCalcul[] = Array.isArray(paliers)
+    ? paliers
+    : [];
   if (liste.length === 0) {
     return "randonnee";
   }
@@ -290,7 +292,9 @@ const PRECISION_BRUIT_FLOTTANT = 1e9;
  * @returns Valeur arrondie à 1e-9 près.
  */
 function retirerBruitFlottant(valeur: number): number {
-  return Math.round(valeur * PRECISION_BRUIT_FLOTTANT) / PRECISION_BRUIT_FLOTTANT;
+  return (
+    Math.round(valeur * PRECISION_BRUIT_FLOTTANT) / PRECISION_BRUIT_FLOTTANT
+  );
 }
 
 /**

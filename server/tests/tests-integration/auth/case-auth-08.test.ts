@@ -57,12 +57,11 @@ const EXEMPLES_CLASSEMENT = Object.freeze([
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_SESSION = "/api/session";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 function lireMessage(corps: unknown): string {
   if (corps !== null && typeof corps === "object" && "message" in corps) {
-    const message = (corps).message;
+    const message = corps.message;
     return typeof message === "string" ? message : "";
   }
   return "";
@@ -192,7 +191,9 @@ describe("CASE-AUTH-08 — classement incomplet, aucun compte", () => {
 
       // Alors — inscription refusée
       expect(inscription.statut).toBe(400);
-      expect(inscription.corps).toEqual({ message: expect.any(String) as unknown });
+      expect(inscription.corps).toEqual({
+        message: expect.any(String) as unknown,
+      });
 
       // Et — motif invite à classer les deux sports (formulation exacte hors périmètre)
       const message = lireMessage(inscription.corps).toLocaleLowerCase("fr-FR");

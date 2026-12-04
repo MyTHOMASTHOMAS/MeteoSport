@@ -117,9 +117,8 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -432,7 +431,9 @@ describe("CASE-GPX-12 — aucune donnée personnelle ni temps estimé", () => {
     expect(lireIssueValidation(await validation.json())).toMatch(/valid/i);
   }
 
-  async function telechargerGpx(client: ClientTest): Promise<TelechargementGpx> {
+  async function telechargerGpx(
+    client: ClientTest,
+  ): Promise<TelechargementGpx> {
     const reponse = await client.fetch("/api/gpx/telechargement", {
       method: "GET",
     });
@@ -474,9 +475,9 @@ describe("CASE-GPX-12 — aucune donnée personnelle ni temps estimé", () => {
         contientSousChaineInsensible(gpxSarah.texte, marqueur),
         `marqueur « ${marqueur} » ne doit pas venir du référentiel (fichier Sarah)`,
       ).toBe(false);
-      expect(
-        contientSousChaineInsensible(gpxSarah.nomFichier, marqueur),
-      ).toBe(false);
+      expect(contientSousChaineInsensible(gpxSarah.nomFichier, marqueur)).toBe(
+        false,
+      );
     }
 
     // Fichier / nom / en-tête de Julien sans valeurs marqueurs.
@@ -499,12 +500,12 @@ describe("CASE-GPX-12 — aucune donnée personnelle ni temps estimé", () => {
     expect(pointsAvecElementTime(gpxSarah.texte)).toBe(0);
 
     // Ni durée « 5 h 40 » ni heure d'arrivée « 11h40 ».
-    expect(contientSousChaineInsensible(gpxJulien.texte, DUREE_AFFICHEE_JULIEN)).toBe(
-      false,
-    );
-    expect(contientSousChaineInsensible(gpxJulien.texte, HEURE_ARRIVEE_ESTIMEE)).toBe(
-      false,
-    );
+    expect(
+      contientSousChaineInsensible(gpxJulien.texte, DUREE_AFFICHEE_JULIEN),
+    ).toBe(false);
+    expect(
+      contientSousChaineInsensible(gpxJulien.texte, HEURE_ARRIVEE_ESTIMEE),
+    ).toBe(false);
     expect(contientSousChaineInsensible(gpxJulien.texte, "5h40")).toBe(false);
     expect(contientSousChaineInsensible(gpxJulien.texte, "11:40")).toBe(false);
 

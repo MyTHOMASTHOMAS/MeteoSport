@@ -48,7 +48,6 @@ const ENTETES_VARIABLES = Object.freeze(
   ]),
 );
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -182,7 +181,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -195,7 +198,10 @@ function destinataireTentative(tentative: TentativeEnvoi): string {
   return tentative.destinataire;
 }
 
-function reponsesIndistinguables(reference: ReponseHttp, autre: ReponseHttp): void {
+function reponsesIndistinguables(
+  reference: ReponseHttp,
+  autre: ReponseHttp,
+): void {
   expect(autre.statut).toBe(reference.statut);
   expect(autre.texteBrut).toBe(reference.texteBrut);
   expect(autre.corps).toEqual(reference.corps);
@@ -288,8 +294,9 @@ describe("CASE-AUTH-16 — même réponse adresse connue ou inconnue", () => {
       const enAttente =
         typeof transportCourriel.nombreEnAttente === "function"
           ? transportCourriel.nombreEnAttente()
-          : transportCourriel.tentatives.filter((t) => t.statut === "en_attente")
-              .length;
+          : transportCourriel.tentatives.filter(
+              (t) => t.statut === "en_attente",
+            ).length;
       // Au moins les adresses connues déjà demandées restent bloquées
       if (adresseCible === ADRESSE_JULIEN || adresseCible === ADRESSE_SARAH) {
         expect(enAttente).toBeGreaterThan(0);

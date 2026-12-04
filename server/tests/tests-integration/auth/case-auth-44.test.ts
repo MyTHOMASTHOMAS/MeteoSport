@@ -88,7 +88,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   anciennesTrouvees: 0,
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseJson = { statut: number; corps: unknown };
@@ -105,10 +104,7 @@ type EvenementExport = {
 };
 
 function cleNormalisee(cle: string): string {
-  return cle
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("fr-FR");
+  return cle.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR");
 }
 
 function instantMs(valeur: unknown): number | undefined {
@@ -244,7 +240,11 @@ function lireEtatConsentement(corps: unknown): string | undefined {
   if (typeof brut === "object") {
     const enreg = brut as Record<string, unknown>;
     const etat =
-      enreg.etat ?? enreg.statut ?? enreg.valeur ?? enreg.courant ?? enreg.state;
+      enreg.etat ??
+      enreg.statut ??
+      enreg.valeur ??
+      enreg.courant ??
+      enreg.state;
     if (typeof etat === "boolean") {
       return etat ? "accorde" : "non_accorde";
     }
@@ -380,7 +380,10 @@ function lireHistoriqueOrdonne(corps: unknown): EvenementExport[] {
       ) {
         pousser("accord", noeud);
       }
-      if (cle.includes("retrait") && (cle.includes("date") || instantMs(noeud) !== undefined)) {
+      if (
+        cle.includes("retrait") &&
+        (cle.includes("date") || instantMs(noeud) !== undefined)
+      ) {
         pousser("retrait", noeud);
       }
     }
@@ -535,9 +538,9 @@ async function telechargerExport(client: ClientTest): Promise<ReponseExport> {
   const exportApi = await parseExport(reponse);
   expect(exportApi.statut).toBeGreaterThanOrEqual(200);
   expect(exportApi.statut).toBeLessThan(300);
-  expect(
-    exportApi.corps !== null && typeof exportApi.corps === "object",
-  ).toBe(true);
+  expect(exportApi.corps !== null && typeof exportApi.corps === "object").toBe(
+    true,
+  );
   return exportApi;
 }
 
@@ -665,7 +668,9 @@ describe("CASE-AUTH-44 — export après retrait du consentement", () => {
 
     // ——— 27/11/2026 — premier retrait Sarah ———
     avancerHorloge(INSTANT_RETRAIT_SARAH_1_ISO);
-    expect(horloge.maintenant().toISOString()).toBe(INSTANT_RETRAIT_SARAH_1_UTC);
+    expect(horloge.maintenant().toISOString()).toBe(
+      INSTANT_RETRAIT_SARAH_1_UTC,
+    );
     await assurerSession(clientSarah, SARAH);
     const retraitSarah1 = await deleteJson(clientSarah, CHEMIN_CONSENTEMENT);
     expect(retraitSarah1.statut).toBeGreaterThanOrEqual(200);
@@ -699,7 +704,9 @@ describe("CASE-AUTH-44 — export après retrait du consentement", () => {
 
     // ——— 03/12/2026 — second retrait Sarah ———
     avancerHorloge(INSTANT_RETRAIT_SARAH_2_ISO);
-    expect(horloge.maintenant().toISOString()).toBe(INSTANT_RETRAIT_SARAH_2_UTC);
+    expect(horloge.maintenant().toISOString()).toBe(
+      INSTANT_RETRAIT_SARAH_2_UTC,
+    );
     await assurerSession(clientSarah, SARAH);
     const retraitSarah2 = await deleteJson(clientSarah, CHEMIN_CONSENTEMENT);
     expect(retraitSarah2.statut).toBeGreaterThanOrEqual(200);
@@ -768,10 +775,7 @@ describe("CASE-AUTH-44 — export après retrait du consentement", () => {
     }
 
     // Et — aucune valeur de forme (0 sur 8)
-    const formeJulien = assertAucuneValeurForme(
-      exportJulien.corps,
-      "Julien",
-    );
+    const formeJulien = assertAucuneValeurForme(exportJulien.corps, "Julien");
     const formeSarah = assertAucuneValeurForme(exportSarah.corps, "Sarah");
     expect(formeJulien + formeSarah).toBe(RESULTAT_ATTENDU.valeursForme);
 

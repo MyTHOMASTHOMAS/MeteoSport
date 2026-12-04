@@ -119,10 +119,9 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_A = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_B = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
 const PT_C = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
-const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550, alt: 250 });
-const PT_S4_M = Object.freeze({ lon: 55.3600, lat: -20.9380, alt: 150 });
-
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
+const PT_S3_M = Object.freeze({ lon: 55.352, lat: -20.955, alt: 250 });
+const PT_S4_M = Object.freeze({ lon: 55.36, lat: -20.938, alt: 150 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -142,7 +141,15 @@ type Situation = {
   readonly rappelVerdict: boolean;
   readonly rappelVigilancePrioritaire: boolean;
   readonly verdictAttenduDansRappel: string | null;
-  readonly preparer: "s2_desactive_a_risque" | "s3_ferme_a_risque" | "ouverts_a_risque" | "ouverts_defavorable" | "ouverts_vigilance" | "parcours_proche_a_risque" | "s2_desactive_et_r11" | "ouverts_favorable_r11";
+  readonly preparer:
+    | "s2_desactive_a_risque"
+    | "s3_ferme_a_risque"
+    | "ouverts_a_risque"
+    | "ouverts_defavorable"
+    | "ouverts_vigilance"
+    | "parcours_proche_a_risque"
+    | "s2_desactive_et_r11"
+    | "ouverts_favorable_r11";
 };
 
 const SITUATIONS: readonly Situation[] = Object.freeze([
@@ -262,7 +269,11 @@ function creerSourceSimulee(id: string): SourceSimulee {
 }
 
 function geoJsonLineStringZ(
-  points: readonly { readonly lon: number; readonly lat: number; readonly alt: number }[],
+  points: readonly {
+    readonly lon: number;
+    readonly lat: number;
+    readonly alt: number;
+  }[],
 ): string {
   return JSON.stringify({
     type: "LineString",
@@ -770,11 +781,14 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
     expect(reponseRecherche.status).toBe(200);
 
     if (situation.typeTrace === TYPE_TRAJET_CONSEILLE) {
-      const reponseConseille = await client.fetch("/api/trail/trajet-conseille", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(corpsRecherche),
-      });
+      const reponseConseille = await client.fetch(
+        "/api/trail/trajet-conseille",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(corpsRecherche),
+        },
+      );
       expect(reponseConseille.status).toBe(200);
     }
   }

@@ -66,10 +66,7 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
   Object.freeze({
     sousDomaine: "calc",
     indexId: "SRV-DOM-038",
-    moteurs: Object.freeze([
-      "verdict.engine",
-      "travel-time.engine",
-    ] as const),
+    moteurs: Object.freeze(["verdict.engine", "travel-time.engine"] as const),
     module: calcDomaine,
     candidats: Object.freeze([
       "evaluerVerdict",
@@ -137,7 +134,9 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
  */
 const NOW_FIXE = Object.freeze(new Date("2026-12-01T08:00:00.000+04:00"));
 
-function creerFixtureEntree(permutationCollections: boolean): Record<string, unknown> {
+function creerFixtureEntree(
+  permutationCollections: boolean,
+): Record<string, unknown> {
   const criteres = permutationCollections
     ? [
         Object.freeze({ id: "c2", issue: "non_declenchee" }),
@@ -342,7 +341,10 @@ function detecterEtatMutableModule(
       }
     }
 
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken
+    ) {
       const gauche = node.left;
       if (
         ts.isPropertyAccessExpression(gauche) &&

@@ -113,9 +113,7 @@ async function lireEtValiderLot(
 ): Promise<
   | { readonly erreur: CompteRenduImport }
   | {
-      readonly data: ReturnType<
-        typeof schemaFichierImportReferentiels.parse
-      >;
+      readonly data: ReturnType<typeof schemaFichierImportReferentiels.parse>;
     }
 > {
   const lecture = await lireLotDepuisSource(source, lecteur);

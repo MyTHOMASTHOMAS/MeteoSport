@@ -46,12 +46,11 @@ const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_CONNEXION = "/api/auth/connexion";
 const CHEMIN_SESSION = "/api/session";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 function lireMessage(corps: unknown): string {
   if (corps !== null && typeof corps === "object" && "message" in corps) {
-    const message = (corps).message;
+    const message = corps.message;
     return typeof message === "string" ? message : "";
   }
   return "";

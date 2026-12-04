@@ -46,7 +46,6 @@ const CHEMIN_CONNEXION = "/api/auth/connexion";
 const CHEMIN_SESSION = "/api/session";
 const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 function estConnecte(corps: unknown): boolean {

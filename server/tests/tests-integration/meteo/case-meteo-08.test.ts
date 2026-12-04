@@ -74,9 +74,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -140,7 +141,6 @@ const ANCIENS_IDS = Object.freeze([
   "est-1",
 ] as const);
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -170,7 +170,10 @@ type FichierDecoupageMutable = {
  * Double de source : `collecter` reste volontairement plus souple que le
  * contrat (réponses simulées partielles, secteur réduit aux identifiants).
  */
-type SourcePrevisionsSimulee = Omit<SourceExterne, "collecter" | "typeDonnee"> & {
+type SourcePrevisionsSimulee = Omit<
+  SourceExterne,
+  "collecter" | "typeDonnee"
+> & {
   collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
   temperaturesParZone: Readonly<Record<string, number>>;
@@ -409,23 +412,27 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const temperatureC = source.temperaturesParZone[zoneId];
       if (temperatureC === undefined) {
-        return Promise.reject(Object.assign(new Error(`zone inconnue ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`zone inconnue ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: MAJ_ISO,
-        dateReception: MAJ_ISO,
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: Object.freeze([
-            Object.freeze({
-              heure: HEURE_PASSAGE,
-              temperatureC,
-            }),
-          ]),
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: MAJ_ISO,
+          dateReception: MAJ_ISO,
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: Object.freeze([
+              Object.freeze({
+                heure: HEURE_PASSAGE,
+                temperatureC,
+              }),
+            ]),
+          }),
         }),
-      }));
+      );
     },
   };
   return source;
@@ -522,20 +529,20 @@ async function demarrerApplication(options: {
   const lecteur = creerLecteurDecoupageMutable(fichierDecoupage);
 
   const dependances = creerDependancesTest({
-horloge,
-accesBdd: options.accesBddExistant,
-lecteurDonnees: lecteur,
-registreSources: [source],
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_HEURES,
-}),
-catalogueSources: Object.freeze({
-[ID_SOURCE]: Object.freeze({
-sourceGratuite: true,
-typesDonnees: Object.freeze(["previsions"]),
-}),
-}),
-}) as unknown as {
+    horloge,
+    accesBdd: options.accesBddExistant,
+    lecteurDonnees: lecteur,
+    registreSources: [source],
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_HEURES,
+    }),
+    catalogueSources: Object.freeze({
+      [ID_SOURCE]: Object.freeze({
+        sourceGratuite: true,
+        typesDonnees: Object.freeze(["previsions"]),
+      }),
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -546,7 +553,9 @@ typesDonnees: Object.freeze(["previsions"]),
     await preparerReferentiel(dependances.accesBdd);
   }
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -766,7 +775,15 @@ async function compterValeursAncienId(
     return 0;
   }
   const nombres = collecterNombres(corps).filter(
-    (n) => n === 24 || n === 15 || n === 28 || n === 26 || n === 14 || n === 23 || n === 25 || n === 27,
+    (n) =>
+      n === 24 ||
+      n === 15 ||
+      n === 28 ||
+      n === 26 ||
+      n === 14 ||
+      n === 23 ||
+      n === 25 ||
+      n === 27,
   );
   // Ancien id : aucune température des découpages ne doit rester exposée.
   return nombres.length;

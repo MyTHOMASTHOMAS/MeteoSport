@@ -334,29 +334,21 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireTrajetConseille(
   resultat: ResultatTrajetConseille,
 ): Record<string, unknown> | null {
   const r = resultat as Record<string, unknown>;
-  const c =
-    r.trajetConseille ??
-    r.trajet_conseille ??
-    (r.trajet);
+  const c = r.trajetConseille ?? r.trajet_conseille ?? r.trajet;
   if (c == null) return null;
   if (typeof c !== "object") return null;
   return c as Record<string, unknown>;
 }
 
 function estRocheEcrite(trajet: Record<string, unknown>): boolean {
-  const id = enTexte(
-    trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "",
-  );
+  const id = enTexte(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
   if (id === ID_PARCOURS_RE) return true;
   const texte = normaliser(texteAgrege(trajet));
   return (
@@ -439,9 +431,7 @@ describe("CASE-TRAIL-29 — sentier désactivé hors panel, message", () => {
         ...(contexte.trajetChoisi.sentierIds as readonly string[]),
       ];
 
-      const resultat = choisirTrajetConseille(
-        contexte,
-      );
+      const resultat = choisirTrajetConseille(contexte);
 
       const conseille = extraireTrajetConseille(resultat);
       const messages = analyserMessage(resultat);
@@ -479,8 +469,7 @@ describe("CASE-TRAIL-29 — sentier désactivé hors panel, message", () => {
       // Trajet choisi inchangé (sentiers et ordre)
       const choisiApres =
         ((resultat as Record<string, unknown>).trajetChoisi as
-          | Record<string, unknown>
-          | undefined) ?? contexte.trajetChoisi;
+          Record<string, unknown> | undefined) ?? contexte.trajetChoisi;
       expect(
         idsSentiersTrajet(choisiApres),
         `essai ${essai.n} : trajet choisi non modifié`,

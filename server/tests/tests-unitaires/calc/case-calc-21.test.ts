@@ -266,19 +266,19 @@ function contexteVerdict(options: {
   readonly etatsSentiers: readonly EtatSentier[];
 }): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: options.typeTrajet,
-passages: options.passages,
-},
-/** États fournis en entrée (pas d'import trail/ — Double DAG). */
-etatsSentiers: options.etatsSentiers,
-/** Pas de vigilance majeure dans ce CASE. */
-vigilances: Object.freeze([]),
-tablesRegles: {
-grilleGenerale: GRILLE_GENERALE_VERDICT,
-verdict: GRILLE_GENERALE_VERDICT,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: options.typeTrajet,
+      passages: options.passages,
+    },
+    /** États fournis en entrée (pas d'import trail/ — Double DAG). */
+    etatsSentiers: options.etatsSentiers,
+    /** Pas de vigilance majeure dans ce CASE. */
+    vigilances: Object.freeze([]),
+    tablesRegles: {
+      grilleGenerale: GRILLE_GENERALE_VERDICT,
+      verdict: GRILLE_GENERALE_VERDICT,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 function normaliserVerdict(brut: unknown): string {

@@ -61,7 +61,10 @@ const REF_T2 = Object.freeze({
 const DATE_T1 = "2026-11-30";
 const DATE_T2 = "2026-12-01";
 
-const VALEURS_PROVISOIRES_REF = Object.freeze(["à définir", "a definir"] as const);
+const VALEURS_PROVISOIRES_REF = Object.freeze([
+  "à définir",
+  "a definir",
+] as const);
 const VALEURS_PROVISOIRES_DATE = Object.freeze([
   "à valider",
   "a valider",
@@ -250,9 +253,7 @@ function extraireErreurs(
     readonly refuses?: readonly DetailErreur[];
     readonly detailsRefus?: readonly DetailErreur[];
   };
-  return Object.freeze([
-    ...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? []),
-  ]);
+  return Object.freeze([...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? [])]);
 }
 
 function idErreur(detail: DetailErreur): string | undefined {
@@ -416,7 +417,5 @@ describe("CASE-TRAIL-55 — référence et validation de chaque règle", () => {
    * règles du panel lues via `listerReglesSecuritePanelPilote`, jamais
    * recopiées ici. Retirer `todo` avant de clore AC-10.
    */
-  it.todo(
-    "test_CASE_TRAIL_55_document_reel_regles_panel_references_et_dates",
-  );
+  it.todo("test_CASE_TRAIL_55_document_reel_regles_panel_references_et_dates");
 });

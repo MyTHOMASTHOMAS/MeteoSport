@@ -76,9 +76,7 @@ const ALERTE_PN_COMMUNE = Object.freeze({
 type Verdict = typeof VERDICT_FAVORABLE | typeof VERDICT_DEFAVORABLE;
 
 type ParcoursId =
-  | typeof ID_PARCOURS_MAFATE
-  | typeof ID_PARCOURS_RE
-  | typeof ID_PARCOURS_PN;
+  typeof ID_PARCOURS_MAFATE | typeof ID_PARCOURS_RE | typeof ID_PARCOURS_PN;
 
 type Essai = {
   readonly n: 1 | 2 | 3 | 4 | 5 | 6;
@@ -261,8 +259,7 @@ function construireAlertes(
 
   const alertes: Record<string, unknown>[] = [];
   for (let i = 1; i <= nb; i += 1) {
-    const estAlerteCommunePn =
-      sentierId === ID_P1 && nb === 1 && i === 1;
+    const estAlerteCommunePn = sentierId === ID_P1 && nb === 1 && i === 1;
     alertes.push(
       gelerProfond({
         id: estAlerteCommunePn
@@ -372,16 +369,13 @@ function construireTrajetChoisi(essai: Essai) {
     departId: ID_A,
     arriveeId: ID_B,
     // Trajet choisi de A à B
-    parcoursId:
-      sentierDesactive === ID_M1 ? ID_PARCOURS_MAFATE : "trajet-a-b",
+    parcoursId: sentierDesactive === ID_M1 ? ID_PARCOURS_MAFATE : "trajet-a-b",
     sentierIds: sentiersChoisis,
     passages: Object.freeze(
       sentiersChoisis.map((id) =>
         passage(
           id,
-          id === sentierDesactive
-            ? ETAT_SENTIER_FERME
-            : ETAT_SENTIER_OUVERT,
+          id === sentierDesactive ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
         ),
       ),
     ),
@@ -390,16 +384,10 @@ function construireTrajetChoisi(essai: Essai) {
 
 function construireContexte(essai: Essai) {
   const etatM1 =
-    essai.sentierDesactive === ID_M1
-      ? ETAT_SENTIER_FERME
-      : ETAT_SENTIER_OUVERT;
+    essai.sentierDesactive === ID_M1 ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT;
   const etatP1 =
-    essai.sentierDesactive === ID_P1
-      ? ETAT_SENTIER_FERME
-      : ETAT_SENTIER_OUVERT;
-  const etatR1 = essai.rocheFermee
-    ? ETAT_SENTIER_FERME
-    : ETAT_SENTIER_OUVERT;
+    essai.sentierDesactive === ID_P1 ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT;
+  const etatR1 = essai.rocheFermee ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT;
 
   return gelerProfond({
     instant: INSTANT,
@@ -458,27 +446,21 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireTrajet(
   resultat: ResultatTrajetConseille,
 ): Record<string, unknown> | null {
   const r = resultat as Record<string, unknown>;
-  const c =
-    r.trajetConseille ?? r.trajet_conseille ?? r.trajet ?? r.parcours;
+  const c = r.trajetConseille ?? r.trajet_conseille ?? r.trajet ?? r.parcours;
   if (c == null) return null;
   if (typeof c !== "object") return null;
   return c as Record<string, unknown>;
 }
 
 function idParcoursTrajet(trajet: Record<string, unknown>): string {
-  return enTexte(
-    trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "",
-  );
+  return enTexte(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
 }
 
 function estParcoursAttendu(
@@ -491,14 +473,11 @@ function estParcoursAttendu(
   const texte = normaliser(texteAgrege(trajet));
   if (attendu === ID_PARCOURS_RE) {
     return (
-      texte.includes("roche") ||
-      texte.includes(normaliser(NOM_ROCHE_ECRITE))
+      texte.includes("roche") || texte.includes(normaliser(NOM_ROCHE_ECRITE))
     );
   }
   if (attendu === ID_PARCOURS_PN) {
-    return (
-      texte.includes("piton") || texte.includes(normaliser(NOM_PN))
-    );
+    return texte.includes("piton") || texte.includes(normaliser(NOM_PN));
   }
   return (
     texte.includes("mafate") ||
@@ -531,10 +510,7 @@ function alertesJointes(
   // Fallback : chercher un tableau d'alertes rattaché au conseillé
   const texteCles = Object.keys(trajet);
   for (const cle of texteCles) {
-    if (
-      normaliser(cle).includes("alerte") &&
-      Array.isArray(trajet[cle])
-    ) {
+    if (normaliser(cle).includes("alerte") && Array.isArray(trajet[cle])) {
       return [...(trajet[cle] as unknown[])];
     }
   }
@@ -584,9 +560,7 @@ describe("CASE-TRAIL-43 — effet d'une alerte sur le classement", () => {
       const alertes = contexte.alertes;
       for (const a of alertes) {
         expect(a.debut, `essai ${essai.n} : alerte.debut`).toBeTruthy();
-        expect("fin" in a, `essai ${essai.n} : alerte.fin présente`).toBe(
-          true,
-        );
+        expect("fin" in a, `essai ${essai.n} : alerte.fin présente`).toBe(true);
         expect(a.desactiveSentier).toBe(false);
         expect(
           a.rang ?? a.rangClassement ?? a.scoreAlerte,
@@ -594,9 +568,7 @@ describe("CASE-TRAIL-43 — effet d'une alerte sur le classement", () => {
         ).toBeUndefined();
       }
 
-      const resultat = choisirTrajetConseille(
-        contexte,
-      );
+      const resultat = choisirTrajetConseille(contexte);
 
       const conseille = extraireTrajet(resultat);
       expect(
@@ -629,9 +601,7 @@ describe("CASE-TRAIL-43 — effet d'une alerte sur le classement", () => {
       VERDICT_DEFAVORABLE,
     );
     expect(ESSAIS.find((e) => e.n === 4)!.nbAlertesPiton).toBe(1);
-    expect(ESSAIS.find((e) => e.n === 4)!.parcoursAttendu).toBe(
-      ID_PARCOURS_PN,
-    );
+    expect(ESSAIS.find((e) => e.n === 4)!.parcoursAttendu).toBe(ID_PARCOURS_PN);
 
     // Essai 5 : conservation départ/arrivée avant absence d'alerte
     expect(ESSAIS.find((e) => e.n === 5)!.nbAlertesMafate).toBe(1);

@@ -551,11 +551,13 @@ describe("CASE-METEO-40 — écran des prévisions sur 3 jours", () => {
     globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (/\/api\/session\b/.test(url)) {
-        return Promise.resolve(reponseJson({
-          connecte: true,
-          identifiant: "utilisateur.meteo40@exemple.re",
-          roles: [ROLE_UTILISATEUR],
-        }));
+        return Promise.resolve(
+          reponseJson({
+            connecte: true,
+            identifiant: "utilisateur.meteo40@exemple.re",
+            roles: [ROLE_UTILISATEUR],
+          }),
+        );
       }
       if (/\/api\/meteo\/zones\/.*mafate.*\/previsions/i.test(url)) {
         return Promise.resolve(reponseJson(versContrat(MAFATE)));
@@ -567,14 +569,16 @@ describe("CASE-METEO-40 — écran des prévisions sur 3 jours", () => {
         return Promise.resolve(reponseJson(spotContrat(MAFATE)));
       }
       if (/\/api\/trail\//.test(url)) {
-        return Promise.resolve(reponseJson(
-          creerReponseItineraire({
-            trajetChoisi: creerTrajet({
-              sentiers: [{ id: "s-mafate", nom: "Sentier Mafate" }],
-              zones: [{ zoneId: ID_MAFATE, nomZone: ZONE_MAFATE }],
+        return Promise.resolve(
+          reponseJson(
+            creerReponseItineraire({
+              trajetChoisi: creerTrajet({
+                sentiers: [{ id: "s-mafate", nom: "Sentier Mafate" }],
+                zones: [{ zoneId: ID_MAFATE, nomZone: ZONE_MAFATE }],
+              }),
             }),
-          }),
-        ));
+          ),
+        );
       }
       return Promise.resolve(reponseJson({}));
     });

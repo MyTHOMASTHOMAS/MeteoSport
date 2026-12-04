@@ -25,7 +25,9 @@ interface ChampProfilDefaut {
   ) => number | null;
 }
 
-const CHAMPS: readonly ChampProfilDefaut[] = Object.freeze<readonly ChampProfilDefaut[]>([
+const CHAMPS: readonly ChampProfilDefaut[] = Object.freeze<
+  readonly ChampProfilDefaut[]
+>([
   Object.freeze<ChampProfilDefaut>({
     id: "age" as const,
     lireSaisi: (p) => nombreOuNull(p.age),

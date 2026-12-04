@@ -98,7 +98,6 @@ const ENTETES_VARIABLES = Object.freeze(
 const MOTIF_PARAM_COMPTE =
   /:?(compteId|compte_id|idCompte|userId|user_id|accountId|account_id)\b/i;
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type OperationId =
@@ -380,10 +379,7 @@ function reponseContientDonneeSarah(
     return true;
   }
   for (const decimale of [SARAH.poids, SARAH.taille, SARAH.vma]) {
-    const motifs = [
-      String(decimale),
-      String(decimale).replace(".", ","),
-    ];
+    const motifs = [String(decimale), String(decimale).replace(".", ",")];
     if (motifs.some((m) => corpus.includes(m))) {
       return true;
     }
@@ -459,7 +455,9 @@ function routesMonCompteAvecParamCompte(
   registre: readonly DefinitionRoute[],
 ): DefinitionRoute[] {
   return registre.filter((route) => {
-    const chemin = String(route.chemin ?? (route as { readonly path?: unknown }).path ?? "");
+    const chemin = String(
+      route.chemin ?? (route as { readonly path?: unknown }).path ?? "",
+    );
     if (!chemin.startsWith("/api/moi")) {
       return false;
     }
@@ -467,8 +465,13 @@ function routesMonCompteAvecParamCompte(
       (route as { description?: unknown }).description ?? "",
     );
     const schema = JSON.stringify(
-      (route as { schema?: unknown; schemaParams?: unknown; parametres?: unknown })
-        .schema ??
+      (
+        route as {
+          schema?: unknown;
+          schemaParams?: unknown;
+          parametres?: unknown;
+        }
+      ).schema ??
         (route as { schemaParams?: unknown }).schemaParams ??
         (route as { parametres?: unknown }).parametres ??
         {},
@@ -630,10 +633,7 @@ async function lireEmpreinteCompte(
   };
 }
 
-function empreintesIdentiques(
-  a: EmpreinteCompte,
-  b: EmpreinteCompte,
-): boolean {
+function empreintesIdentiques(a: EmpreinteCompte, b: EmpreinteCompte): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
@@ -1046,10 +1046,7 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
         ).toBe(false);
 
         // Et — après chaque essai, toutes les données de Sarah sont inchangées
-        const sarahToujoursLa = await compteExiste(
-          accesBdd,
-          SARAH.identifiant,
-        );
+        const sarahToujoursLa = await compteExiste(accesBdd, SARAH.identifiant);
         expect(sarahToujoursLa).toBe(true);
         if (sarahToujoursLa) {
           const empreinteApres = await lireEmpreinteCompte(
@@ -1115,7 +1112,9 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
     // Résultat attendu, calculé à la main
     expect(essais).toBe(RESULTAT_ATTENDU.essais);
     expect(refusFacons12).toBe(RESULTAT_ATTENDU.refusFacons12);
-    expect(comparaisonsIdentiques).toBe(RESULTAT_ATTENDU.comparaisonsIdentiques);
+    expect(comparaisonsIdentiques).toBe(
+      RESULTAT_ATTENDU.comparaisonsIdentiques,
+    );
     expect(reponsesAvecDonneeSarah).toBe(
       RESULTAT_ATTENDU.reponsesAvecDonneeSarah,
     );

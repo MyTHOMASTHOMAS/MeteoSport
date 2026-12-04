@@ -198,13 +198,15 @@ function installerFetch(ctrl: ControleFetch): void {
 
       if (url.includes("/api/session") || url.includes("/api/auth/session")) {
         if (method === "GET") {
-          return Promise.resolve(reponseJson(
-            gelerProfond({
-              connecte: true,
-              identifiant: "utilisateur-test@exemple.re",
-              roles: gelerProfond([ROLE_UTILISATEUR]),
-            }),
-          ));
+          return Promise.resolve(
+            reponseJson(
+              gelerProfond({
+                connecte: true,
+                identifiant: "utilisateur-test@exemple.re",
+                roles: gelerProfond([ROLE_UTILISATEUR]),
+              }),
+            ),
+          );
         }
       }
 
@@ -220,21 +222,22 @@ function installerFetch(ctrl: ControleFetch): void {
           return Promise.resolve(reponseJson(corpsEssai3(), 200));
         }
         if (ctrl.mode === "trajet_choisi_s2") {
-          return Promise.resolve(reponseJson(
-            corpsTrajetChoisi(traceS2(TYPE_TRAJET_CHOISI)),
-            200,
-          ));
+          return Promise.resolve(
+            reponseJson(corpsTrajetChoisi(traceS2(TYPE_TRAJET_CHOISI)), 200),
+          );
         }
         if (ctrl.mode === "trajet_choisi_s1") {
-          return Promise.resolve(reponseJson(
-            corpsTrajetChoisi(traceS1(TYPE_TRAJET_CHOISI)),
-            200,
-          ));
+          return Promise.resolve(
+            reponseJson(corpsTrajetChoisi(traceS1(TYPE_TRAJET_CHOISI)), 200),
+          );
         }
       }
 
-      if (method === "GET") return Promise.resolve(reponseJson(gelerProfond({}), 200));
-      return Promise.resolve(reponseJson(gelerProfond({ message: "non prévu" }), 404));
+      if (method === "GET")
+        return Promise.resolve(reponseJson(gelerProfond({}), 200));
+      return Promise.resolve(
+        reponseJson(gelerProfond({ message: "non prévu" }), 404),
+      );
     }),
   );
 }

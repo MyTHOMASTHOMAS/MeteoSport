@@ -19,8 +19,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import { creerReferentialRepository,
-  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
+import {
+  creerReferentialRepository,
+  type DepotReferentielLecture,
+} from "../../../src/libs/db/referential.repository.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
@@ -45,9 +47,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -67,7 +70,6 @@ const ID_ABSENT = uuidTest("spot-cap-lahoussaye");
 const POS_SP1 = Object.freeze({ lat: -21.0281, lon: 55.2225 });
 const POS_SP2 = Object.freeze({ lat: -21.17, lon: 55.288 });
 
-
 type SpotLu = {
   readonly id: string;
   readonly nom: string;
@@ -82,7 +84,7 @@ async function findSpotById(
   id: string,
 ): Promise<SpotLu | null> {
   const lu = await depot.lireSpot(id);
-  return (lu) ?? null;
+  return lu ?? null;
 }
 
 /**

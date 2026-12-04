@@ -57,7 +57,6 @@ const CHEMIN_CONNEXION = "/api/auth/connexion";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CONSENTEMENT = "/api/moi/consentement";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseJson = { statut: number; corps: unknown };
@@ -252,7 +251,11 @@ async function consentementEnCours(
   }
 
   const api = await getJson(client, CHEMIN_CONSENTEMENT);
-  if (api.statut === 200 && api.corps !== null && typeof api.corps === "object") {
+  if (
+    api.statut === 200 &&
+    api.corps !== null &&
+    typeof api.corps === "object"
+  ) {
     const corps = api.corps as Record<string, unknown>;
     return consentementActif(
       corps.accorde ?? corps.consentement ?? corps.consentementAccorde,
@@ -337,7 +340,11 @@ describe("CASE-AUTH-65 — effacement utilisateur garde le consentement", () => 
     expect(inscription.statut).toBeGreaterThanOrEqual(200);
     expect(inscription.statut).toBeLessThan(300);
 
-    const majProfil = await putJson(clientInscription, CHEMIN_PROFIL, PROFIL_DEPART);
+    const majProfil = await putJson(
+      clientInscription,
+      CHEMIN_PROFIL,
+      PROFIL_DEPART,
+    );
     expect(majProfil.statut).toBeGreaterThanOrEqual(200);
     expect(majProfil.statut).toBeLessThan(300);
 

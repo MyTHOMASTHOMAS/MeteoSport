@@ -70,27 +70,28 @@ const SENTIERS_PILOTES = Object.freeze([
 ] as const);
 
 /** Variantes de libellé acceptées pour le rattachement aux pilotes. */
-const ALIAS_PILOTES: Readonly<Record<(typeof SENTIERS_PILOTES)[number], readonly string[]>> =
-  Object.freeze({
-    "La Possession -> Mafate": Object.freeze([
-      "la possession -> mafate",
-      "la possession → mafate",
-      "la possession-mafate",
-      "possession-mafate",
-      "possession_mafate",
-    ]),
-    "Roche Écrite": Object.freeze([
-      "roche écrite",
-      "roche ecrite",
-      "roche-ecrite",
-      "roche_ecrite",
-    ]),
-    "Piton des Neiges": Object.freeze([
-      "piton des neiges",
-      "piton-des-neiges",
-      "piton_des_neiges",
-    ]),
-  });
+const ALIAS_PILOTES: Readonly<
+  Record<(typeof SENTIERS_PILOTES)[number], readonly string[]>
+> = Object.freeze({
+  "La Possession -> Mafate": Object.freeze([
+    "la possession -> mafate",
+    "la possession → mafate",
+    "la possession-mafate",
+    "possession-mafate",
+    "possession_mafate",
+  ]),
+  "Roche Écrite": Object.freeze([
+    "roche écrite",
+    "roche ecrite",
+    "roche-ecrite",
+    "roche_ecrite",
+  ]),
+  "Piton des Neiges": Object.freeze([
+    "piton des neiges",
+    "piton-des-neiges",
+    "piton_des_neiges",
+  ]),
+});
 
 type AttenduPerimetre = {
   readonly avantArrondiAffichage?: unknown;
@@ -177,7 +178,9 @@ function rattachePilote(
       normaliserLibelle(pilote),
       ...ALIAS_PILOTES[pilote].map(normaliserLibelle),
     ];
-    if (candidats.some((c) => cibles.some((t) => c.includes(t) || t.includes(c)))) {
+    if (
+      candidats.some((c) => cibles.some((t) => c.includes(t) || t.includes(c)))
+    ) {
       return pilote;
     }
   }
@@ -205,7 +208,9 @@ function listerJeuxReference(): readonly {
 
   return fichiers.map((nom) => {
     const chemin = path.join(REPERTOIRE_JEUX, nom);
-    const brut = JSON.parse(fs.readFileSync(chemin, "utf8")) as JeuReferenceCalc;
+    const brut = JSON.parse(
+      fs.readFileSync(chemin, "utf8"),
+    ) as JeuReferenceCalc;
     expect(
       brut && typeof brut === "object",
       `${nom} : JSON objet attendu`,
@@ -223,7 +228,9 @@ function listerJeuxReference(): readonly {
   });
 }
 
-function creerHorlogeDepuisContexte(contexte: JeuReferenceCalc["contexte"]): Horloge {
+function creerHorlogeDepuisContexte(
+  contexte: JeuReferenceCalc["contexte"],
+): Horloge {
   const iso =
     contexte.now ??
     contexte.instantReference ??
@@ -273,19 +280,15 @@ function executerPipeline(contexte: ContexteCalcul): PipelineCalcul {
 }
 
 function attenduDuJeu(jeu: JeuReferenceCalc): AttenduPerimetre {
-  const base = (jeu.attendu ?? jeu.resultatAttendu ?? {});
+  const base = jeu.attendu ?? jeu.resultatAttendu ?? {};
   const trace = base.trace ?? jeu.traceAttendue;
   return gelerProfond({ ...base, trace });
 }
 
-function extraitPerimetreCalcule(pipeline: PipelineCalcul): Record<string, unknown> {
-  const {
-    temps,
-    niveau,
-    ravitaillement,
-    equipement,
-    verdict,
-  } = pipeline;
+function extraitPerimetreCalcule(
+  pipeline: PipelineCalcul,
+): Record<string, unknown> {
+  const { temps, niveau, ravitaillement, equipement, verdict } = pipeline;
 
   const dureeBrute =
     (temps as { tempsTotalMinutes?: unknown }).tempsTotalMinutes ??
@@ -349,7 +352,9 @@ function extraitPerimetreCalcule(pipeline: PipelineCalcul): Record<string, unkno
           ? arrondirTempsAffichage(dureeBrute)
           : dureeBrute,
       eauLitres:
-        typeof eauBrute === "number" ? arrondirEauAffichage(eauBrute) : eauBrute,
+        typeof eauBrute === "number"
+          ? arrondirEauAffichage(eauBrute)
+          : eauBrute,
       nourritureKcal:
         typeof nourritureBrute === "number"
           ? arrondirEnergieAffichage(nourritureBrute)

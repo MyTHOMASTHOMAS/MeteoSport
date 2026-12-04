@@ -57,7 +57,9 @@ type RattachementLu = {
   readonly date?: string | Date | null;
 };
 
-function normaliserIso(valeur: string | Date | null | undefined): string | null {
+function normaliserIso(
+  valeur: string | Date | null | undefined,
+): string | null {
   if (valeur === null || valeur === undefined || valeur === "") {
     return null;
   }
@@ -148,9 +150,7 @@ describe("CASE-REF-33 — correspondance externe indépendante du nom affiché",
     );
 
     const rattachements = extraireRattachements(brut);
-    const resolu = rattachements.find(
-      (r) => idResolu(r) === ID_ROCHE_ECRITE,
-    );
+    const resolu = rattachements.find((r) => idResolu(r) === ID_ROCHE_ECRITE);
 
     // Alors — élément résolu = roche-ecrite (pas rejeté malgré l'écart de nom).
     expect(resolu).toBeDefined();
@@ -161,8 +161,8 @@ describe("CASE-REF-33 — correspondance externe indépendante du nom affiché",
     expect(dateInfoEtat(resolu)).toBe(normaliserIso(DATE_INFO));
 
     // Indépendance du libellé source : pas de rejet sur le nom affiché.
-    expect(
-      rattachements.every((r) => idResolu(r) !== LIBELLE_SOURCE),
-    ).toBe(true);
+    expect(rattachements.every((r) => idResolu(r) !== LIBELLE_SOURCE)).toBe(
+      true,
+    );
   });
 });

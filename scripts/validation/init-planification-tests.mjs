@@ -1,15 +1,15 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
 const ROOT_DIR = process.cwd();
-const CASES_DIR = path.join(ROOT_DIR, 'tdd', 'tests', 'cases');
-const OUT_DIR = path.join(ROOT_DIR, 'out', 'generation-tests');
-const PLAN_PATH = path.join(OUT_DIR, 'planification.md');
-const TEMP_FILES = ['last-spec.txt', 'rapport-batch.md', 'rapport-dev.md'];
+const CASES_DIR = path.join(ROOT_DIR, "tdd", "tests", "cases");
+const OUT_DIR = path.join(ROOT_DIR, "out", "generation-tests");
+const PLAN_PATH = path.join(OUT_DIR, "planification.md");
+const TEMP_FILES = ["last-spec.txt", "rapport-batch.md", "rapport-dev.md"];
 
 const TABLE_HEADER =
-  '| # | ID CASE | SPEC | Fichier CASE | Fichier test cible | Statut | Observations |';
-const TABLE_SEPARATOR = '|---|---|---|---|---|---|---|';
+  "| # | ID CASE | SPEC | Fichier CASE | Fichier test cible | Statut | Observations |";
+const TABLE_SEPARATOR = "|---|---|---|---|---|---|---|";
 
 /**
  * Parcourt récursivement les fiches `CASE-*.md` hors `_exemple` et gabarits.
@@ -25,13 +25,13 @@ function collectCaseFiles(dir) {
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (entry.name === '_exemple') continue;
+      if (entry.name === "_exemple") continue;
       results.push(...collectCaseFiles(fullPath));
     } else if (
       entry.isFile() &&
-      entry.name.startsWith('CASE-') &&
-      entry.name.endsWith('.md') &&
-      entry.name !== 'CASE.template.md'
+      entry.name.startsWith("CASE-") &&
+      entry.name.endsWith(".md") &&
+      entry.name !== "CASE.template.md"
     ) {
       results.push(fullPath);
     }
@@ -46,29 +46,29 @@ function collectCaseFiles(dir) {
  * @param {string} absPath
  */
 function parseCaseMetadata(absPath) {
-  const relPath = path.relative(ROOT_DIR, absPath).split(path.sep).join('/');
+  const relPath = path.relative(ROOT_DIR, absPath).split(path.sep).join("/");
   const relFromCases = path.relative(CASES_DIR, absPath).split(path.sep);
-  const domaine = relFromCases[0] ?? '';
-  const idCase = path.basename(absPath, '.md');
-  const content = fs.readFileSync(absPath, 'utf8');
+  const domaine = relFromCases[0] ?? "";
+  const idCase = path.basename(absPath, ".md");
+  const content = fs.readFileSync(absPath, "utf8");
 
-  const specMatch = content.match(/\*\*Sp[ée]cification\s*:\*\*\s*`?(SPEC-[A-Z0-9-]+)`?/i);
-  const spec = specMatch?.[1]?.trim() ?? 'INCONNUE';
+  const specMatch = content.match(
+    /\*\*Sp[ée]cification\s*:\*\*\s*`?(SPEC-[A-Z0-9-]+)`?/i,
+  );
+  const spec = specMatch?.[1]?.trim() ?? "INCONNUE";
 
   const fileMatch = content.match(
     /\*\*Fichier\s*:\*\*\s*`?([^`\s\n]+\.(?:test|spec)\.tsx?)`?/i,
   );
-  const targetTestFile = fileMatch?.[1]?.trim() ?? '';
-  const isManual =
-    !targetTestFile &&
-    /aucun test automatis[ée]/i.test(content);
+  const targetTestFile = fileMatch?.[1]?.trim() ?? "";
+  const isManual = !targetTestFile && /aucun test automatis[ée]/i.test(content);
 
   return {
     domaine,
     idCase,
     spec,
     caseFile: relPath,
-    targetTestFile: isManual ? 'AUCUN (recette manuelle)' : targetTestFile,
+    targetTestFile: isManual ? "AUCUN (recette manuelle)" : targetTestFile,
     isManual,
   };
 }
@@ -80,12 +80,12 @@ function parseCaseMetadata(absPath) {
  * @returns {boolean}
  */
 function hasExistingTestFile(targetTestFile) {
-  if (!targetTestFile || targetTestFile.startsWith('AUCUN')) return false;
+  if (!targetTestFile || targetTestFile.startsWith("AUCUN")) return false;
   const fullPath = path.resolve(ROOT_DIR, targetTestFile);
   if (!fs.existsSync(fullPath)) return false;
   const stat = fs.statSync(fullPath);
   if (!stat.isFile() || stat.size === 0) return false;
-  const content = fs.readFileSync(fullPath, 'utf8');
+  const content = fs.readFileSync(fullPath, "utf8");
   return /\b(?:test|it)\s*(?:\.\s*(?:each|for|concurrent|only|skip|todo))?\s*\(|test_CASE_[A-Z0-9_]+/.test(
     content,
   );
@@ -95,11 +95,11 @@ function hasExistingTestFile(targetTestFile) {
  * Compare deux entrées par `(domaine, SPEC, ID CASE)` en tri naturel numérique.
  */
 function compareCases(a, b) {
-  const domCmp = a.domaine.localeCompare(b.domaine, 'fr', { numeric: true });
+  const domCmp = a.domaine.localeCompare(b.domaine, "fr", { numeric: true });
   if (domCmp !== 0) return domCmp;
-  const specCmp = a.spec.localeCompare(b.spec, 'fr', { numeric: true });
+  const specCmp = a.spec.localeCompare(b.spec, "fr", { numeric: true });
   if (specCmp !== 0) return specCmp;
-  return a.idCase.localeCompare(b.idCase, 'fr', { numeric: true });
+  return a.idCase.localeCompare(b.idCase, "fr", { numeric: true });
 }
 
 /**
@@ -112,21 +112,29 @@ function parseExistingPlan(content) {
   const lines = content.split(/\r?\n/u);
 
   for (const line of lines) {
-    if (!line.startsWith('|')) continue;
+    if (!line.startsWith("|")) continue;
     const cells = line
-      .split('|')
+      .split("|")
       .slice(1, -1)
       .map((cell) => cell.trim());
     if (cells.length < 7) continue;
-    const [numStr, idCase, spec, caseFile, targetTestFile, status, ...obsParts] = cells;
-    if (!/^\d+$/.test(numStr) || !idCase.startsWith('CASE-')) continue;
+    const [
+      numStr,
+      idCase,
+      spec,
+      caseFile,
+      targetTestFile,
+      status,
+      ...obsParts
+    ] = cells;
+    if (!/^\d+$/.test(numStr) || !idCase.startsWith("CASE-")) continue;
     existingById.set(idCase, {
       idCase,
       spec,
       caseFile,
       targetTestFile,
       status,
-      observations: obsParts.join(' | ').trim() || '-',
+      observations: obsParts.join(" | ").trim() || "-",
     });
   }
 
@@ -137,14 +145,14 @@ function parseExistingPlan(content) {
  * Formate et écrit `out/generation-tests/planification.md`.
  */
 function writePlan(rows) {
-  const enCoursRow = rows.find((row) => row.status === 'EN_COURS');
-  const caseActive = enCoursRow ? enCoursRow.caseFile : 'AUCUN';
-  const specActive = enCoursRow ? enCoursRow.spec : 'AUCUNE';
+  const enCoursRow = rows.find((row) => row.status === "EN_COURS");
+  const caseActive = enCoursRow ? enCoursRow.caseFile : "AUCUN";
+  const specActive = enCoursRow ? enCoursRow.spec : "AUCUNE";
 
   const lines = [
     `CASE_ACTIVE: ${caseActive}`,
     `SPEC_ACTIVE: ${specActive}`,
-    '',
+    "",
     TABLE_HEADER,
     TABLE_SEPARATOR,
   ];
@@ -156,13 +164,15 @@ function writePlan(rows) {
   });
 
   fs.mkdirSync(OUT_DIR, { recursive: true });
-  fs.writeFileSync(PLAN_PATH, `${lines.join('\n')}\n`, 'utf8');
+  fs.writeFileSync(PLAN_PATH, `${lines.join("\n")}\n`, "utf8");
 
   return { caseActive, specActive };
 }
 
 function main() {
-  const allCases = collectCaseFiles(CASES_DIR).map(parseCaseMetadata).sort(compareCases);
+  const allCases = collectCaseFiles(CASES_DIR)
+    .map(parseCaseMetadata)
+    .sort(compareCases);
 
   if (!fs.existsSync(PLAN_PATH)) {
     fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -176,29 +186,30 @@ function main() {
       if (item.isManual) {
         return {
           ...item,
-          status: 'VALIDE',
-          observations: 'Fiche de recette manuelle — aucun test automatisé',
+          status: "VALIDE",
+          observations: "Fiche de recette manuelle — aucun test automatisé",
         };
       }
       if (hasExistingTestFile(item.targetTestFile)) {
         return {
           ...item,
-          status: 'A_VERIFIER',
-          observations: 'Existant sur disque (reconstitué) — à vérifier par Chef',
+          status: "A_VERIFIER",
+          observations:
+            "Existant sur disque (reconstitué) — à vérifier par Chef",
         };
       }
       if (!enCoursAssigned) {
         enCoursAssigned = true;
         return {
           ...item,
-          status: 'EN_COURS',
-          observations: '-',
+          status: "EN_COURS",
+          observations: "-",
         };
       }
       return {
         ...item,
-        status: 'A_FAIRE',
-        observations: '-',
+        status: "A_FAIRE",
+        observations: "-",
       };
     });
 
@@ -211,7 +222,7 @@ function main() {
   }
 
   // Cas A : planification.md existe déjà -> préserver les statuts existants et compléter les manquants
-  const existingContent = fs.readFileSync(PLAN_PATH, 'utf8');
+  const existingContent = fs.readFileSync(PLAN_PATH, "utf8");
   const existingById = parseExistingPlan(existingContent);
 
   const rows = allCases.map((item) => {
@@ -229,28 +240,28 @@ function main() {
     if (item.isManual) {
       return {
         ...item,
-        status: 'VALIDE',
-        observations: 'Fiche de recette manuelle — aucun test automatisé',
+        status: "VALIDE",
+        observations: "Fiche de recette manuelle — aucun test automatisé",
       };
     }
     if (hasExistingTestFile(item.targetTestFile)) {
       return {
         ...item,
-        status: 'A_VERIFIER',
-        observations: 'Existant sur disque (nouveau) — à vérifier par Chef',
+        status: "A_VERIFIER",
+        observations: "Existant sur disque (nouveau) — à vérifier par Chef",
       };
     }
     return {
       ...item,
-      status: 'A_FAIRE',
-      observations: '-',
+      status: "A_FAIRE",
+      observations: "-",
     };
   });
 
-  if (!rows.some((row) => row.status === 'EN_COURS')) {
-    const firstTodo = rows.find((row) => row.status === 'A_FAIRE');
+  if (!rows.some((row) => row.status === "EN_COURS")) {
+    const firstTodo = rows.find((row) => row.status === "A_FAIRE");
     if (firstTodo) {
-      firstTodo.status = 'EN_COURS';
+      firstTodo.status = "EN_COURS";
     }
   }
 
@@ -267,10 +278,10 @@ function countStatuses(rows) {
   let enCours = 0;
   let aFaire = 0;
   for (const row of rows) {
-    if (row.status === 'VALIDE') valide += 1;
-    else if (row.status === 'A_VERIFIER') aVerifier += 1;
-    else if (row.status === 'EN_COURS') enCours += 1;
-    else if (row.status === 'A_FAIRE') aFaire += 1;
+    if (row.status === "VALIDE") valide += 1;
+    else if (row.status === "A_VERIFIER") aVerifier += 1;
+    else if (row.status === "EN_COURS") enCours += 1;
+    else if (row.status === "A_FAIRE") aFaire += 1;
   }
   return { valide, aVerifier, enCours, aFaire };
 }

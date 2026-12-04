@@ -45,23 +45,23 @@ function gelerProfond<T>(valeur: T): T {
 
 function contexteSansPointDansRayon(): ContexteCalcul {
   return gelerProfond({
-trajet: {
-type: "choisi",
-mode: "aller-retour",
-},
-/** Aucun point d'eau dans le rayon 500 m (Données : 0). */
-pointsEau: Object.freeze([]),
-sourcePointsEau: Object.freeze({
-etat: "disponible" as const,
-fraiche: true,
-dateMiseAJour: DATE_MAJ_SOURCE,
-}),
-parametres: {
-distanceMaxPointEauMetres: RAYON_MAX_M,
-rayonMaxM: RAYON_MAX_M,
-ageMaxPointsEauJours: SEUIL_FRAICHEUR_JOURS,
-},
-}) as unknown as ContexteCalcul;
+    trajet: {
+      type: "choisi",
+      mode: "aller-retour",
+    },
+    /** Aucun point d'eau dans le rayon 500 m (Données : 0). */
+    pointsEau: Object.freeze([]),
+    sourcePointsEau: Object.freeze({
+      etat: "disponible" as const,
+      fraiche: true,
+      dateMiseAJour: DATE_MAJ_SOURCE,
+    }),
+    parametres: {
+      distanceMaxPointEauMetres: RAYON_MAX_M,
+      rayonMaxM: RAYON_MAX_M,
+      ageMaxPointsEauJours: SEUIL_FRAICHEUR_JOURS,
+    },
+  }) as unknown as ContexteCalcul;
 }
 
 function pointsDuResultat(resultat: ResultatPointsEau): unknown[] {
@@ -104,11 +104,11 @@ function texteAvertissementR09(resultat: ResultatPointsEau): string {
     resultat.avertissementR09 ??
     resultat.trace?.avertissementObligatoireR09;
 
+  expect(avis, "avertissementObligatoireR09 absent du résultat").toBeDefined();
   expect(
     avis,
-    "avertissementObligatoireR09 absent du résultat",
-  ).toBeDefined();
-  expect(avis, "avertissementObligatoireR09 ne doit pas être null").not.toBeNull();
+    "avertissementObligatoireR09 ne doit pas être null",
+  ).not.toBeNull();
 
   if (typeof avis === "string") {
     return avis;
@@ -140,9 +140,10 @@ describe("CASE-CALC-20 — aucun point d'eau connu, message et rappel R-09", () 
 
     // Et : message « aucun point d'eau connu »
     const message = texteMessageAbsence(resultat);
-    expect(message.trim().length, "message ne doit pas être vide").toBeGreaterThan(
-      0,
-    );
+    expect(
+      message.trim().length,
+      "message ne doit pas être vide",
+    ).toBeGreaterThan(0);
     expect(
       message.toLowerCase(),
       "message doit indiquer qu'aucun point d'eau n'est connu",

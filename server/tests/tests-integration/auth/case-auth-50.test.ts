@@ -47,7 +47,6 @@ const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 const MOTIF_MODIFICATION_IDENTIFIANT =
   /identifiant|e-?mail|adresse[-_ ]?electronique|changer.*compte/i;
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 async function postJson(

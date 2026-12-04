@@ -99,7 +99,6 @@ const TRACE_S_HORS_CONTOUR = Object.freeze([
   Object.freeze([57.5, -20.16, 0] as const),
 ]);
 
-
 type LigneRefus = {
   readonly id?: string;
   readonly identifiant?: string;
@@ -132,10 +131,7 @@ function extraireDetailsRefus(
   );
 }
 
-function motifContient(
-  motif: string,
-  fragments: readonly string[],
-): boolean {
+function motifContient(motif: string, fragments: readonly string[]): boolean {
   const normalise = motif.toLowerCase();
   return fragments.some((f) => normalise.includes(f.toLowerCase()));
 }
@@ -275,21 +271,25 @@ function creerLecteurImport(
     lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(JSON.stringify(contenu));
     },
     lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
       return Promise.resolve(structuredClone(contenu));
     },
     ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
       return Promise.resolve();
-},
+    },
   };
 }
 
@@ -420,27 +420,24 @@ describe("CASE-REF-16 — refus incomplets ou hors La Réunion sans bloquer vali
     const refusSansTrace = details.find((d) => d.id === ID_S_SANS_TRACE);
     expect(refusSansTrace).toBeDefined();
     expect(
-      motifContient(refusSansTrace!.motif, ["tracé", "trace", "absent", "manqu"]),
+      motifContient(refusSansTrace!.motif, [
+        "tracé",
+        "trace",
+        "absent",
+        "manqu",
+      ]),
     ).toBe(true);
 
     const refusSpotSansPos = details.find((d) => d.id === ID_SP_SANS_POS);
     expect(refusSpotSansPos).toBeDefined();
     expect(
-      motifContient(refusSpotSansPos!.motif, [
-        "position",
-        "absente",
-        "manqu",
-      ]),
+      motifContient(refusSpotSansPos!.motif, ["position", "absente", "manqu"]),
     ).toBe(true);
 
     const refusPeSansPos = details.find((d) => d.id === ID_PE_SANS_POS);
     expect(refusPeSansPos).toBeDefined();
     expect(
-      motifContient(refusPeSansPos!.motif, [
-        "position",
-        "absente",
-        "manqu",
-      ]),
+      motifContient(refusPeSansPos!.motif, ["position", "absente", "manqu"]),
     ).toBe(true);
   });
 });

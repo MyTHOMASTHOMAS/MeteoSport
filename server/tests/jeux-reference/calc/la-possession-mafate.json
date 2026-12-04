@@ -210,10 +210,7 @@
         "referencePublique": "Seuils provisoires à arrêter à la recette (R-19, CR-001/§6) ; pluie horaire : classes d'intensité OMM/AMS (modérée >= 2,5 mm/h, forte >= 7,6 mm/h) ; vent : échelle de Beaufort (force 7 >= 50 km/h, force 9 >= 75 km/h) ; chaleur : seuils « caution » 27 °C et « extreme caution » 32 °C de l'indice de chaleur NOAA",
         "dateValidationClient": null,
         "vigilanceMajeure": {
-          "niveaux": [
-            "orange",
-            "rouge"
-          ],
+          "niveaux": ["orange", "rouge"],
           "inclureAlertesCycloniques": true,
           "resultat": "a_risque"
         },
@@ -306,10 +303,7 @@
         "referencePublique": "Seuils provisoires à arrêter à la recette (R-19, CR-001/§6) ; pluie horaire : classes d'intensité OMM/AMS (modérée >= 2,5 mm/h, forte >= 7,6 mm/h) ; vent : échelle de Beaufort (force 7 >= 50 km/h, force 9 >= 75 km/h) ; chaleur : seuils « caution » 27 °C et « extreme caution » 32 °C de l'indice de chaleur NOAA",
         "dateValidationClient": null,
         "vigilanceMajeure": {
-          "niveaux": [
-            "orange",
-            "rouge"
-          ],
+          "niveaux": ["orange", "rouge"],
           "inclureAlertesCycloniques": true,
           "resultat": "a_risque"
         },
@@ -407,10 +401,7 @@
           "longueurKm": 5.2,
           "denivelePositifM": 420,
           "deniveleNegatifM": 60,
-          "altitudes": [
-            20,
-            380
-          ],
+          "altitudes": [20, 380],
           "sentier": "La Possession -> Mafate",
           "temperaturePrevueC": 24,
           "dureeHeures": 1.424242424
@@ -422,10 +413,7 @@
           "longueurKm": 6.8,
           "denivelePositifM": 350,
           "deniveleNegatifM": 210,
-          "altitudes": [
-            380,
-            520
-          ],
+          "altitudes": [380, 520],
           "sentier": "La Possession -> Mafate",
           "temperaturePrevueC": 26,
           "dureeHeures": 1.560606061

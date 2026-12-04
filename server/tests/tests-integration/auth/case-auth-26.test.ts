@@ -9,7 +9,15 @@
  */
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
@@ -74,7 +82,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   hachagesInconnu: 7,
   comptesInconnuAvant: 0,
 });
-
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -162,7 +169,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -272,7 +279,9 @@ function espionnerHacheur(hacheur: HacheurMotDePasse): {
     if (typeof original === "function") {
       proxy[nom] = vi.fn((...args: unknown[]) => {
         compteurAppels.valeur += 1;
-        return Promise.resolve((original as (...a: unknown[]) => unknown).apply(hacheur, args));
+        return Promise.resolve(
+          (original as (...a: unknown[]) => unknown).apply(hacheur, args),
+        );
       });
     }
   }
@@ -292,13 +301,12 @@ describe("CASE-AUTH-26 — message neutre à chaque refus jusqu'au blocage", () 
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependancesBrutes = (creerDependancesTest({
-horloge,
-})) as unknown as Record<string, unknown>;
+    const dependancesBrutes = creerDependancesTest({
+      horloge,
+    }) as unknown as Record<string, unknown>;
     accesBdd = dependancesBrutes.accesBdd as AccesBdd;
     serviceParametres = dependancesBrutes.serviceParametres as
-      | ServiceParametresTest
-      | undefined;
+      ServiceParametresTest | undefined;
 
     const hacheurOriginal = (dependancesBrutes.hacheurMotDePasse ??
       dependancesBrutes.passwordHasher ??
@@ -309,7 +317,9 @@ horloge,
     dependancesBrutes.passwordHasher = espion.hacheur;
     dependancesBrutes.hacheur = espion.hacheur;
 
-    const application = creerApplication((dependancesBrutes) as unknown as Parameters<typeof creerApplication>[0]);
+    const application = creerApplication(
+      dependancesBrutes as unknown as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -431,9 +441,9 @@ horloge,
       // Un hachage calculé à chaque essai (factice si identifiant inconnu)
       expect(compteurHachages.valeur).toBeGreaterThan(avant);
     }
-    expect(compteurHachages.valeur - hachagesAvantInconnu).toBeGreaterThanOrEqual(
-      RESULTAT_ATTENDU.hachagesInconnu,
-    );
+    expect(
+      compteurHachages.valeur - hachagesAvantInconnu,
+    ).toBeGreaterThanOrEqual(RESULTAT_ATTENDU.hachagesInconnu);
 
     // Et — connexion avec les anciens identifiants de Sarah
     refus.push(

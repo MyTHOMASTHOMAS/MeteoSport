@@ -52,7 +52,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -159,7 +158,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -169,7 +172,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -199,7 +208,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -410,7 +419,9 @@ describe("CASE-AUTH-18 — seul le dernier lien émis est valable", () => {
     await transportCourriel.attendreEnvoi?.();
     await transportCourriel.synchroniser?.();
     expect(transportCourriel.messages).toHaveLength(1);
-    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(IDENTIFIANT);
+    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(
+      IDENTIFIANT,
+    );
     const jetonPremier = extraireJetonReinitialisation(
       transportCourriel.messages[0]!,
     );
@@ -441,7 +452,9 @@ describe("CASE-AUTH-18 — seul le dernier lien émis est valable", () => {
     const ageSecond =
       (instantEssais.getTime() - instantSecond.getTime()) / MINUTE_MS;
     expect(agePremier).toBe(DECALAGE_ESSAIS_MINUTES);
-    expect(ageSecond).toBe(DECALAGE_ESSAIS_MINUTES - DECALAGE_SECOND_LIEN_MINUTES);
+    expect(ageSecond).toBe(
+      DECALAGE_ESSAIS_MINUTES - DECALAGE_SECOND_LIEN_MINUTES,
+    );
     expect(agePremier).toBeLessThan(dureeLienMinutes);
     expect(ageSecond).toBeLessThan(dureeLienMinutes);
 

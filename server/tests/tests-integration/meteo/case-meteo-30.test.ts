@@ -74,9 +74,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -144,11 +145,7 @@ const SITUATIONS: readonly AttenduMessage[] = Object.freeze([
     n: 1 as const,
     consultation: "itineraire" as const,
     donneeIndispo: "prévisions",
-    nomsPresents: Object.freeze([
-      NOM_ZONE_MAFATE,
-      NOM_S_HAUT,
-      NOM_S_CRETES,
-    ]),
+    nomsPresents: Object.freeze([NOM_ZONE_MAFATE, NOM_S_HAUT, NOM_S_CRETES]),
     horsZones: false,
     typeDonnee: "prévisions",
   }),
@@ -164,11 +161,7 @@ const SITUATIONS: readonly AttenduMessage[] = Object.freeze([
     n: 3 as const,
     consultation: "itineraire" as const,
     donneeIndispo: "vigilances",
-    nomsPresents: Object.freeze([
-      NOM_ZONE_MAFATE,
-      NOM_S_HAUT,
-      NOM_S_CRETES,
-    ]),
+    nomsPresents: Object.freeze([NOM_ZONE_MAFATE, NOM_S_HAUT, NOM_S_CRETES]),
     horsZones: false,
     typeDonnee: "vigilances",
   }),
@@ -227,7 +220,6 @@ const COMPTE = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -272,7 +264,12 @@ function creerHorlogePilotable(iso: string): HorlogePilotable {
   };
 }
 
-function polygone(lonMin: number, lonMax: number, latMin: number, latMax: number) {
+function polygone(
+  lonMin: number,
+  lonMax: number,
+  latMin: number,
+  latMax: number,
+) {
   return gelerProfond({
     type: "Polygon" as const,
     coordinates: [
@@ -300,7 +297,12 @@ function decoupage() {
           type: "secteur",
         }),
         // Côte Ouest : sauf trou km 2–2,5 (lon ≈ 55.28–55.29)
-        geometry: polygone(LON_OUEST - 0.03, LON_OUEST + 0.02, LAT - 0.05, LAT + 0.05),
+        geometry: polygone(
+          LON_OUEST - 0.03,
+          LON_OUEST + 0.02,
+          LAT - 0.05,
+          LAT + 0.05,
+        ),
       },
       {
         type: "Feature" as const,
@@ -310,7 +312,12 @@ function decoupage() {
           nom: NOM_ZONE_MAFATE,
           type: "cirque",
         }),
-        geometry: polygone(LON_MAFATE - 0.05, LON_MAFATE + 0.05, LAT - 0.05, LAT + 0.05),
+        geometry: polygone(
+          LON_MAFATE - 0.05,
+          LON_MAFATE + 0.05,
+          LAT - 0.05,
+          LAT + 0.05,
+        ),
       },
       {
         type: "Feature" as const,
@@ -320,7 +327,12 @@ function decoupage() {
           nom: NOM_ZONE_PLAINE,
           type: "plaine",
         }),
-        geometry: polygone(LON_PLAINE - 0.04, LON_PLAINE + 0.04, LAT - 0.05, LAT + 0.05),
+        geometry: polygone(
+          LON_PLAINE - 0.04,
+          LON_PLAINE + 0.04,
+          LAT - 0.05,
+          LAT + 0.05,
+        ),
       },
     ],
   });
@@ -425,9 +437,11 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       id?: string;
     }) {
       if (source.mode === "panne") {
-        return Promise.reject(Object.assign(new Error(`panne ${source.id}`), {
-          code: "SOURCE_INDISPONIBLE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`panne ${source.id}`), {
+            code: "SOURCE_INDISPONIBLE",
+          }),
+        );
       }
       const sid = String(
         secteur.zoneId ??
@@ -437,37 +451,63 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
           "",
       );
       if (sid && source.secteursEnPanne.has(sid)) {
-        return Promise.reject(Object.assign(new Error(`panne ${sid}`), {
-          code: "SOURCE_INDISPONIBLE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`panne ${sid}`), {
+            code: "SOURCE_INDISPONIBLE",
+          }),
+        );
       }
       const payload = source.payloads.get(sid) ?? source.payloads.get("*");
       if (payload === undefined) {
-        return Promise.reject(Object.assign(new Error(`pas de donnée ${source.id}/${sid}`), {
-          code: "SOURCE_INDISPONIBLE",
-        }));
+        return Promise.reject(
+          Object.assign(new Error(`pas de donnée ${source.id}/${sid}`), {
+            code: "SOURCE_INDISPONIBLE",
+          }),
+        );
       }
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: source.maj,
-        dateReception: source.rec,
-        natureDate: "producteur",
-        donnees: payload,
-      }));
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.maj,
+          dateReception: source.rec,
+          natureDate: "producteur",
+          donnees: payload,
+        }),
+      );
     },
   };
   return source;
 }
 
-function configurerSourcesCompletes(sources: Record<string, SourceSimulee>): void {
-  sources.previsions!.repondreSecteur(ID_ZONE_OUEST, payloadPrev(ID_ZONE_OUEST));
-  sources.previsions!.repondreSecteur(ID_ZONE_MAFATE, payloadPrev(ID_ZONE_MAFATE));
-  sources.previsions!.repondreSecteur(ID_ZONE_PLAINE, payloadPrev(ID_ZONE_PLAINE));
+function configurerSourcesCompletes(
+  sources: Record<string, SourceSimulee>,
+): void {
+  sources.previsions!.repondreSecteur(
+    ID_ZONE_OUEST,
+    payloadPrev(ID_ZONE_OUEST),
+  );
+  sources.previsions!.repondreSecteur(
+    ID_ZONE_MAFATE,
+    payloadPrev(ID_ZONE_MAFATE),
+  );
+  sources.previsions!.repondreSecteur(
+    ID_ZONE_PLAINE,
+    payloadPrev(ID_ZONE_PLAINE),
+  );
 
   sources.vigilances!.repondreSecteur(ID_ZONE_OUEST, payloadVig(ID_ZONE_OUEST));
-  sources.vigilances!.repondreSecteur(ID_ZONE_MAFATE, payloadVig(ID_ZONE_MAFATE));
-  sources.vigilances!.repondreSecteur(ID_ZONE_PLAINE, payloadVig(ID_ZONE_PLAINE));
+  sources.vigilances!.repondreSecteur(
+    ID_ZONE_MAFATE,
+    payloadVig(ID_ZONE_MAFATE),
+  );
+  sources.vigilances!.repondreSecteur(
+    ID_ZONE_PLAINE,
+    payloadVig(ID_ZONE_PLAINE),
+  );
 
-  sources.marines!.repondreSecteur(ID_SPOT_TEMOIN, payloadMarines(ID_SPOT_TEMOIN));
+  sources.marines!.repondreSecteur(
+    ID_SPOT_TEMOIN,
+    payloadMarines(ID_SPOT_TEMOIN),
+  );
 
   sources.etat!.repondreSecteur(ID_S_BORD, payloadEtat(ID_S_BORD));
   sources.etat!.repondreSecteur(ID_S_HAUT, payloadEtat(ID_S_HAUT));
@@ -638,26 +678,26 @@ async function demarrer(n: Situation | "deux-zones"): Promise<ContexteApp> {
 
   const registre = Object.values(sources);
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: registre,
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.previsions": AGE_MAX_H,
-"age_max.marines": AGE_MAX_H,
-"age_max.vigilances": AGE_MAX_H,
-"age_max.etat_sentiers": AGE_MAX_H,
-"age_max.points_eau": AGE_MAX_H,
-}),
-catalogueSources: gelerProfond(
-Object.fromEntries(
-registre.map((s) => [
-s.id,
-{ sourceGratuite: true,typesDonnees: [s.typeDonnee] },
-])
-)
-),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: registre,
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": AGE_MAX_H,
+      "age_max.marines": AGE_MAX_H,
+      "age_max.vigilances": AGE_MAX_H,
+      "age_max.etat_sentiers": AGE_MAX_H,
+      "age_max.points_eau": AGE_MAX_H,
+    }),
+    catalogueSources: gelerProfond(
+      Object.fromEntries(
+        registre.map((s) => [
+          s.id,
+          { sourceGratuite: true, typesDonnees: [s.typeDonnee] },
+        ]),
+      ),
+    ),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -666,7 +706,9 @@ s.id,
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -757,8 +799,7 @@ async function consulter(
     expect(statut).not.toBe(401);
     return corps;
   }
-  const id =
-    consultation === "spot-temoin" ? ID_SPOT_TEMOIN : ID_SPOT_ISOLE;
+  const id = consultation === "spot-temoin" ? ID_SPOT_TEMOIN : ID_SPOT_ISOLE;
   const { statut, corps } = await lireJson(client, `/api/spots/${id}`);
   expect(statut).toBeLessThan(500);
   expect(statut).not.toBe(401);
@@ -845,10 +886,7 @@ function contientIgnoreCase(texte: string, fragment: string): boolean {
   return texte.toLowerCase().includes(fragment.toLowerCase());
 }
 
-function assertMessageSituation(
-  corps: unknown,
-  attendu: AttenduMessage,
-): void {
+function assertMessageSituation(corps: unknown, attendu: AttenduMessage): void {
   const messages = extraireTextesMessages(corps);
   expect(messages.length, `n°${attendu.n} au moins un message`).toBeGreaterThan(
     0,
@@ -857,10 +895,9 @@ function assertMessageSituation(
 
   // Noms présents
   for (const nom of attendu.nomsPresents) {
-    expect(
-      contientNom(texte, nom),
-      `n°${attendu.n} nomme « ${nom} »`,
-    ).toBe(true);
+    expect(contientNom(texte, nom), `n°${attendu.n} nomme « ${nom} »`).toBe(
+      true,
+    );
   }
 
   // Autres noms du test absents

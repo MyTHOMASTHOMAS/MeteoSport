@@ -166,11 +166,12 @@ function enDate(valeur: Date | string): Date {
 }
 
 function normaliserEvolution(brute: string): EvolutionLune {
-  const t = brute
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
-  if (t.includes("decroiss") || t.includes("descending") || t.includes("wane")) {
+  const t = brute.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (
+    t.includes("decroiss") ||
+    t.includes("descending") ||
+    t.includes("wane")
+  ) {
     return "decroissante";
   }
   return "croissante";
@@ -183,10 +184,7 @@ function calculerTout(): {
 } {
   const p = point();
   const phases = PHASES.map((ref) => {
-    const r = calculerPhaseLune(
-      new Date(ref.instantIso),
-      p,
-    ) as ResultatPhase;
+    const r = calculerPhaseLune(new Date(ref.instantIso), p) as ResultatPhase;
     return {
       anglePhaseDeg: Number(r.anglePhaseDeg),
       partieEclairee: Number(r.partieEclairee),
@@ -194,10 +192,7 @@ function calculerTout(): {
     };
   });
   const positions = POSITIONS.map((ref) => {
-    const r = calculerPositionLune(
-      new Date(ref.instantIso),
-      p,
-    );
+    const r = calculerPositionLune(new Date(ref.instantIso), p);
     return {
       hauteurDeg: Number(r.hauteurDeg),
       directionDeg: Number(r.directionDeg),
@@ -278,10 +273,7 @@ describe("CASE-METEO-37 — lune et soleil calculés localement", () => {
 
     // --- Position de la lune (direction depuis le nord) ---
     for (const ref of POSITIONS) {
-      const resultat = calculerPositionLune(
-        new Date(ref.instantIso),
-        point(),
-      );
+      const resultat = calculerPositionLune(new Date(ref.instantIso), point());
 
       expect(
         Math.abs(resultat.hauteurDeg - ref.hauteurDeg),
@@ -381,9 +373,9 @@ describe("CASE-METEO-37 — lune et soleil calculés localement", () => {
       expect(depuisParis.phases[i]!.partieEclairee).toBe(
         premier.phases[i]!.partieEclairee,
       );
-      expect(normaliserEvolution(String(depuisParis.phases[i]!.evolution))).toBe(
-        premier.phases[i]!.evolution,
-      );
+      expect(
+        normaliserEvolution(String(depuisParis.phases[i]!.evolution)),
+      ).toBe(premier.phases[i]!.evolution);
     }
     expect(depuisParis.positions).toEqual(premier.positions);
     for (let i = 0; i < premier.soleils.length; i += 1) {

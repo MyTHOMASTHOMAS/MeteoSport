@@ -44,7 +44,6 @@ const MARQUEURS_VMA = Object.freeze([
   String(VMA_TEMOIN),
 ] as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 function estConnecte(corps: unknown): boolean {
@@ -103,10 +102,7 @@ function reponseContientVma(texteBrut: string, corps: unknown): boolean {
  * Extrait le cookie de session renvoyé par l'API (Set-Cookie),
  * ou celui conservé par le client de test (ADR-011).
  */
-function extraireCookieSession(
-  reponse: Response,
-  client: ClientTest,
-): string {
+function extraireCookieSession(reponse: Response, client: ClientTest): string {
   const depuisEnTete: string[] = [];
   const getSetCookie = (
     reponse.headers as Headers & { getSetCookie?: () => string[] }
@@ -179,7 +175,12 @@ async function postJson(
   client: ClientTest,
   chemin: string,
   corps: unknown,
-): Promise<{ statut: number; texteBrut: string; corps: unknown; reponse: Response }> {
+): Promise<{
+  statut: number;
+  texteBrut: string;
+  corps: unknown;
+  reponse: Response;
+}> {
   const reponse = await client.fetch(chemin, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -323,8 +324,12 @@ describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
 
     // Quand — ancien cookie de A présenté à chaque fonction niveau utilisateur
     for (const route of routesUtilisateur) {
-      const methode = String(route.methode ?? (route as { readonly method?: unknown }).method ?? "").toUpperCase();
-      const cheminModele = String(route.chemin ?? (route as { readonly path?: unknown }).path ?? "");
+      const methode = String(
+        route.methode ?? (route as { readonly method?: unknown }).method ?? "",
+      ).toUpperCase();
+      const cheminModele = String(
+        route.chemin ?? (route as { readonly path?: unknown }).path ?? "",
+      );
       const chemin = materialiserChemin(cheminModele);
       const reponse = await fetchAvecAncienCookie(
         adresse,

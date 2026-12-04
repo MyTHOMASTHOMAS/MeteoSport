@@ -173,10 +173,7 @@ function utmDuPoint(
   attendu: PointJeu,
   repli: PointUtm,
 ): PointUtm {
-  if (
-    typeof point.est === "number" &&
-    typeof point.nord === "number"
-  ) {
+  if (typeof point.est === "number" && typeof point.nord === "number") {
     return { est: point.est, nord: point.nord };
   }
   if (typeof attendu.est === "number" && typeof attendu.nord === "number") {
@@ -302,9 +299,9 @@ describe("CASE-GPX-07 — trace suit tracé validé sans tronçon inventé", () 
     if (jeu.lieuSaisi !== undefined) {
       // Le lieu saisi est à la même latitude que a1 (1 200 m plein ouest) :
       // la différence se lit sur la longitude.
-      expect(points1[0]!.lon ?? points1[0]!.longitude ?? points1[0]!.lng).not.toBe(
-        jeu.lieuSaisi.lon,
-      );
+      expect(
+        points1[0]!.lon ?? points1[0]!.longitude ?? points1[0]!.lng,
+      ).not.toBe(jeu.lieuSaisi.lon);
     }
 
     // --- Situation 2 : même tracé, départ projeté d0 au milieu de a1–a2 ---
@@ -314,9 +311,11 @@ describe("CASE-GPX-07 — trace suit tracé validé sans tronçon inventé", () 
         (jeu.contexteDepartProjete as { typeSortie?: string }).typeSortie ??
         TYPE_SORTIE_ALLER_SIMPLE,
       parametres: gelerProfond({
-        ...((jeu.contexteDepartProjete as {
-          parametres?: Record<string, unknown>;
-        }).parametres ?? {}),
+        ...((
+          jeu.contexteDepartProjete as {
+            parametres?: Record<string, unknown>;
+          }
+        ).parametres ?? {}),
         plafondPoints: PLAFOND_POINTS,
       }),
     }) as ContexteDocumentGpx;
@@ -348,9 +347,10 @@ describe("CASE-GPX-07 — trace suit tracé validé sans tronçon inventé", () 
       const lon = p.lon ?? p.longitude ?? p.lng;
       return lat === a1Attendu.lat && lon === a1Attendu.lon;
     });
-    expect(a1Present, "a1 n'appartient pas à la trace (départ projeté d0)").toBe(
-      false,
-    );
+    expect(
+      a1Present,
+      "a1 n'appartient pas à la trace (départ projeté d0)",
+    ).toBe(false);
 
     const refsAvecD0 = [
       ...jeu.attendu.points.filter((p) => p.id !== "a1"),

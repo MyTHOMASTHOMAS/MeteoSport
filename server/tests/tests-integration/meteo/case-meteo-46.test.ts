@@ -66,9 +66,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -125,15 +126,10 @@ const COMPTE = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
-type ModeSource =
-  | "repondre"
-  | "panne"
-  | "quota_refuse"
-  | "arretee_plafond";
+type ModeSource = "repondre" | "panne" | "quota_refuse" | "arretee_plafond";
 
 type PayloadVigZone = {
   readonly zoneId: string;
@@ -255,7 +251,8 @@ function creerLecteur(fichier: unknown): LecteurDonneesDemarrage {
   return {
     lireEnvironnementBrut: () => ({ ...env }),
     lireFichierTexte: (chemin: string) => {
-      if (/weather|zones|geojson/i.test(chemin)) return Promise.resolve(JSON.stringify(fichier));
+      if (/weather|zones|geojson/i.test(chemin))
+        return Promise.resolve(JSON.stringify(fichier));
       return Promise.resolve("{}");
     },
     lireFichierJson: (chemin: string) => {
@@ -334,53 +331,66 @@ function creerSourceVigilances(): SourceVigilances {
     collecter(_secteur?: { id?: string; zoneId?: string }) {
       if (source.mode === "arretee_plafond") {
         // P-16 : plafond applicatif ≠ panne ; aucun appel réel (compteur inchangé).
-        return Promise.reject(Object.assign(new Error("plafond atteint — pas d'appel"), {
-          code: "PLAFOND_ATTEINT",
-          panne: false,
-        }));
+        return Promise.reject(
+          Object.assign(new Error("plafond atteint — pas d'appel"), {
+            code: "PLAFOND_ATTEINT",
+            panne: false,
+          }),
+        );
       }
 
       source.compteurAppels += 1;
 
       if (source.mode === "panne") {
-        return Promise.reject(Object.assign(new Error("erreur source vigilances"), {
-          code: "SOURCE_EN_ERREUR",
-          panne: true,
-        }));
+        return Promise.reject(
+          Object.assign(new Error("erreur source vigilances"), {
+            code: "SOURCE_EN_ERREUR",
+            panne: true,
+          }),
+        );
       }
 
       if (source.mode === "quota_refuse") {
-        return Promise.reject(Object.assign(new Error("refus quota vigilances"), {
-          code: "QUOTA_REFUSE",
-          panne: true,
-          heureReprise: null,
-        }));
+        return Promise.reject(
+          Object.assign(new Error("refus quota vigilances"), {
+            code: "QUOTA_REFUSE",
+            panne: true,
+            heureReprise: null,
+          }),
+        );
       }
 
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: Object.freeze([...source.payloads.values()]),
-      }));
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: Object.freeze([...source.payloads.values()]),
+        }),
+      );
     },
   };
   return source;
 }
 
-function creerSourceAutre(id: string, typeDonnee: TypeDonneeSource): SourceAutre {
+function creerSourceAutre(
+  id: string,
+  typeDonnee: TypeDonneeSource,
+): SourceAutre {
   const source: SourceAutre = {
     id,
     typeDonnee,
     compteurAppels: 0,
     collecter() {
       source.compteurAppels += 1;
-      return Promise.resolve(Object.freeze({
-        dateMiseAJour: MAJ_0800,
-        dateReception: COLLECTE_0805,
-        natureDate: "producteur",
-        donnees: Object.freeze({ ok: true, typeDonnee }),
-      }));
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: MAJ_0800,
+          dateReception: COLLECTE_0805,
+          natureDate: "producteur",
+          donnees: Object.freeze({ ok: true, typeDonnee }),
+        }),
+      );
     },
   };
   return source;
@@ -474,31 +484,33 @@ async function demarrerApplication(options: {
   const plafondVig = options.situation === "C" ? 1 : 100;
 
   const dependances = creerDependancesTest({
-horloge: options.horloge,
-lecteurDonnees: creerLecteur(decoupage()),
-registreSources: sources,
-cacheExterneVide: true,
-parametresMetier: Object.freeze({
-"age_max.vigilances": AGE_VIG_H,
-"age_max.previsions": AGE_AUTRES_H,
-"age_max.marines": AGE_AUTRES_H,
-"age_max.etat_sentiers": AGE_AUTRES_H,
-"age_max.points_eau": AGE_AUTRES_H,
-}),
-catalogueSources: gelerProfond({
-[options.vigilances.id]: {
-sourceGratuite: true,
-typesDonnees: ["vigilances"],
-plafondAppelsJour: plafondVig,
-},
-}),
-quotas: (Object.freeze({
-[options.vigilances.id]: Object.freeze({
-quotaMax: plafondVig,
-plafond_jour: plafondVig,
-}),
-})) as unknown as NonNullable<Parameters<typeof creerDependancesTest>[0]>["quotas"],
-}) as unknown as {
+    horloge: options.horloge,
+    lecteurDonnees: creerLecteur(decoupage()),
+    registreSources: sources,
+    cacheExterneVide: true,
+    parametresMetier: Object.freeze({
+      "age_max.vigilances": AGE_VIG_H,
+      "age_max.previsions": AGE_AUTRES_H,
+      "age_max.marines": AGE_AUTRES_H,
+      "age_max.etat_sentiers": AGE_AUTRES_H,
+      "age_max.points_eau": AGE_AUTRES_H,
+    }),
+    catalogueSources: gelerProfond({
+      [options.vigilances.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["vigilances"],
+        plafondAppelsJour: plafondVig,
+      },
+    }),
+    quotas: Object.freeze({
+      [options.vigilances.id]: Object.freeze({
+        quotaMax: plafondVig,
+        plafond_jour: plafondVig,
+      }),
+    }) as unknown as NonNullable<
+      Parameters<typeof creerDependancesTest>[0]
+    >["quotas"],
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -507,7 +519,9 @@ plafond_jour: plafondVig,
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -630,7 +644,11 @@ function texteSerre(v: unknown): string {
   return JSON.stringify(v ?? null);
 }
 
-function noeudsZone(reponse: unknown, zoneId: string, nomZone: string): unknown[] {
+function noeudsZone(
+  reponse: unknown,
+  zoneId: string,
+  nomZone: string,
+): unknown[] {
   const trouves: unknown[] = [];
   const parcours = (n: unknown): void => {
     if (n === null || typeof n !== "object") return;
@@ -709,8 +727,7 @@ function lireEtatVigilance(
     ) || /"absenceconfirmee"\s*:\s*false/.test(t);
 
   const messageIndisponible =
-    /indisponible|non disponible|périm/.test(t) &&
-    /vigilance/.test(t);
+    /indisponible|non disponible|périm/.test(t) && /vigilance/.test(t);
 
   let niveau: string | null = null;
   if (/\borange\b/.test(t)) niveau = "orange";
@@ -749,10 +766,9 @@ function assertTableau(
   },
   ctx: string,
 ): void {
-  expect(
-    etat.vigilanceMajeureAffichee,
-    `${ctx} vigilance majeure`,
-  ).toBe(attendu.majeure);
+  expect(etat.vigilanceMajeureAffichee, `${ctx} vigilance majeure`).toBe(
+    attendu.majeure,
+  );
   expect(etat.absenceConfirmee, `${ctx} absence confirmée`).toBe(
     attendu.absence,
   );
@@ -854,8 +870,16 @@ describe("CASE-METEO-46 — vigilances en panne, absence non confirmée", () => 
         ID_Z2,
         NOM_Z2,
       );
-      assertTableau(e1, { majeure: true, absence: false, date0800: true }, `${situation}@08h10 Z1`);
-      assertTableau(e2, { majeure: false, absence: true, date0800: true }, `${situation}@08h10 Z2`);
+      assertTableau(
+        e1,
+        { majeure: true, absence: false, date0800: true },
+        `${situation}@08h10 Z1`,
+      );
+      assertTableau(
+        e2,
+        { majeure: false, absence: true, date0800: true },
+        `${situation}@08h10 Z2`,
+      );
       expect(e1.messagePanne, `${situation}@08h10 pas panne`).toBe(false);
       expect(e2.messagePanne, `${situation}@08h10 pas panne`).toBe(false);
       expect(e1.messageIndisponible).toBe(false);
@@ -888,8 +912,16 @@ describe("CASE-METEO-46 — vigilances en panne, absence non confirmée", () => 
         ID_Z2,
         NOM_Z2,
       );
-      assertTableau(e1, { majeure: true, absence: false, date0800: true }, `${situation}@08h30 Z1`);
-      assertTableau(e2, { majeure: false, absence: false, date0800: true }, `${situation}@08h30 Z2`);
+      assertTableau(
+        e1,
+        { majeure: true, absence: false, date0800: true },
+        `${situation}@08h30 Z1`,
+      );
+      assertTableau(
+        e2,
+        { majeure: false, absence: false, date0800: true },
+        `${situation}@08h30 Z2`,
+      );
 
       if (situation === "A" || situation === "B") {
         expect(e1.messagePanne || e2.messagePanne, `${situation} panne`).toBe(
@@ -918,8 +950,16 @@ describe("CASE-METEO-46 — vigilances en panne, absence non confirmée", () => 
         ID_Z2,
         NOM_Z2,
       );
-      assertTableau(e1, { majeure: true, absence: false, date0800: true }, `${situation}@11h00 Z1`);
-      assertTableau(e2, { majeure: false, absence: false, date0800: true }, `${situation}@11h00 Z2`);
+      assertTableau(
+        e1,
+        { majeure: true, absence: false, date0800: true },
+        `${situation}@11h00 Z1`,
+      );
+      assertTableau(
+        e2,
+        { majeure: false, absence: false, date0800: true },
+        `${situation}@11h00 Z2`,
+      );
       expect(e2.messageAbsenceNonConfirmee).toBe(true);
       if (situation === "A" || situation === "B") {
         expect(e1.messagePanne || e2.messagePanne).toBe(true);
@@ -942,11 +982,23 @@ describe("CASE-METEO-46 — vigilances en panne, absence non confirmée", () => 
         ID_Z2,
         NOM_Z2,
       );
-      assertTableau(e1, { majeure: false, absence: false, date0800: true }, `${situation}@11h01 Z1`);
-      assertTableau(e2, { majeure: false, absence: false, date0800: true }, `${situation}@11h01 Z2`);
+      assertTableau(
+        e1,
+        { majeure: false, absence: false, date0800: true },
+        `${situation}@11h01 Z1`,
+      );
+      assertTableau(
+        e2,
+        { majeure: false, absence: false, date0800: true },
+        `${situation}@11h01 Z2`,
+      );
       expect(e1.niveau === "orange").toBe(false);
-      expect(e1.messageIndisponible, `${situation}@11h01 Z1 indispo`).toBe(true);
-      expect(e2.messageIndisponible, `${situation}@11h01 Z2 indispo`).toBe(true);
+      expect(e1.messageIndisponible, `${situation}@11h01 Z1 indispo`).toBe(
+        true,
+      );
+      expect(e2.messageIndisponible, `${situation}@11h01 Z2 indispo`).toBe(
+        true,
+      );
 
       // ── Fin de panne — situation A seulement ────────────────────
       if (situation === "A") {

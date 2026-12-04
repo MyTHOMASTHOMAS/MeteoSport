@@ -84,7 +84,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   sessionsJulienAvant: 2,
 } as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -381,8 +380,7 @@ async function lireEmpreinteJeton(
     throw new Error(`jeton / empreinte introuvable pour ${identifiant}`);
   }
 
-  const empreinte =
-    typeof ligne.empreinte === "string" ? ligne.empreinte : "";
+  const empreinte = typeof ligne.empreinte === "string" ? ligne.empreinte : "";
   if (empreinte.length === 0) {
     throw new Error(`empreinte vide pour ${identifiant}`);
   }
@@ -819,12 +817,12 @@ describe("CASE-AUTH-45 — suppression efface toutes les données personnelles",
     });
     expect(connexionB.statut).toBeGreaterThanOrEqual(200);
     expect(connexionB.statut).toBeLessThan(300);
-    expect(estConnecte((await getJson(clientJulienA, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
-    expect(estConnecte((await getJson(clientJulienB, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
+    expect(
+      estConnecte((await getJson(clientJulienA, CHEMIN_SESSION)).corps),
+    ).toBe(true);
+    expect(
+      estConnecte((await getJson(clientJulienB, CHEMIN_SESSION)).corps),
+    ).toBe(true);
 
     const idJulien = await lireIdCompte(accesBdd, JULIEN.identifiant);
     const hacheJulien = await lireHacheCompte(accesBdd, JULIEN.identifiant);
@@ -918,9 +916,9 @@ describe("CASE-AUTH-45 — suppression efface toutes les données personnelles",
     expect(await classementPresent(accesBdd, idJulien)).toBe(false);
 
     // Et — historique de consentement de Julien : 0
-    expect(
-      await compterEvenementsConsentement(accesBdd, idJulien),
-    ).toBe(RESULTAT_ATTENDU.evenementsConsentementJulien);
+    expect(await compterEvenementsConsentement(accesBdd, idJulien)).toBe(
+      RESULTAT_ATTENDU.evenementsConsentementJulien,
+    );
     expect(
       await compterEvenementsConsentement(accesBdd, JULIEN.identifiant),
     ).toBe(RESULTAT_ATTENDU.evenementsConsentementJulien);

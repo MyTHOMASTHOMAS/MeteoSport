@@ -66,7 +66,6 @@ const MARQUEURS_TEMOINS = Object.freeze([
   String(VMA_TEMOIN),
 ] as const);
 
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type EmpreinteDonnees = {
@@ -228,7 +227,9 @@ async function insererSentierTemoin(accesBdd: AccesBdd): Promise<void> {
   );
 }
 
-async function lireEmpreinteDonnees(accesBdd: AccesBdd): Promise<EmpreinteDonnees> {
+async function lireEmpreinteDonnees(
+  accesBdd: AccesBdd,
+): Promise<EmpreinteDonnees> {
   const profil = await accesBdd.query(
     `SELECT p.vma
        FROM profil_forme p
@@ -315,8 +316,14 @@ describe("CASE-AUTH-11 — aucune fonction accessible sans session", () => {
       .filter((route) => route.niveauAcces === NIVEAU_ACCES_PUBLIC)
       .map((route) =>
         cleRoute(
-          String(route.methode ?? (route as { readonly method?: unknown }).method ?? ""),
-          String(route.chemin ?? (route as { readonly path?: unknown }).path ?? ""),
+          String(
+            route.methode ??
+              (route as { readonly method?: unknown }).method ??
+              "",
+          ),
+          String(
+            route.chemin ?? (route as { readonly path?: unknown }).path ?? "",
+          ),
         ),
       )
       .sort();
@@ -328,14 +335,18 @@ describe("CASE-AUTH-11 — aucune fonction accessible sans session", () => {
 
     // Étant donné — compte avec VMA 17,3 et sentier témoin
     const clientCompte = creerClientTest(adresse);
-    const statutInscription = await postJson(clientCompte, "/api/auth/inscription", {
-      identifiant: IDENTIFIANT,
-      motDePasse: MOT_DE_PASSE,
-      attestationAge: true,
-      acceptationCgu: true,
-      consentement: true,
-      classementSports: CLASSEMENT,
-    });
+    const statutInscription = await postJson(
+      clientCompte,
+      "/api/auth/inscription",
+      {
+        identifiant: IDENTIFIANT,
+        motDePasse: MOT_DE_PASSE,
+        attestationAge: true,
+        acceptationCgu: true,
+        consentement: true,
+        classementSports: CLASSEMENT,
+      },
+    );
     expect(statutInscription).toBeGreaterThanOrEqual(200);
     expect(statutInscription).toBeLessThan(300);
 
@@ -359,8 +370,12 @@ describe("CASE-AUTH-11 — aucune fonction accessible sans session", () => {
     expect(routesProtegees.length).toBe(registre.length - 6);
 
     for (const route of routesProtegees) {
-      const methode = String(route.methode ?? (route as { readonly method?: unknown }).method ?? "").toUpperCase();
-      const cheminModele = String(route.chemin ?? (route as { readonly path?: unknown }).path ?? "");
+      const methode = String(
+        route.methode ?? (route as { readonly method?: unknown }).method ?? "",
+      ).toUpperCase();
+      const cheminModele = String(
+        route.chemin ?? (route as { readonly path?: unknown }).path ?? "",
+      );
       const chemin = materialiserChemin(cheminModele);
       const reponse = await appeler(clientAnonyme, methode, chemin);
 

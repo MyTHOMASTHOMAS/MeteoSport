@@ -41,7 +41,9 @@ import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
 import type {
-  SecteurCollecte, SourceExterne } from "../../../src/types/weather-source.types.js";
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -73,9 +75,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -268,19 +271,23 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = source.payloads.get(sid);
       if (cible) {
-        return Promise.resolve(gelerProfond({
-          donnees: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        }));
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return Promise.resolve(gelerProfond({
-        donnees: null,
-        dateMiseAJour: MAJ_ISO,
-        dateReception: MAJ_ISO,
-        natureDate: "producteur",
-      }));
+      return Promise.resolve(
+        gelerProfond({
+          donnees: null,
+          dateMiseAJour: MAJ_ISO,
+          dateReception: MAJ_ISO,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -473,61 +480,61 @@ async function demarrerContexte(
   const horloge = creerHorloge(HORLOGE_ISO);
 
   const dependances = creerDependancesTest({
-horloge,
-lecteurDonnees: creerLecteur(),
-registreSources: [sourcePrev,sourceEtat],
-ordreCollecte: [sourcePrev.id,sourceEtat.id],
-cacheExterneVide: true,
-iaActive: false,
-parametresMetier: Object.freeze({
-"age_max.previsions": 24,
-"age_max.etat_sentiers": 24,
-"vma.defaut_kmh": 10,
-"vitesse.facteur_vma": 0.5,
-"eau.litres_par_heure": 0.5,
-"nourriture.kcal_par_heure": 200,
-}),
-tablesRegles: Object.freeze({
-verdict: Object.freeze({
-identifiant: "verdict-trail09",
-version: "test-1",
-lignes: Object.freeze([
-Object.freeze({
-donnee: "sentierFerme",
-operateur: "==",
-seuil: true,
-resultat: VERDICT_A_RISQUE,
-}),
-Object.freeze({
-donnee: "pluieMmH",
-operateur: ">=",
-seuil: 5,
-resultat: VERDICT_DEFAVORABLE,
-}),
-]),
-}),
-equipement: Object.freeze({
-identifiant: "equipement-trail09",
-version: "test-1",
-lignes: Object.freeze([
-Object.freeze({
-donnee: "pluieMmH",
-operateur: ">=",
-seuil: 5,
-resultat: "veste_pluie",
-article: "veste de pluie",
-}),
-]),
-}),
-}),
-catalogueSources: gelerProfond({
-[sourcePrev.id]: { sourceGratuite: true,typesDonnees: ["previsions"] },
-[sourceEtat.id]: {
-sourceGratuite: true,
-typesDonnees: ["etat_sentiers"],
-},
-}),
-}) as unknown as {
+    horloge,
+    lecteurDonnees: creerLecteur(),
+    registreSources: [sourcePrev, sourceEtat],
+    ordreCollecte: [sourcePrev.id, sourceEtat.id],
+    cacheExterneVide: true,
+    iaActive: false,
+    parametresMetier: Object.freeze({
+      "age_max.previsions": 24,
+      "age_max.etat_sentiers": 24,
+      "vma.defaut_kmh": 10,
+      "vitesse.facteur_vma": 0.5,
+      "eau.litres_par_heure": 0.5,
+      "nourriture.kcal_par_heure": 200,
+    }),
+    tablesRegles: Object.freeze({
+      verdict: Object.freeze({
+        identifiant: "verdict-trail09",
+        version: "test-1",
+        lignes: Object.freeze([
+          Object.freeze({
+            donnee: "sentierFerme",
+            operateur: "==",
+            seuil: true,
+            resultat: VERDICT_A_RISQUE,
+          }),
+          Object.freeze({
+            donnee: "pluieMmH",
+            operateur: ">=",
+            seuil: 5,
+            resultat: VERDICT_DEFAVORABLE,
+          }),
+        ]),
+      }),
+      equipement: Object.freeze({
+        identifiant: "equipement-trail09",
+        version: "test-1",
+        lignes: Object.freeze([
+          Object.freeze({
+            donnee: "pluieMmH",
+            operateur: ">=",
+            seuil: 5,
+            resultat: "veste_pluie",
+            article: "veste de pluie",
+          }),
+        ]),
+      }),
+    }),
+    catalogueSources: gelerProfond({
+      [sourcePrev.id]: { sourceGratuite: true, typesDonnees: ["previsions"] },
+      [sourceEtat.id]: {
+        sourceGratuite: true,
+        typesDonnees: ["etat_sentiers"],
+      },
+    }),
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -536,7 +543,9 @@ typesDonnees: ["etat_sentiers"],
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -626,7 +635,11 @@ function criteres(allerRetour: boolean): Record<string, unknown> {
 
 function texteAgrege(v: unknown): string {
   if (v == null) return "";
-  if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+  if (
+    typeof v === "string" ||
+    typeof v === "number" ||
+    typeof v === "boolean"
+  ) {
     return String(v);
   }
   if (Array.isArray(v)) return v.map(texteAgrege).join(" ");
@@ -697,10 +710,7 @@ function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
   ).toLowerCase();
 
   const difficulte = enTexte(
-    choisi.difficulte ??
-      choisi.difficulteGlobale ??
-      resultats.difficulte ??
-      "",
+    choisi.difficulte ?? choisi.difficulteGlobale ?? resultats.difficulte ?? "",
   ).toLowerCase();
 
   const horairesBC = texteAgrege(
@@ -748,7 +758,8 @@ function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
   const kcalBrut =
     resultats.nourritureKcal ??
     resultats.nourriture ??
-    (resultats.quantites as Record<string, unknown> | undefined)?.nourritureKcal;
+    (resultats.quantites as Record<string, unknown> | undefined)
+      ?.nourritureKcal;
 
   const equipement = texteAgrege(
     resultats.equipement ?? choisi.equipement ?? "",
@@ -762,7 +773,13 @@ function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
 
   return {
     etatEntreBC,
-    alerteAdmin: alerteAdmin || (texte.includes(ALERTE_TRAVAUX) ? ALERTE_TRAVAUX : texte.includes("eboulement") || texte.includes("éboulement") ? ALERTE_EBOULEMENT : ""),
+    alerteAdmin:
+      alerteAdmin ||
+      (texte.includes(ALERTE_TRAVAUX)
+        ? ALERTE_TRAVAUX
+        : texte.includes("eboulement") || texte.includes("éboulement")
+          ? ALERTE_EBOULEMENT
+          : ""),
     difficulte,
     horairesBC,
     pluieBC,
