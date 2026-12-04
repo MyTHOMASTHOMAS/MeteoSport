@@ -33,7 +33,10 @@ import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
 import type { ServiceAlertes } from "../admin/alert.service.js";
 import type { ServiceEvaluationItineraire } from "../calc/itinerary-assessment.service.js";
 import type { GrapheSentiersEnMemoire } from "../referential/trail-graph.service.js";
-import { mapperTronconsContrat } from "./trail-itinerary-mapper.service.js";
+import {
+  identifiantTronconCalcul,
+  mapperTronconsContrat,
+} from "./trail-itinerary-mapper.service.js";
 import { mapperResultatsCalcul } from "./trail-itinerary-results.service.js";
 import {
   construireSentiersItineraire,
@@ -167,7 +170,7 @@ export async function assemblerTrajetComplet(
     zoneIds,
     sentierIds,
     troncons: trajetChoisi.passages.map((p, idx) => ({
-      identifiant: `${p.sentierId}:${idx}`,
+      identifiant: identifiantTronconCalcul(p.sentierId, idx),
       sentierId: p.sentierId,
       zoneId: zoneParSentier.get(p.sentierId) ?? undefined,
       sens: p.sens,

@@ -54,6 +54,8 @@ export {
   calculerTempsParcours,
 } from "./travel-time.engine.js";
 
+export { formaterIsoReunion } from "./travel-time-passage.helper.js";
+
 export { calculerQuantites } from "./supplies.engine.js";
 
 export { calculerEquipement } from "./equipment.engine.js";

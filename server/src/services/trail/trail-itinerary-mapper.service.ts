@@ -27,6 +27,40 @@ import type {
   ResultatEvaluationItineraire,
 } from "../calc/itinerary-assessment.service.js";
 
+/**
+ * Identifiant d'un tronçon de calcul : sentier et rang du passage dans le
+ * trajet. Il relie chaque passage à ses parties météo.
+ *
+ * @param sentierId - Sentier du passage.
+ * @param index - Rang du passage dans le trajet.
+ * @returns L'identifiant du tronçon.
+ */
+export function identifiantTronconCalcul(
+  sentierId: string,
+  index: number,
+): string {
+  return `${sentierId}:${index}`;
+}
+
+/**
+ * Parties météo d'un passage, dans l'ordre horaire. Un passage qui couvre
+ * plusieurs créneaux en compte plusieurs : la liste évaluée ne s'indexe donc
+ * pas par rang de passage.
+ *
+ * @param meteoPassages - Parties météo évaluées de tout le trajet.
+ * @param sentierId - Sentier du passage.
+ * @param index - Rang du passage dans le trajet.
+ * @returns Les parties de ce passage (liste vide si aucune).
+ */
+export function meteoDuPassage(
+  meteoPassages: readonly PassageMeteoEvalue[],
+  sentierId: string,
+  index: number,
+): readonly PassageMeteoEvalue[] {
+  const id = identifiantTronconCalcul(sentierId, index);
+  return meteoPassages.filter((partie) => partie.tronconId === id);
+}
+
 function normaliserSens(sens: string | undefined): SensPassage {
   return sens === SENS_PASSAGE_RETOUR
     ? SENS_PASSAGE_RETOUR
@@ -101,7 +135,7 @@ export function mapperTronconsContrat(
 
   return passages.map((p, index) => {
     const heureInfo = heuresPassages[index];
-    const meteoInfo = meteoPassages[index];
+    const meteoInfo = meteoDuPassage(meteoPassages, p.sentierId, index)[0];
     const zoneId =
       meteoInfo?.zoneId ?? zoneParSentier.get(p.sentierId) ?? "zone-inconnue";
     const nomZone = nomsZone.get(zoneId) ?? zoneId;
@@ -207,6 +241,7 @@ function evaluerCriterePourPassage(
         sens: item.passage.sens,
         issue: "declenchee",
         dateDonnee: m?.dateMiseAJour ?? null,
+        heurePassage: m?.heurePassageDebut ?? null,
       }
     : null;
 }

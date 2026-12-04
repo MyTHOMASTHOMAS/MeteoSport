@@ -200,3 +200,30 @@ export function decouperAreteParZones(
   const parties = fusionnerTroncons(polyligne, entree.zones);
   return Object.freeze({ parties });
 }
+
+/**
+ * Zone principale d'un sentier : celle de sa plus longue partie (la première
+ * en cas d'égalité). Une partie négligeable, créée quand le tracé part d'une
+ * frontière de zone, ne l'emporte pas.
+ *
+ * @param parties - Parties du tracé par zone, dans l'ordre du parcours.
+ * @returns L'identifiant de zone, ou `undefined` sans partie zonée.
+ */
+export function zonePrincipale(
+  parties: readonly {
+    readonly zoneId: string | null;
+    readonly partLongueurPct: number;
+  }[],
+): string | undefined {
+  let retenue: (typeof parties)[number] | undefined;
+  for (const partie of parties) {
+    if (
+      partie.zoneId !== null &&
+      (retenue === undefined ||
+        partie.partLongueurPct > retenue.partLongueurPct)
+    ) {
+      retenue = partie;
+    }
+  }
+  return retenue?.zoneId ?? undefined;
+}

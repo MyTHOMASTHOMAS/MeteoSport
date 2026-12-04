@@ -48,6 +48,8 @@ export { ajusterTrajetChoisi } from "./route-adjustment.engine.js";
 
 export {
   evaluerEtatSentier,
+  passagesDeclencheurs,
+  type PassageDeclencheur,
   type EntreeEtatSentier,
   type InformationEtatSource,
   type IssueCritereEntree,

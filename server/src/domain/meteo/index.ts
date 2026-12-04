@@ -25,6 +25,7 @@ export {
 export {
   decouperAreteParZones,
   trouverZoneDuPoint,
+  zonePrincipale,
   type EntreeDecoupageArete,
 } from "./zone-cutting.engine.js";
 

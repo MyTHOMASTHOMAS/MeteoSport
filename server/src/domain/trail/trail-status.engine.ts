@@ -9,8 +9,13 @@ import {
   ETAT_SENTIER_FERME,
   ETAT_SENTIER_INCONNU,
   ETAT_SENTIER_OUVERT,
+  SENS_PASSAGE_ALLER,
+  SENS_PASSAGE_RETOUR,
   type EtatSentier,
+  type SensPassage,
 } from "@meteosport/shared/constants/trail.constants.js";
+
+import { formaterIsoReunion } from "../calc/index.js";
 
 import {
   collecterIssuesRegles,
@@ -20,6 +25,7 @@ import {
 import type {
   EntreeEtatSentier,
   EtatSourceResolu,
+  IssueCritereEntree,
   IssuesCollectees,
   ResultatEtatSentier,
 } from "./trail-status.types.js";
@@ -235,4 +241,58 @@ export function evaluerEtatSentier(
     message:
       messages[0] ?? (etatSource.disponibleParDefaut ? libelleEtat : null),
   });
+}
+
+/** Sens et heure du premier passage où une règle se déclenche. */
+export interface PassageDeclencheur {
+  readonly sens: SensPassage | null;
+  readonly heurePassage: string | null;
+}
+
+/**
+ * Premier passage (dans le temps) où chaque règle se déclenche, par libellé :
+ * la règle citée précise le sens et l'heure (`SPEC-TRAIL-05`, cas limite 6).
+ *
+ * @param issues - Issues des critères évalués sur les passages du sentier.
+ * @returns Le passage déclencheur de chaque règle.
+ */
+export function passagesDeclencheurs(
+  issues: readonly IssueCritereEntree[],
+): ReadonlyMap<string, PassageDeclencheur> {
+  const parRegle = new Map<string, { ms: number; issue: IssueCritereEntree }>();
+  for (const issue of issues) {
+    if (issue.issue !== "declenchee" || issue.sensibilite === undefined) {
+      continue;
+    }
+    const ms = instantMs(issue.heurePassage);
+    const actuel = parRegle.get(issue.sensibilite);
+    if (actuel === undefined || ms < actuel.ms) {
+      parRegle.set(issue.sensibilite, { ms, issue });
+    }
+  }
+  return new Map(
+    [...parRegle].map(([cle, v]) => [
+      cle,
+      {
+        sens: sensCite(v.issue.sens),
+        heurePassage: Number.isFinite(v.ms)
+          ? formaterIsoReunion(new Date(v.ms))
+          : null,
+      },
+    ]),
+  );
+}
+
+/** Instant d'un passage en ms ; sans instant lisible, `+∞` (classé en dernier). */
+function instantMs(valeur: string | Date | null | undefined): number {
+  const ms =
+    valeur instanceof Date ? valeur.getTime() : Date.parse(valeur ?? "");
+  return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms;
+}
+
+/** Sens cité par une règle : aller, retour ou inconnu (`null`). */
+function sensCite(sens: string | undefined): SensPassage | null {
+  return sens === SENS_PASSAGE_RETOUR || sens === SENS_PASSAGE_ALLER
+    ? sens
+    : null;
 }

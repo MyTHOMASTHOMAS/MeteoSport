@@ -16,10 +16,13 @@ import type { SentierItineraire } from "@meteosport/shared/types/itinerary.types
 
 import {
   decouperAreteParZones,
+  zonePrincipale,
   type ZoneMeteo,
 } from "../../domain/meteo/index.js";
 import {
   evaluerEtatSentier,
+  passagesDeclencheurs,
+  type PassageDeclencheur,
   type PassageTrajet,
 } from "../../domain/trail/index.js";
 import type { ForcageStocke } from "../../types/admin-repository.types.js";
@@ -28,7 +31,10 @@ import type { DepotMeteo } from "../../types/weather-repository.types.js";
 import type { ServiceAlertes } from "../admin/alert.service.js";
 import type { PassageMeteoEvalue } from "../calc/itinerary-assessment.service.js";
 import type { GrapheSentiersEnMemoire } from "../referential/trail-graph.service.js";
-import { evaluerCriteresSentierSurPassages } from "./trail-itinerary-mapper.service.js";
+import {
+  evaluerCriteresSentierSurPassages,
+  meteoDuPassage,
+} from "./trail-itinerary-mapper.service.js";
 
 /**
  * Résout la zone principale de chaque sentier traversé et le nom des zones.
@@ -54,7 +60,7 @@ export function resoudreZonesParSentier(
 
   if (grapheMem) {
     for (const arete of grapheMem.aretes) {
-      const z = arete.tronconsParZone[0]?.zoneId;
+      const z = zonePrincipale(arete.tronconsParZone);
       if (z) {
         zoneParSentier.set(arete.sentierId, z);
       }
@@ -78,9 +84,9 @@ export function resoudreZonesParSentier(
     }));
     if (points.length >= 2) {
       const decoup = decouperAreteParZones({ points, zones: zonesMeteo });
-      const premiere = decoup.parties[0]?.zoneId;
-      if (premiere) {
-        zoneParSentier.set(p.sentierId, premiere);
+      const principale = zonePrincipale(decoup.parties);
+      if (principale) {
+        zoneParSentier.set(p.sentierId, principale);
       }
     }
   }
@@ -88,12 +94,16 @@ export function resoudreZonesParSentier(
   return { zoneParSentier, nomsZone };
 }
 
-function mapperRegleEtat(libelle: string, dateDonnee: DateDonnee | null) {
+function mapperRegleEtat(
+  libelle: string,
+  dateDonnee: DateDonnee | null,
+  declencheur?: PassageDeclencheur,
+) {
   return {
     code: libelle,
     libelle,
-    sens: null,
-    heurePassage: null,
+    sens: declencheur?.sens ?? null,
+    heurePassage: declencheur?.heurePassage ?? null,
     dateDonnee,
   };
 }
@@ -140,10 +150,19 @@ export async function construireSentiersItineraire(params: {
           ? SENS_PASSAGE_RETOUR
           : SENS_PASSAGE_ALLER,
       );
-    passagesParSentier.get(p.sentierId)!.push({
-      passage: p,
-      meteo: params.evaluationPassages?.[idx],
-    });
+    // Chaque créneau horaire du passage est évalué (R-03 : zone × heure).
+    const parties = meteoDuPassage(
+      params.evaluationPassages ?? [],
+      p.sentierId,
+      idx,
+    );
+    const liste = passagesParSentier.get(p.sentierId)!;
+    if (parties.length === 0) {
+      liste.push({ passage: p, meteo: undefined });
+    }
+    for (const meteo of parties) {
+      liste.push({ passage: p, meteo });
+    }
   }
 
   const resultat: SentierItineraire[] = [];
@@ -165,6 +184,7 @@ export async function construireSentiersItineraire(params: {
       passagesParSentier.get(id) ?? [],
     );
 
+    const declencheurs = passagesDeclencheurs(issuesCriteres);
     const evalEtat = evaluerEtatSentier({
       sentierId: id,
       sentier: {
@@ -219,6 +239,7 @@ export async function construireSentiersItineraire(params: {
             evalEtat.dateInfoEtat
               ? { date: evalEtat.dateInfoEtat, nature: NATURE_DATE_PRODUCTEUR }
               : null,
+            declencheurs.get(r),
           ),
         ),
         reglesNonEvaluables: evalEtat.reglesNonEvaluables.map((r) =>

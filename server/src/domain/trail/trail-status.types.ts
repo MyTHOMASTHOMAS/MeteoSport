@@ -37,6 +37,8 @@ export type IssueCritereEntree = Readonly<{
   sensPassage?: string;
   dateDonnee?: string | Date | null;
   dateUtilisee?: string | Date | null;
+  /** Début du créneau de passage où la règle se déclenche. */
+  heurePassage?: string | Date | null;
 }>;
 
 /** Alerte administrateur rattachée à un sentier (`R-11`). */
