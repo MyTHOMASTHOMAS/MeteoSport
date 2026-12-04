@@ -181,7 +181,7 @@ describe("CASE-ARCH-15 — normalisation et neutralité des erreurs HTTP", () =>
         attestationAge: true,
         acceptationCgu: true,
         consentement: true,
-        classementSports: ["trail"],
+        classementSports: ["trail", "peche"],
       }),
     });
   }

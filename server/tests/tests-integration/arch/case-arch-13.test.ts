@@ -98,19 +98,24 @@ function instrumenterPort<T extends object>(
   port: T,
   compteur: CompteurPort,
 ): T {
-  return new Proxy(port, {
-    get(cible, prop, receveur) {
-      compteur.appels += 1;
-      const valeur = Reflect.get(cible, prop, receveur);
-      if (typeof valeur === "function") {
-        return (...args: unknown[]) => {
-          compteur.appels += 1;
-          return (valeur as (...a: unknown[]) => unknown).apply(cible, args);
-        };
-      }
-      return valeur;
+  // Copie non gelée : un Proxy sur un port Object.freeze doit renvoyer la
+  // valeur exacte de chaque propriété (invariant), donc sans enveloppe.
+  return new Proxy(
+    { ...port },
+    {
+      get(cible, prop, receveur) {
+        compteur.appels += 1;
+        const valeur = Reflect.get(cible, prop, receveur);
+        if (typeof valeur === "function") {
+          return (...args: unknown[]) => {
+            compteur.appels += 1;
+            return (valeur as (...a: unknown[]) => unknown).apply(cible, args);
+          };
+        }
+        return valeur;
+      },
     },
-  });
+  );
 }
 
 function compterPortsObserves(
@@ -256,7 +261,7 @@ describe("CASE-ARCH-13 — inversion de contrôle et doubles de test", () => {
         attestationAge: true,
         acceptationCgu: true,
         consentement: true,
-        classementSports: ["trail"],
+        classementSports: ["trail", "peche"],
       }),
     });
   }

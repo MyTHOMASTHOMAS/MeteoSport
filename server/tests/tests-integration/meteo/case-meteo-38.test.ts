@@ -508,7 +508,7 @@ async function creerEtConnecter(adresse: string): Promise<ClientTest> {
       attestationAge: true,
       acceptationCgu: true,
       consentement: true,
-      classementSports: ["peche"],
+      classementSports: ["peche", "trail"],
     }),
   });
   const connexion = await client.fetch("/api/auth/connexion", {

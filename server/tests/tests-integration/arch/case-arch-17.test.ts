@@ -426,7 +426,7 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
         attestationAge: true,
         acceptationCgu: true,
         consentement: true,
-        classementSports: ["trail"],
+        classementSports: ["trail", "peche"],
       }),
     });
     expect(inscription.status).toBeLessThan(500);

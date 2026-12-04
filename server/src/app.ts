@@ -408,6 +408,35 @@ function construireControleurs(
   };
 }
 
+/** Ports que la Composition Root doit toujours injecter (`CASE-ARCH-13`). */
+const PORTS_OBLIGATOIRES = Object.freeze([
+  "horloge",
+  "configValidee",
+  "registreSources",
+  "transportCourriel",
+  "journaliseur",
+  "clientIA",
+  "validateurXsdGpx",
+  "accesBdd",
+] as const satisfies readonly (keyof DependancesApplication)[]);
+
+/**
+ * Refuse une injection incomplète au démarrage plutôt qu'au premier appel.
+ * `clientIA` peut valoir `null` (IA désactivée) mais doit être fourni.
+ *
+ * @param dependances - Dépendances reçues.
+ * @throws {TypeError} Si un port obligatoire est absent.
+ */
+function verifierPortsObligatoires(
+  dependances: Readonly<DependancesApplication>,
+): void {
+  for (const nom of PORTS_OBLIGATOIRES) {
+    if (dependances[nom] === undefined) {
+      throw new TypeError(`Port obligatoire non injecté : ${nom}`);
+    }
+  }
+}
+
 /**
  * Instancie et configure l'application Express 5 complète sans écouter de port.
  *
@@ -415,6 +444,7 @@ function construireControleurs(
  * @returns L'application Express prête à être montée sur un serveur HTTP.
  */
 export function creerApplication(dependances: DependancesApplication): Express {
+  verifierPortsObligatoires(dependances);
   const { configValidee, journaliseur, accesBdd } = dependances;
 
   const app = express();

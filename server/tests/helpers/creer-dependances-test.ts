@@ -23,6 +23,7 @@ import {
   schemaTableRavitaillement,
   schemaTableTempsParcours,
   schemaTableVerdict,
+  sourcesAppellees,
 } from "../../src/config/index.js";
 import { creerDependancesProduction } from "../../src/dependencies.js";
 import type { DependancesApplication } from "../../src/app.js";
@@ -358,6 +359,11 @@ export function creerDependancesTest(
       ...new Set([
         ...Object.keys(options.catalogueSources ?? {}),
         ...sourcesSimulees.map((s) => s.id),
+        // Adaptateurs réels : leurs codes doivent exister dans `source`
+        // (clé étrangère de `compteur_appels`).
+        ...(options.adaptateursHttpReels === true
+          ? sourcesAppellees.map((s) => s.id)
+          : []),
       ]),
     ],
   };

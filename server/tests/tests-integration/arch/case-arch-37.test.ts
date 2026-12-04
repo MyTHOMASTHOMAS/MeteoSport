@@ -52,9 +52,15 @@ const QUOTA_MAX = 1;
 
 /** Source observée (ADR-005 / Open-Meteo Forecast, SRV-LIB-019). */
 const SOURCE_OBSERVEE = "openMeteoForecast";
+/** Code catalogue (`source.code_source`) : clé de `compteur_appels`. */
+const CODE_SOURCE_OBSERVEE = "open-meteo-forecast";
 
 /** Zone sollicitée pour collecte + lecture API. */
-const ZONE_COLLECTE = "ZONE-ARCH37-QUOTA";
+/**
+ * Zone du découpage `server/data/weather-zones.geojson` : la route des
+ * prévisions répond 404 pour une zone absente du découpage configuré.
+ */
+const ZONE_COLLECTE = "Z-NORD-BAS";
 
 /** URL Open-Meteo Forecast interceptée (msw). */
 const URL_OPEN_METEO_FORECAST = "https://api.open-meteo.com";
@@ -415,7 +421,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
 
     const compteurApresCollecte = await lireCompteurQuotaQuotidien(
       accesBdd,
-      SOURCE_OBSERVEE,
+      CODE_SOURCE_OBSERVEE,
       INSTANT_FIXE,
     );
     expect(compteurApresCollecte).toBeGreaterThanOrEqual(QUOTA_MAX);
@@ -444,7 +450,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
 
     const compteurApres1erRedemarrage = await lireCompteurQuotaQuotidien(
       accesBdd,
-      SOURCE_OBSERVEE,
+      CODE_SOURCE_OBSERVEE,
       INSTANT_FIXE,
     );
     expect(
@@ -475,7 +481,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
 
     const compteurApres2eRedemarrage = await lireCompteurQuotaQuotidien(
       accesBdd,
-      SOURCE_OBSERVEE,
+      CODE_SOURCE_OBSERVEE,
       INSTANT_FIXE,
     );
     expect(
@@ -503,7 +509,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
           attestationAge: true,
           acceptationCgu: true,
           consentement: true,
-          classementSports: Object.freeze(["trail"]),
+          classementSports: Object.freeze(["trail", "peche"]),
         }),
       ),
     });
