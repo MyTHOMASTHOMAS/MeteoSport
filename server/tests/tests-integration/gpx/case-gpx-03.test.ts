@@ -685,9 +685,8 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         activiteIds: Object.freeze([ID_S4]),
-        message: TEXTE_ALERTE_R11,
-        texte: TEXTE_ALERTE_R11,
         expireLe: EXPIRE_ALERTE_R11_ISO,
+        contenu: TEXTE_ALERTE_R11,
       }),
     });
     expect(reponse.status).toBeLessThan(400);

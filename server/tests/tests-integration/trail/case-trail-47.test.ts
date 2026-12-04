@@ -453,11 +453,8 @@ async function creerTroisAlertes(
         body: JSON.stringify(
           gelerProfond({
             activiteIds: [ID_S4],
-            sentierIds: [ID_S4],
-            titre: d.titre,
-            texte: d.titre,
-            message: d.titre,
             expireLe: d.expireLe,
+            contenu: d.titre,
           }),
         ),
       },

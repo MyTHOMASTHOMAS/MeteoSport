@@ -500,12 +500,8 @@ async function creerAlerte(
     body: JSON.stringify(
       gelerProfond({
         activiteIds: [...activiteIds],
-        sentierIds: activiteIds.filter((id) => id.startsWith("S")),
-        spotIds: activiteIds.filter((id) => id.startsWith("P")),
-        titre,
-        texte: titre,
-        message: titre,
         expireLe,
+        contenu: titre,
       }),
     ),
   });

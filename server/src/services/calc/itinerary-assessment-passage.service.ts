@@ -13,6 +13,7 @@ import {
   type ResultatHeuresPassage,
   type ResultatTempsParcours,
   type TrajetCalcul,
+  type TronconCalcul,
 } from "../../domain/calc/index.js";
 import {
   calculerMeteoAuPassage,
@@ -167,6 +168,30 @@ function instantIso(valeur: string | Readonly<Date>): string {
 }
 
 /**
+ * Reporte sur chaque tronçon le temps estimé par `calculerTempsParcours`
+ * (même ordre que le trajet), attendu par `calculerHeuresPassage`.
+ *
+ * @param troncons - Tronçons du trajet.
+ * @param tempsParcours - Temps calculés, dans l'ordre du trajet.
+ * @returns Les tronçons chronométrés, ou `null` si un temps n'est pas
+ *   calculable (altitude manquante : aucune heure inventée).
+ */
+function reporterTemps(
+  troncons: readonly TronconCalcul[],
+  tempsParcours: Readonly<ResultatTempsParcours>,
+): readonly TronconCalcul[] | null {
+  const chronometres: TronconCalcul[] = [];
+  for (const [index, troncon] of troncons.entries()) {
+    const minutes = tempsParcours.tempsParTroncon[index]?.tempsMinutes;
+    if (typeof minutes !== "number" || !Number.isFinite(minutes)) {
+      return null;
+    }
+    chronometres.push({ ...troncon, tempsEstimeMinutes: minutes });
+  }
+  return Object.freeze(chronometres);
+}
+
+/**
  * Normalise le trajet d'entrée et calcule temps/passages si non pré-calculés.
  *
  * @param entree - Entrée d'évaluation.
@@ -210,12 +235,13 @@ export function resoudrePassagesItineraire(
 
   const contexteTrajet = { ...contexte, trajet };
   const tempsParcours = calculerTempsParcours(contexteTrajet);
+  const tronconsChronometres = reporterTemps(trajet.troncons, tempsParcours);
   const heuresPassage =
-    entree.heureDepart !== undefined
+    entree.heureDepart !== undefined && tronconsChronometres !== null
       ? calculerHeuresPassage({
           ...contexteTrajet,
+          trajet: { ...trajet, troncons: tronconsChronometres },
           heureDepart: entree.heureDepart,
-          tempsParTroncon: tempsParcours.tempsParTroncon,
         })
       : null;
 

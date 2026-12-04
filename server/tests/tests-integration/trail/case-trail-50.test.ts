@@ -63,6 +63,7 @@ const DEPART_08H = `${JOUR}T08:00:00.000${FUSEAU}`;
 
 const EXPIRE_TRAVAUX = `2027-01-16T18:00:00.000${FUSEAU}`;
 const EXPIRE_EBOULEMENT = `${JOUR_VEILLE}T18:00:00.000${FUSEAU}`;
+const DEBUT_EBOULEMENT = `${JOUR_VEILLE}T08:00:00.000${FUSEAU}`;
 const EXPIRE_CHUTE = EXPIRE_TRAVAUX;
 
 function uuidTest(cle: string): string {
@@ -640,7 +641,13 @@ async function creerAlertesAdmin(
 
   const alertes = [
     { sid: ID_S3, msg: ALERTE_TRAVAUX, expire: EXPIRE_TRAVAUX },
-    { sid: ID_S3, msg: ALERTE_EBOULEMENT, expire: EXPIRE_EBOULEMENT },
+    // Alerte terminée la veille : début explicite, sinon il vaut « maintenant ».
+    {
+      sid: ID_S3,
+      msg: ALERTE_EBOULEMENT,
+      expire: EXPIRE_EBOULEMENT,
+      debut: DEBUT_EBOULEMENT,
+    },
     { sid: ID_S1, msg: ALERTE_CHUTE, expire: EXPIRE_CHUTE },
   ] as const;
 
@@ -650,11 +657,9 @@ async function creerAlertesAdmin(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         activiteIds: [a.sid],
-        sentierIds: [a.sid],
-        message: a.msg,
-        texte: a.msg,
-        titre: a.msg,
         expireLe: a.expire,
+        ...("debut" in a ? { debut: a.debut } : {}),
+        contenu: a.msg,
       }),
     });
     expect(r.status, `création alerte ${a.msg}`).toBeLessThan(400);

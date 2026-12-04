@@ -565,11 +565,8 @@ async function creerAlerteEboulement(clientAdmin: ClientTest): Promise<string> {
     body: JSON.stringify(
       gelerProfond({
         activiteIds: [ID_S4],
-        sentierIds: [ID_S4],
-        titre: ALERTE_EBOULEMENT,
-        texte: ALERTE_EBOULEMENT,
-        message: ALERTE_EBOULEMENT,
         expireLe: EXPIRE_ALERTE,
+        contenu: ALERTE_EBOULEMENT,
       }),
     ),
   });

@@ -900,10 +900,8 @@ describe("CASE-TRAIL-09 — résultats recalculés après ajustement", () => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           activiteIds: [sid],
-          message: msg,
-          texte: msg,
-          titre: msg,
           expireLe: EXPIRE_ALERTE,
+          contenu: msg,
         }),
       });
       expect(r.status).toBeLessThan(400);

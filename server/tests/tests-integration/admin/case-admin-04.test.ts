@@ -76,39 +76,34 @@ const INVITATION_FRAGMENT = "réglementation locale";
 const CORPS_ALERTE_S1 = Object.freeze({
   activiteIds: Object.freeze([ID_S1]),
   expireLe: null,
-  titre: TITRE_ALERTE_S1,
-  texte: TITRE_ALERTE_S1,
+  contenu: TITRE_ALERTE_S1,
 });
 
 /** Alerte littoral P1 — modèle unique R-11 (Données / AC-3, AC-4). */
 const CORPS_ALERTE_LITTORAL_REQUIN = Object.freeze({
   activiteIds: Object.freeze([ID_P1]),
   expireLe: null,
-  titre: TITRE_RISQUE_REQUIN,
-  texte: TEXTE_RISQUE_REQUIN,
+  contenu: TEXTE_RISQUE_REQUIN,
 });
 
 const CORPS_ALERTE_LITTORAL_RESERVE = Object.freeze({
   activiteIds: Object.freeze([ID_P1]),
   expireLe: null,
-  titre: TITRE_RESERVE_MARINE,
-  texte: `${TITRE_RESERVE_MARINE} — Vérifiez la réglementation locale sur place`,
+  contenu: `${TITRE_RESERVE_MARINE} — Vérifiez la réglementation locale sur place`,
 });
 
 /** Alerte temporaire S1 pour test d'échéance (cas limite 3). */
 const CORPS_ALERTE_S1_TEMPORAIRE = Object.freeze({
   activiteIds: Object.freeze([ID_S1]),
   expireLe: EXPIRE_10H00_ISO,
-  titre: TITRE_ALERTE_S1,
-  texte: TITRE_ALERTE_S1,
+  contenu: TITRE_ALERTE_S1,
 });
 
 /** Alerte temporaire P1 pour test d'échéance. */
 const CORPS_ALERTE_P1_TEMPORAIRE = Object.freeze({
   activiteIds: Object.freeze([ID_P1]),
   expireLe: EXPIRE_10H00_ISO,
-  titre: TITRE_RISQUE_REQUIN,
-  texte: TEXTE_RISQUE_REQUIN,
+  contenu: TEXTE_RISQUE_REQUIN,
 });
 
 /** Critères recherche / trajet conseillé (même forme que CASE-ADMIN-02). */

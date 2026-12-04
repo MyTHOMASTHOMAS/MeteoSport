@@ -77,12 +77,6 @@ const NOM_S1 = "S1";
 const ID_J_S1_DEP = uuidTest("meteo04-j-s1-dep");
 const ID_J_S1_ARR = uuidTest("meteo04-j-s1-arr");
 
-/** Créneau de pêche — Données CASE. */
-const CRENEAU_PECHE = Object.freeze({
-  debut: "2027-01-15T09:00:00.000+04:00",
-  fin: "2027-01-15T11:00:00.000+04:00",
-});
-
 const MOTIF_SANS_SOURCE = "sans source gratuite";
 const MOTIF_FORCAGE = "Saisie manuelle sans source automatique";
 
@@ -688,10 +682,12 @@ describe("CASE-METEO-04 — suites sans source gratuite", () => {
           {
             method: "POST",
             headers: { "content-type": "application/json" },
+            // Contrat schemaDemandeRecommandation : départ au spot témoin,
+            // créneau 09h00–11h00 (Données).
             body: JSON.stringify({
-              debut: CRENEAU_PECHE.debut,
-              fin: CRENEAU_PECHE.fin,
-              spotId: ID_SPOT,
+              depart: { latitude: -21.1, longitude: 55.3, libelle: null },
+              dureeMinutes: 120,
+              heureDebut: "09:00",
             }),
           },
         );

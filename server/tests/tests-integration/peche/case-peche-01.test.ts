@@ -107,7 +107,6 @@ const NOM_SP3 = "Manapany";
 const NOM_SP_HORS = "Maurice";
 
 /** Alerte littoral SP1 (Données / Gherkin). */
-const TITRE_ALERTE_SP1 = "Risque requin / Réserve naturelle marine";
 const TEXTE_ALERTE_SP1 =
   "Risque requin / Réserve naturelle marine — Vérifiez la réglementation locale sur place";
 const INVITATION_FRAGMENT = "réglementation locale";
@@ -810,8 +809,7 @@ async function creerAlerteLittoralSp1(
     body: JSON.stringify({
       activiteIds: [ID_SP1],
       expireLe: null,
-      titre: TITRE_ALERTE_SP1,
-      texte: TEXTE_ALERTE_SP1,
+      contenu: TEXTE_ALERTE_SP1,
     }),
   });
   expect(reponse.status).toBeLessThan(400);

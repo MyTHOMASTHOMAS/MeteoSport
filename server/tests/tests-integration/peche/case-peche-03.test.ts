@@ -76,7 +76,6 @@ const POS_SP3 = Object.freeze({ latitude: -21.3725, longitude: 55.565 });
 const POS_SP_HORS = Object.freeze({ latitude: -20.1609, longitude: 57.5012 });
 
 /** Alerte littorale SP1 (Données / Gherkin AC-3). */
-const TITRE_ALERTE_SP1 = "Réserve naturelle marine";
 const TEXTE_ALERTE_SP1 =
   "Réserve naturelle marine — Vérifiez la réglementation locale sur place";
 const INVITATION_FRAGMENT = "réglementation locale";
@@ -954,8 +953,7 @@ async function creerAlerteLittoralSp1(
     body: JSON.stringify({
       activiteIds: [ID_SP1],
       expireLe: null,
-      titre: TITRE_ALERTE_SP1,
-      texte: TEXTE_ALERTE_SP1,
+      contenu: TEXTE_ALERTE_SP1,
     }),
   });
   expect(reponse.status).toBeLessThan(400);

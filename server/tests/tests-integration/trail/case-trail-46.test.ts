@@ -535,11 +535,8 @@ async function creerCinqAlertes(
         body: JSON.stringify(
           gelerProfond({
             activiteIds: [...d.sentiers],
-            sentierIds: [...d.sentiers],
-            titre: d.titre,
-            texte: d.titre,
-            message: d.titre,
             expireLe: d.expireLe,
+            contenu: d.titre,
           }),
         ),
       },

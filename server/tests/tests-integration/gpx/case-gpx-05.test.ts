@@ -438,7 +438,10 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
           longitude: PT_BRULE.lon,
           libelle: "Le Brûlé",
         },
-        arrivee: null,
+        arrivee: {
+          latitude: PT_ARRIVEE.lat,
+          longitude: PT_ARRIVEE.lon,
+        },
         heureDepart: INSTANT_ISO,
         heureModifiee: false,
         typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
@@ -476,7 +479,10 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
           longitude: PT_BRULE.lon,
           libelle: "Le Brûlé",
         },
-        arrivee: null,
+        arrivee: {
+          latitude: PT_ARRIVEE.lat,
+          longitude: PT_ARRIVEE.lon,
+        },
         heureDepart: INSTANT_ISO,
         heureModifiee: false,
         typeSortie: TYPE_SORTIE_ALLER_SIMPLE,

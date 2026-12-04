@@ -710,11 +710,8 @@ async function creerAlertes(
         body: JSON.stringify(
           gelerProfond({
             activiteIds: [a.sid],
-            sentierIds: [a.sid],
-            message: a.msg,
-            texte: a.msg,
-            titre: a.msg,
             expireLe: a.expireLe,
+            contenu: a.msg,
           }),
         ),
       },

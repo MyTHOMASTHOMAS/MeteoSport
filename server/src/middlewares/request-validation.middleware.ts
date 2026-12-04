@@ -131,10 +131,9 @@ export function creerMiddlewareValidation<
       return;
     }
 
-    if (schemas.corps !== undefined) {
-      req.body = corpsRes.valeur;
-    }
-
+    // req.body reste brut : contrôleurs et services le revalident depuis
+    // unknown (CASE-ARCH-28) ; un corps déjà transformé échouerait à ce
+    // second passage. La valeur validée est lisible par lireDonneesValidees.
     donneesParRequete.set(
       req,
       Object.freeze({
