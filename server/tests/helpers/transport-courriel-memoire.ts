@@ -3,6 +3,8 @@
  * mémorise les courriels remis, permet de suspendre les envois et de décider
  * de leur issue (succès ou échec SMTP) pour tester les envois asynchrones.
  */
+import { setImmediate as tourSuivant } from "node:timers/promises";
+
 import type {
   Courriel,
   TransportCourriel,
@@ -94,7 +96,8 @@ export function creerTransportCourrielMemoire(): TransportCourrielMemoire {
 
   const attendreEnvoi = async (): Promise<void> => {
     // Laisse les envois « fire-and-forget » démarrer avant d'attendre.
-    await new Promise<void>((resolve) => setImmediate(resolve));
+    // node:timers/promises : non remplacé par vi.useFakeTimers (global seul).
+    await tourSuivant();
     const actifs = [...enCours].filter(() => suspendus.length === 0);
     await Promise.all(actifs);
   };
@@ -112,7 +115,7 @@ export function creerTransportCourrielMemoire(): TransportCourrielMemoire {
       );
       const [envoi] = index >= 0 ? suspendus.splice(index, 1) : [];
       envoi?.conclure(resultat);
-      await new Promise<void>((resolve) => setImmediate(resolve));
+      await tourSuivant();
     },
     nombreEnAttente: () => suspendus.length,
     attendreEnvoi,

@@ -81,6 +81,7 @@ type ServiceParametresTest = {
 };
 
 const CLES_DUREE_LIEN = Object.freeze([
+  "AUTH.duree_lien_reinitialisation_min",
   "duree_validite_lien_reinitialisation_minutes",
   "auth.duree_lien_reinitialisation_minutes",
   "reinitialisation.duree_validite_minutes",

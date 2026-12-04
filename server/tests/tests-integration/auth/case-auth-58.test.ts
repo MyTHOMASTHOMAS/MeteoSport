@@ -60,6 +60,7 @@ const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 
 const CLES_DUREE_LIEN = Object.freeze([
+  "AUTH.duree_lien_reinitialisation_min",
   "duree_validite_lien_reinitialisation_minutes",
   "auth.duree_lien_reinitialisation_minutes",
   "reinitialisation.duree_validite_minutes",

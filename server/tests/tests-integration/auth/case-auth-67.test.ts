@@ -72,6 +72,7 @@ const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
 const CLES_SEUIL = Object.freeze([
+  "AUTH.seuil_echecs_connexion",
   "seuil_echecs_connexion",
   "auth.seuil_echecs",
   "connexion.seuil_echecs",
@@ -79,6 +80,7 @@ const CLES_SEUIL = Object.freeze([
 ] as const);
 
 const CLES_DUREE_BLOCAGE = Object.freeze([
+  "AUTH.duree_blocage_min",
   "duree_blocage_minutes",
   "auth.duree_blocage_minutes",
   "connexion.duree_blocage_minutes",
@@ -86,6 +88,7 @@ const CLES_DUREE_BLOCAGE = Object.freeze([
 ] as const);
 
 const CLES_DUREE_LIEN = Object.freeze([
+  "AUTH.duree_lien_reinitialisation_min",
   "duree_validite_lien_reinitialisation_minutes",
   "auth.duree_lien_reinitialisation_minutes",
   "reinitialisation.duree_validite_minutes",

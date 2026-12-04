@@ -177,6 +177,7 @@ async function lireDureeInactiviteMs(
   dependances: Record<string, unknown>,
 ): Promise<number> {
   const cles = Object.freeze([
+    "AUTH.duree_inactivite_session_j",
     "duree_inactivite_session_jours",
     "session.duree_inactivite_jours",
     "auth.duree_inactivite_jours",

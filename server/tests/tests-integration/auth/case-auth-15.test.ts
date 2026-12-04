@@ -298,6 +298,7 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
       serviceParametres,
       accesBdd,
       Object.freeze([
+        "AUTH.duree_lien_reinitialisation_min",
         "duree_validite_lien_reinitialisation_minutes",
         "auth.duree_lien_reinitialisation_minutes",
         "reinitialisation.duree_validite_minutes",

@@ -40,6 +40,7 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 
 const CLES_SEUIL = Object.freeze([
+  "AUTH.seuil_echecs_connexion",
   "seuil_echecs_connexion",
   "auth.seuil_echecs",
   "connexion.seuil_echecs",

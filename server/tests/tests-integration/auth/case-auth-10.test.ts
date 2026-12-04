@@ -282,6 +282,7 @@ describe("CASE-AUTH-10 — même message pour trois causes de refus", () => {
       serviceParametres,
       accesBdd,
       Object.freeze([
+        "AUTH.seuil_echecs_connexion",
         "seuil_echecs_connexion",
         "auth.seuil_echecs",
         "connexion.seuil_echecs",
@@ -292,6 +293,7 @@ describe("CASE-AUTH-10 — même message pour trois causes de refus", () => {
       serviceParametres,
       accesBdd,
       Object.freeze([
+        "AUTH.duree_blocage_min",
         "duree_blocage_minutes",
         "auth.duree_blocage_minutes",
         "connexion.duree_blocage_minutes",
