@@ -124,7 +124,13 @@ async function persisterVigilances(
 ): Promise<void> {
   const { depot, sourceId, secteur, reponse, majLe } = options;
   const zoneId = secteur.id;
-  const bruts = extraireTableauObjets(reponse.donnees, ["vigilances"]);
+  // Une réponse qui donne directement le niveau de la zone (sans tableau)
+  // est une vigilance de ce niveau : sa date reste celle d'une donnée reçue,
+  // jamais confondue avec une indisponibilité (`R-07`, `R-19`).
+  const donnees = reponse.donnees as Readonly<Record<string, unknown>> | null;
+  const bruts =
+    extraireTableauObjets(reponse.donnees, ["vigilances"]) ??
+    (typeof donnees?.niveau === "string" ? [donnees] : null);
   const liste: VigilanceStockee[] = [];
   if (bruts !== null) {
     for (const v of bruts) {
