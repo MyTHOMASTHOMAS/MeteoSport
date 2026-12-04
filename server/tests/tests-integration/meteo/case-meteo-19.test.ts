@@ -386,53 +386,82 @@ function extraireListeHistorique(brut: unknown): Record<string, unknown>[] {
   return [];
 }
 
+/** Durée d'une heure (ms). */
+const MS_HEURE = 3_600_000;
+
+/**
+ * Lit l'historique des heures terminées par le port `lireHistoriquePluies`
+ * (SRV-TYP-006) : fin exclue au début de l'heure courante, si bien qu'une
+ * heure n'est lue qu'une fois terminée (l'heure de 09h00 finit à 10h00). Le
+ * fuseau de La Réunion (UTC+4) est aligné sur l'heure pleine UTC.
+ *
+ * @param depot - Dépôt météo.
+ * @param zoneId - Zone lue.
+ * @param horloge - Horloge injectée.
+ * @returns Les pluies des heures terminées.
+ */
 async function lireViaDepot(
   depot: DepotMeteo,
   zoneId: string,
   horloge: Horloge,
 ): Promise<readonly Record<string, unknown>[]> {
-  const d = depot as unknown as Record<string, unknown>;
-  const maintenant = horloge.maintenant();
-  const essais: Array<() => Promise<unknown>> = [
-    async () =>
-      (d.lireHistoriqueHeuresTerminees as (z: string) => Promise<unknown>)?.(
-        zoneId,
-      ),
-    async () =>
-      (d.lirePluiesHeuresTerminees as (z: string) => Promise<unknown>)?.(
-        zoneId,
-      ),
-    async () =>
-      (
-        d.lireHistoriquePluies as (
-          z: string,
-          o?: { heuresTerminees?: boolean; maintenant?: Date },
-        ) => Promise<unknown>
-      )?.(zoneId, { heuresTerminees: true, maintenant }),
-    async () =>
-      (
-        d.lireHistorique as (
-          z: string,
-          o?: { maintenant?: Date },
-        ) => Promise<unknown>
-      )?.(zoneId, { maintenant }),
-    async () =>
-      (d.listerPluiesZone as (z: string) => Promise<unknown>)?.(zoneId),
-  ];
+  const maintenant = horloge.maintenant().getTime();
+  const debutHeureCourante = new Date(maintenant - (maintenant % MS_HEURE));
+  const releves = await depot.lireHistoriquePluies(zoneId, {
+    jusqua: debutHeureCourante,
+  });
+  return Object.freeze(extraireListeHistorique(releves.map((r) => ({ ...r }))));
+}
 
-  for (const essai of essais) {
-    try {
-      const brut = await essai();
-      if (brut !== undefined && brut !== null) {
-        return Object.freeze(extraireListeHistorique(brut));
-      }
-    } catch {
-      /* tenter la signature suivante */
-    }
-  }
-  throw new Error(
-    "point d'entrée lecture historique pluies manquant (SRV-TYP-006 / SRV-LIB-013)",
-  );
+/**
+ * Découpage météo du test : les zones collectées sont celles du découpage
+ * courant (`SPEC-METEO-01`), avec les emprises insérées en base.
+ *
+ * @returns Le découpage GeoJSON.
+ */
+function decoupageTest(): unknown {
+  const rectangle = (
+    lonMin: number,
+    latMin: number,
+    lonMax: number,
+    latMax: number,
+  ) => ({
+    type: "MultiPolygon",
+    coordinates: [
+      [
+        [
+          [lonMin, latMin],
+          [lonMax, latMin],
+          [lonMax, latMax],
+          [lonMin, latMax],
+          [lonMin, latMin],
+        ],
+      ],
+    ],
+  });
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: {
+          identifiant: ID_ZONE_A,
+          nom: ID_ZONE_A,
+          type: "secteur_altitude",
+        },
+        geometry: rectangle(55.2, -21.2, 55.35, -21.0),
+      },
+      {
+        type: "Feature",
+        properties: {
+          identifiant: ID_ZONE_B,
+          nom: ID_ZONE_B,
+          type: "secteur_altitude",
+        },
+        geometry: rectangle(55.35, -21.2, 55.5, -21.0),
+      },
+    ],
+  };
 }
 
 async function demarrerServices(options: {
@@ -445,6 +474,7 @@ async function demarrerServices(options: {
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageTest(),
     accesBdd: options.accesBddExistant,
     registreSources: [source],
     parametresMetier: Object.freeze({

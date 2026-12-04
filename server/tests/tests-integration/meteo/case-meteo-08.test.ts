@@ -720,7 +720,9 @@ async function temperatureSentier(
       departId: jonctionDepart,
       arriveeId: jonctionArrivee,
       heureDepart: `${JOUR}T${HEURE_PASSAGE}:00.000${FUSEAU}`,
-      allerRetour: false,
+      typeSortie: "aller_simple",
+      // Dénivelé large : la contrainte de dénivelé est hors du cas.
+      deniveleAccepte: 5000,
     }),
   });
   expect(statut).toBeLessThan(500);

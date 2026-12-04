@@ -129,6 +129,11 @@ const EQUIVALENCES_CATALOGUE: Readonly<
     | readonly { readonly cle: string; readonly facteur: number }[]
   >
 > = Object.freeze({
+  // Conservation en heures → paramètre du catalogue en jours.
+  "pluies.duree_conservation": {
+    cle: "METEO.duree_conservation_pluies_j",
+    facteur: 1 / 24,
+  },
   // Fraction de VMA (0,5) → pourcentage d'allure, randonnée comme trail.
   "vitesse.facteur_vma": [
     { cle: "CALC.pourcentage_vma_allure_randonnee", facteur: 100 },

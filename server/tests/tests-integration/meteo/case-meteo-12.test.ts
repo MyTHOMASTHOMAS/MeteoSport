@@ -773,7 +773,9 @@ describe("CASE-METEO-12 — prévisions datées itinéraire et spot", () => {
           departId: ID_J_DEPART,
           arriveeId: ID_J_ARRIVEE,
           heureDepart: DEPART_ISO,
-          allerRetour: true,
+          typeSortie: "aller_retour",
+          // Dénivelé large : la contrainte de dénivelé est hors du cas.
+          deniveleAccepte: 5000,
         }),
       },
     );

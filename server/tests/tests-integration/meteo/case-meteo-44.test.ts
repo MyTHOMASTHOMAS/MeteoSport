@@ -583,7 +583,9 @@ async function consulterApplication(client: ClientTest): Promise<unknown> {
       departId: ID_J_DEPART,
       arriveeId: ID_J_ARRIVEE,
       heureDepart: `${JOUR}T09:00:00.000${FUSEAU}`,
-      allerRetour: false,
+      typeSortie: "aller_simple",
+      // Dénivelé large : la contrainte de dénivelé est hors du cas.
+      deniveleAccepte: 5000,
     }),
   });
   return gelerProfond({ previsions, spot, itineraire });

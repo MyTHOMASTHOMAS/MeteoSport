@@ -775,7 +775,9 @@ async function consulterToutesReponses(
       departId: ID_J_DEPART,
       arriveeId: ID_J_ARRIVEE,
       heureDepart: iso("09:00"),
-      allerRetour: false,
+      typeSortie: "aller_simple",
+      // Dénivelé large : la contrainte de dénivelé est hors du cas.
+      deniveleAccepte: 5000,
     }),
   });
   const recommandation = await lireJson(client, "/api/peche/recommandation", {

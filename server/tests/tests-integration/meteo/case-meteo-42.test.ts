@@ -158,6 +158,7 @@ function decoupage1(): FeatureCollection {
         properties: Object.freeze({
           identifiant: ID_A1,
           nom: NOM_A,
+          type: "secteur_altitude",
         }),
         geometry: polygoneRect(55.2, -21.2, 55.4, -21.0),
       },
@@ -167,6 +168,7 @@ function decoupage1(): FeatureCollection {
         properties: Object.freeze({
           identifiant: ID_B,
           nom: "Zone B",
+          type: "secteur_altitude",
         }),
         geometry: polygoneRect(55.4, -21.2, 55.6, -21.0),
       },
@@ -185,8 +187,10 @@ function decoupage2(): FeatureCollection {
         properties: Object.freeze({
           identifiant: ID_A2,
           nom: NOM_A,
+          type: "secteur_altitude",
         }),
-        geometry: polygoneRect(55.15, -21.25, 55.45, -20.95),
+        // Emprise plus grande que A-1, dans celle de La Réunion.
+        geometry: polygoneRect(55.2, -21.25, 55.45, -20.95),
       },
       {
         type: "Feature" as const,
@@ -194,6 +198,7 @@ function decoupage2(): FeatureCollection {
         properties: Object.freeze({
           identifiant: ID_B,
           nom: "Zone B",
+          type: "secteur_altitude",
         }),
         geometry: polygoneRect(55.4, -21.2, 55.6, -21.0),
       },
@@ -427,6 +432,7 @@ async function demarrerContexte(options: {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: fichierDecoupage.contenu,
     accesBdd: options.accesBddExistant,
     registreSources: [source],
     parametresMetier: Object.freeze({
@@ -567,19 +573,19 @@ async function demanderCumul(
       ageMaxHeures: AGE_MAX_HEURES,
       fuseau: FUSEAU_REUNION,
       // Découpage courant injecté pour que A-1 soit refusé après redémarrage.
-      zonesDecoupage:
-        (
-          ctx.dependances.configValidee as
-            { decoupage?: { features?: { id?: string }[] } } | undefined
-        )?.decoupage?.features?.map((f) => f.id) ??
-        (ctx.dependances.zonesDecoupage as string[] | undefined) ??
-        undefined,
+      zonesDecoupage: (
+        ctx.dependances.configValidee as {
+          decoupageMeteo: {
+            features: { properties: { identifiant: string } }[];
+          };
+        }
+      ).decoupageMeteo.features.map((f) => f.properties.identifiant),
       historiques: Object.freeze({
         [ID_A1]: histA1,
         [ID_A2]: histA2,
         [ID_B]: histB,
       }),
-    }) as unknown as Parameters<typeof calculerCumulPluies>[0],
+    }),
   );
   return extraireCumul(resultat);
 }
@@ -803,5 +809,7 @@ describe("CASE-METEO-42 — historique d'une zone retirée", () => {
     // Aucun appel A-1 sur tout l'historique post-redémarrage.
     const tousAppels = source.historiqueZones.flat();
     expect(tousAppels.includes(ID_A1)).toBe(false);
-  });
+    // Une journée de collectes horaires après le redémarrage : au-delà des 5 s
+    // par défaut.
+  }, 30_000);
 });

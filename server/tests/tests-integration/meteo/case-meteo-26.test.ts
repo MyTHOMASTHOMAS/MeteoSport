@@ -681,7 +681,9 @@ async function consulterInformation(
         departId: ID_J_DEPART,
         arriveeId: ID_J_ARRIVEE,
         heureDepart: heureDepartIso,
-        allerRetour: false,
+        typeSortie: "aller_simple",
+        // Dénivelé large : la contrainte de dénivelé est hors du cas.
+        deniveleAccepte: 5000,
       }),
     });
     expect(statut).toBeLessThan(500);

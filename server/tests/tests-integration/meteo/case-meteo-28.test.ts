@@ -683,7 +683,9 @@ async function consulterTout(client: ClientTest) {
       departId: ID_J_A,
       arriveeId: ID_J_B,
       heureDepart: DEPART,
-      allerRetour: false,
+      typeSortie: "aller_simple",
+      // Dénivelé large : la contrainte de dénivelé est hors du cas.
+      deniveleAccepte: 5000,
     }),
   });
   const prevZ1 = await lireJson(client, `/api/meteo/zones/${ID_Z1}/previsions`);

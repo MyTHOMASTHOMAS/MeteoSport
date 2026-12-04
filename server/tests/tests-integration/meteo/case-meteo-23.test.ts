@@ -31,10 +31,13 @@ import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants
 import { calculerCumulPluies } from "../../../src/domain/meteo/index.js";
 import { creerSourceQuotaRepository } from "../../../src/libs/db/source-quota.repository.js";
 import { creerDepotCacheMeteo } from "../../../src/libs/db/weather-cache.repository.js";
+import { resoudreMajLe } from "../../../src/services/meteo/weather-collection-persist.service.js";
+import { persisterPrevisionsEtPluies } from "../../../src/services/meteo/weather-collection-previsions.service.js";
 import { creerServiceCollecteMeteo } from "../../../src/services/meteo/weather-collection.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { DepotMeteo } from "../../../src/types/weather-repository.types.js";
 import type {
+  ReponseSourceDatee,
   SecteurCollecte,
   SourceExterne,
 } from "../../../src/types/weather-source.types.js";
@@ -308,6 +311,11 @@ type ContexteServices = {
   accesBdd: AccesBdd;
   depot: DepotMeteo;
   collecterMaintenant: () => Promise<void>;
+  /**
+   * Réception simulée d'une réponse, par l'enregistrement normal des
+   * prévisions (Données CASE), hors cadence de la collecte planifiée.
+   */
+  enregistrerReponse: () => Promise<void>;
   lireHistoriqueZone: () => Promise<readonly Record<string, unknown>[]>;
 };
 
@@ -394,6 +402,48 @@ async function lireViaDepot(
   throw new Error("lecture historique pluies manquante (SRV-LIB-013)");
 }
 
+/**
+ * Découpage météo du test : les zones collectées sont celles du découpage
+ * courant (`SPEC-METEO-01`), avec les emprises insérées en base.
+ *
+ * @returns Le découpage GeoJSON.
+ */
+function decoupageTest(): unknown {
+  const rectangle = (
+    lonMin: number,
+    latMin: number,
+    lonMax: number,
+    latMax: number,
+  ) => ({
+    type: "MultiPolygon",
+    coordinates: [
+      [
+        [
+          [lonMin, latMin],
+          [lonMax, latMin],
+          [lonMax, latMax],
+          [lonMin, latMax],
+          [lonMin, latMin],
+        ],
+      ],
+    ],
+  });
+  return {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        properties: {
+          identifiant: ID_ZONE,
+          nom: ID_ZONE,
+          type: "secteur_altitude",
+        },
+        geometry: rectangle(55.2, -21.2, 55.4, -21.0),
+      },
+    ],
+  };
+}
+
 async function demarrerServices(options: {
   reinitialiser: boolean;
 }): Promise<ContexteServices> {
@@ -402,6 +452,7 @@ async function demarrerServices(options: {
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageTest(),
     registreSources: [source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
@@ -461,12 +512,26 @@ async function demarrerServices(options: {
     throw new Error("point d'entrée collecte manquant (SRV-SVC-021)");
   };
 
+  const enregistrerReponse = async (): Promise<void> => {
+    // La source simulée répond par identifiant de zone (secteur de type zone).
+    const secteur = { type: "zone", id: ID_ZONE } as SecteurCollecte;
+    const reponse = (await source.collecter(secteur)) as ReponseSourceDatee;
+    await persisterPrevisionsEtPluies({
+      depot,
+      sourceId: ID_SOURCE,
+      zoneId: ID_ZONE,
+      reponse,
+      majLe: resoudreMajLe(reponse, horloge.maintenant()),
+    });
+  };
+
   return {
     horloge,
     source,
     accesBdd: dependances.accesBdd,
     depot,
     collecterMaintenant,
+    enregistrerReponse,
     lireHistoriqueZone: () => lireViaDepot(depot, ID_ZONE),
   };
 }
@@ -701,8 +766,9 @@ describe("CASE-METEO-23 — début historique et donnée la plus récente", () =
           majIso,
           receptionIso,
         );
-        // Enregistrement normal via la collecte — Revue.
-        await ctx.collecterMaintenant();
+        // Réception simulée par l'enregistrement normal des prévisions
+        // (Données CASE) : la cadence de collecte ne s'applique pas.
+        await ctx.enregistrerReponse();
       }
 
       // Cumul d'une heure à 10h00 — Gherkin.

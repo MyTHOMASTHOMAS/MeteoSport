@@ -634,7 +634,9 @@ async function consulterZone(
         departId,
         arriveeId,
         heureDepart: `${JOUR}T09:00:00.000${FUSEAU}`,
-        allerRetour: false,
+        typeSortie: "aller_simple",
+        // Dénivelé large : la contrainte de dénivelé est hors du cas.
+        deniveleAccepte: 5000,
       }),
     },
   );
