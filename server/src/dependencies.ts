@@ -306,9 +306,7 @@ export async function demarrerServeur(
 
       const magasin = dependances.magasinSessions;
       if (magasin !== undefined && typeof magasin.close === "function") {
-        await new Promise<void>((resolve) => {
-          magasin.close(() => resolve());
-        });
+        await magasin.close();
       }
 
       await dependances.accesBdd.fermer();

@@ -412,9 +412,7 @@ export function creerDependancesTest(
     parametresMetier,
     lecteurDonnees: options.lecteurDonnees,
     fermer: async () => {
-      await new Promise<void>((resolve) => {
-        production.magasinSessions.close(() => resolve());
-      });
+      await production.magasinSessions.close();
       if (options.accesBdd === undefined) {
         await accesReel.fermer();
       }

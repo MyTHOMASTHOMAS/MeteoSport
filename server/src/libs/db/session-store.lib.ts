@@ -22,8 +22,11 @@ export interface OptionsMagasinSessions {
 
 /** Magasin `express-session` avec fermeture explicite du pool sous-jacent. */
 export type MagasinSessions = session.Store & {
-  /** Ferme le pool interne de `connect-pg-simple` (`CASE-ARCH-14`). */
-  readonly close: (callback?: (erreur?: Error) => void) => void;
+  /**
+   * Ferme le pool interne de `connect-pg-simple` (`CASE-ARCH-14`).
+   * Depuis la v10, `close()` est asynchrone et n'accepte aucun rappel.
+   */
+  readonly close: () => Promise<void>;
 };
 
 /**
@@ -41,6 +44,8 @@ export function creerMagasinSessions(
   }
 
   const constructeurPgStore = connectPgSimple(session);
+  // @types/connect-pg-simple (7.x) déclare close(): void ; la v10 renvoie une
+  // promesse : le type MagasinSessions suit le comportement réel.
   const magasin = new constructeurPgStore({
     conString: options.urlConnexion,
     tableName: "session",
@@ -49,7 +54,7 @@ export function creerMagasinSessions(
       options.intervallePurgeSec === undefined
         ? 60 * 15
         : options.intervallePurgeSec,
-  }) as MagasinSessions;
+  }) as unknown as MagasinSessions;
 
   return magasin;
 }
