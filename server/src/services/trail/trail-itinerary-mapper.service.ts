@@ -27,6 +27,11 @@ import type {
   ResultatEvaluationItineraire,
 } from "../calc/itinerary-assessment.service.js";
 
+import {
+  COMPARATEURS_SEUIL,
+  periodeCumulCritere,
+} from "./trail-criteria-cumul.service.js";
+
 /**
  * Identifiant d'un tronçon de calcul : sentier et rang du passage dans le
  * trajet. Il relie chaque passage à ses parties météo.
@@ -192,17 +197,6 @@ const CLE_METRIQUE: Readonly<Record<string, keyof PassageMeteoEvalue>> =
     uv: "ensoleillement",
   });
 
-const COMPARATEURS_SEUIL: Readonly<
-  Record<string, (v: number, s: number) => boolean>
-> = Object.freeze({
-  ">": (v, s) => v > s,
-  ">=": (v, s) => v >= s,
-  "<": (v, s) => v < s,
-  "<=": (v, s) => v <= s,
-  "==": (v, s) => v === s,
-  "===": (v, s) => v === s,
-});
-
 /** @complexityExemption Évaluation multi-paramètres d'un critère de sécurité sur un passage météo */
 function evaluerCriterePourPassage(
   critere: CritereSecuriteStocke,
@@ -263,7 +257,12 @@ export function evaluerCriteresSentierSurPassages(
   const issues: IssueCritereEntree[] = [];
   for (const critere of criteres) {
     const cond = critere.condition as Readonly<Record<string, unknown>> | null;
-    if (!critere.isValideRecette || !cond || typeof cond !== "object") {
+    if (
+      !critere.isValideRecette ||
+      !cond ||
+      typeof cond !== "object" ||
+      periodeCumulCritere(cond) !== null
+    ) {
       continue;
     }
     for (const item of passagesAvecMeteo) {

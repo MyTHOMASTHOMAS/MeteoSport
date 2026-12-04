@@ -54,7 +54,10 @@ export interface DependancesReevaluationGpx {
     DepotAdministration,
     "listerForcagesNonLeves"
   >;
-  readonly depotMeteo: Pick<DepotMeteo, "lireEtatsSentier" | "lireVigilances">;
+  readonly depotMeteo: Pick<
+    DepotMeteo,
+    "lireEtatsSentier" | "lireVigilances" | "lireHistoriquePluies"
+  >;
   readonly serviceAlertes: Pick<
     ServiceAlertes,
     "listerAlertesEnCoursActivites"

@@ -60,7 +60,10 @@ export interface DependancesAssemblageTrajet {
     DepotAdministration,
     "listerForcagesNonLeves"
   >;
-  readonly depotMeteo: Pick<DepotMeteo, "lireEtatsSentier">;
+  readonly depotMeteo: Pick<
+    DepotMeteo,
+    "lireEtatsSentier" | "lireHistoriquePluies"
+  >;
   readonly zonesMeteo?: readonly ZoneMeteo[];
   readonly serviceEvaluation: ServiceEvaluationItineraire;
   readonly serviceAlertes: Pick<
@@ -198,6 +201,7 @@ export async function assemblerTrajetComplet(
     maintenant,
     dateDepart: heureDepart.dateDepart,
     evaluationPassages: evaluation.passages,
+    zoneParSentier,
   });
 
   const difficulteCalc = determinerDifficulteParcours({

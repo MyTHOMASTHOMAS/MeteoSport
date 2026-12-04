@@ -31,6 +31,7 @@ import type { DepotMeteo } from "../../types/weather-repository.types.js";
 import type { ServiceAlertes } from "../admin/alert.service.js";
 import type { PassageMeteoEvalue } from "../calc/itinerary-assessment.service.js";
 import type { GrapheSentiersEnMemoire } from "../referential/trail-graph.service.js";
+import { evaluerCriteresCumulSentier } from "./trail-criteria-cumul.service.js";
 import {
   evaluerCriteresSentierSurPassages,
   meteoDuPassage,
@@ -108,6 +109,56 @@ function mapperRegleEtat(
   };
 }
 
+/** Passage d'un sentier et sa météo évaluée sur un créneau horaire. */
+type PassageEvalue = {
+  readonly passage: PassageTrajet;
+  readonly meteo: PassageMeteoEvalue | undefined;
+};
+
+/**
+ * Regroupe les passages par sentier, dans l'ordre du trajet : sens empruntés
+ * et créneaux horaires évalués de chaque passage (R-03 : zone × heure).
+ *
+ * @param passages - Passages du trajet.
+ * @param evaluationPassages - Météo évaluée par tronçon.
+ * @returns Ordre des sentiers, sens et passages par sentier.
+ */
+function regrouperPassages(
+  passages: readonly PassageTrajet[],
+  evaluationPassages: readonly PassageMeteoEvalue[],
+): {
+  readonly ordreIds: readonly string[];
+  readonly sensParId: ReadonlyMap<string, Set<SensPassage>>;
+  readonly passagesParSentier: ReadonlyMap<string, PassageEvalue[]>;
+} {
+  const ordreIds: string[] = [];
+  const sensParId = new Map<string, Set<SensPassage>>();
+  const passagesParSentier = new Map<string, PassageEvalue[]>();
+  passages.forEach((p, idx) => {
+    if (!sensParId.has(p.sentierId)) {
+      ordreIds.push(p.sentierId);
+      sensParId.set(p.sentierId, new Set());
+      passagesParSentier.set(p.sentierId, []);
+    }
+    sensParId
+      .get(p.sentierId)!
+      .add(
+        p.sens === SENS_PASSAGE_RETOUR
+          ? SENS_PASSAGE_RETOUR
+          : SENS_PASSAGE_ALLER,
+      );
+    const parties = meteoDuPassage(evaluationPassages, p.sentierId, idx);
+    const liste = passagesParSentier.get(p.sentierId)!;
+    if (parties.length === 0) {
+      liste.push({ passage: p, meteo: undefined });
+    }
+    for (const meteo of parties) {
+      liste.push({ passage: p, meteo });
+    }
+  });
+  return { ordreIds, sensParId, passagesParSentier };
+}
+
 /**
  * Évalue l'état et les alertes de chaque sentier emprunté (`SPEC-TRAIL-05`).
  *
@@ -121,49 +172,20 @@ export async function construireSentiersItineraire(params: {
   readonly alertesMap: Awaited<
     ReturnType<ServiceAlertes["listerAlertesEnCoursActivites"]>
   >;
-  readonly depotMeteo: Pick<DepotMeteo, "lireEtatsSentier">;
+  readonly depotMeteo: Pick<
+    DepotMeteo,
+    "lireEtatsSentier" | "lireHistoriquePluies"
+  >;
   readonly maintenant: Date;
   readonly dateDepart: Date;
   readonly evaluationPassages?: readonly PassageMeteoEvalue[];
+  /** Zone principale de chaque sentier (critères de cumul sans zone). */
+  readonly zoneParSentier?: ReadonlyMap<string, string>;
 }): Promise<readonly SentierItineraire[]> {
-  const ordreIds: string[] = [];
-  const sensParId = new Map<string, Set<SensPassage>>();
-  const passagesParSentier = new Map<
-    string,
-    {
-      readonly passage: PassageTrajet;
-      readonly meteo: PassageMeteoEvalue | undefined;
-    }[]
-  >();
-
-  for (let idx = 0; idx < params.passages.length; idx += 1) {
-    const p = params.passages[idx]!;
-    if (!sensParId.has(p.sentierId)) {
-      ordreIds.push(p.sentierId);
-      sensParId.set(p.sentierId, new Set());
-      passagesParSentier.set(p.sentierId, []);
-    }
-    sensParId
-      .get(p.sentierId)!
-      .add(
-        p.sens === SENS_PASSAGE_RETOUR
-          ? SENS_PASSAGE_RETOUR
-          : SENS_PASSAGE_ALLER,
-      );
-    // Chaque créneau horaire du passage est évalué (R-03 : zone × heure).
-    const parties = meteoDuPassage(
-      params.evaluationPassages ?? [],
-      p.sentierId,
-      idx,
-    );
-    const liste = passagesParSentier.get(p.sentierId)!;
-    if (parties.length === 0) {
-      liste.push({ passage: p, meteo: undefined });
-    }
-    for (const meteo of parties) {
-      liste.push({ passage: p, meteo });
-    }
-  }
+  const { ordreIds, sensParId, passagesParSentier } = regrouperPassages(
+    params.passages,
+    params.evaluationPassages ?? [],
+  );
 
   const resultat: SentierItineraire[] = [];
   for (const id of ordreIds) {
@@ -179,10 +201,21 @@ export async function construireSentiersItineraire(params: {
         (f.expireLe === null ||
           f.expireLe.getTime() > params.maintenant.getTime()),
     );
-    const issuesCriteres = evaluerCriteresSentierSurPassages(
-      stocke?.criteresSecurite ?? [],
-      passagesParSentier.get(id) ?? [],
-    );
+    const issuesCriteres = [
+      ...evaluerCriteresSentierSurPassages(
+        stocke?.criteresSecurite ?? [],
+        passagesParSentier.get(id) ?? [],
+      ),
+      ...(await evaluerCriteresCumulSentier({
+        criteres: stocke?.criteresSecurite ?? [],
+        depotMeteo: params.depotMeteo,
+        zoneSentier: params.zoneParSentier?.get(id),
+        maintenant: params.maintenant,
+        sens: sensParId.get(id)?.has(SENS_PASSAGE_ALLER)
+          ? SENS_PASSAGE_ALLER
+          : SENS_PASSAGE_RETOUR,
+      })),
+    ];
 
     const declencheurs = passagesDeclencheurs(issuesCriteres);
     const evalEtat = evaluerEtatSentier({

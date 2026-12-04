@@ -166,7 +166,11 @@ export function creerServicePurgeHistoriquePluies(
         ? dureeConservationHeures
         : await resoudreConservationHeures(parametres, accesBdd, horloge);
     const maintenant = horloge.maintenant();
-    const avant = new Date(maintenant.getTime() - heures * MS_PAR_HEURE);
+    // Une heure n'est supprimée qu'une fois sa fin (créneau + 1 h) sortie de
+    // la durée de conservation : créneau + 1 h < maintenant − durée.
+    const avant = new Date(
+      maintenant.getTime() - heures * MS_PAR_HEURE - MS_PAR_HEURE,
+    );
     const supprimees = await depot.purgerHistoriquePluies(avant);
     journaliseur?.info(
       { supprimees, avant: avant.toISOString(), conservationHeures: heures },

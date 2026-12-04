@@ -266,9 +266,18 @@ async function listerZones(
     `SELECT zone_id, nom, ST_Y(ST_Centroid(emprise)) AS lat, ST_X(ST_Centroid(emprise)) AS lon
      FROM zone_meteo ORDER BY zone_id ASC`,
   );
-  if (r.rows.length > 0) {
+  // Seules les zones du découpage courant sont collectées : une zone retirée
+  // du découpage, encore en table, ne l'est plus (`SPEC-METEO-01`).
+  const actives = new Set(
+    (configValidee?.decoupageMeteo?.features ?? []).map(
+      (f) => f.properties.identifiant,
+    ),
+  );
+  const lignes =
+    actives.size === 0 ? r.rows : r.rows.filter((l) => actives.has(l.zone_id));
+  if (lignes.length > 0) {
     return Object.freeze(
-      r.rows.map((l) =>
+      lignes.map((l) =>
         Object.freeze({
           type: "zone" as const,
           id: l.zone_id,
