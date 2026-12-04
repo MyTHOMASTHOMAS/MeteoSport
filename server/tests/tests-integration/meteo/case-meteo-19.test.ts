@@ -30,6 +30,7 @@ import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -131,12 +132,12 @@ const COLLECTES = Object.freeze([
         9: 1,
         10: 2,
         11: 3,
-      }) as Readonly<Record<number, number>>,
+      }),
       B: Object.freeze({
         9: 0,
         10: 5,
         // 11 absente
-      }) as Readonly<Record<number, number>>,
+      }),
     }),
   }),
   Object.freeze({
@@ -147,12 +148,12 @@ const COLLECTES = Object.freeze([
         // 9 absente
         10: 4,
         11: 6,
-      }) as Readonly<Record<number, number>>,
+      }),
       B: Object.freeze({
         // 9 absente
         10: 7,
         // 11 absente
-      }) as Readonly<Record<number, number>>,
+      }),
     }),
   }),
 ]);
@@ -232,7 +233,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 /** Prévisions d'une zone pour une collecte — Données (autres mesures présentes). */
@@ -275,17 +276,17 @@ function creerSourceSimulee(): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone inconnue ${zoneId}`), {
+        return Promise.reject<never>(Object.assign(new Error(`zone inconnue ${zoneId}`), {
           code: "ZONE_INCONNUE",
-        });
+        }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateReception,
         natureDate: "producteur",
@@ -293,7 +294,7 @@ function creerSourceSimulee(): SourceSimulee {
           zoneId,
           previsionsHoraires: parZone,
         }),
-      });
+      }));
     },
   };
   return source;
@@ -509,12 +510,6 @@ typesDonnees: Object.freeze(["previsions"]),
   };
 }
 
-function commeObjet(valeur: unknown): Record<string, unknown> | null {
-  if (valeur !== null && typeof valeur === "object" && !Array.isArray(valeur)) {
-    return valeur as Record<string, unknown>;
-  }
-  return null;
-}
 
 function champ(
   objet: Record<string, unknown> | null,
@@ -552,7 +547,7 @@ function hhMmReunion(valeur: unknown): string | null {
       hour12: false,
     });
   }
-  const s = String(valeur);
+  const s = enTexte(valeur);
   const mFuseau = s.match(/T(\d{2}:\d{2}).*(?:\+04:00|Indian\/Reunion)/);
   if (mFuseau?.[1]) return mFuseau[1];
   const mUtc = s.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);

@@ -167,8 +167,7 @@ export function calculerNiveauUtilisateur(
   const parametres = contexte.parametres ?? {};
   const paliersBruts =
     parametres.paliersVma ??
-    (contexte.tablesRegles?.paliersVma as
-      readonly PalierVmaCalcul[] | undefined);
+    (contexte.tablesRegles?.paliersVma);
   if (paliersBruts === undefined) {
     throw new RangeError("parametres.paliersVma : liste attendue");
   }

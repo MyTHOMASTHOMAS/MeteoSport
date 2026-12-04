@@ -120,7 +120,7 @@ function contextePourDuree(dureeHeures: number): ContexteCalcul {
     tablesRegles: {
       ravitaillement: REGLE_RAVITAILLEMENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function eauDuResultat(resultat: ResultatQuantitesInspecte): number {

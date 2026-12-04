@@ -36,6 +36,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Vue d'inspection permissive de `DefinitionRoute` : variantes de noms de champs tolérées par le CASE. */
 type DefinitionRouteInspecte = DefinitionRoute & {
@@ -212,7 +213,7 @@ function formaterDateJour(valeur: unknown): string {
     }
     return valeur.slice(0, 10);
   }
-  return String(valeur ?? "");
+  return enTexte(valeur ?? "");
 }
 
 function normaliserBooleen(valeur: unknown): boolean | undefined {
@@ -433,7 +434,7 @@ function materialiserChemin(
   ids: { sentierId: string; alerteId: string },
 ): string {
   return chemin
-    .replace(/:id\b/g, (match, offset, source) => {
+    .replace(/:id\b/g, (match, offset: number, source: string) => {
       const avant = String(source).slice(0, offset);
       if (avant.includes("/alertes")) {
         return ids.alerteId;
@@ -485,7 +486,7 @@ async function appeler(
   client: ClientTest,
   methode: string,
   chemin: string,
-  corps: unknown | null,
+  corps: unknown,
 ): Promise<ReponseHttp> {
   const init: RequestInit = { method: methode };
   if (corps !== null && methode !== "GET" && methode !== "HEAD") {
@@ -527,7 +528,7 @@ async function lireIdCompte(
   if (id === undefined || id === null) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  return String(id);
+  return enTexte(id);
 }
 
 async function compteExiste(
@@ -764,7 +765,7 @@ async function lireIdAlerteActive(accesBdd: AccesBdd): Promise<string> {
   if (id === undefined || id === null) {
     throw new Error("aucune alerte active en base");
   }
-  return String(id);
+  return enTexte(id);
 }
 
 /**
@@ -773,7 +774,7 @@ async function lireIdAlerteActive(accesBdd: AccesBdd): Promise<string> {
 function construireDemandeAdmin(
   route: DefinitionRouteInspecte,
   contexte: { alerteId: string },
-): { methode: string; chemin: string; corps: unknown | null } {
+): { methode: string; chemin: string; corps: unknown } {
   const methode = String(route.methode ?? route.method ?? "GET").toUpperCase();
   const cheminModele = String(route.chemin ?? route.path ?? "");
   const chemin = materialiserChemin(cheminModele, {
@@ -986,7 +987,7 @@ function construireEssaiMoi(params: {
   operation: (typeof OPERATIONS)[number];
   facon: FaconId;
   idJulien: string;
-}): { chemin: string; corps: unknown | null } {
+}): { chemin: string; corps: unknown } {
   const { operation, facon, idJulien } = params;
   const corpsBase =
     operation.corps === null
@@ -1121,7 +1122,7 @@ describe("CASE-AUTH-40 — administrateur sans accès données personnelles", ()
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_NADIA_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
@@ -1152,7 +1153,7 @@ describe("CASE-AUTH-40 — administrateur sans accès données personnelles", ()
   });
 
   it("test_CASE_AUTH_40_administrateur_sans_acces_donnees_personnelles", async () => {
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     expect(Array.isArray(registre)).toBe(true);
 
     // A = nombre de fonctions d'administration lues dans le registre

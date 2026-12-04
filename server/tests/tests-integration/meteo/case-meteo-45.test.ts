@@ -45,6 +45,7 @@ import { creerMeteoFranceVigilanceProvider } from "../../../src/libs/sources/met
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -316,7 +317,7 @@ async function repondrePourMeta(
     });
   }
 
-  return HttpResponse.json((corpsSelonMode(meta)) as unknown as Parameters<typeof HttpResponse.json>[0]);
+  return HttpResponse.json((corpsSelonMode(meta)) as Parameters<typeof HttpResponse.json>[0]);
 }
 
 const gardeReseauMsw = setupServer(
@@ -479,7 +480,7 @@ function idsDepuisRegistre(registre: unknown): string[] {
       .map((s) => {
         if (s && typeof s === "object") {
           const o = s as Record<string, unknown>;
-          return String(o.id ?? o.identifiant ?? o.code ?? "");
+          return enTexte(o.id ?? o.identifiant ?? o.code ?? "");
         }
         return String(s);
       })
@@ -524,21 +525,21 @@ function creerConnecteur(
       httpJson,
       horloge,
       baseUrl: URL_FORECAST,
-    }) as SourceExterne;
+    });
   }
   if (meta.idRegistre === "openMeteoMarine") {
     return creerOpenMeteoMarineProvider({
       httpJson,
       horloge,
       baseUrl: URL_MARINE,
-    }) as SourceExterne;
+    });
   }
   return creerMeteoFranceVigilanceProvider({
     httpJson,
     horloge,
     baseUrl: URL_VIGILANCE,
     cleApi: CLE_VIGILANCE_TEST,
-  }) as SourceExterne;
+  });
 }
 
 async function collecter(
@@ -590,7 +591,7 @@ function typeEchecDe(resultat: unknown): TypeEchec | null {
     // Exception typée ?
     return null;
   }
-  const code = String(
+  const code = enTexte(
     o.code ?? o.type ?? o.kind ?? o.statut ?? o.echec ?? "",
   ).toLowerCase();
   const t = texteSerre(o).toLowerCase();
@@ -793,7 +794,7 @@ describe("CASE-METEO-45 — réponses et erreurs de chaque connecteur", () => {
     expect(process.env.TZ ?? FUSEAU_PROCESSUS).toBe(FUSEAU_PROCESSUS);
 
     const horlogeRegistre = creerHorlogePilotable(INSTANT);
-    const deps = await creerDependancesTest({
+    const deps = creerDependancesTest({
       horloge: horlogeRegistre,
       adaptateursHttpReels: true,
     });

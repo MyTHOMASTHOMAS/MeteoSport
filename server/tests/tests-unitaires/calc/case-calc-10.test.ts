@@ -143,7 +143,7 @@ function contextePourMeteo(
     tablesRegles: {
       ravitaillement: REGLE_RAVITAILLEMENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function eauDuResultat(resultat: ResultatQuantitesInspecte): number {

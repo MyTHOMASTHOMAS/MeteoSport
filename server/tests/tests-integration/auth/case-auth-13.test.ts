@@ -202,7 +202,7 @@ describe("CASE-AUTH-13 — profil et classement retrouvés sur autre appareil", 
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);

@@ -241,7 +241,7 @@ describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
@@ -266,7 +266,7 @@ describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
   });
 
   it("test_CASE_AUTH_12_aucun_acces_interne_apres_deconnexion", async () => {
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     const routesUtilisateur = routesNiveauUtilisateur(registre);
     expect(routesUtilisateur.length).toBeGreaterThan(0);
 

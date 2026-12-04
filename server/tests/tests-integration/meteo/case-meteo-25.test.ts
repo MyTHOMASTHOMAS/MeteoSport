@@ -280,28 +280,28 @@ function creerLecteur(fichier: FeatureCollection): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier);
+        return Promise.resolve(JSON.stringify(fichier));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier);
+        return Promise.resolve(structuredClone(fichier));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function debutCreneau(jour: string, heure: number): string {
@@ -398,19 +398,19 @@ function creerSourceSimulee(
     atteindreQuota() {
       /* no-op */
     },
-    async collecter() {
+    collecter() {
       source.compteurAppels += 1;
       if (source.mode === "panne") {
-        throw Object.assign(new Error(`source ${id} en panne`), {
+        return Promise.reject(Object.assign(new Error(`source ${id} en panne`), {
           code: "SOURCE_INDISPONIBLE",
-        });
+        }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateReception,
         natureDate: "producteur",
         donnees: source.payload,
-      });
+      }));
     },
   };
   return source;
@@ -629,19 +629,6 @@ async function creerEtConnecter(adresse: string): Promise<ClientTest> {
   return client;
 }
 
-async function reconnecter(adresse: string): Promise<ClientTest> {
-  const client = creerClientTest(adresse);
-  const connexion = await client.fetch("/api/auth/connexion", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      identifiant: COMPTE_UTILISATEUR.identifiant,
-      motDePasse: COMPTE_UTILISATEUR.motDePasse,
-    }),
-  });
-  expect(connexion.status).toBe(200);
-  return client;
-}
 
 async function lireJson(
   client: ClientTest,

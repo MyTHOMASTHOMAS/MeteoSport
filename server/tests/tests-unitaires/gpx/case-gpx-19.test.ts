@@ -138,7 +138,7 @@ function gelerProfond<T>(valeur: T): T {
 
 function chargerJeu(): JeuGpx19 {
   const brut = JSON.parse(fs.readFileSync(CHEMIN_JEU, "utf8")) as JeuGpx19;
-  return gelerProfond(brut) as JeuGpx19;
+  return gelerProfond(brut);
 }
 
 function avecParametres(
@@ -157,7 +157,7 @@ function avecParametres(
       toleranceEcartM: TOLERANCE_ECART_M,
       toleranceDistancePct: TOLERANCE_DISTANCE_PCT,
     }),
-  }) as ContexteSimplificationGpx;
+  });
 }
 
 function idsTrace(resultat: ResultatSimplificationGpx): readonly string[] {
@@ -205,7 +205,7 @@ function ecartMaximalM(resultat: ResultatSimplificationGpx): number {
     resultat.ecartMaximalM ??
     (resultat as { ecartMaximal?: number }).ecartMaximal;
   expect(typeof v === "number", "écart maximal effectif numérique").toBe(true);
-  return v as number;
+  return v;
 }
 
 function ecartDistancePct(resultat: ResultatSimplificationGpx): number {
@@ -213,7 +213,7 @@ function ecartDistancePct(resultat: ResultatSimplificationGpx): number {
     resultat.ecartDistancePct ??
     (resultat as { ecartDistance?: number }).ecartDistance;
   expect(typeof v === "number", "écart de distance numérique").toBe(true);
-  return v as number;
+  return v;
 }
 
 function depassementEcart(resultat: ResultatSimplificationGpx): boolean {

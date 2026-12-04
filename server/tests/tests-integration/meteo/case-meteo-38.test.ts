@@ -38,6 +38,7 @@ import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const JOUR = "2027-01-15";
@@ -348,28 +349,28 @@ function creerLecteur(fichier: FichierDecoupage): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier.contenu);
+        return Promise.resolve(JSON.stringify(fichier.contenu));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier.contenu);
+        return Promise.resolve(structuredClone(fichier.contenu));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creerSource(
@@ -391,14 +392,14 @@ function creerSource(
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object"
-          ? (payload as Record<string, unknown>)[zoneId]
+          ? (payload)[zoneId]
           : undefined;
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateMaj,
         donnees: Object.freeze({
@@ -407,7 +408,7 @@ function creerSource(
             ? { valeur: parZone }
             : { valeur: payload }),
         }),
-      });
+      }));
     },
   };
   return source;
@@ -577,7 +578,7 @@ function extraireTemperature09h(corps: unknown): number | null {
       return;
     }
     const o = n as Record<string, unknown>;
-    const heure = String(o.heure ?? o.creneau ?? "");
+    const heure = enTexte(o.heure ?? o.creneau ?? "");
     const est09 =
       heure.includes("09:00") ||
       heure.includes("09h00") ||
@@ -613,7 +614,7 @@ function vigilanceMajeureAffichee(corps: unknown): boolean {
           const i = item as Record<string, unknown>;
           return (
             i.majeure === true ||
-            String(i.niveau ?? "").toLowerCase().includes("majeur")
+            enTexte(i.niveau ?? "").toLowerCase().includes("majeur")
           );
         }
         return false;

@@ -153,7 +153,7 @@ function contextePour(
       paliersVma: PALIERS_VMA,
       ravitaillement: REGLE_RAVITAILLEMENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 type BundleCalcul = {

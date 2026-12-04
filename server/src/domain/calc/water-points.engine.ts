@@ -51,8 +51,7 @@ const AVERTISSEMENT_R09: AvertissementR09 = Object.freeze({
  * @returns Distance en mètres (défaut large si absent).
  */
 function lireRayonMaxM(contexte: Readonly<ContexteCalcul>): number {
-  const p = contexte.parametres as
-    Readonly<Record<string, unknown>> | undefined;
+  const p = contexte.parametres;
   const brut = p?.distanceMaxPointEauMetres ?? p?.rayonMaxM;
   if (typeof brut === "number" && Number.isFinite(brut)) {
     return brut;
@@ -95,7 +94,7 @@ function isSourceDepassee(
   contexte: Readonly<ContexteCalcul>,
 ): boolean {
   const ageMaxJours = (
-    contexte.parametres as Readonly<Record<string, unknown>> | undefined
+    contexte.parametres
   )?.ageMaxPointsEauJours;
   const maintenant = lireMaintenant(contexte);
   if (

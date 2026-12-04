@@ -84,7 +84,7 @@ export function creerControleurMeteo(
   const zonesConnues = indexerZonesConnues(decoupageMeteo);
 
   const lirePrevisionsZone = envelopperAsync(async (req, res) => {
-    const params = schemaParametresZone.safeParse(req.params as unknown);
+    const params = schemaParametresZone.safeParse(req.params);
     if (!params.success) {
       const motif = params.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
       throw new ErreurRequeteInvalide(motif);

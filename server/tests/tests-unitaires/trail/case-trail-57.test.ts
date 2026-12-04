@@ -30,6 +30,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const ID_A = "A";
 const ID_B = "B";
@@ -168,7 +169,7 @@ function gelerProfond<T>(valeur: T): T {
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiers(trajet: TrajetChoisi): string[] {

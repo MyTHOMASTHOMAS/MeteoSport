@@ -34,6 +34,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -193,7 +194,7 @@ function construireGrapheTest(tousDansPanel: boolean): GrapheSentiers {
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDuTrajet(trajet: TrajetChoisi): PassageTrajet[] {
@@ -251,7 +252,7 @@ function longueurKm(trajet: TrajetChoisi): number | null {
 
 function noeudRattacheId(rattache: PointRattache): string {
   const o = rattache as unknown as Record<string, unknown>;
-  return String(
+  return enTexte(
     o.jonctionId ??
       o.noeudId ??
       o.pointId ??

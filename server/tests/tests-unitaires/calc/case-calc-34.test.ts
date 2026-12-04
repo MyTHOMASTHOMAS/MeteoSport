@@ -219,7 +219,7 @@ function listerJeuxReference(): readonly {
       attendu && typeof attendu === "object",
       `${nom} : champ attendu / resultatAttendu obligatoire`,
     ).toBe(true);
-    return { chemin, jeu: gelerProfond(brut) as JeuReferenceCalc };
+    return { chemin, jeu: gelerProfond(brut) };
   });
 }
 
@@ -259,7 +259,7 @@ function contextePourExecution(
     horloge,
     previsions,
     criteres,
-  }) as ContexteCalcul;
+  });
 }
 
 function executerPipeline(contexte: ContexteCalcul): PipelineCalcul {
@@ -273,9 +273,9 @@ function executerPipeline(contexte: ContexteCalcul): PipelineCalcul {
 }
 
 function attenduDuJeu(jeu: JeuReferenceCalc): AttenduPerimetre {
-  const base = (jeu.attendu ?? jeu.resultatAttendu ?? {}) as AttenduPerimetre;
+  const base = (jeu.attendu ?? jeu.resultatAttendu ?? {});
   const trace = base.trace ?? jeu.traceAttendue;
-  return gelerProfond({ ...base, trace }) as AttenduPerimetre;
+  return gelerProfond({ ...base, trace });
 }
 
 function extraitPerimetreCalcule(pipeline: PipelineCalcul): Record<string, unknown> {

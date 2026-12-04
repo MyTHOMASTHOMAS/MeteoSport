@@ -57,9 +57,6 @@ const ID_S9 = "S9";
 const ID_A = "A";
 const ID_B = "B";
 const ID_C = "C";
-const ID_D = "D";
-const ID_E = "E";
-const ID_N = "N";
 
 const DENIVELE_MIN_M = 1_800;
 const DENIVELE_PROCHE_M = 900;
@@ -153,7 +150,7 @@ function corpsSansParcoursProche(): unknown {
 function installerFetch(ctrl: ControleFetch): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL, init?: RequestInit) => {
+    vi.fn((entree: RequestInfo | URL, init?: RequestInit) => {
       const url = urlDepuisEntree(entree);
       if (
         url.includes(CHEMIN_RECHERCHE) &&
@@ -161,14 +158,14 @@ function installerFetch(ctrl: ControleFetch): void {
       ) {
         ctrl.recherches += 1;
         if (ctrl.mode === "avec_proche") {
-          return reponseJson(corpsAvecParcoursProche(), 200);
+          return Promise.resolve(reponseJson(corpsAvecParcoursProche(), 200));
         }
         if (ctrl.mode === "trajet_choisi_s9") {
-          return reponseJson(corpsTrajetChoisiS9(), 200);
+          return Promise.resolve(reponseJson(corpsTrajetChoisiS9(), 200));
         }
-        return reponseJson(corpsSansParcoursProche(), 200);
+        return Promise.resolve(reponseJson(corpsSansParcoursProche(), 200));
       }
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }

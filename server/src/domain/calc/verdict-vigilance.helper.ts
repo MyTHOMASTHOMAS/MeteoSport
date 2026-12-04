@@ -55,6 +55,19 @@ function isSourceVigilanceAbsente(
 }
 
 /**
+ * Convertit une valeur scalaire en texte ; tout autre valeur donne le défaut.
+ *
+ * @param valeur - Valeur lue dans le contexte.
+ * @param defaut - Texte si la valeur n'est ni chaîne ni nombre.
+ * @returns Le texte.
+ */
+function texteOuDefaut(valeur: unknown, defaut: string): string {
+  if (typeof valeur === "string") return valeur;
+  if (typeof valeur === "number") return String(valeur);
+  return defaut;
+}
+
+/**
  * Traite les vigilances officielles du contexte.
  *
  * @param contexte - Contexte de calcul.
@@ -96,21 +109,22 @@ export function traiterVigilances(
   const criteres: CritereVerdict[] = [];
   let plancher: NiveauVerdict = VERDICT_FAVORABLE;
   for (const v of vigilances ?? []) {
-    const commune = String(v.commune ?? "");
+    const commune = texteOuDefaut(v.commune, "");
+    const niveau = texteOuDefaut(v.niveau, "");
     if (communes.length > 0 && !communes.includes(commune)) {
       continue;
     }
     if (v.majeure !== true) continue;
     plancher = VERDICT_A_RISQUE;
     alertes.push({
-      libelle: `vigilance ${String(v.niveau ?? "majeure")} ${commune}`,
+      libelle: `vigilance ${niveau || "majeure"} ${commune}`,
       commune,
-      niveau: String(v.niveau ?? ""),
+      niveau,
       majeure: true,
       prioritaire: true,
     });
     criteres.push({
-      libelle: `vigilance ${String(v.niveau ?? "majeure")}`,
+      libelle: `vigilance ${niveau || "majeure"}`,
       commune,
       niveau: VERDICT_A_RISQUE,
       issue: ISSUE_REGLE_DECLENCHEE,

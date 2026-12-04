@@ -34,6 +34,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -267,28 +268,28 @@ function creerLecteur(fichier: FeatureCollection): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier);
+        return Promise.resolve(JSON.stringify(fichier));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier);
+        return Promise.resolve(structuredClone(fichier));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creerSourceSimulee(): SourceSimulee {
@@ -309,17 +310,17 @@ function creerSourceSimulee(): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone inconnue ${zoneId}`), {
+        return Promise.reject(Object.assign(new Error(`zone inconnue ${zoneId}`), {
           code: "ZONE_INCONNUE",
-        });
+        }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateReception,
         natureDate: "producteur",
@@ -327,7 +328,7 @@ function creerSourceSimulee(): SourceSimulee {
           zoneId,
           previsionsHoraires: parZone,
         }),
-      });
+      }));
     },
   };
   return source;
@@ -456,7 +457,7 @@ function listeJours(corps: unknown): unknown[] {
 
 function dateJour(jour: unknown): string {
   const o = commeObjet(jour);
-  if (!o) return String(jour ?? "");
+  if (!o) return enTexte(jour ?? "");
   const d = o.date ?? o.jour ?? o.dateLocale ?? o.jourLocal;
   return typeof d === "string" ? d.slice(0, 10) : "";
 }
@@ -593,7 +594,7 @@ function assertConsultation(
 
   for (let i = 0; i < consultation.jours.length; i += 1) {
     const attendu = consultation.jours[i]!;
-    const obtenu = temperatureRepresentative(jours[i]!);
+    const obtenu = temperatureRepresentative(jours[i]);
     if (attendu.temperatureC === "indisponible") {
       expect(obtenu, `${attendu.date} indisponible`).toBe("indisponible");
       // Pas de répétition des 27 °C du 17/01 sur le 18/01.

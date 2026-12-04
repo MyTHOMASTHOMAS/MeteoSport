@@ -31,6 +31,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : Julien 15/01/2027 10h00 Réunion ; Sarah 16/01/2027 10h00. */
 const INSTANT_JULIEN_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -215,7 +216,7 @@ function formaterDateJour(valeur: unknown): string {
     }
     return valeur.slice(0, 10);
   }
-  return String(valeur ?? "");
+  return enTexte(valeur ?? "");
 }
 
 function normaliserBooleen(valeur: unknown): boolean | undefined {
@@ -462,7 +463,7 @@ function routesMonCompteAvecParamCompte(
     if (!chemin.startsWith("/api/moi")) {
       return false;
     }
-    const description = String(
+    const description = enTexte(
       (route as { description?: unknown }).description ?? "",
     );
     const schema = JSON.stringify(
@@ -504,7 +505,7 @@ async function appeler(
   client: ClientTest,
   methode: string,
   chemin: string,
-  corps: unknown | null,
+  corps: unknown,
 ): Promise<ReponseHttp> {
   const init: RequestInit = { method: methode };
   if (corps !== null && methode !== "GET" && methode !== "HEAD") {
@@ -549,7 +550,7 @@ async function lireIdCompte(
   if (id === undefined || id === null) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  return String(id);
+  return enTexte(id);
 }
 
 async function compteExiste(
@@ -765,7 +766,7 @@ function construireEssai(params: {
   facon: FaconId;
   idSarah: string;
   idInexistant: string;
-}): { chemin: string; corps: unknown | null } {
+}): { chemin: string; corps: unknown } {
   const { operation, facon, idSarah, idInexistant } = params;
   const corpsBase =
     operation.corps === null
@@ -915,7 +916,7 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_JULIEN_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
@@ -948,7 +949,7 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
   it("test_CASE_AUTH_39_acces_croise_refuse_pour_chaque_operation", async () => {
     // Alors — aucune fonction « mon compte » du registre ne prévoit de paramètre
     // pour choisir un compte (ADR-004 / ADR-011 point 19)
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     expect(Array.isArray(registre)).toBe(true);
     expect(registre.length).toBeGreaterThan(0);
     const routesAvecParam = routesMonCompteAvecParamCompte(registre);

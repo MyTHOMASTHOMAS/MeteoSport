@@ -120,10 +120,11 @@ export function motifHorsEmprise(
  * @returns L'altitude, ou `undefined` si absente / non numérique.
  */
 export function lireAltitudeSommet(
-  sommet: Readonly<Coordonnee3d> | Readonly<PointAltitude> | unknown,
+  sommet: unknown,
 ): number | undefined {
+  // Attendu : Coordonnee3d ou PointAltitude, mais la donnée importée n'est pas fiable.
   if (Array.isArray(sommet)) {
-    const alt = sommet[2];
+    const alt: unknown = (sommet as readonly unknown[])[2];
     return typeof alt === "number" && Number.isFinite(alt) ? alt : undefined;
   }
   if (sommet !== null && typeof sommet === "object") {

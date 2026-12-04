@@ -212,7 +212,7 @@ function contexteAvecProfilEffectif(
       }),
       ravitaillement: REGLE_RAVITAILLEMENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function contexteTemps(profilEffectif: ProfilEffectif): ContexteCalcul {
@@ -230,7 +230,7 @@ function contexteTemps(profilEffectif: ProfilEffectif): ContexteCalcul {
         kmPar100mDenivelePositif: 1,
       }),
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function eauDuResultat(resultat: ResultatQuantitesInspecte): number {

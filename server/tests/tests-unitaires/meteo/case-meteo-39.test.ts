@@ -31,6 +31,7 @@ import {
   type TronconParZone,
   type ZoneMeteo,
 } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const LAT = -21.05;
@@ -125,7 +126,7 @@ function point3d(lon: number, lat: number, alt: number): Point3D {
     longitude: lon,
     latitude: lat,
     altitude: alt,
-  }) as Point3D;
+  });
 }
 
 /** Tronçon T1 — Gherkin A→D à latitude constante. */
@@ -216,7 +217,7 @@ function zoneIdPartie(p: TronconParZone): string | null {
     if (typeof z.identifiant === "string") return z.identifiant;
   }
   if (o.aucuneZone === true || o.sansZone === true) return null;
-  return o.zoneId === null ? null : String(o.zoneId ?? "");
+  return o.zoneId === null ? null : enTexte(o.zoneId ?? "");
 }
 
 function lonDebut(p: TronconParZone): number {

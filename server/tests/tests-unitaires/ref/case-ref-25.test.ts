@@ -22,6 +22,7 @@ import { describe, expect, it } from "vitest";
 
 import { schemaImportParcoursPilote } from "../../../src/config/referential-import.config.js";
 import { controlerPanelPilote } from "../../../src/domain/referential/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Identifiants des 3 parcours pilotes uniques — Données CASE. */
 const ID_POSSESSION_MAFATE = "possession-mafate";
@@ -152,11 +153,11 @@ function controlerOuLever(
 ): ResultatControlePanel {
   try {
     // Signature attendue (import-check) : panel = liste ordonnée des parcours.
-    return controlerPanelPilote(panel) as ResultatControlePanel;
+    return controlerPanelPilote(panel);
   } catch (erreur) {
     // Refus par exception (panel fermé) — aucun filtrage métier inventé ici.
     const message =
-      erreur instanceof Error ? erreur.message : String(erreur ?? "");
+      erreur instanceof Error ? erreur.message : enTexte(erreur ?? "");
     const horsPanel = panel.find(
       (p) => p.id === ID_GRAND_BENARE || p.id === ID_ROCHE_ECRITE_VARIANTE,
     );

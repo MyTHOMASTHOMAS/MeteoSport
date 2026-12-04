@@ -70,7 +70,7 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
       "verdict.engine",
       "travel-time.engine",
     ] as const),
-    module: calcDomaine as Record<string, unknown>,
+    module: calcDomaine,
     candidats: Object.freeze([
       "evaluerVerdict",
       "calculerVerdict",
@@ -87,7 +87,7 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
       "constrained-path.engine",
       "advised-route.engine",
     ] as const),
-    module: trailDomaine as Record<string, unknown>,
+    module: trailDomaine,
     candidats: Object.freeze([
       "trouverCheminContraint",
       "calculerCheminContraint",
@@ -100,14 +100,14 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
     sousDomaine: "peche",
     indexId: "SRV-DOM-053",
     moteurs: Object.freeze(["spot-scoring.engine"] as const),
-    module: pecheDomaine as Record<string, unknown>,
+    module: pecheDomaine,
     candidats: Object.freeze(["scorerSpots", "classerSpots", "evaluerSpots"]),
   }),
   Object.freeze({
     sousDomaine: "comp",
     indexId: "SRV-DOM-060",
     moteurs: Object.freeze(["comparator.engine"] as const),
-    module: compDomaine as Record<string, unknown>,
+    module: compDomaine,
     candidats: Object.freeze([
       "comparerActivites",
       "calculerScoreComparatif",
@@ -121,7 +121,7 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
       "track-simplification.engine",
       "gpx-document.engine",
     ] as const),
-    module: gpxDomaine as Record<string, unknown>,
+    module: gpxDomaine,
     candidats: Object.freeze([
       "simplifierTrace",
       "construireDocumentGpx",
@@ -231,7 +231,7 @@ function deepFreeze<T>(valeur: T): T {
   }
   const objet = valeur as object;
   for (const cle of Reflect.ownKeys(objet)) {
-    const enfant = Reflect.get(objet, cle);
+    const enfant: unknown = Reflect.get(objet, cle);
     if (enfant !== null && typeof enfant === "object") {
       deepFreeze(enfant);
     }

@@ -293,7 +293,7 @@ describe("CASE-AUTH-65 — effacement utilisateur garde le consentement", () => 
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_INSCRIPTION_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);

@@ -40,6 +40,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -224,7 +225,7 @@ function tenterTrajetChoisi(
       deniveleAccepteM: options.deniveleAccepteM,
       difficulteMaximale: null,
     }),
-  ) as TrajetChoisi | null | undefined;
+  );
 }
 
 function diagnostiquer(
@@ -260,7 +261,7 @@ function codesContraintes(
   return liste.map((c) => {
     if (typeof c === "string") return c;
     const co = c as Record<string, unknown>;
-    return String(
+    return enTexte(
       co.code ??
         co.contrainte ??
         co.type ??
@@ -323,7 +324,7 @@ function trajetChoisiDuResultat(
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDuParcours(parcours: TrajetChoisi): PassageTrajet[] {
@@ -339,7 +340,7 @@ function passagesAller(parcours: TrajetChoisi): PassageTrajet[] {
       (p as unknown as Record<string, unknown>).sens ??
       (p as unknown as Record<string, unknown>).sensPassage;
     if (sens == null) return true;
-    const t = String(sens).toLowerCase();
+    const t = enTexte(sens).toLowerCase();
     return !t.includes("retour");
   });
 }
@@ -350,7 +351,7 @@ function passagesRetour(parcours: TrajetChoisi): PassageTrajet[] {
       (p as unknown as Record<string, unknown>).sens ??
       (p as unknown as Record<string, unknown>).sensPassage;
     if (sens == null) return false;
-    return String(sens).toLowerCase().includes("retour");
+    return enTexte(sens).toLowerCase().includes("retour");
   });
 }
 
@@ -361,12 +362,12 @@ function idsSentiersAller(parcours: TrajetChoisi): string[] {
 function finParcoursId(parcours: TrajetChoisi): string {
   const o = parcours as unknown as Record<string, unknown>;
   const direct = o.arriveeId ?? o.finId ?? o.jonctionArriveeId ?? o.extremiteId;
-  if (direct != null && String(direct) !== "") return String(direct);
+  if (direct != null && enTexte(direct) !== "") return enTexte(direct);
 
   const aller = passagesAller(parcours);
   expect(aller.length, "au moins un passage aller").toBeGreaterThan(0);
   const dernier = aller[aller.length-1] as unknown as Record<string, unknown>;
-  return String(
+  return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
       dernier.finId ??
@@ -385,7 +386,7 @@ function denivelePositifM(parcours: TrajetChoisi): number | null {
 function typeParcours(parcours: TrajetChoisi): string | null {
   const o = parcours as unknown as Record<string, unknown>;
   const t = o.type ?? o.typeTrajet ?? o.typeTrace;
-  return t == null ? null : String(t);
+  return t == null ? null : enTexte(t);
 }
 
 function assertAucunTrajetJusquaB(
@@ -397,9 +398,9 @@ function assertAucunTrajetJusquaB(
   const construitJusquaB =
     trajet != null &&
     typeof trajet === "object" &&
-    (finParcoursId(trajet as TrajetChoisi) === ID_B ||
-      idsSentiersAller(trajet as TrajetChoisi).includes(ID_S2) ||
-      idsSentiersAller(trajet as TrajetChoisi).includes(ID_S5));
+    (finParcoursId(trajet) === ID_B ||
+      idsSentiersAller(trajet).includes(ID_S2) ||
+      idsSentiersAller(trajet).includes(ID_S5));
   expect(
     construitJusquaB,
     "aucun trajet choisi construit jusqu'à B",

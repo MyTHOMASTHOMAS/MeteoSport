@@ -231,7 +231,7 @@ describe("CASE-GPX-01 — un seul tracé validé, choisi ou conseillé", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_PREPARATION_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);

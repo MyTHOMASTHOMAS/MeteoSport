@@ -51,7 +51,7 @@ type ClientTest = ReturnType<typeof creerClientTest>;
 
 function lireMessage(corps: unknown): string {
   if (corps !== null && typeof corps === "object" && "message" in corps) {
-    const message = (corps as { message: unknown }).message;
+    const message = (corps).message;
     return typeof message === "string" ? message : "";
   }
   return "";
@@ -172,7 +172,7 @@ describe("CASE-AUTH-04 — identifiant déjà utilisé, inscription refusée", (
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
@@ -221,7 +221,7 @@ describe("CASE-AUTH-04 — identifiant déjà utilisé, inscription refusée", (
 
     // Alors — refus 409 (identifiant déjà utilisé, SRV-CTL-001)
     expect(seconde.statut).toBe(409);
-    expect(seconde.corps).toEqual({ message: expect.any(String) });
+    expect(seconde.corps).toEqual({ message: expect.any(String) as unknown });
 
     // Motif : seulement indisponibilité de l'identifiant (aucune autre donnée du compte)
     const message = lireMessage(seconde.corps).toLocaleLowerCase("fr-FR");

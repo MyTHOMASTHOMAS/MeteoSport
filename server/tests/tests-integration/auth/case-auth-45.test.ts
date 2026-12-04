@@ -31,6 +31,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : instants Réunion pour l'historique (accord / retrait / accord). */
 const INSTANT_INSCRIPTION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -331,7 +332,7 @@ async function lireIdCompte(
   if (id === undefined || id === null) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  return String(id);
+  return enTexte(id);
 }
 
 async function lireHacheCompte(
@@ -709,7 +710,7 @@ describe("CASE-AUTH-45 — suppression efface toutes les données personnelles",
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_INSCRIPTION_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (

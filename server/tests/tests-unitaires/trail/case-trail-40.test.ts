@@ -39,6 +39,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const ID_A = "A";
 const ID_B = "B";
@@ -171,7 +172,7 @@ function tenterTrajet(
 ): TrajetChoisi | null | undefined {
   return construireTrajetChoisi(
     gelerProfond({ graphe, ...criteres(difficulteMaximale) }),
-  ) as TrajetChoisi | null | undefined;
+  );
 }
 
 function diagnostiquer(
@@ -197,7 +198,7 @@ function codesContraintes(
   return liste.map((c) => {
     if (typeof c === "string") return c;
     const co = c as Record<string, unknown>;
-    return String(
+    return enTexte(
       co.code ??
         co.contrainte ??
         co.type ??
@@ -256,7 +257,7 @@ function parcoursProcheDuResultat(
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
@@ -269,11 +270,11 @@ function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
 function finParcoursId(parcours: TrajetChoisi): string {
   const o = parcours as unknown as Record<string, unknown>;
   const direct = o.arriveeId ?? o.finId ?? o.jonctionArriveeId;
-  if (direct != null && String(direct) !== "") return String(direct);
+  if (direct != null && enTexte(direct) !== "") return enTexte(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
   const dernier = passages[passages.length-1] as unknown as Record<string, unknown>;
-  return String(
+  return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
       dernier.finId ??
@@ -296,13 +297,13 @@ function cotationParcours(parcours: TrajetChoisi): string | null {
     o.difficulte ??
     o.difficulteGlobale ??
     o.cotationMaximale;
-  return c == null ? null : String(c);
+  return c == null ? null : enTexte(c);
 }
 
 function typeParcours(parcours: TrajetChoisi): string | null {
   const o = parcours as unknown as Record<string, unknown>;
   const t = o.type ?? o.typeTrajet ?? o.typeTrace;
-  return t == null ? null : String(t);
+  return t == null ? null : enTexte(t);
 }
 
 function longueurKm(trajet: TrajetChoisi): number | null {
@@ -334,8 +335,8 @@ describe("CASE-TRAIL-40 — difficulté bloquante avec parcours proche", () => {
     const jusquaB =
       trajetBloque != null &&
       typeof trajetBloque === "object" &&
-      (finParcoursId(trajetBloque as TrajetChoisi) === ID_B ||
-        idsSentiersOrdre(trajetBloque as TrajetChoisi).includes(ID_S1));
+      (finParcoursId(trajetBloque) === ID_B ||
+        idsSentiersOrdre(trajetBloque).includes(ID_S1));
     expect(jusquaB, "aucun trajet choisi jusqu'à B").toBe(false);
 
     const diag = diagnostiquer(graphe, COTATION_MOYEN);
@@ -344,7 +345,7 @@ describe("CASE-TRAIL-40 — difficulté bloquante avec parcours proche", () => {
 
     const min = deniveleMinimalNecessaireM(diag);
     expect(
-      min == null || Number.isNaN(min as number),
+      min == null || Number.isNaN(min),
       "aucun dénivelé minimal nécessaire",
     ).toBe(true);
 

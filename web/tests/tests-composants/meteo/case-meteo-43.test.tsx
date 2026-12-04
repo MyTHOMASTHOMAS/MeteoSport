@@ -152,7 +152,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: "24 °C",
     dateIso: "2027-01-15T09:00:00.000+04:00",
     typeHorodatage: "mise_a_jour" as const,
-    messages: Object.freeze([]) as readonly MessageType[],
+    messages: Object.freeze([]),
     ecran: "itin1" as const,
   }),
   gelerProfond({
@@ -162,7 +162,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: "18 °C",
     dateIso: "2027-01-15T07:00:00.000+04:00",
     typeHorodatage: "mise_a_jour" as const,
-    messages: Object.freeze(["panne"]) as readonly MessageType[],
+    messages: Object.freeze(["panne"] as const),
     ecran: "itin1" as const,
   }),
   gelerProfond({
@@ -172,7 +172,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: null,
     dateIso: "2027-01-14T22:00:00.000+04:00",
     typeHorodatage: "mise_a_jour" as const,
-    messages: Object.freeze(["indisponible"]) as readonly MessageType[],
+    messages: Object.freeze(["indisponible"] as const),
     ecran: "itin1" as const,
   }),
   gelerProfond({
@@ -185,7 +185,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     messages: Object.freeze([
       "panne",
       "indisponible",
-    ]) as readonly MessageType[],
+    ] as const),
     ecran: "itin1" as const,
   }),
   gelerProfond({
@@ -195,7 +195,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: "27 °C",
     dateIso: "2027-01-15T08:30:00.000+04:00",
     typeHorodatage: "reception" as const,
-    messages: Object.freeze([]) as readonly MessageType[],
+    messages: Object.freeze([]),
     ecran: "itin1" as const,
   }),
   gelerProfond({
@@ -208,7 +208,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     messages: Object.freeze([
       "panne",
       "indisponible",
-    ]) as readonly MessageType[],
+    ] as const),
     ecran: "itin1" as const,
   }),
   gelerProfond({
@@ -218,7 +218,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: "1 point",
     dateIso: "2027-01-10T12:00:00.000+04:00",
     typeHorodatage: "mise_a_jour" as const,
-    messages: Object.freeze([]) as readonly MessageType[],
+    messages: Object.freeze([]),
     ecran: "itin1" as const,
   }),
   gelerProfond({
@@ -228,7 +228,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: "houle de 1,2 m",
     dateIso: "2027-01-15T06:00:00.000+04:00",
     typeHorodatage: "mise_a_jour" as const,
-    messages: Object.freeze(["panne"]) as readonly MessageType[],
+    messages: Object.freeze(["panne"] as const),
     ecran: "spot" as const,
   }),
   gelerProfond({
@@ -238,7 +238,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: "vigilance majeure (orange)",
     dateIso: "2027-01-15T09:00:00.000+04:00",
     typeHorodatage: "mise_a_jour" as const,
-    messages: Object.freeze(["panne"]) as readonly MessageType[],
+    messages: Object.freeze(["panne"] as const),
     ecran: "spot" as const,
   }),
   gelerProfond({
@@ -251,7 +251,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     messages: Object.freeze([
       "panne",
       "indisponible",
-    ]) as readonly MessageType[],
+    ] as const),
     ecran: "spot" as const,
   }),
   gelerProfond({
@@ -261,7 +261,7 @@ const INFOS: readonly InfoAffichee[] = Object.freeze([
     valeur: null,
     dateIso: "2026-12-01T09:00:00.000+04:00",
     typeHorodatage: "mise_a_jour" as const,
-    messages: Object.freeze(["indisponible"]) as readonly MessageType[],
+    messages: Object.freeze(["indisponible"] as const),
     ecran: "itin2" as const,
   }),
 ]);
@@ -695,7 +695,7 @@ function PageItineraire(): JSX.Element {
   const { id } = useParams();
   const resultat =
     id === ID_ITIN_2 ? RESULTAT_ITINERAIRE_2 : RESULTAT_ITINERAIRE_1;
-  return <TrailResultPage key={id} resultat={resultat as never} />;
+  return <TrailResultPage key={id} resultat={resultat} />;
 }
 
 function monterApplication(entree: string): void {
@@ -721,7 +721,7 @@ async function allerVers(
 
   if (naviguer) {
     await act(async () => {
-      naviguer!(chemin);
+      await naviguer!(chemin);
     });
   } else {
     const lien =
@@ -773,26 +773,26 @@ describe("CASE-METEO-43 — dates et messages avec le bon élément", () => {
     });
 
     fetchOriginal = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
 
       if (/\/api\/session\b/.test(url)) {
-        return reponseJson(
+        return Promise.resolve(reponseJson(
           creerSessionOuverte("utilisateur.meteo43@exemple.re"),
-        );
+        ));
       }
 
       if (/\/api\/spots\//i.test(url)) {
-        return reponseJson(PAGE_SPOT);
+        return Promise.resolve(reponseJson(PAGE_SPOT));
       }
 
       const zone = /\/api\/meteo\/zones\/([^/]+)\/previsions/.exec(url);
       if (zone && PREVISIONS_ZONES[zone[1]!]) {
-        return reponseJson(PREVISIONS_ZONES[zone[1]!]);
+        return Promise.resolve(reponseJson(PREVISIONS_ZONES[zone[1]!]));
       }
 
-      return reponseJson({ message: "Ressource inconnue." }, 404);
-    }) as typeof fetch;
+      return Promise.resolve(reponseJson({ message: "Ressource inconnue." }, 404));
+    });
   });
 
   afterEach(() => {

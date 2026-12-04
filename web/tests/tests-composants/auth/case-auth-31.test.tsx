@@ -94,7 +94,7 @@ function caseAcceptationCgu(): HTMLElement {
 }
 
 function choixConsentement(): HTMLInputElement[] {
-  const radios = screen.queryAllByRole("radio") as HTMLInputElement[];
+  const radios = screen.queryAllByRole<HTMLInputElement>("radio");
   expect(
     radios,
     "les deux choix de consentement (accepter / refuser) sont attendus",
@@ -179,7 +179,7 @@ function assertVersionSharedAffichee(conteneur: HTMLElement): void {
  */
 function installerFetchCompteConnecte(): typeof fetch {
   const fetchOriginal = globalThis.fetch;
-  globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+  globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
     const url =
       typeof entree === "string"
         ? entree
@@ -193,20 +193,20 @@ function installerFetchCompteConnecte(): typeof fetch {
         headers: { "content-type": "application/json" },
       });
     if (url.includes("/api/session")) {
-      return json(creerSessionOuverte(IDENTIFIANT));
+      return Promise.resolve(json(creerSessionOuverte(IDENTIFIANT)));
     }
     if (url.includes("/api/moi/profil")) {
-      return json(creerProfil({ consentementActif: false }));
+      return Promise.resolve(json(creerProfil({ consentementActif: false })));
     }
     if (url.includes("/api/moi/consentement")) {
-      return json(creerConsentement("non_accorde"));
+      return Promise.resolve(json(creerConsentement("non_accorde")));
     }
 
-    return new Response(JSON.stringify({}), {
+    return Promise.resolve(new Response(JSON.stringify({}), {
       status: 200,
       headers: { "content-type": "application/json" },
-    });
-  }) as typeof fetch;
+    }));
+  });
   return fetchOriginal;
 }
 

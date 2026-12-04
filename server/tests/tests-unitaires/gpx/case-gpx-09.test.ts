@@ -90,7 +90,7 @@ function gelerProfond<T>(valeur: T): T {
 
 function chargerJeu(): JeuGpx09 {
   const brut = JSON.parse(fs.readFileSync(CHEMIN_JEU, "utf8")) as JeuGpx09;
-  return gelerProfond(brut) as JeuGpx09;
+  return gelerProfond(brut);
 }
 
 function pointsDeLaTrace(document: DocumentGpxInspecte): readonly PointTraceGpx[] {
@@ -122,12 +122,12 @@ function champAltitude(point: PointTraceGpx): {
   const cleEle = Object.prototype.hasOwnProperty.call(point, "ele");
   const cleAltitude = Object.prototype.hasOwnProperty.call(point, "altitude");
   if (cleEle) {
-    return { present: true, valeur: point.ele as number | null | undefined };
+    return { present: true, valeur: point.ele };
   }
   if (cleAltitude) {
     return {
       present: true,
-      valeur: point.altitude as number | null | undefined,
+      valeur: point.altitude,
     };
   }
   return { present: false, valeur: undefined };

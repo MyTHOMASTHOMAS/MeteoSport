@@ -65,7 +65,6 @@ const CHAMPS_FICHE = Object.freeze([
   "couvertureLaReunion",
 ] as const);
 
-type ChampFiche = (typeof CHAMPS_FICHE)[number];
 
 type CouvertureLaReunion = {
   readonly couverte: boolean | "" | "oui" | "non";
@@ -137,12 +136,12 @@ function ficheT2Complete(): FicheMutable {
 const SOURCES_APPELLEES_TEST: readonly SourceAppelee[] = gelerProfond([
   { id: ID_T1, mention: MENTION_T1 },
   { id: ID_T2, mention: MENTION_AUCUNE },
-]) as readonly SourceAppelee[];
+]);
 
 const CATALOGUE_TEST_CORRECT: readonly FicheSourceCatalogue[] = gelerProfond([
   ficheT1Complete(),
   ficheT2Complete(),
-]) as readonly FicheSourceCatalogue[];
+]);
 
 type ErreurCopie = {
   readonly n: number;
@@ -400,7 +399,7 @@ describe("CASE-METEO-01 — fiche complète et couverture La Réunion", () => {
     const resultatOk = controlerCatalogueSources(
       SOURCES_APPELLEES_TEST,
       CATALOGUE_TEST_CORRECT,
-    ) as ResultatControleCatalogueSources;
+    );
 
     expect(estAccepte(resultatOk)).toBe(true);
     expect(extraireErreurs(resultatOk).length).toBe(0);
@@ -419,7 +418,7 @@ describe("CASE-METEO-01 — fiche complète et couverture La Réunion", () => {
       const resultat = controlerCatalogueSources(
         SOURCES_APPELLEES_TEST,
         fichesIncorrectes,
-      ) as ResultatControleCatalogueSources;
+      );
 
       expect(
         estAccepte(resultat),
@@ -454,7 +453,7 @@ describe("CASE-METEO-01 — fiche complète et couverture La Réunion", () => {
 
   it("test_CASE_METEO_01_sources_appelees_non_vides_dans_l_application", () => {
     // Garde-fou revue : sources et mentions lues dans l'application (non recopiées).
-    const liste = sourcesAppellees as readonly SourceAppelee[];
+    const liste = sourcesAppellees;
     expect(
       Array.isArray(liste) ? liste.length : 0,
       "le catalogue applicatif des sources appelées ne doit pas être vide (N > 0)",

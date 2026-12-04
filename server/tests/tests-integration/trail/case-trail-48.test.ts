@@ -53,6 +53,7 @@ import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU = "+04:00";
 const JOUR = "2027-01-15";
@@ -158,7 +159,7 @@ type Contexte = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -205,10 +206,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => "{}",
-    lireFichierJson: async () => ({}),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve("{}"),
+    lireFichierJson: () => Promise.resolve({}),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
@@ -229,7 +230,7 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(
+    collecter(
       secteur: SecteurCollecte &
         Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
     ) {
@@ -238,19 +239,19 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return gelerProfond({
+        return Promise.resolve(gelerProfond({
           donnees: cible.payload,
           dateMiseAJour: cible.maj,
           dateReception: cible.rec,
           natureDate: "producteur",
-        });
+        }));
       }
-      return gelerProfond({
+      return Promise.resolve(gelerProfond({
         donnees: source.payloadDefaut,
         dateMiseAJour: source.majDefaut,
         dateReception: source.recDefaut,
         natureDate: "producteur",
-      });
+      }));
     },
   };
   return source;
@@ -479,7 +480,7 @@ function lireIdAlerte(corps: unknown): string | undefined {
   }
   const enregistre = corps as Record<string, unknown>;
   const id = enregistre.id ?? enregistre.alerteId ?? enregistre.identifiant;
-  return id === undefined || id === null ? undefined : String(id);
+  return id === undefined || id === null ? undefined : enTexte(id);
 }
 
 function texteAgrege(valeur: unknown): string {
@@ -629,7 +630,7 @@ function infoSentier(
     for (const e of liste) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
-      const id = String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
       if (id === sentierId) return o;
     }
   }
@@ -640,7 +641,7 @@ function lireEtat(info: Record<string, unknown> | null): string {
   if (!info) return "";
   const brut =
     info.etatAffiche ?? info.libelleEtat ?? info.etat ?? info.libelle;
-  const t = sansAccents(String(brut ?? ""));
+  const t = sansAccents(enTexte(brut ?? ""));
   if (t.includes("desactiv")) return "desactive";
   if (t.includes("ferm")) return "ferme";
   if (t.includes("ouvert")) return "ouvert";
@@ -659,7 +660,7 @@ function estRocheEcrite(conseille: Record<string, unknown> | null): boolean {
   const texte = sansAccents(texteAgrege(conseille));
   if (texte.includes("roche") && texte.includes("ecrite")) return true;
   if (texte.includes(sansAccents(ID_S7))) return true;
-  const nom = String(
+  const nom = enTexte(
     conseille.nom ?? conseille.parcoursNom ?? conseille.libelle ?? "",
   );
   return sansAccents(nom).includes("roche");
@@ -717,13 +718,13 @@ async function obtenirRechercheEtConseille(
     tc.corps != null &&
     typeof tc.corps === "object" &&
     !Array.isArray(tc.corps) &&
-    Object.keys(tc.corps as object).length > 0 &&
-    !("message" in (tc.corps as object) && Object.keys(tc.corps as object).length === 1)
+    Object.keys(tc.corps).length > 0 &&
+    !("message" in (tc.corps) && Object.keys(tc.corps).length === 1)
   ) {
     // Réponse dédiée sans enveloppe connue — conserver si non vide.
     const messageSeul =
       typeof (tc.corps as Record<string, unknown>).message === "string" &&
-      Object.keys(tc.corps as object).length <= 2;
+      Object.keys(tc.corps).length <= 2;
     if (!messageSeul && !conseille) {
       conseille = tc.corps as Record<string, unknown>;
     }

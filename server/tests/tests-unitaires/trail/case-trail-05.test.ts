@@ -38,6 +38,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions — Données CASE. */
 const ID_A = "A";
@@ -138,7 +139,7 @@ function normaliserSens(sens: unknown): "aller" | "retour" | null {
   if (sens === SENS_PASSAGE_RETOUR || sens === "retour" || sens === "RETOUR") {
     return "retour";
   }
-  const t = String(sens).toLowerCase();
+  const t = enTexte(sens).toLowerCase();
   if (t.includes("aller") && !t.includes("retour")) return "aller";
   if (t.includes("retour")) return "retour";
   return null;
@@ -146,7 +147,7 @@ function normaliserSens(sens: unknown): "aller" | "retour" | null {
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function resumePassages(

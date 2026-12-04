@@ -6,7 +6,6 @@
  * @packageDocumentation
  */
 import type {
-  ConseilleDetailFaits,
   FaitsExplication,
   SentierEviteFaits,
 } from "./explanation-facts.engine.js";
@@ -119,7 +118,7 @@ function phraseAutreSecteur(faits: Readonly<FaitsExplication>): string | null {
   if (c === null || c === undefined || typeof c === "string") {
     return null;
   }
-  const detail = c as ConseilleDetailFaits;
+  const detail = c;
   const secteur = detail.secteur;
   const demande = faits.secteurDemande;
   if (typeof secteur !== "string" || typeof demande !== "string") {

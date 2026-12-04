@@ -26,6 +26,7 @@ import { HORIZON_PREVISIONS_JOURS } from "@meteosport/shared/constants/weather.c
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
 import { preparerPrevisions } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const JOUR_15 = "2027-01-15";
@@ -262,7 +263,7 @@ function listeJours(resultat: unknown): unknown[] {
 
 function dateJour(jour: unknown): string {
   const o = commeObjet(jour);
-  if (!o) return String(jour ?? "");
+  if (!o) return enTexte(jour ?? "");
   const d = o.date ?? o.jour ?? o.dateLocale ?? o.jourLocal;
   return typeof d === "string" ? d.slice(0, 10) : "";
 }
@@ -450,7 +451,7 @@ function assertAutreJourComplet(resultat: unknown, date: string): void {
   const heures = heuresDuJour(jour);
   expect(heures, `${date} : 24 h`).toHaveLength(24);
   for (let h = 0; h < 24; h += 1) {
-    expect(heureLocale(heures[h]!)).toBe(h);
+    expect(heureLocale(heures[h])).toBe(h);
   }
   const syn = syntheseDuJour(jour);
   expect(estPartielle(syn), `${date} non partielle`).toBe(false);
@@ -516,7 +517,7 @@ describe("CASE-METEO-14 — heures passées et heure en cours", () => {
     for (const attente of ATTENTES) {
       const instant = instantHorloge(attente.horloge);
       const resultat = preparerPrevisions(
-        (contexte(instant, previsions, dateMajPourHorloge(attente.horloge))) as unknown as Parameters<typeof preparerPrevisions>[0],
+        (contexte(instant, previsions, dateMajPourHorloge(attente.horloge))) as Parameters<typeof preparerPrevisions>[0],
       );
 
       expect(listeJours(resultat).map(dateJour)).toEqual([...JOURS]);
@@ -536,7 +537,7 @@ describe("CASE-METEO-14 — heures passées et heure en cours", () => {
         instantHorloge("10:40"),
         sans09,
         dateMajPourHorloge("10:40"),
-      )) as unknown as Parameters<typeof preparerPrevisions>[0],
+      )) as Parameters<typeof preparerPrevisions>[0],
     );
     assertAujourdhui(resultatManquant, attente1040);
     assertAutreJourComplet(resultatManquant, JOUR_16);

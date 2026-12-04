@@ -115,23 +115,27 @@ function creerHorloge(instant: Date): Horloge {
 
 function chargerJeu(): JeuGpx17 {
   const brut = JSON.parse(fs.readFileSync(CHEMIN_JEU, "utf8")) as JeuGpx17;
-  return gelerProfond(brut) as JeuGpx17;
+  return gelerProfond(brut);
 }
 
 /** Trois parcours du Gherkin (Îlet→Gîte + point d'eau, Roche Écrite, Piton). */
 function listerParcours(jeu: JeuGpx17): readonly ParcoursJeu17[] {
+  // Variables typées : Array.isArray sur un tableau readonly réduit les éléments à any.
   if (Array.isArray(jeu.parcours) && jeu.parcours.length > 0) {
-    return jeu.parcours;
+    const parcours: readonly ParcoursJeu17[] = jeu.parcours;
+    return parcours;
   }
   if (Array.isArray(jeu.contextes) && jeu.contextes.length > 0) {
-    return jeu.contextes;
+    const contextes: readonly ParcoursJeu17[] = jeu.contextes;
+    return contextes;
   }
   const liste: ParcoursJeu17[] = [];
   if (jeu.contexte) {
     liste.push({ id: "principal", contexte: jeu.contexte });
   }
   if (Array.isArray(jeu.autresParcours)) {
-    liste.push(...jeu.autresParcours);
+    const autres: readonly ParcoursJeu17[] = jeu.autresParcours;
+    liste.push(...autres);
   }
   return Object.freeze(liste);
 }
@@ -143,9 +147,9 @@ function documentDe(
     production !== null &&
     typeof production === "object" &&
     "document" in production &&
-    (production as ProductionDocumentGpx).document != null
+    (production).document != null
   ) {
-    return (production as ProductionDocumentGpx).document!;
+    return (production).document;
   }
   return production as DocumentGpx;
 }

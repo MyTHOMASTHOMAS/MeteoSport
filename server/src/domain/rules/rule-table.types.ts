@@ -9,7 +9,6 @@
  */
 import type {
   IssueRegle as CodeIssueRegle,
-  NiveauVerdict,
 } from "@meteosport/shared/constants/verdict.constants.js";
 
 /** Opérateurs de comparaison admis sur une ligne de règle. */
@@ -74,10 +73,10 @@ export interface ConditionRegle {
   readonly statutValidationRecette?: "valide" | "non_valide";
   /** Date de validation à la recette (`AAAA-MM-JJ`). */
   readonly dateValidationRecette?: string;
-  /** Résultat associé (grille verdict / équipement). */
-  readonly resultat?: NiveauVerdict | string;
-  /** Sévérité (grille verdict). */
-  readonly severite?: "inconfort" | "danger" | string;
+  /** Résultat associé (grille verdict : `NiveauVerdict` ; équipement). */
+  readonly resultat?: string;
+  /** Sévérité (grille verdict : `inconfort` ou `danger`). */
+  readonly severite?: string;
 }
 
 /** Période exprimée soit en objet, soit tolérée pour les entrées souples. */
@@ -132,8 +131,8 @@ export interface ContexteEvaluationRegles {
   readonly zoneId?: string;
   /** Rattachement de zone (alias). */
   readonly rattachementZone?: string;
-  /** Sens de passage. */
-  readonly sensPassage?: "aller" | "retour" | string;
+  /** Sens de passage (`aller` ou `retour`). */
+  readonly sensPassage?: string;
   /** Heure de passage estimée (`null` si non estimable). */
   readonly heurePassage?: Date | string | null;
   /** Indique si l'heure de passage est estimable. */

@@ -134,7 +134,7 @@ altitudeMax: null,
 
 /** Même découpage, ordre inverse — Gherkin « zones fournies dans l'ordre inverse ». */
 function zonesDansLOrdreInverse(): readonly ZoneMeteo[] {
-  return gelerProfond([...zonesDansLOrdre()].reverse()) as readonly ZoneMeteo[];
+  return gelerProfond([...zonesDansLOrdre()].reverse());
 }
 
 /**
@@ -243,7 +243,7 @@ function pointTrace(attendu: PointAttendu): PointAvecAltitude {
     longitude: attendu.longitude,
     latitude: attendu.latitude,
     altitude: attendu.altitude,
-  }) as PointAvecAltitude;
+  });
 }
 
 /**

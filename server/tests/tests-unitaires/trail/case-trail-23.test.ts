@@ -33,6 +33,7 @@ import {
   determinerDifficulteParcours,
   type ResultatDifficulteParcours,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Échelle de cotation de test — Données CASE (ordre croissant fourni). */
 const COTATION_FACILE = "facile";
@@ -100,7 +101,7 @@ const SENTIERS_PAR_ID = Object.freeze({
 type PassageEntree = Readonly<{
   sentierId: string;
   cotation: string;
-  sens: typeof SENS_PASSAGE_ALLER | typeof SENS_PASSAGE_RETOUR | string;
+  sens: string;
   longueurM: number;
   denivelePositifM: number;
 }>;
@@ -229,7 +230,7 @@ function passagesDuResultat(
 }
 
 function idSentierPassage(passage: Record<string, unknown>): string {
-  return String(
+  return enTexte(
     passage.sentierId ?? passage.sentier ?? passage.idSentier ?? passage.id ?? "",
   );
 }
@@ -254,7 +255,7 @@ function sensPassage(
   if (sens === SENS_PASSAGE_RETOUR || sens === "retour" || sens === "RETOUR") {
     return "retour";
   }
-  const t = String(sens).toLowerCase();
+  const t = enTexte(sens).toLowerCase();
   if (t.includes("retour")) return "retour";
   if (t.includes("aller")) return "aller";
   return null;
@@ -283,11 +284,11 @@ function aMentionDifficulteDedduite(
   const mention = o.mention ?? o.mentionDifficulte;
   if (mention && typeof mention === "object") {
     const m = mention as Record<string, unknown>;
-    const t = String(m.type ?? m.code ?? m.kind ?? "").toLowerCase();
+    const t = enTexte(m.type ?? m.code ?? m.kind ?? "").toLowerCase();
     if (t.includes("deduit") || t === TYPE_MENTION_DIFFICULTE_DEDDUITE) {
       return true;
     }
-    const texte = String(m.texte ?? m.libelle ?? m.message ?? "").toLowerCase();
+    const texte = enTexte(m.texte ?? m.libelle ?? m.message ?? "").toLowerCase();
     if (texte.includes("déduit") || texte.includes("deduit")) return true;
   }
 

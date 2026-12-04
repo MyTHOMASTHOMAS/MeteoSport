@@ -198,7 +198,7 @@ describe("CASE-AUTH-57 — changement mot de passe trop court refusé", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_REUNION_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);

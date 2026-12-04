@@ -34,6 +34,7 @@ import {
   choisirTrajetConseille,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -95,7 +96,7 @@ function iso(h: number, m: number): string {
 }
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const ESSAIS: readonly Essai[] = Object.freeze([
@@ -400,7 +401,7 @@ function extraireTrajet(
   resultat: ResultatTrajetConseille,
 ): Record<string, unknown> | null {
   const r = resultat as Record<string, unknown>;
-  const issue = String(r.issue ?? r.statut ?? r.resultat ?? "");
+  const issue = enTexte(r.issue ?? r.statut ?? r.resultat ?? "");
   if (
     issue.includes("aucun") ||
     r.trajetConseille === null ||
@@ -426,7 +427,7 @@ function idParcours(
 ): string | null {
   if (trajet == null) return null;
   const r = resultat as Record<string, unknown>;
-  const id = String(
+  const id = enTexte(
     trajet.parcoursId ??
       trajet.id ??
       trajet.parcours ??
@@ -447,7 +448,7 @@ function idParcours(
 }
 
 function typeSortieDuTrajet(trajet: Record<string, unknown>): string {
-  const brut = String(
+  const brut = enTexte(
     trajet.typeSortie ?? trajet.type ?? trajet.modeSortie ?? "",
   );
   if (
@@ -464,7 +465,7 @@ function typeSortieDuTrajet(trajet: Record<string, unknown>): string {
   }
   const passages = (trajet.passages ?? []) as Record<string, unknown>[];
   const aRetour = passages.some((p) => {
-    const s = String(p.sens ?? p.sensPassage ?? "");
+    const s = enTexte(p.sens ?? p.sensPassage ?? "");
     return s.includes("retour") || s === String(SENS_PASSAGE_RETOUR);
   });
   return aRetour ? TYPE_SORTIE_ALLER_RETOUR : TYPE_SORTIE_ALLER_SIMPLE;
@@ -501,7 +502,7 @@ describe("CASE-TRAIL-28 — trajet conseillé conforme aux filtres", () => {
       const contexte = construireContexte(essai);
       const resultat = choisirTrajetConseille(
         contexte,
-      ) as ResultatTrajetConseille;
+      );
 
       const trajet = extraireTrajet(resultat);
 
@@ -537,7 +538,7 @@ describe("CASE-TRAIL-28 — trajet conseillé conforme aux filtres", () => {
 
       // Autre secteur accepté (RE / PN ≠ LPM)
       expect(parcoursId).not.toBe(ID_PARCOURS_LPM);
-      const secteur = String(
+      const secteur = enTexte(
         trajet!.secteurId ?? trajet!.secteur ?? "",
       );
       if (secteur.length > 0) {

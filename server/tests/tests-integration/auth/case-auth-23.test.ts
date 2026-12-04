@@ -170,7 +170,7 @@ function configAvecBlocage(
   seuil: number,
   dureeMinutes: number,
 ): Record<string, unknown> {
-  const clone = structuredClone(configBase ?? {}) as Record<string, unknown>;
+  const clone = structuredClone<Record<string, unknown>>(configBase ?? {});
   const authExistante = estEnregistrement(clone.auth) ? { ...clone.auth } : {};
   const securiteExistante = estEnregistrement(clone.securite)
     ? { ...clone.securite }
@@ -242,7 +242,7 @@ describe("CASE-AUTH-23 — seuil et durée de blocage paramétrables", () => {
   let fermerServeur: (() => Promise<void>) | undefined;
   let configBase: Record<string, unknown> | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     instantCourant = new Date(INSTANT_DEPART_ISO);
     vi.useFakeTimers({ shouldAdvanceTime: false });
     vi.setSystemTime(instantCourant);
@@ -250,12 +250,12 @@ describe("CASE-AUTH-23 — seuil et durée de blocage paramétrables", () => {
       maintenant: () => new Date(instantCourant.getTime()),
     };
 
-    const dependancesBase = (await creerDependancesTest({
+    const dependancesBase = (creerDependancesTest({
 horloge,
 })) as unknown as DependancesTest;
     accesBdd = dependancesBase.accesBdd;
     configBase = estEnregistrement(dependancesBase.configValidee)
-      ? (dependancesBase.configValidee as Record<string, unknown>)
+      ? (dependancesBase.configValidee)
       : {};
   });
 
@@ -302,7 +302,7 @@ horloge,
     const configValidee = configAvecBlocage(configBase, seuil, dureeMinutes);
 
     // Relance : nouvelle instance qui lit la configuration technique (ADR-011 §14)
-    const dependances = (await creerDependancesTest({
+    const dependances = (creerDependancesTest({
 horloge,
 accesBdd,
 configValidee,

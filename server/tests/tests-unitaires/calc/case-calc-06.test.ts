@@ -106,7 +106,7 @@ function contextePourVma(
       cotationOfficielle === null
         ? null
         : { cotationOfficielle },
-  }) as ContexteCalcul;
+  });
 }
 
 function niveauDuResultat(resultat: ResultatNiveauUtilisateur): string {
@@ -116,7 +116,7 @@ function niveauDuResultat(resultat: ResultatNiveauUtilisateur): string {
     resultat.trace?.niveau ??
     resultat.trace?.identifiantPalier;
   expect(niveau, "niveau / identifiantPalier absent du résultat").toBeDefined();
-  return niveau as string;
+  return niveau;
 }
 
 describe("CASE-CALC-06 — paliers VMA, bornes et indépendance cotation", () => {

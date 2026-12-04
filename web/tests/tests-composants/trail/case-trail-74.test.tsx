@@ -126,7 +126,7 @@ function corpsPage(page: PageSentier): unknown {
 function installerFetch(compteur: CompteurFetch): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL) => {
+    vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       compteur.urls.push(url);
 
@@ -137,7 +137,7 @@ function installerFetch(compteur: CompteurFetch): void {
         url.includes("/api/trail/ajustement")
       ) {
         compteur.recherches += 1;
-        return reponseJson({ erreur: "recherche interdite dans ce CASE" }, 500);
+        return Promise.resolve(reponseJson({ erreur: "recherche interdite dans ce CASE" }, 500));
       }
 
       const match = url.match(/\/api\/sentiers\/([^/?#]+)/);
@@ -146,12 +146,12 @@ function installerFetch(compteur: CompteurFetch): void {
         const id = decodeURIComponent(match[1]!);
         const page = PAGES[id as keyof typeof PAGES];
         if (!page) {
-          return reponseJson({ message: "sentier inconnu" }, 404);
+          return Promise.resolve(reponseJson({ message: "sentier inconnu" }, 404));
         }
-        return reponseJson(corpsPage(page), 200);
+        return Promise.resolve(reponseJson(corpsPage(page), 200));
       }
 
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }

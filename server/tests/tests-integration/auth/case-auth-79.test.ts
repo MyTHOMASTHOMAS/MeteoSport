@@ -34,6 +34,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : 15/01/2027 10h00 La Réunion. */
 const INSTANT_DEPART_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -273,7 +274,7 @@ async function lireIdCompte(
   if (id === undefined || id === null) {
     return null;
   }
-  return String(id);
+  return enTexte(id);
 }
 
 async function compterComptes(accesBdd: AccesBdd): Promise<number> {
@@ -367,7 +368,7 @@ async function lireForcageActif(
     auteurId:
       ligne.auteur_id === null || ligne.auteur_id === undefined
         ? null
-        : String(ligne.auteur_id),
+        : enTexte(ligne.auteur_id),
     motif: typeof ligne.motif === "string" ? ligne.motif : null,
   });
 }
@@ -468,10 +469,10 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_DEPART_UTC);
 
-    dependances = await creerDependancesTest({ horloge });
+    dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
 
-    const application = creerApplication((dependances) as unknown as Parameters<typeof creerApplication>[0]);
+    const application = creerApplication((dependances) as Parameters<typeof creerApplication>[0]);
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -515,7 +516,7 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
     expect(inscription.statut).toBeLessThan(300);
 
     // Et l'équipe ajoute le rôle administrateur (commande prévue, sans SQL)
-    await ajouterRoleAdministrateur(NADIA.identifiant, (dependances) as unknown as Parameters<typeof ajouterRoleAdministrateur>[1]);
+    await ajouterRoleAdministrateur(NADIA.identifiant, (dependances) as Parameters<typeof ajouterRoleAdministrateur>[1]);
 
     await assurerSession(clientNadia, NADIA);
 
@@ -603,7 +604,7 @@ describe("CASE-AUTH-79 — suppression compte administrateur refusée puis possi
     expect(profilApresRefus.statut).toBeLessThan(300);
 
     // Quand — l'équipe retire le rôle administrateur (commande prévue)
-    await retirerRoleAdministrateur(NADIA.identifiant, (dependances) as unknown as Parameters<typeof retirerRoleAdministrateur>[1]);
+    await retirerRoleAdministrateur(NADIA.identifiant, (dependances) as Parameters<typeof retirerRoleAdministrateur>[1]);
 
     const rolesApresCommande = await lireRolesCompte(accesBdd, idNadia!);
     expect(rolesApresCommande).toEqual(["pratiquant"]);

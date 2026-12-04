@@ -184,7 +184,7 @@ async function findTrailById(
   id: string,
 ): Promise<SentierLu | null> {
   const lu = await depot.lireSentier(id);
-  return (lu as SentierLu | null) ?? null;
+  return (lu) ?? null;
 }
 
 describe("CASE-REF-04 — sentier absent jamais proposé et homonymes distincts par id", () => {
@@ -193,11 +193,11 @@ describe("CASE-REF-04 — sentier absent jamais proposé et homonymes distincts 
   let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 

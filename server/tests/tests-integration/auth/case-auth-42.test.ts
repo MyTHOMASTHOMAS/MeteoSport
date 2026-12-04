@@ -645,7 +645,7 @@ describe("CASE-AUTH-42 — export sans mot de passe ni secret", () => {
       maintenant: () => new Date(INSTANT_FIXE),
     };
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (

@@ -35,6 +35,7 @@ import {
   type SentierReferentiel,
   type TraceSuggeree,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -172,7 +173,7 @@ function construireGrapheReseau(
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDeLaTrace(trace: TraceSuggeree): PassageTrajet[] {

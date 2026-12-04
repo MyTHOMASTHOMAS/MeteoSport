@@ -38,7 +38,7 @@ type DemandeCapturee = {
  * Les deux choix radio de l'étape consentement (accepter / refuser).
  */
 function choixConsentementInscription(): HTMLInputElement[] {
-  const radios = screen.queryAllByRole("radio") as HTMLInputElement[];
+  const radios = screen.queryAllByRole<HTMLInputElement>("radio");
   expect(
     radios,
     "les deux choix de consentement (accepter / refuser) sont attendus",
@@ -102,15 +102,15 @@ function estToujoursEtapeConsentement(): boolean {
  */
 function controleAccordProfil(): HTMLInputElement {
   const caseAccord =
-    (screen.queryByRole("checkbox", {
+    screen.queryByRole<HTMLInputElement>("checkbox", {
       name: /consentement|accorde|accepte|données de forme/i,
-    }) as HTMLInputElement | null) ??
-    (screen.queryByRole("radio", {
+    }) ??
+    screen.queryByRole<HTMLInputElement>("radio", {
       name: /accorde|accepte|oui|données/i,
-    }) as HTMLInputElement | null) ??
-    (screen.queryByLabelText(
+    }) ??
+    screen.queryByLabelText<HTMLInputElement>(
       /donne?r? mon consentement|j'accepte|accorde/i,
-    ) as HTMLInputElement | null);
+    );
 
   expect(
     caseAccord,
@@ -140,7 +140,7 @@ describe("CASE-AUTH-27 — consentement jamais pré-coché", () => {
     demandes.length = 0;
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url =
           typeof entree === "string"
             ? entree
@@ -157,23 +157,23 @@ describe("CASE-AUTH-27 — consentement jamais pré-coché", () => {
           });
 
         if (url.includes("/api/session")) {
-          return json(creerSessionOuverte(IDENTIFIANT));
+          return Promise.resolve(json(creerSessionOuverte(IDENTIFIANT)));
         }
 
         // Consentement de Julien au départ : refusé à l'inscription
         if (url.includes("/api/moi/profil")) {
-          return json(creerProfil({ consentementActif: false }));
+          return Promise.resolve(json(creerProfil({ consentementActif: false })));
         }
         if (url.includes(CHEMIN_CONSENTEMENT)) {
-          return json(creerConsentement("non_accorde"));
+          return Promise.resolve(json(creerConsentement("non_accorde")));
         }
 
-        return new Response(JSON.stringify({}), {
+        return Promise.resolve(new Response(JSON.stringify({}), {
           status: 200,
           headers: { "content-type": "application/json" },
-        });
+        }));
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

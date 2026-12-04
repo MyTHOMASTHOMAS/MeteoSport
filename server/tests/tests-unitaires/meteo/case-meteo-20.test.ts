@@ -367,7 +367,7 @@ function executerSerie(
 ): void {
   for (const attente of attentes) {
     const contexte = contexteCumul(attente, histoZ1, histoZ2);
-    const resultat = calculerCumulPluies((contexte) as unknown as Parameters<typeof calculerCumulPluies>[0]);
+    const resultat = calculerCumulPluies((contexte) as Parameters<typeof calculerCumulPluies>[0]);
     verifierCumul(
       resultat,
       attente,

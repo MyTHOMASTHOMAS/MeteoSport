@@ -307,7 +307,7 @@ function lireIssue(corps: unknown): string {
   const e = corps as Record<string, unknown>;
   for (const cle of ["issue", "statut", "resultat"] as const) {
     if (typeof e[cle] === "string") {
-      return e[cle] as string;
+      return e[cle];
     }
   }
   return "";
@@ -349,7 +349,7 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
     sourceMeteo = creerSourceSimulee("open-meteo-forecast");
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: {
         meteo: sourceMeteo,

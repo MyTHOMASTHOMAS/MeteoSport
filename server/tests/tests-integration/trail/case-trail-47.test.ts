@@ -43,6 +43,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau métier La Réunion (UTC+4) — le test s'exécute en UTC (Données). */
 const FUSEAU = "+04:00";
@@ -161,7 +162,7 @@ type AlerteCreee = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -208,10 +209,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => "{}",
-    lireFichierJson: async () => ({}),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve("{}"),
+    lireFichierJson: () => Promise.resolve({}),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
@@ -360,7 +361,7 @@ function lireIdAlerte(corps: unknown): string | undefined {
   }
   const enregistre = corps as Record<string, unknown>;
   const id = enregistre.id ?? enregistre.alerteId ?? enregistre.identifiant;
-  return id === undefined || id === null ? undefined : String(id);
+  return id === undefined || id === null ? undefined : enTexte(id);
 }
 
 function texteAgrege(valeur: unknown): string {
@@ -401,10 +402,10 @@ function extraireAlertesPage(corps: unknown): readonly {
     }
     if (typeof a !== "object") continue;
     const o = a as Record<string, unknown>;
-    const titre = String(
+    const titre = enTexte(
       o.titre ?? o.message ?? o.texte ?? o.libelle ?? texteAgrege(a),
     );
-    const id = String(o.id ?? o.alerteId ?? o.identifiant ?? "");
+    const id = enTexte(o.id ?? o.alerteId ?? o.identifiant ?? "");
     if (titre.length > 0) resultats.push({ id, titre });
   }
   return Object.freeze(resultats);
@@ -433,7 +434,7 @@ async function creerTroisAlertes(
   const definitions = Object.freeze([
     Object.freeze({
       titre: ALERTE_TRAVAUX,
-      expireLe: EXPIRE_TRAVAUX as string | null,
+      expireLe: EXPIRE_TRAVAUX,
     }),
     Object.freeze({
       titre: ALERTE_CHUTE,
@@ -441,7 +442,7 @@ async function creerTroisAlertes(
     }),
     Object.freeze({
       titre: ALERTE_EBOULEMENT,
-      expireLe: EXPIRE_EBOULEMENT as string | null,
+      expireLe: EXPIRE_EBOULEMENT,
     }),
   ]);
 

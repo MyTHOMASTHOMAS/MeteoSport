@@ -60,7 +60,6 @@ const INSTANT_UTC = Object.freeze(new Date("2027-01-15T02:00:00.000Z"));
 const VERSION_GPX = "1.1";
 const ESPACE_NOMS_GPX_1_1 = "http://www.topografix.com/GPX/1/1";
 const ESPACE_NOMS_GPX_1_0 = "http://www.topografix.com/GPX/1/0";
-const ENCODAGE_UTF8 = "UTF-8";
 
 /**
  * Données CASE — 11 jeux de référence (Gherkin).
@@ -152,7 +151,7 @@ function chargerJeu(nomFichier: string): JeuGpx16 {
   const brut = JSON.parse(
     fs.readFileSync(path.join(REPERTOIRE_JEUX, nomFichier), "utf8"),
   ) as JeuGpx16;
-  return gelerProfond(brut) as JeuGpx16;
+  return gelerProfond(brut);
 }
 
 function documentDe(
@@ -162,9 +161,9 @@ function documentDe(
     production !== null &&
     typeof production === "object" &&
     "document" in production &&
-    (production as ProductionDocumentGpx).document != null
+    (production).document != null
   ) {
-    return (production as ProductionDocumentGpx).document!;
+    return (production).document;
   }
   return production as DocumentGpx;
 }

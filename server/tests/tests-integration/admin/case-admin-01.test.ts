@@ -83,12 +83,12 @@ function materialiserChemin(chemin: string): string {
 function segmentsDuChemin(chemin: string): string[] {
   return chemin
     .toLowerCase()
-    .split(/[/_\-]/)
+    .split(/[/_-]/)
     .filter((segment) => segment.length > 0 && !segment.startsWith(":"));
 }
 
 function assertCorpsMessageSeul(corps: unknown): void {
-  expect(corps).toEqual({ message: expect.any(String) });
+  expect(corps).toEqual({ message: expect.any(String) as unknown });
   const enregistre = corps as { message: string };
   expect(Object.keys(enregistre)).toEqual(["message"]);
   expect(enregistre.message.length).toBeGreaterThan(0);
@@ -113,7 +113,7 @@ describe("CASE-ADMIN-01 — accès espace et périmètre administrateur", () => 
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);

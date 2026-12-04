@@ -63,7 +63,6 @@ const ISSUE_NON_DECLENCHEE = "non_declenchee" as const;
 const ISSUE_NON_EVALUABLE = "non_evaluable" as const;
 
 const LIBELLE_INCONNU = "inconnu — source indisponible";
-const LIBELLE_DEFAUT = "aucune information d'état — disponible par défaut";
 const LIBELLE_DESACTIVE = "désactivé par une règle de sécurité";
 
 type SentierJeu = {
@@ -197,7 +196,7 @@ function sansAccents(texte: string): string {
 }
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
-  if (Array.isArray(brut)) return Object.freeze([...brut] as IssueLue[]);
+  if (Array.isArray(brut)) return Object.freeze([...(brut as readonly IssueLue[])]);
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
       readonly issues?: readonly IssueLue[];

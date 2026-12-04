@@ -36,6 +36,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jour du test — Données CASE (La Réunion UTC+4). */
 const JOUR = "2027-01-15";
@@ -213,7 +214,7 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
     preparerFile(zoneId, reponses) {
       files.set(zoneId, [...reponses]);
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       source.zonesDemandeesDernierPassage.push(zoneId);
       source.appels += 1;
@@ -221,20 +222,20 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
       const prochaine = file.shift();
       files.set(zoneId, file);
       if (!prochaine || prochaine.type === "erreur") {
-        throw Object.assign(new Error("erreur source"), {
+        return Promise.reject(Object.assign(new Error("erreur source"), {
           code: "ERREUR_SOURCE",
-        });
+        }));
       }
       if (prochaine.type === "aucune") {
-        throw Object.assign(new Error("aucune réponse"), {
+        return Promise.reject(Object.assign(new Error("aucune réponse"), {
           code: "AUCUNE_REPONSE",
-        });
+        }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: iso(prochaine.heureMaj),
         dateReception: source /* renseigné par la collecte via Horloge */,
         donnees: Object.freeze({ zoneId, ok: true }),
-      });
+      }));
     },
   };
   return source;
@@ -318,7 +319,7 @@ typesDonnees: Object.freeze(["previsions"]),
     if (brute === null || brute === undefined) {
       return null;
     }
-    const d = brute instanceof Date ? brute : new Date(String(brute));
+    const d = brute instanceof Date ? brute : new Date(enTexte(brute));
     if (!Number.isNaN(d.getTime())) {
       const hh = d.toLocaleString("en-GB", {
         timeZone: "Indian/Reunion",
@@ -328,7 +329,7 @@ typesDonnees: Object.freeze(["previsions"]),
       });
       return hh.length >= 5 ? hh.slice(0, 5) : null;
     }
-    const m = String(brute).match(/T(\d{2}:\d{2})/);
+    const m = enTexte(brute).match(/T(\d{2}:\d{2})/);
     return m?.[1] ?? null;
   };
 
@@ -453,8 +454,8 @@ function extraireDateAffichee(corps: unknown): string | null {
   if (brute === null || brute === undefined) {
     return null;
   }
-  const m = String(brute).match(/T(\d{2}:\d{2})/);
-  return m?.[1] ?? String(brute);
+  const m = enTexte(brute).match(/T(\d{2}:\d{2})/);
+  return m?.[1] ?? enTexte(brute);
 }
 
 function contientMessagePanne(corps: unknown): boolean {

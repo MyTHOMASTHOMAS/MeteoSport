@@ -109,7 +109,7 @@ describe("CASE-REF-11 — point d'eau toujours marqué indicatif", () => {
 
       const accepteNonIndicatifSchema =
         parseForce.success &&
-        estAccepteCommeNonIndicatif(parseForce.data as PointEauLu);
+        estAccepteCommeNonIndicatif(parseForce.data);
 
       const accepteNonIndicatifMapper = estAccepteCommeNonIndicatif(mappeForce);
 

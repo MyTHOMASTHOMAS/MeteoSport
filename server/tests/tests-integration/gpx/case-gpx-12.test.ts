@@ -203,7 +203,7 @@ function pointsAvecElementTime(xml: string): number {
   ];
   let n = 0;
   for (const bloc of blocs) {
-    if (/<time\b/i.test(bloc[0]!)) {
+    if (/<time\b/i.test(bloc[0])) {
       n += 1;
     }
   }
@@ -220,7 +220,7 @@ describe("CASE-GPX-12 — aucune donnée personnelle ni temps estimé", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_TELECHARGEMENT_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);

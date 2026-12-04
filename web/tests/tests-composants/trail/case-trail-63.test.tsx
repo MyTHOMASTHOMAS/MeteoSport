@@ -106,7 +106,7 @@ function corpsAccepte(): unknown {
 function installerFetch(ctrl: ControleFetch): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL, init?: RequestInit) => {
+    vi.fn((entree: RequestInfo | URL, init?: RequestInit) => {
       const url = urlDepuisEntree(entree);
       if (
         url.includes(CHEMIN_AJUSTEMENT) &&
@@ -115,14 +115,14 @@ function installerFetch(ctrl: ControleFetch): void {
         const etape = ctrl.sequence[ctrl.appels] ?? "accepte";
         ctrl.appels += 1;
         if (etape === "hors_ref") {
-          return reponseJson({ message: MSG_HORS_REFERENTIEL }, 422);
+          return Promise.resolve(reponseJson({ message: MSG_HORS_REFERENTIEL }, 422));
         }
         if (etape === "discontinu") {
-          return reponseJson({ message: MSG_DISCONTINU }, 422);
+          return Promise.resolve(reponseJson({ message: MSG_DISCONTINU }, 422));
         }
-        return reponseJson(corpsAccepte(), 200);
+        return Promise.resolve(reponseJson(corpsAccepte(), 200));
       }
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }

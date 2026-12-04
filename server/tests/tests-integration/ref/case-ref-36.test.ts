@@ -128,8 +128,8 @@ type DepotForcage = {
 };
 
 type ServiceForcage = {
-  poserForcage?: (entree: unknown) => Promise<unknown> | unknown;
-  retirerForcage?: (entree: unknown) => Promise<unknown> | unknown;
+  poserForcage?: (entree: unknown) => unknown;
+  retirerForcage?: (entree: unknown) => unknown;
 };
 
 function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
@@ -308,7 +308,7 @@ async function lireInfosEtat(
     (await depot.lireInformationsEtatSentier?.(ID_S1)) ??
     (await depot.listerEtatsSourcesSentier?.(ID_S1)) ??
     [];
-  return Array.isArray(infos) ? Object.freeze([...infos]) : Object.freeze([]);
+  return Array.isArray(infos) ? Object.freeze([...(infos as readonly unknown[])]) : Object.freeze([]);
 }
 
 async function lireForcagePourEvaluation(
@@ -345,7 +345,7 @@ function resoudreEtat(entree: {
       ageMaxHeures: AGE_MAX_HEURES,
       instant: entree.instant,
     }),
-  ) as ResultatEtatEtendu;
+  );
 }
 
 describe("CASE-REF-36 — priorité forçage R-08 et retour à l'échéance", () => {
@@ -356,9 +356,9 @@ describe("CASE-REF-36 — priorité forçage R-08 et retour à l'échéance", ()
   let serviceForcage: ServiceForcage;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = creerHorlogePilotable(INSTANT_ACTIF);
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 

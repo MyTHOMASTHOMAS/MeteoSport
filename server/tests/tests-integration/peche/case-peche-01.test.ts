@@ -25,6 +25,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : 2026-06-15T09:00:00+04:00 (TZ=UTC, Indian/Reunion). */
 const INSTANT_FIXE_ISO = "2026-06-15T09:00:00.000+04:00";
@@ -177,7 +178,7 @@ function creerSourceSimulee(id: string): SourceSimulee {
 }
 
 function assertCorpsMessageSeul(corps: unknown): void {
-  expect(corps).toEqual({ message: expect.any(String) });
+  expect(corps).toEqual({ message: expect.any(String) as unknown });
   const enregistre = corps as { message: string };
   expect(Object.keys(enregistre)).toEqual(["message"]);
   expect(enregistre.message.length).toBeGreaterThan(0);
@@ -550,10 +551,10 @@ function alertePrioritaireR19Presente(spot: Record<string, unknown>): boolean {
   const alertes = extraireListeAlertes(spot);
   for (const alerte of alertes) {
     const texte = texteAgrege(alerte).toLocaleLowerCase("fr-FR");
-    const niveau = String(
+    const niveau = enTexte(
       alerte.niveau ?? alerte.niveauVigilance ?? alerte.priorite ?? "",
     ).toLocaleLowerCase("fr-FR");
-    const type = String(
+    const type = enTexte(
       alerte.type ?? alerte.code ?? alerte.origine ?? "",
     ).toLocaleLowerCase("fr-FR");
     if (
@@ -845,7 +846,7 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
     configurerSourcesNominales();
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: {
         meteo: sourceMeteo,

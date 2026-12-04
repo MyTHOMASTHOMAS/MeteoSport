@@ -23,6 +23,7 @@ import {
   type ContexteCalcul,
   type ResultatEquipement,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -141,7 +142,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
   expect(Array.isArray(brut)).toBe(true);
 
   return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
-    const nom = String(
+    const nom = enTexte(
       item.nom ?? item.libelle ?? item.article ?? item.designation ?? "",
     );
     expect(nom.length, "article sans nom").toBeGreaterThan(0);
@@ -168,6 +169,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
                   (m as Record<string, unknown>).valeur,
               ]
                 .filter((v) => v !== undefined && v !== null)
+                .map(enTexte)
                 .join(" "),
         )
         .join(" | ");
@@ -182,6 +184,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
         m.valeurObservee ?? m.valeur,
       ]
         .filter((v) => v !== undefined && v !== null)
+        .map(enTexte)
         .join(" ");
     }
 

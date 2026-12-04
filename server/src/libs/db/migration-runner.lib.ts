@@ -75,7 +75,7 @@ export async function executerMigrations(
       ) {
         return (entree as { name: string }).name;
       }
-      return String(entree);
+      return JSON.stringify(entree);
     }),
   );
 }

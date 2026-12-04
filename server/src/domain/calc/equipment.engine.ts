@@ -27,11 +27,10 @@ import {
  * @returns Grille (éventuellement vide).
  */
 function lireGrille(contexte: Readonly<ContexteCalcul>): GrilleEquipement {
-  const tables = contexte.tablesRegles as
-    Readonly<Record<string, unknown>> | undefined;
+  const tables = contexte.tablesRegles;
   const brut = tables?.equipement;
   if (brut && typeof brut === "object") {
-    return brut as GrilleEquipement;
+    return brut;
   }
   return {};
 }

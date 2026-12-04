@@ -334,7 +334,7 @@ function decoupageABCDE(): readonly ZoneMeteo[] {
       altitudeMin: null,
       altitudeMax: null,
     }),
-  ]) as readonly ZoneMeteo[];
+  ]);
 }
 
 describe("CASE-METEO-09 — zones qui se chevauchent", () => {

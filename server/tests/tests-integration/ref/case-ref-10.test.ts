@@ -140,14 +140,18 @@ function lireLongitude(point: PointEauLu): number | undefined {
 }
 
 function lireSentierIds(point: PointEauLu): readonly string[] {
+  // Variables typées : Array.isArray sur un tableau readonly réduit les éléments à any.
   if (Array.isArray(point.sentierIds)) {
-    return point.sentierIds;
+    const ids: readonly string[] = point.sentierIds;
+    return ids;
   }
   if (Array.isArray(point.sentiersIds)) {
-    return point.sentiersIds;
+    const ids: readonly string[] = point.sentiersIds;
+    return ids;
   }
   if (Array.isArray(point.sentiers)) {
-    return point.sentiers.map((s) =>
+    const sentiers: NonNullable<PointEauLu["sentiers"]> = point.sentiers;
+    return sentiers.map((s: string | { readonly id?: string }) =>
       typeof s === "string" ? s : String(s?.id ?? ""),
     );
   }
@@ -243,11 +247,11 @@ describe("CASE-REF-10 — points d'eau rattachés au moins un sentier et sentier
   let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 

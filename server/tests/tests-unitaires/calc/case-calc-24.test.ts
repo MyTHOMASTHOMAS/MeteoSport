@@ -24,6 +24,7 @@ import {
   type ContexteCalcul,
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Vue d'inspection permissive de `ResultatVerdict` : variantes de noms de champs tolérées par le CASE. */
 type ResultatVerdictInspecte = ResultatVerdict & {
@@ -222,7 +223,7 @@ verdict: GRILLE_GENERALE_VERDICT,
 }
 
 function normaliserNiveau(brut: unknown): string {
-  return String(brut ?? "")
+  return enTexte(brut ?? "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
@@ -307,7 +308,7 @@ function mentionsParSentier(resultat: ResultatVerdictInspecte): Record<string, u
 function mentionRattacheeANp1(resultat: ResultatVerdict): boolean {
   const parSentier = mentionsParSentier(resultat);
   const surNp1 = parSentier.some((m) => {
-    const sentier = String(m.sentier ?? m.nomSentier ?? m.id ?? "");
+    const sentier = enTexte(m.sentier ?? m.nomSentier ?? m.id ?? "");
     const texte = JSON.stringify(m).toLowerCase();
     return (
       sentier === "NP1" &&
@@ -357,7 +358,7 @@ function criteresSurSentier(
     return [];
   }
   return (brut as Record<string, unknown>[]).filter((c) => {
-    const s = String(c.sentier ?? c.nomSentier ?? c.sentierConcerne ?? "");
+    const s = enTexte(c.sentier ?? c.nomSentier ?? c.sentierConcerne ?? "");
     const texte = JSON.stringify(c);
     return s === sentier || texte.includes(sentier);
   });

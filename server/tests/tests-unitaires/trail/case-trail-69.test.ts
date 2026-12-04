@@ -217,7 +217,7 @@ function sansAccents(texte: string): string {
 }
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
-  if (Array.isArray(brut)) return Object.freeze([...brut] as IssueLue[]);
+  if (Array.isArray(brut)) return Object.freeze([...(brut as readonly IssueLue[])]);
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
       readonly issues?: readonly IssueLue[];

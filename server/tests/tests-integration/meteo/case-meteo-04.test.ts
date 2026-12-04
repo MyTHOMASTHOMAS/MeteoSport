@@ -35,6 +35,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge — Données CASE (La Réunion UTC+4, processus TZ=UTC). */
 const INSTANT_ISO = "2027-01-15T08:00:00.000+04:00";
@@ -204,13 +205,13 @@ function creerSourceSimulee(
     atteindreQuota() {
       /* quota */
     },
-    async collecter() {
+    collecter() {
       source.appels += 1;
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: MAJ_ISO,
         dateReception: MAJ_ISO,
         donnees: Object.freeze({ ok: true }),
-      });
+      }));
     },
   };
   return source as unknown as SourceSimulee;
@@ -576,7 +577,7 @@ function extraireCritères(
       return;
     }
     const o = noeud as Record<string, unknown>;
-    const nom = String(
+    const nom = enTexte(
       o.nom ?? o.critere ?? o.critère ?? o.id ?? o.code ?? "",
     ).toLowerCase();
     if (
@@ -588,11 +589,11 @@ function extraireCritères(
           o.retire === true ||
             o.retireSansSource === true ||
             o.sansSource === true ||
-            String(o.motif ?? o.statut ?? "")
+            enTexte(o.motif ?? o.statut ?? "")
               .toLowerCase()
               .includes("sans source"),
         ),
-        motif: String(o.motif ?? o.raison ?? o.statut ?? ""),
+        motif: enTexte(o.motif ?? o.raison ?? o.statut ?? ""),
         valeur: o.valeur ?? o.value,
         date: o.date ?? o.dateMiseAJour ?? o.miseAJour,
         utilise: o.utilise !== false && o.retire !== true,
@@ -650,12 +651,12 @@ function extraireEtatSentier(corps: unknown): {
   if (etat !== null && typeof etat === "object") {
     const e = etat as Record<string, unknown>;
     return {
-      libelle: String(e.libelle ?? e.etat ?? e.message ?? e.statut ?? ""),
+      libelle: enTexte(e.libelle ?? e.etat ?? e.message ?? e.statut ?? ""),
       date:
         e.date !== undefined && e.date !== null
-          ? String(e.date)
+          ? enTexte(e.date)
           : e.dateMiseAJour !== undefined && e.dateMiseAJour !== null
-            ? String(e.dateMiseAJour)
+            ? enTexte(e.dateMiseAJour)
             : null,
     };
   }

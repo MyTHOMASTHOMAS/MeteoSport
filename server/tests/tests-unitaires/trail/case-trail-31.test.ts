@@ -33,6 +33,7 @@ import {
   choisirTrajetConseille,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -91,7 +92,7 @@ function iso(h: number, m: number): string {
 }
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const ESSAIS: readonly Essai[] = Object.freeze([
@@ -482,7 +483,7 @@ function contientTraceConseille(resultat: ResultatTrajetConseille): boolean {
 }
 
 function estRocheEcrite(trajet: Record<string, unknown>): boolean {
-  const id = String(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
+  const id = enTexte(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
   if (id === ID_PARCOURS_RE) return true;
   const texte = normaliser(texteAgrege(trajet));
   return (
@@ -511,7 +512,7 @@ function analyserMessage(resultat: ResultatTrajetConseille): {
   horsPanel: boolean;
 } {
   const r = resultat as Record<string, unknown>;
-  const typeMsg = String(
+  const typeMsg = enTexte(
     r.typeMessage ??
       r.messageType ??
       r.issue ??
@@ -544,7 +545,7 @@ function idsTrajetChoisi(trajet: Record<string, unknown>): string[] {
   }
   const passages = (trajet.passages ?? []) as Record<string, unknown>[];
   return passages.map((p) =>
-    String(p.sentierId ?? p.sentier ?? p.id ?? ""),
+    enTexte(p.sentierId ?? p.sentier ?? p.id ?? ""),
   );
 }
 
@@ -578,7 +579,7 @@ describe("CASE-TRAIL-31 — aucun candidat, aucun tracé inventé", () => {
 
       const resultat = choisirTrajetConseille(
         contexte,
-      ) as ResultatTrajetConseille;
+      );
 
       const conseille = extraireTrajetConseille(resultat);
       const msgs = analyserMessage(resultat);
@@ -586,7 +587,7 @@ describe("CASE-TRAIL-31 — aucun candidat, aucun tracé inventé", () => {
         ((resultat as Record<string, unknown>).trajetChoisi as
           | Record<string, unknown>
           | undefined) ??
-        (contexte.trajetChoisi as Record<string, unknown>);
+        (contexte.trajetChoisi);
 
       if (essai.messageAucunCandidat) {
         expect(

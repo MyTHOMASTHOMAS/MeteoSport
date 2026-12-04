@@ -140,7 +140,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number((brut).valeur);
   }
   return Number.NaN;
 }
@@ -451,7 +451,7 @@ describe("CASE-AUTH-43 — export données non renseignées sans défaut", () =>
       maintenant: () => new Date(INSTANT_FIXE),
     };
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }

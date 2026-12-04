@@ -244,10 +244,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function payloadPrevisions(): unknown {
@@ -302,17 +302,17 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter() {
+    collecter() {
       source.compteurAppels += 1;
       if (source.mode !== "repondre") {
-        return Object.freeze({ ignore: true, motif: "collecte_arretee" });
+        return Promise.resolve(Object.freeze({ ignore: true, motif: "collecte_arretee" }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateReception,
         natureDate: "producteur",
         donnees: source.payload,
-      });
+      }));
     },
   };
   return source;
@@ -376,7 +376,7 @@ typesDonnees: ["marines"],
     creerServiceParametres({
       accesBdd: dependances.accesBdd,
       horloge,
-      journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceParametres>[0]["journaliseur"],
+      journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceParametres>[0]["journaliseur"],
     });
 
   const application = creerApplication({

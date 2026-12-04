@@ -173,11 +173,11 @@ describe("CASE-REF-05 — état initial disponible par défaut et signalement sa
   let depotReferentiel: DepotReferentielInspecte;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_EVALUATION_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 

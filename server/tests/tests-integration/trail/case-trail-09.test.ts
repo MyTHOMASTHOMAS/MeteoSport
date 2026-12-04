@@ -47,6 +47,7 @@ import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU = "+04:00";
 const JOUR = "2027-01-15";
@@ -155,7 +156,7 @@ type Snapshot11 = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(iso: string): HorlogeTest {
@@ -222,10 +223,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creneau(h: number): string {
@@ -258,7 +259,7 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(
+    collecter(
       secteur: SecteurCollecte &
         Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
     ) {
@@ -267,19 +268,19 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = source.payloads.get(sid);
       if (cible) {
-        return gelerProfond({
+        return Promise.resolve(gelerProfond({
           donnees: cible.payload,
           dateMiseAJour: cible.maj,
           dateReception: cible.rec,
           natureDate: "producteur",
-        });
+        }));
       }
-      return gelerProfond({
+      return Promise.resolve(gelerProfond({
         donnees: null,
         dateMiseAJour: MAJ_ISO,
         dateReception: MAJ_ISO,
         natureDate: "producteur",
-      });
+      }));
     },
   };
   return source;
@@ -652,7 +653,7 @@ function idsPassages(trajet: Record<string, unknown>): string[] {
     trajet.sentiers ??
     []) as Record<string, unknown>[];
   return passages.map((p) =>
-    String(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
+    enTexte(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
   );
 }
 
@@ -670,7 +671,7 @@ function infoSentier(
     for (const e of liste) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
-      const id = String(o.sentierId ?? o.sentier ?? o.id ?? "");
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.id ?? "");
       if (id === sid) return o;
     }
   }
@@ -687,7 +688,7 @@ function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
   const texte = `${texteAgrege(corps)} ${texteAgrege(conseilleCorps)}`;
 
   const entreBC = infoSentier(choisi, ID_S2) ?? infoSentier(choisi, ID_S3);
-  const etatEntreBC = String(
+  const etatEntreBC = enTexte(
     entreBC?.etat ?? entreBC?.etatSentier ?? entreBC?.statut ?? "",
   ).toLowerCase();
 
@@ -695,7 +696,7 @@ function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
     entreBC?.alertes ?? entreBC?.alerte ?? "",
   ).toLowerCase();
 
-  const difficulte = String(
+  const difficulte = enTexte(
     choisi.difficulte ??
       choisi.difficulteGlobale ??
       resultats.difficulte ??
@@ -716,7 +717,7 @@ function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
       resultats.meteoPassages,
   );
 
-  const verdict = String(
+  const verdict = enTexte(
     resultats.verdict ??
       (resultats.verdict as Record<string, unknown> | undefined)?.niveau ??
       choisi.verdict ??

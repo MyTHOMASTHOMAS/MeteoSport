@@ -128,9 +128,10 @@ export function lirePassagesVerdict(
   // Variante : itinéraires candidats portant chacun leurs passages.
   const itineraires = (contexte as Dict).itineraires as
     readonly { passages?: readonly PassageVerdict[] }[] | undefined;
-  return Array.isArray(itineraires)
-    ? itineraires.flatMap((i) => i.passages ?? [])
-    : [];
+  if (!Array.isArray(itineraires)) return [];
+  const liste: readonly { passages?: readonly PassageVerdict[] }[] =
+    itineraires;
+  return liste.flatMap((i) => i.passages ?? []);
 }
 
 /**
@@ -155,7 +156,7 @@ export function lireEtatsSentiers(
 export function lireGrilleGenerale(
   contexte: Readonly<ContexteCalcul>,
 ): readonly LigneVerdict[] {
-  const tables = contexte.tablesRegles as Dict | undefined;
+  const tables = contexte.tablesRegles;
   type Grille = {
     lignes?: readonly LigneVerdict[];
     criteres?: readonly LigneVerdict[];
@@ -179,10 +180,10 @@ export function lireReglesPropres(
   const ctx = contexte as Dict;
   const a = ctx.reglesPropresSentiers;
   const b = ctx.criteresSentiersPilotes;
-  const liste = [
-    ...(Array.isArray(a) ? a : []),
-    ...(Array.isArray(b) ? b : []),
-  ] as LigneVerdict[];
+  const liste: LigneVerdict[] = [
+    ...(Array.isArray(a) ? (a as readonly LigneVerdict[]) : []),
+    ...(Array.isArray(b) ? (b as readonly LigneVerdict[]) : []),
+  ];
   const vus = new Set<string>();
   const uniques: LigneVerdict[] = [];
   for (const r of liste) {

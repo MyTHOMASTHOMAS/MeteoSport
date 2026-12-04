@@ -90,10 +90,8 @@ type EntreeJournal = {
   texteBrut: string;
 };
 
-type ResultatDemarrage =
-  | { ok: true; config?: unknown; signalements?: unknown }
-  | { ok: false; motif: string }
-  | unknown;
+/** Attendu : `{ ok: true; config?; signalements? }` ou `{ ok: false; motif }`, lu sans garantie. */
+type ResultatDemarrage = unknown;
 
 function estEnregistrement(valeur: unknown): valeur is Record<string, unknown> {
   return typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
@@ -200,30 +198,30 @@ function creerLecteurDemarrage(
 
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson") ||
         chemin.endsWith(".geojson")
       ) {
-        return JSON.stringify(geojson);
+        return Promise.resolve(JSON.stringify(geojson));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson") ||
         chemin.endsWith(".geojson")
       ) {
-        return structuredClone(geojson);
+        return Promise.resolve(structuredClone(geojson));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /**
@@ -271,7 +269,7 @@ function creerJournaliseurMemoire(journal: EntreeJournal[]): Journaliseur {
     debug: enregistrer("debug"),
     trace: enregistrer("trace"),
     child: () => creerJournaliseurMemoire(journal),
-  } as Journaliseur;
+  };
 }
 
 async function tenterChargementConfiguration(options: {
@@ -417,12 +415,12 @@ describe("CASE-ARCH-18 — signalement non bloquant zone météo retirée", () =
   let adresse: string;
   let fermerServeur: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = dependances.accesBdd as AccesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = dependances.accesBdd;
   });
 
   beforeEach(async () => {
@@ -459,7 +457,7 @@ describe("CASE-ARCH-18 — signalement non bloquant zone météo retirée", () =
     expect(demarrage.motif).toBe("");
 
     // Serveur prêt et sain (Résultat attendu : non bloquant)
-    const dependances = (await creerDependancesTest({
+    const dependances = (creerDependancesTest({
 horloge,
 journaliseur,
 })) as unknown as Record<string, unknown>;

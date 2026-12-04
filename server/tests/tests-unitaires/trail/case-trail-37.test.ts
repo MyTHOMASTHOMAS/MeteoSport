@@ -41,6 +41,7 @@ import {
   type ResultatEtatSentier,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -105,7 +106,7 @@ type Situation = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const SITUATIONS: readonly Situation[] = Object.freeze([
@@ -390,7 +391,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
       ageMaxPrevisionsHeures: 24,
       instant: new Date(INSTANT),
     }),
-  ) as ResultatEtatSentier;
+  );
 }
 
 function verdictCandidat(
@@ -583,7 +584,7 @@ function choisir(situation: Situation, etatP1: ResultatEtatSentier) {
       vigilance: null,
       typeSortie: TYPE_SORTIE_ALLER_RETOUR,
     }),
-  ) as ResultatTrajetConseille;
+  );
 }
 
 function texteAgrege(valeur: unknown): string {
@@ -622,7 +623,7 @@ function idParcours(
   trajet: Record<string, unknown> | null,
 ): string | null {
   if (trajet == null) return null;
-  const id = String(
+  const id = enTexte(
     trajet.parcoursId ??
       trajet.id ??
       (resultat as Record<string, unknown>).parcoursId ??
@@ -671,7 +672,7 @@ function traceEcartePiton(
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
       const p = normaliser(
-        String(o.parcoursId ?? o.parcours ?? o.nom ?? ""),
+        enTexte(o.parcoursId ?? o.parcours ?? o.nom ?? ""),
       );
       const m = normaliser(texteAgrege(o));
       if (

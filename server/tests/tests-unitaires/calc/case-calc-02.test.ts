@@ -17,7 +17,6 @@ import {
   calculerTempsParcours,
   type ContexteCalcul,
   type ResultatTempsParcours,
-  type TempsParTroncon,
 } from "../../../src/domain/calc/index.js";
 
 /** Données CASE — profil. */
@@ -104,14 +103,14 @@ function contexteDenivele(): ContexteCalcul {
     tablesRegles: {
       effortEquivalent: REGLE_EFFORT_EQUIVALENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function tempsMinutesDuTroncon(
   resultat: ResultatTempsParcours,
   identifiant: string,
 ): number {
-  const liste = resultat.tempsParTroncon as readonly TempsParTroncon[];
+  const liste = resultat.tempsParTroncon;
   const trouve = liste.find(
     (troncon) => troncon.identifiant === identifiant,
   );

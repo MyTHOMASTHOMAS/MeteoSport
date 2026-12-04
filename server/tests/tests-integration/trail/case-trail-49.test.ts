@@ -41,6 +41,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU = "+04:00";
 const J14 = "2027-01-14";
@@ -135,7 +136,7 @@ type Contexte = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -182,10 +183,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => "{}",
-    lireFichierJson: async () => ({}),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve("{}"),
+    lireFichierJson: () => Promise.resolve({}),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /** Quatre sentiers ouverts + un spot sans lien (Données CASE). */
@@ -417,7 +418,7 @@ function lireIdAlerte(corps: unknown): string | undefined {
   }
   const enregistre = corps as Record<string, unknown>;
   const id = enregistre.id ?? enregistre.alerteId ?? enregistre.identifiant;
-  return id === undefined || id === null ? undefined : String(id);
+  return id === undefined || id === null ? undefined : enTexte(id);
 }
 
 function texteAgrege(valeur: unknown): string {
@@ -458,10 +459,10 @@ function extraireAlertesPage(corps: unknown): readonly {
     }
     if (typeof a !== "object") continue;
     const o = a as Record<string, unknown>;
-    const titre = String(
+    const titre = enTexte(
       o.titre ?? o.message ?? o.texte ?? o.libelle ?? texteAgrege(a),
     );
-    const id = String(o.id ?? o.alerteId ?? o.identifiant ?? "");
+    const id = enTexte(o.id ?? o.alerteId ?? o.identifiant ?? "");
     if (titre.length > 0) resultats.push({ id, titre });
   }
   return Object.freeze(resultats);
@@ -480,8 +481,8 @@ function identifiantSentierPage(corps: unknown): string | undefined {
     (o.sentier as Record<string, unknown> | undefined)?.id,
   ];
   for (const c of candidats) {
-    if (c !== undefined && c !== null && String(c).length > 0) {
-      return String(c);
+    if (c !== undefined && c !== null && enTexte(c).length > 0) {
+      return enTexte(c);
     }
   }
   return undefined;

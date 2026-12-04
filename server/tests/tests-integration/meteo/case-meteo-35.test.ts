@@ -34,6 +34,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU = "+04:00";
 const AGE_MAX_HEURES = 6;
@@ -182,7 +183,7 @@ function creerSourceComptee(
     resetCompteurPassage() {
       source.appelsParPassage.push(0);
     },
-    async collecter() {
+    collecter() {
       const idx = source.appelsParPassage.length - 1;
       if (idx < 0) {
         source.appelsParPassage.push(0);
@@ -192,10 +193,10 @@ function creerSourceComptee(
       source.appelsParPassage[i] = (source.appelsParPassage[i] ?? 0) + 1;
 
       if (source.modeRefusQuota) {
-        throw Object.assign(new Error("refus quota"), {
+        return Promise.reject(Object.assign(new Error("refus quota"), {
           code: "QUOTA_REFUSE",
           heureReprise: source.heureRepriseIso,
-        });
+        }));
       }
 
       const dateMaj = heureExactePrecedente(
@@ -220,7 +221,7 @@ function creerSourceComptee(
       const dateSiExacte =
         m.endsWith(":00") ? iso(jourParts, m) : dateMaj;
 
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: dateSiExacte,
         dateReception: horloge.maintenant().toISOString(),
         donnees: Object.freeze({
@@ -228,7 +229,7 @@ function creerSourceComptee(
           couvertureComplete: true,
           source: id,
         }),
-      });
+      }));
     },
   };
   return source;
@@ -435,7 +436,7 @@ function extraireDate(corps: unknown): string | null {
     o.date ??
     (o.fraicheur as { date?: unknown } | undefined)?.date;
   if (brute === null || brute === undefined) return null;
-  return String(brute);
+  return enTexte(brute);
 }
 
 function aMessageIndisponibilite(corps: unknown): boolean {

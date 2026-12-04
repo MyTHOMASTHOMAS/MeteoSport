@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RegistrationForm } from "../../../src/components/features/auth/registration-form.js";
 import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE-AUTH-72. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -158,7 +159,7 @@ describe("CASE-AUTH-72 — ordre des sports après confirmation", () => {
     demandes.length = 0;
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url =
           typeof entree === "string"
             ? entree
@@ -170,12 +171,12 @@ describe("CASE-AUTH-72 — ordre des sports après confirmation", () => {
           typeof init?.body === "string"
             ? init.body
             : init?.body != null
-              ? String(init.body)
+              ? enTexte(init.body)
               : "";
         demandes.push({ url, method, corps });
 
         if (url.includes(CHEMIN_INSCRIPTION) && method === "POST") {
-          return new Response(
+          return Promise.resolve(new Response(
             JSON.stringify({
               connecte: true,
               identifiant: IDENTIFIANT,
@@ -185,15 +186,15 @@ describe("CASE-AUTH-72 — ordre des sports après confirmation", () => {
               status: 200,
               headers: { "content-type": "application/json" },
             },
-          );
+          ));
         }
 
-        return new Response(JSON.stringify({ connecte: false }), {
+        return Promise.resolve(new Response(JSON.stringify({ connecte: false }), {
           status: 200,
           headers: { "content-type": "application/json" },
-        });
+        }));
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

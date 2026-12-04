@@ -128,10 +128,12 @@ export function deduireModeAllure(
   vma: number,
   paliers: readonly PalierVmaCalcul[] | undefined,
 ): ModeAllure {
-  if (!Array.isArray(paliers) || paliers.length === 0) {
+  // Variable typée : Array.isArray sur un tableau readonly réduit les éléments à any.
+  const liste: readonly PalierVmaCalcul[] = Array.isArray(paliers) ? paliers : [];
+  if (liste.length === 0) {
     return "randonnee";
   }
-  const tries = [...paliers].sort(
+  const tries = [...liste].sort(
     (a, b) => (bornesPalier(a)?.min ?? 0) - (bornesPalier(b)?.min ?? 0),
   );
   const premier = tries[0];

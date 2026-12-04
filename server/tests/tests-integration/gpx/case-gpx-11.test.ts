@@ -275,7 +275,7 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
     sourcePointsEau = creerSourceSimulee("points-eau");
     sourcePointsEau.repondre({ disponibles: true }, MAJ_SOURCE_POINTS_EAU_ISO);
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: { [sourcePointsEau.id]: sourcePointsEau },
     });

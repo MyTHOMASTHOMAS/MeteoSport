@@ -114,7 +114,7 @@ function normaliserIso(valeur: string | Date | null | undefined): string | null 
 
 function extraireRattachements(brut: unknown): readonly RattachementMarineLu[] {
   if (Array.isArray(brut)) {
-    return Object.freeze([...brut] as RattachementMarineLu[]);
+    return Object.freeze([...(brut as readonly RattachementMarineLu[])]);
   }
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {

@@ -29,7 +29,6 @@ import {
 import { creerApplication } from "../../../src/app.js";
 import { registreRoutes } from "../../../src/routes/route-registry.routes.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -230,7 +229,7 @@ describe("CASE-GPX-15 — tracé d'un autre utilisateur refusé", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);
@@ -548,7 +547,7 @@ describe("CASE-GPX-15 — tracé d'un autre utilisateur refusé", () => {
     );
 
     // Registre : route téléchargement sans paramètre de compte ni de tracé
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     const routesTelechargement = registre.filter((route) => {
       const chemin = String(
         (route as { chemin?: string; path?: string }).chemin ??

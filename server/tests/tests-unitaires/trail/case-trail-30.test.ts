@@ -33,6 +33,7 @@ import {
   choisirTrajetConseille,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -78,7 +79,7 @@ function iso(h: number, m: number): string {
 }
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const P1_OUVERT = Object.freeze({
@@ -382,7 +383,7 @@ function extraireTrajetConseille(
 }
 
 function estRocheEcrite(trajet: Record<string, unknown>): boolean {
-  const id = String(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
+  const id = enTexte(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
   if (id === ID_PARCOURS_RE) return true;
   const texte = normaliser(texteAgrege(trajet));
   return (
@@ -400,7 +401,7 @@ function messagesAbsence(resultat: ResultatTrajetConseille): {
 } {
   const r = resultat as Record<string, unknown>;
   const typeMsg = normaliser(
-    String(
+    enTexte(
       r.typeMessage ??
         r.messageType ??
         r.issue ??
@@ -434,8 +435,8 @@ function messagesAbsence(resultat: ResultatTrajetConseille): {
 
 describe("CASE-TRAIL-30 — sans sentier désactivé, rien à conseiller", () => {
   it("test_CASE_TRAIL_30_sans_sentier_desactive_rien_a_conseiller", () => {
-    expect(SENTIERS[ID_P1]!.dansPanelPilote).toBe(true);
-    expect(SENTIERS[ID_H1]!.dansPanelPilote).toBe(false);
+    expect(SENTIERS[ID_P1].dansPanelPilote).toBe(true);
+    expect(SENTIERS[ID_H1].dansPanelPilote).toBe(false);
 
     for (const essai of ESSAIS) {
       const contexte = construireContexte(essai);
@@ -448,16 +449,16 @@ describe("CASE-TRAIL-30 — sans sentier désactivé, rien à conseiller", () =>
         expect(etatSource?.etat).toBe(s.etat);
       }
       if (essai.alerteTravauxSurP1) {
-        const alerte = (contexte.alertes as readonly Record<string, unknown>[])[0];
+        const alerte = (contexte.alertes)[0];
         expect(alerte?.desactiveSentier).toBe(false);
         expect(
-          (contexte.trajetChoisi as Record<string, unknown>).verdict,
+          (contexte.trajetChoisi).verdict,
         ).toBe(VERDICT_FAVORABLE);
       }
 
       const resultat = choisirTrajetConseille(
         contexte,
-      ) as ResultatTrajetConseille;
+      );
 
       const conseille = extraireTrajetConseille(resultat);
       const msgs = messagesAbsence(resultat);

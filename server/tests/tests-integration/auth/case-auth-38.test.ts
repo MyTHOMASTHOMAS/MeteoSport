@@ -106,7 +106,7 @@ async function putJson(
 
 function lireMessage(corps: unknown): string {
   if (corps !== null && typeof corps === "object" && "message" in corps) {
-    const message = (corps as { message: unknown }).message;
+    const message = (corps).message;
     return typeof message === "string" ? message : "";
   }
   return "";
@@ -204,7 +204,7 @@ describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
     const horloge: Horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
@@ -275,7 +275,7 @@ describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
         inscriptionJulien.statut,
         `inscription refusée (${exemple.libelle})`,
       ).toBe(400);
-      expect(inscriptionJulien.corps).toEqual({ message: expect.any(String) });
+      expect(inscriptionJulien.corps).toEqual({ message: expect.any(String) as unknown });
       expect(
         messageConcerneRangsDifferents(lireMessage(inscriptionJulien.corps)),
         `message inscription concerne les rangs (${exemple.libelle})`,
@@ -295,7 +295,7 @@ describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
         majSarah.statut,
         `modification refusée (${exemple.libelle})`,
       ).toBe(400);
-      expect(majSarah.corps).toEqual({ message: expect.any(String) });
+      expect(majSarah.corps).toEqual({ message: expect.any(String) as unknown });
       expect(
         messageConcerneRangsDifferents(lireMessage(majSarah.corps)),
         `message profil concerne les rangs (${exemple.libelle})`,

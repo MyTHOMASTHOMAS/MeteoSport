@@ -23,6 +23,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : 2026-06-15T10:00:00+04:00 (TZ=UTC, Indian/Reunion). */
 const INSTANT_FIXE_ISO = "2026-06-15T10:00:00.000+04:00";
@@ -180,7 +181,7 @@ function payloadPrevisions3Jours(): Readonly<{
 }
 
 function assertCorpsMessageSeul(corps: unknown): void {
-  expect(corps).toEqual({ message: expect.any(String) });
+  expect(corps).toEqual({ message: expect.any(String) as unknown });
   const enregistre = corps as { message: string };
   expect(Object.keys(enregistre)).toEqual(["message"]);
   expect(enregistre.message.length).toBeGreaterThan(0);
@@ -371,10 +372,10 @@ function alertePrioritaireR19Presente(corps: unknown): boolean {
   const alertes = extraireListeAlertes(corps);
   for (const alerte of alertes) {
     const texte = texteAgrege(alerte).toLocaleLowerCase("fr-FR");
-    const niveau = String(
+    const niveau = enTexte(
       alerte.niveau ?? alerte.niveauVigilance ?? alerte.priorite ?? "",
     ).toLocaleLowerCase("fr-FR");
-    const type = String(
+    const type = enTexte(
       alerte.type ?? alerte.code ?? alerte.origine ?? "",
     ).toLocaleLowerCase("fr-FR");
     if (
@@ -670,7 +671,7 @@ function marineIndisponibleSansSource(corps: unknown): boolean {
     ) {
       return true;
     }
-    const motif = String(
+    const motif = enTexte(
       enregistre.motif ?? enregistre.message ?? enregistre.raison ?? "",
     ).toLocaleLowerCase("fr-FR");
     if (
@@ -976,7 +977,7 @@ describe("CASE-PECHE-03 — consultation spot prévisions 3 jours alertes vigila
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
     configurerSourcesNominalesVerte();
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: {
         meteo: sourceMeteo,

@@ -39,8 +39,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
 import { creerReferentialImportRepository } from "../../../src/libs/db/referential-import.repository.js";
-import { creerReferentialRepository,
-  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceImportReferentiels } from "../../../src/services/referential/referential-import.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -320,24 +319,25 @@ function creerLecteurImport(
 ): LecteurDonneesDemarrage {
   return {
     lireEnvironnementBrut: () => ({}),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        throw new Error(`Fichier d'import introuvable: ${chemin}`);
+        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
       }
-      return JSON.stringify(contenu);
+      return Promise.resolve(JSON.stringify(contenu));
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        throw new Error(`Fichier d'import introuvable: ${chemin}`);
+        return Promise.reject(new Error(`Fichier d'import introuvable: ${chemin}`));
       }
-      return structuredClone(contenu);
+      return Promise.resolve(structuredClone(contenu));
     },
-    ecrireRapport: async (chemin: string, contenu: unknown) => {
+    ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
-    },
-  } as LecteurDonneesDemarrage;
+      return Promise.resolve();
+},
+  };
 }
 
 describe("CASE-REF-14 — premier import compte rendu doublons et non-suppression", () => {
@@ -349,11 +349,11 @@ describe("CASE-REF-14 — premier import compte rendu doublons et non-suppressio
   let rapportsEcrits: { chemin: string; contenu: unknown }[];
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 
@@ -373,7 +373,7 @@ describe("CASE-REF-14 — premier import compte rendu doublons et non-suppressio
       depotReferentiel,
       lecteurDonnees: lecteur,
       echelleCotationOfficielle: ECHELLE_COTATION_OFFICIELLE,
-    }) as ServiceImportReferentiels;
+    });
   });
 
   afterAll(async () => {

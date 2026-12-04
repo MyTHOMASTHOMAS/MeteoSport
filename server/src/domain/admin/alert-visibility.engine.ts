@@ -85,10 +85,11 @@ export function alertesActives(
   if (!Array.isArray(entree.alertes)) {
     throw new RangeError("alertes : tableau attendu");
   }
+  const candidates: readonly Readonly<AlerteCandidat>[] = entree.alertes;
   const msMaintenant = horodatageMs(entree.instant, "instant");
   const activiteId = entree.activiteId;
   const retenues: AlerteAffichee[] = [];
-  for (const alerte of entree.alertes) {
+  for (const alerte of candidates) {
     if (!estActiviteConcernee(alerte, activiteId)) {
       continue;
     }
@@ -117,7 +118,8 @@ export function invitationReglementationLocale(
   if (!Array.isArray(alertes)) {
     throw new RangeError("alertes : tableau attendu");
   }
-  for (const alerte of alertes) {
+  const liste: readonly Readonly<Pick<AlerteAffichee, "contenu">>[] = alertes;
+  for (const alerte of liste) {
     if (alerte === null || typeof alerte !== "object") {
       continue;
     }

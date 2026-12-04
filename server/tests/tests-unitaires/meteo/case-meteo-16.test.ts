@@ -25,6 +25,7 @@ import { describe, expect, it } from "vitest";
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
 import { calculerMeteoAuPassage } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -443,7 +444,7 @@ function estIndisponible(resultat: unknown): boolean {
   const o = commeObjet(resultat);
   if (!o) return true;
   if (o.indisponible === true) return true;
-  const statut = String(
+  const statut = enTexte(
     o.statut ?? o.motif ?? o.code ?? o.raison ?? o.type ?? "",
   ).toLowerCase();
   return (
@@ -601,31 +602,31 @@ describe("CASE-METEO-16 — prévision de la zone à l'heure du passage", () => 
     expect(avecMeteo).toBe(5);
 
     // Passage 2 en UTC = 05h20 : pas la prévision 05h00 Réunion (12 °C).
-    const m2 = mesures(resultats[1]!);
+    const m2 = mesures(resultats[1]);
     expect(m2.temperatureC).not.toBe(12);
     expect(m2.pluieMm).not.toBe(7);
 
     // Passage 3 : 0 mm est une vraie valeur ; zone ≠ Mafate.
-    expect(mesures(resultats[2]!).pluieMm).toBe(0);
-    expect(nomZone(resultats[2]!)).toBe(ZONE_POSSESSION);
-    expect(nomZone(resultats[2]!)).not.toBe(ZONE_MAFATE);
+    expect(mesures(resultats[2]).pluieMm).toBe(0);
+    expect(nomZone(resultats[2])).toBe(ZONE_POSSESSION);
+    expect(nomZone(resultats[2])).not.toBe(ZONE_MAFATE);
 
     // Passage 4 : nouvelle heure 10h00, pas 09h00.
-    expect(mesures(resultats[3]!).temperatureC).toBe(21);
-    expect(mesures(resultats[3]!).temperatureC).not.toBe(20);
+    expect(mesures(resultats[3]).temperatureC).toBe(21);
+    expect(mesures(resultats[3]).temperatureC).not.toBe(20);
 
     // Passage 6 : jour du 16/01, pas 00h00 du 15/01 (30 °C).
-    expect(mesures(resultats[5]!).temperatureC).toBe(14);
-    expect(mesures(resultats[5]!).temperatureC).not.toBe(30);
+    expect(mesures(resultats[5]).temperatureC).toBe(14);
+    expect(mesures(resultats[5]).temperatureC).not.toBe(30);
 
     // Dates de mise à jour distinctes par zone (revue CASE).
     expect(
-      instantEquivalent(dateMiseAJour(resultats[0]!)!, MAJ_MAFATE),
+      instantEquivalent(dateMiseAJour(resultats[0])!, MAJ_MAFATE),
     ).toBe(true);
     expect(
-      instantEquivalent(dateMiseAJour(resultats[2]!)!, MAJ_POSSESSION),
+      instantEquivalent(dateMiseAJour(resultats[2])!, MAJ_POSSESSION),
     ).toBe(true);
-    expect(dateMiseAJour(resultats[0]!)).not.toBe(dateMiseAJour(resultats[2]!));
+    expect(dateMiseAJour(resultats[0])).not.toBe(dateMiseAJour(resultats[2]));
 
     // Âges ≤ 6 h : 1 h (06h00 − 05h00) et 1 h 30 (06h00 − 04h30).
     const ageMafateMs =

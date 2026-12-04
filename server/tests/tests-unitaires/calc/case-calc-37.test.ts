@@ -160,7 +160,7 @@ function contextePourZone2(zone2: {
     tablesRegles: {
       ravitaillement: REGLE_RAVITAILLEMENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function eauDuResultat(resultat: ResultatQuantitesInspecte): number {

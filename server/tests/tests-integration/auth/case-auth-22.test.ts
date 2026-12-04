@@ -50,8 +50,8 @@ const CLES_SEUIL = Object.freeze([
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 function corpsInscription(identifiant: string, motDePasse: string) {
@@ -152,7 +152,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number((brut).valeur);
   }
   return Number.NaN;
 }
@@ -201,7 +201,7 @@ describe("CASE-AUTH-22 — réussite avant blocage compteur remis à zéro", () 
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }

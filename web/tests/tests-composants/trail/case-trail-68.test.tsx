@@ -71,7 +71,6 @@ const LIBELLE_NON_EVALUABLE = "non évaluable";
 const REGLE_RADIER = "radier submersible";
 const REGLE_PLUIE = "pluie forte";
 const ZONE_MAFATE = "Cirque de Mafate";
-const HEURE_PASSAGE_RETOUR = "13h10";
 
 /**
  * Réponse serveur simulée — Données / Gherkin (6 sentiers), conforme à

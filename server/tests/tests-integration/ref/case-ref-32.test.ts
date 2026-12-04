@@ -108,11 +108,11 @@ type SourceSimulee = SourceExterne & {
 };
 
 type ServiceGrapheSentiers = {
-  rattacherDonneesExternes?: (entree: unknown) => Promise<unknown> | unknown;
+  rattacherDonneesExternes?: (entree: unknown) => unknown;
   traiterInformationsEtatExternes?: (
     entree: unknown,
-  ) => Promise<unknown> | unknown;
-  rattacherInformationsEtat?: (entree: unknown) => Promise<unknown> | unknown;
+  ) => unknown;
+  rattacherInformationsEtat?: (entree: unknown) => unknown;
 };
 
 function estEnregistrement(v: unknown): v is Record<string, unknown> {
@@ -160,7 +160,7 @@ function creerJournaliseurMemoire(journal: EntreeJournal[]): Journaliseur {
     debug: enregistrer("debug"),
     trace: enregistrer("trace"),
     child: () => creerJournaliseurMemoire(journal),
-  } as Journaliseur;
+  };
 }
 
 function creerSourceSimulee(id: string): SourceSimulee {
@@ -248,25 +248,25 @@ async function lireInfosEtatS1(depot: DepotReferentielInspecte): Promise<unknown
     (await depot.lireInformationsEtatSentier?.(ID_S1)) ??
     (await depot.listerEtatsSourcesSentier?.(ID_S1)) ??
     [];
-  return Array.isArray(viaLire) ? [...viaLire] : [];
+  return Array.isArray(viaLire) ? [...(viaLire as readonly unknown[])] : [];
 }
 
-async function invoquerRattachement(
+function invoquerRattachement(
   service: ServiceGrapheSentiers,
   entree: unknown,
 ): Promise<unknown> {
   if (typeof service.rattacherDonneesExternes === "function") {
-    return service.rattacherDonneesExternes(entree);
+    return Promise.resolve(service.rattacherDonneesExternes(entree));
   }
   if (typeof service.traiterInformationsEtatExternes === "function") {
-    return service.traiterInformationsEtatExternes(entree);
+    return Promise.resolve(service.traiterInformationsEtatExternes(entree));
   }
   if (typeof service.rattacherInformationsEtat === "function") {
-    return service.rattacherInformationsEtat(entree);
+    return Promise.resolve(service.rattacherInformationsEtat(entree));
   }
-  throw new Error(
+  return Promise.reject(new Error(
     "Service graphe : méthode de rattachement d'état externe introuvable",
-  );
+  ));
 }
 
 describe("CASE-REF-32 — info externe sans correspondance ignorée et consignée", () => {
@@ -279,7 +279,7 @@ describe("CASE-REF-32 — info externe sans correspondance ignorée et consigné
   let sourceOnf: SourceSimulee;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_HORLOGE),
     };
@@ -287,7 +287,7 @@ describe("CASE-REF-32 — info externe sans correspondance ignorée et consigné
     journaliseur = creerJournaliseurMemoire(journal);
     sourceOnf = creerSourceSimulee(SOURCE_ID);
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       journaliseur,
     });

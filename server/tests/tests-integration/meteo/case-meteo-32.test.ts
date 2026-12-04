@@ -35,6 +35,7 @@ import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -320,7 +321,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 function construireHorairesCollecte(
@@ -361,17 +362,17 @@ function creerSourceSimulee(): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone inconnue ${zoneId}`), {
+        return Promise.reject<never>(Object.assign(new Error(`zone inconnue ${zoneId}`), {
           code: "ZONE_INCONNUE",
-        });
+        }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateReception,
         natureDate: "producteur",
@@ -379,7 +380,7 @@ function creerSourceSimulee(): SourceSimulee {
           zoneId,
           previsionsHoraires: parZone,
         }),
-      });
+      }));
     },
   };
   return source;
@@ -615,7 +616,7 @@ function dateMajPassage(passage: unknown): string | null {
 function estObservation(passage: unknown): boolean {
   const o = commeObjet(passage);
   if (!o) return false;
-  const nature = String(
+  const nature = enTexte(
     o.nature ?? o.typeDonnee ?? o.genre ?? o.presentation ?? "",
   ).toLowerCase();
   if (nature.includes("observation") || nature.includes("mesure")) {
@@ -624,7 +625,7 @@ function estObservation(passage: unknown): boolean {
   if (o.estObservation === true || o.observation === true) return true;
   const meteo = commeObjet(champMesure(o, ["meteo", "prevision"]));
   if (meteo) {
-    const n = String(meteo.nature ?? meteo.type ?? "").toLowerCase();
+    const n = enTexte(meteo.nature ?? meteo.type ?? "").toLowerCase();
     if (n.includes("observation")) return true;
   }
   return false;
@@ -634,7 +635,7 @@ function estIndisponible(passage: unknown): boolean {
   const o = commeObjet(passage);
   if (!o) return true;
   if (o.indisponible === true) return true;
-  const statut = String(
+  const statut = enTexte(
     o.statut ?? o.motif ?? o.code ?? o.raison ?? "",
   ).toLowerCase();
   if (statut.includes("indisponible") || statut.includes("perime")) {
@@ -694,7 +695,7 @@ function listeJoursVue(vue: unknown): unknown[] {
 
 function dateJour(jour: unknown): string {
   const o = commeObjet(jour);
-  if (!o) return String(jour ?? "");
+  if (!o) return enTexte(jour ?? "");
   const d = o.date ?? o.jour ?? o.dateLocale ?? o.jourLocal;
   return typeof d === "string" ? d.slice(0, 10) : "";
 }
@@ -783,7 +784,7 @@ function assertTroncon(
 describe("CASE-METEO-32 — départ passé, dernière prévision à jour", () => {
   let ctx: ContexteServices | undefined;
 
-  afterEach(async () => {
+  afterEach(() => {
     ctx = undefined;
   });
 
@@ -838,7 +839,7 @@ describe("CASE-METEO-32 — départ passé, dernière prévision à jour", () =>
         const passage = passages.find((p) => idTroncon(p) === id);
         expect(passage, `${id} présent @ ${attente.horloge}`).toBeDefined();
 
-        const heures = heuresDebutFin(passage!);
+        const heures = heuresDebutFin(passage);
         if (heures.debut !== null) {
           expect(instantEquivalent(heures.debut, passageAttendu.debutIso)).toBe(
             true,
@@ -851,7 +852,7 @@ describe("CASE-METEO-32 — départ passé, dernière prévision à jour", () =>
         }
 
         const attTroncon = attente.troncons[id]!;
-        assertTroncon(passage!, id, attTroncon, attente.horloge);
+        assertTroncon(passage, id, attTroncon, attente.horloge);
         if (!attTroncon.indisponible) avecMeteo += 1;
       }
       expect(avecMeteo, `nb météo @ ${attente.horloge}`).toBe(
@@ -906,16 +907,16 @@ describe("CASE-METEO-32 — départ passé, dernière prévision à jour", () =>
     const evalRemplacement = await evaluerItineraire(itineraire);
     const pRemp = listePassages(evalRemplacement);
     expect(
-      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T2")!).temperatureC,
+      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T2")).temperatureC,
     ).toBe(29);
     expect(
-      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T2")!).temperatureC,
+      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T2")).temperatureC,
     ).not.toBe(19);
     expect(
-      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T3")!).temperatureC,
+      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T3")).temperatureC,
     ).toBe(30);
     expect(
-      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T3")!).temperatureC,
+      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T3")).temperatureC,
     ).not.toBe(20);
   });
 });

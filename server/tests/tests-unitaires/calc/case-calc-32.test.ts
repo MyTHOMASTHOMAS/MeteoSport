@@ -103,7 +103,7 @@ const FAITS: FaitsExplication = gelerProfond({
   dateForcage: "2026-06-14",
   zone: "Zone A",
   heure: "10:00",
-}) as FaitsExplication;
+});
 
 /** Capture msw du corps brut de la requête Ollama. */
 let corpsRequeteCapture: string | null = null;

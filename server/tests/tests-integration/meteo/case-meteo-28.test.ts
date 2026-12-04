@@ -295,10 +295,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function debutCreneau(h: number): string {
@@ -395,7 +395,7 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     atteindreQuota() {
       /* plafonds jamais atteints */
     },
-    async collecter(secteur: {
+    collecter(secteur: {
       zoneId?: string;
       spotId?: string;
       id?: string;
@@ -412,30 +412,30 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       source.ordreAppels.push(sid || source.id);
 
       if (source.mode === "panne") {
-        throw Object.assign(new Error(`panne ${source.id}`), {
+        return Promise.reject(Object.assign(new Error(`panne ${source.id}`), {
           code: "SOURCE_INDISPONIBLE",
-        });
+        }));
       }
       if (source.mode === "arretee") {
-        return Object.freeze({ ignore: true });
+        return Promise.resolve(Object.freeze({ ignore: true }));
       }
       if (sid && source.secteursEnPanne.has(sid)) {
-        throw Object.assign(new Error(`panne secteur ${sid}`), {
+        return Promise.reject(Object.assign(new Error(`panne secteur ${sid}`), {
           code: "SOURCE_INDISPONIBLE",
-        });
+        }));
       }
       if (sid && source.secteursArretes.has(sid)) {
         // Arrêt sans erreur — sit. 1 (revue CASE).
-        return Object.freeze({ ignore: true, motif: "collecte_arretee" });
+        return Promise.resolve(Object.freeze({ ignore: true, motif: "collecte_arretee" }));
       }
 
       const spec = sid ? source.payloads.get(sid) : undefined;
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: spec?.maj ?? source.majDefaut,
         dateReception: spec?.rec ?? source.recDefaut,
         natureDate: "producteur",
         donnees: spec?.payload ?? source.payloadDefaut,
-      });
+      }));
     },
   };
   return source;

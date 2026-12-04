@@ -152,7 +152,7 @@ function extraireHistorique(corps: unknown): EntreeHistorique[] {
   if (!Array.isArray(brut)) {
     return [];
   }
-  return brut.filter(estEnregistrement) as EntreeHistorique[];
+  return brut.filter(estEnregistrement);
 }
 
 function lireValeurParametre(
@@ -215,7 +215,7 @@ function extraireDistanceUtiliseeDansCalcul(corps: unknown): unknown {
 }
 
 function clonerConfig(config: AppConfig): AppConfig {
-  return structuredClone(config) as AppConfig;
+  return structuredClone(config);
 }
 
 function avecDecoupageZones(
@@ -259,7 +259,7 @@ function avecDecoupageZones(
   } else {
     cible.decoupageMeteo = decoupage;
   }
-  return Object.freeze(clone) as AppConfig;
+  return Object.freeze(clone);
 }
 
 async function demarrerApplicationSurPort(
@@ -291,11 +291,11 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
   let libererBarriereCalcul: (() => void) | null;
   let calculsEnAttenteApresSnapshot: number;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    dependancesBase = (await creerDependancesTest({
+    dependancesBase = (creerDependancesTest({
 horloge,
 })) as unknown as DependancesApplication;
     accesBdd = dependancesBase.accesBdd;
@@ -391,7 +391,7 @@ horloge,
       method: "GET",
     });
     expect(reponse.status).toBe(200);
-    const corps = (await reponse.json()) as unknown;
+    const corps = (await reponse.json());
     return {
       parametres: extraireListeParametres(corps),
       historique: extraireHistorique(corps),
@@ -432,7 +432,7 @@ horloge,
         }),
       ),
     });
-    const corps = (await reponse.json()) as unknown;
+    const corps = (await reponse.json());
     return {
       statut: reponse.status,
       corps,
@@ -476,7 +476,7 @@ horloge,
               return collecterOrigine(...args);
             };
           }
-          return Reflect.get(cible, prop, receveur);
+          return Reflect.get(cible, prop, receveur) as unknown;
         },
       });
     };

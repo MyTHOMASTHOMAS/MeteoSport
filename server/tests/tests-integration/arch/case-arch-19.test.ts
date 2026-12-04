@@ -175,9 +175,9 @@ async function solliciterCollecte(
   const service = creerServiceCollecteMeteo({
     horloge: dependances.horloge,
     configValidee: dependances.configValidee,
-    registreSources: (dependances.registreSources) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
+    registreSources: (dependances.registreSources) as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
     accesBdd: dependances.accesBdd,
-    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
+    journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
   });
 
   if (typeof service.collecterMaintenant === "function") {
@@ -208,7 +208,7 @@ describe("CASE-ARCH-19 — plafond de quota technique après creerApplication", 
   let accesBdd: AccesBdd;
   let fermerServeur: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     /**
      * Garde réseau : erreur sur toute requête sortante imprévue, sauf le
      * serveur Express local (sinon le `fetch` de test vers 127.0.0.1 est rejeté).
@@ -229,7 +229,7 @@ describe("CASE-ARCH-19 — plafond de quota technique après creerApplication", 
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependancesBase = (await creerDependancesTest({
+    const dependancesBase = (creerDependancesTest({
 horloge,
 adaptateursHttpReels: true,
 })) as unknown as DependancesApplication;
@@ -268,7 +268,7 @@ adaptateursHttpReels: true,
       )!.quotaMax,
     ).toBe(QUOTA_MAX_INITIAL);
 
-    const dependancesInitiales = (await creerDependancesTest({
+    const dependancesInitiales = (creerDependancesTest({
 horloge,
 configValidee: configInitiale,
 adaptateursHttpReels: true,
@@ -311,7 +311,7 @@ adaptateursHttpReels: true,
     ).toBe(QUOTA_MAX_APRES);
     expect(configApres).not.toEqual(configInitiale);
 
-    const dependancesApres = (await creerDependancesTest({
+    const dependancesApres = (creerDependancesTest({
 horloge,
 configValidee: configApres,
 adaptateursHttpReels: true,

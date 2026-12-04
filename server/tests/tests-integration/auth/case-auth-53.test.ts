@@ -76,8 +76,8 @@ const CORPS_INSCRIPTION = Object.freeze({
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 function estConnecte(corps: unknown): boolean {
@@ -126,7 +126,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number((brut).valeur);
   }
   return Number.NaN;
 }
@@ -240,7 +240,7 @@ describe("CASE-AUTH-53 — session ouverte conservée pendant le blocage", () =>
     horloge = {
       maintenant: () => new Date(instantCourant.getTime()),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }

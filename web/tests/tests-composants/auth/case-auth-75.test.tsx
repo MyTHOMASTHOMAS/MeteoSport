@@ -22,6 +22,7 @@ import {
   creerProfil,
   creerSessionOuverte,
 } from "../../helpers/compte.fixture.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const IDENTIFIANT = "julien@exemple.re";
 const CHEMIN_PROFIL = "/api/moi/profil";
@@ -150,7 +151,7 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
 
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url =
           typeof entree === "string"
             ? entree
@@ -162,40 +163,40 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
           typeof init?.body === "string"
             ? init.body
             : init?.body != null
-              ? String(init.body)
+              ? enTexte(init.body)
               : "";
         demandes.push({ url, method, corps });
 
         if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-          return new Response(
+          return Promise.resolve(new Response(
             JSON.stringify(creerSessionOuverte(IDENTIFIANT)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
             },
-          );
+          ));
         }
 
         if (url.includes(CHEMIN_CONSENTEMENT) && method === "GET") {
-          return new Response(
+          return Promise.resolve(new Response(
             JSON.stringify(corpsConsentement(etat)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
             },
-          );
+          ));
         }
 
         if (url.includes(CHEMIN_CONSENTEMENT) && method === "PUT") {
           // Réponse simulée : accord accepté
           etat.consentement = true;
-          return new Response(
+          return Promise.resolve(new Response(
             JSON.stringify(creerConsentement("accorde")),
             {
               status: 200,
               headers: { "content-type": "application/json" },
             },
-          );
+          ));
         }
 
         if (url.includes(CHEMIN_CONSENTEMENT) && method === "DELETE") {
@@ -204,20 +205,20 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
           etat.poids = null;
           etat.taille = null;
           etat.vma = null;
-          return new Response(JSON.stringify(creerConsentement("retire")), {
+          return Promise.resolve(new Response(JSON.stringify(creerConsentement("retire")), {
             status: 200,
             headers: { "content-type": "application/json" },
-          });
+          }));
         }
 
         if (url.includes(CHEMIN_PROFIL) && method === "GET") {
-          return new Response(
+          return Promise.resolve(new Response(
             JSON.stringify(corpsProfil(etat)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
             },
-          );
+          ));
         }
 
         if (url.includes(CHEMIN_PROFIL) && method === "PUT") {
@@ -237,31 +238,31 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
                   : Number(valeur);
             }
           }
-          return new Response(
+          return Promise.resolve(new Response(
             JSON.stringify(corpsProfil(etat)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
             },
-          );
+          ));
         }
 
         if (url.includes("/api/moi/")) {
-          return new Response(
+          return Promise.resolve(new Response(
             JSON.stringify(corpsProfil(etat)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
             },
-          );
+          ));
         }
 
-        return new Response(JSON.stringify({}), {
+        return Promise.resolve(new Response(JSON.stringify({}), {
           status: 200,
           headers: { "content-type": "application/json" },
-        });
+        }));
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

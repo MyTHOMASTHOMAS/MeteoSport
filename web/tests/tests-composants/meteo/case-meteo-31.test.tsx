@@ -30,7 +30,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -203,7 +202,7 @@ function ecranHorsConnexion(): HTMLElement | null {
     document.body.textContent?.toLowerCase().includes("reconnect")
       ? ((document.querySelector(
           "[data-testid='ecran-hors-connexion']",
-        ) as HTMLElement) ??
+        )) ??
         screen.queryByText(/hors connexion|pas de connexion|reconnectez/i))
       : null)
   );
@@ -320,6 +319,7 @@ async function rechargerDepuisApplication(
     });
   } else {
     // Navigation interne (même app) vers la page spot
+    // eslint-disable-next-line @typescript-eslint/require-await -- act async : vide les promesses en attente (React)
     await act(async () => {
       window.dispatchEvent(new Event("online"));
     });
@@ -357,34 +357,34 @@ describe("CASE-METEO-31 — source en panne ou absence de connexion", () => {
     connectivityService.reinitialiser?.();
 
     fetchOriginal = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       // Étape 2 : absence de réponse (échec de transport), pas un code HTTP.
       if (controle.sansReponse) {
-        throw new TypeError("Failed to fetch");
+        return Promise.reject(new TypeError("Failed to fetch"));
       }
 
       const url = urlDepuisEntree(entree);
 
       if (/\/api\/sante\b/.test(url)) {
-        return reponseJson({ statut: "ok" });
+        return Promise.resolve(reponseJson({ statut: "ok" }));
       }
 
       if (/\/api\/session\b/.test(url)) {
-        return reponseJson(
+        return Promise.resolve(reponseJson(
           creerSessionOuverte("utilisateur.meteo31@exemple.re"),
-        );
+        ));
       }
 
       if (/\/api\/spots\//i.test(url)) {
         const etape = controle.etape;
         if (etape === 2) {
-          throw new TypeError("Failed to fetch");
+          return Promise.reject(new TypeError("Failed to fetch"));
         }
-        return reponseJson(corpsSpotEtape(etape as 1 | 3 | 4));
+        return Promise.resolve(reponseJson(corpsSpotEtape(etape)));
       }
 
-      return reponseJson({});
-    }) as typeof fetch;
+      return Promise.resolve(reponseJson({}));
+    });
   });
 
   afterEach(() => {

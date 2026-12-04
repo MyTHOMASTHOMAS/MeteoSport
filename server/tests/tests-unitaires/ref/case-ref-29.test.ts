@@ -23,7 +23,6 @@ import { listerReferencesZonesAbsentes } from "../../../src/domain/referential/i
 import { evaluerRegles } from "../../../src/domain/rules/index.js";
 import {
   evaluerEtatSentier,
-  type ResultatEtatSentier,
 } from "../../../src/domain/trail/index.js";
 
 /** Données CASE. */
@@ -110,7 +109,7 @@ function normaliserReferences(valeur: unknown): readonly ReferenceInvalide[] {
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
   if (Array.isArray(brut)) {
-    return Object.freeze([...brut] as IssueLue[]);
+    return Object.freeze([...(brut as readonly IssueLue[])]);
   }
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
@@ -201,7 +200,7 @@ describe("CASE-REF-29 — critère zone disparue non évaluable sans désactivat
         referencesZonesAbsentes: references,
         instant: new Date("2027-01-15T06:00:00.000Z"),
       }),
-    ) as ResultatEtatSentier;
+    );
 
     expect(etat.estDesactive).toBe(false);
   });

@@ -139,7 +139,7 @@ function evaluer(
       ageMaxHeures: AGE_MAX_HEURES,
       instant,
     }),
-  ) as ResultatEtatEtendu;
+  );
 }
 
 describe("CASE-REF-37 — arbitrage états externes contradictoires", () => {

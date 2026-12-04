@@ -174,7 +174,7 @@ describe("CASE-GPX-02 — aucun fichier sans tracé validé", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_PREPARATION_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);
@@ -395,7 +395,7 @@ describe("CASE-GPX-02 — aucun fichier sans tracé validé", () => {
     texte: string;
     contentDisposition: string | null;
     contentType: string | null;
-    corpsJson: unknown | null;
+    corpsJson: unknown;
   }> {
     const reponse = await client.fetch("/api/gpx/telechargement", {
       method: "GET",
@@ -403,7 +403,7 @@ describe("CASE-GPX-02 — aucun fichier sans tracé validé", () => {
     const contentType = reponse.headers.get("content-type");
     const contentDisposition = reponse.headers.get("content-disposition");
     const texte = await reponse.text();
-    let corpsJson: unknown | null = null;
+    let corpsJson: unknown = null;
     if ((contentType ?? "").includes("json") || texte.trim().startsWith("{")) {
       try {
         corpsJson = JSON.parse(texte) as unknown;
@@ -427,7 +427,7 @@ describe("CASE-GPX-02 — aucun fichier sans tracé validé", () => {
   function assertAucunFichierAvecMessage(telechargement: {
     texte: string;
     contentDisposition: string | null;
-    corpsJson: unknown | null;
+    corpsJson: unknown;
   }): void {
     const disposition = (telechargement.contentDisposition ?? "").toLowerCase();
     expect(disposition).not.toContain("attachment");
@@ -473,7 +473,7 @@ describe("CASE-GPX-02 — aucun fichier sans tracé validé", () => {
       },
     );
     expect(validationSansConfirmation.status).toBe(200);
-    const corpsValidation = (await validationSansConfirmation.json()) as unknown;
+    const corpsValidation = (await validationSansConfirmation.json());
     const issue = lireIssueValidation(corpsValidation) ?? "";
     expect(issue.toLowerCase()).toMatch(/confirmation/);
     // « confirmation requise » ne valide rien

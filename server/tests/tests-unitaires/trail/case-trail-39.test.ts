@@ -41,6 +41,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const ID_A = "A";
 const ID_B = "B";
@@ -152,7 +153,7 @@ function rattacher(
       point,
       distanceMaximaleM: DISTANCE_MAX_RATTACHEMENT_M,
     }),
-  ) as PointRattache;
+  );
 }
 
 function estHorsReferentiel(rattache: unknown): boolean {
@@ -161,13 +162,13 @@ function estHorsReferentiel(rattache: unknown): boolean {
   return (
     o.horsReferentiel === true ||
     o.contrainte === "hors_referentiel" ||
-    String(o.code ?? o.statut ?? "").includes("hors_referentiel")
+    enTexte(o.code ?? o.statut ?? "").includes("hors_referentiel")
   );
 }
 
 function noeudRattacheId(rattache: PointRattache): string {
   const o = rattache as unknown as Record<string, unknown>;
-  return String(
+  return enTexte(
     o.jonctionId ?? o.noeudId ?? o.pointId ?? o.id ?? o.extremiteId ?? "",
   );
 }
@@ -184,7 +185,7 @@ function codesContraintes(
   return liste.map((c) => {
     if (typeof c === "string") return c;
     const co = c as Record<string, unknown>;
-    return String(
+    return enTexte(
       co.code ??
         co.contrainte ??
         co.type ??
@@ -197,7 +198,7 @@ function codesContraintes(
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
@@ -240,11 +241,11 @@ function pointsEgaux(a: Point3d, b: Point3d): boolean {
 function finParcoursId(parcours: TrajetChoisi): string {
   const o = parcours as unknown as Record<string, unknown>;
   const direct = o.arriveeId ?? o.finId ?? o.jonctionArriveeId;
-  if (direct != null && String(direct) !== "") return String(direct);
+  if (direct != null && enTexte(direct) !== "") return enTexte(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
   const dernier = passages[passages.length-1] as unknown as Record<string, unknown>;
-  return String(
+  return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
       dernier.finId ??
@@ -256,11 +257,11 @@ function finParcoursId(parcours: TrajetChoisi): string {
 function debutParcoursId(parcours: TrajetChoisi): string {
   const o = parcours as unknown as Record<string, unknown>;
   const direct = o.departId ?? o.debutId ?? o.jonctionDepartId;
-  if (direct != null && String(direct) !== "") return String(direct);
+  if (direct != null && enTexte(direct) !== "") return enTexte(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
   const premier = passages[0] as unknown as Record<string, unknown>;
-  return String(
+  return enTexte(
     premier.departId ??
       premier.jonctionDepartId ??
       premier.debutId ??
@@ -297,7 +298,7 @@ function indiqueAucunParcoursProche(
   const o = resultat as unknown as Record<string, unknown>;
   if (o.aucunParcoursProche === true) return true;
   if (o.parcoursProcheTrouve === false) return true;
-  const msg = String(
+  const msg = enTexte(
     o.messageParcoursProche ??
       o.messageAucunParcoursProche ??
       o.message ??
@@ -310,7 +311,7 @@ function indiqueAucunParcoursProche(
 function typeParcours(parcours: TrajetChoisi): string | null {
   const o = parcours as unknown as Record<string, unknown>;
   const t = o.type ?? o.typeTrajet ?? o.typeTrace;
-  return t == null ? null : String(t);
+  return t == null ? null : enTexte(t);
 }
 
 function assertTraceSansLiaisonHorsSentier(
@@ -348,7 +349,7 @@ function construireDepuisPoints(
       difficulteMaximale: null,
       distanceMaximaleRattachementM: DISTANCE_MAX_RATTACHEMENT_M,
     }),
-  ) as TrajetChoisi | null | undefined;
+  );
 }
 
 function diagnostiquerDepuisPoints(

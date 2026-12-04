@@ -125,7 +125,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 /** Valeur distincte par zone × heure ; 0 mm pour Z2 à 15/01 09h — Données. */
@@ -306,15 +306,15 @@ parametresMetier: Object.freeze({
     horloge,
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServicePurgeHistoriquePluies>[0]["journaliseur"],
-    parametres: (dependances.parametres ?? dependances.serviceParametres) as unknown as Parameters<typeof creerServicePurgeHistoriquePluies>[0]["parametres"],
+    journaliseur: (dependances.journaliseur) as Parameters<typeof creerServicePurgeHistoriquePluies>[0]["journaliseur"],
+    parametres: (dependances.parametres ?? dependances.serviceParametres) as Parameters<typeof creerServicePurgeHistoriquePluies>[0]["parametres"],
   });
   const serviceParametres =
     (dependances.serviceParametres as ReturnType<typeof creerServiceParametres>) ??
     creerServiceParametres({
       accesBdd: dependances.accesBdd,
       horloge,
-      journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceParametres>[0]["journaliseur"],
+      journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceParametres>[0]["journaliseur"],
     });
 
   const purger = async (): Promise<{ supprimees: number }> => {
@@ -721,14 +721,8 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
       (creerServiceImportReferentiel({
         accesBdd: ctxP21.accesBdd,
         horloge: ctxP21.horloge,
-        journaliseur: (ctxP21.dependances.journaliseur) as unknown as Parameters<typeof creerServiceImportReferentiel>[0]["journaliseur"],
-      }) as {
-        importer: (d: unknown) => Promise<{
-          accepte?: boolean;
-          ok?: boolean;
-          motif?: string;
-        }>;
-      });
+        journaliseur: (ctxP21.dependances.journaliseur) as Parameters<typeof creerServiceImportReferentiel>[0]["journaliseur"],
+      }));
 
     const importerCritere = async (
       periodeH: number,

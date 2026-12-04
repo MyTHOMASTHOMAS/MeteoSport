@@ -34,6 +34,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RouteSuggestionForm } from "../../../src/components/features/trail/route-suggestion-form.js";
 import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE — fuseau métier La Réunion (UTC+4), tests en UTC. */
 const FUSEAU_PROCESSUS = "UTC";
@@ -52,7 +53,7 @@ const NIVEAUX_TEST = Object.freeze([
 
 /** VMA absente ; VMA par défaut 10 km/h → niveau « débutant » (Données). */
 const VMA_PAR_DEFAUT_KM_H = 10;
-const PROFIL_SANS_VMA = Object.freeze({ vma: null as null });
+const PROFIL_SANS_VMA = Object.freeze({ vma: null });
 
 const CHEMIN_SUGGESTION = "/api/trail/suggestion";
 const CHEMIN_PROFIL = "/api/moi/profil";
@@ -92,15 +93,15 @@ function reponseSuggestionAcceptee(): Response {
   );
 }
 
-async function lireCorpsJson(
+function lireCorpsJson(
   init?: RequestInit,
 ): Promise<Record<string, unknown>> {
-  if (!init?.body) return {};
+  if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
-      return JSON.parse(init.body) as Record<string, unknown>;
+      return Promise.resolve(JSON.parse(init.body) as Record<string, unknown>);
     } catch {
-      return {};
+      return Promise.resolve({});
     }
   }
   if (init.body instanceof FormData) {
@@ -108,9 +109,9 @@ async function lireCorpsJson(
     init.body.forEach((valeur, cle) => {
       objet[cle] = valeur;
     });
-    return objet;
+    return Promise.resolve(objet);
   }
-  return {};
+  return Promise.resolve({});
 }
 
 /**
@@ -159,7 +160,7 @@ function lireChamp(
 
 function normaliserNiveau(valeur: unknown): string | null {
   if (valeur == null) return null;
-  const texte = String(valeur)
+  const texte = enTexte(valeur)
     .trim()
     .toLowerCase()
     .normalize("NFD")
@@ -230,10 +231,10 @@ function niveauSelectionneAffiche(): string | null {
 function avertissementVmaAbsente(): HTMLElement {
   const candidats = screen.queryAllByRole("alert").concat(
     Array.from(
-      document.querySelectorAll(
+      document.querySelectorAll<HTMLElement>(
         '[role="status"], .avertissement, [data-testid*="avertissement" i], [data-testid*="warning" i]',
       ),
-    ) as HTMLElement[],
+    ),
   );
   const trouve = candidats.find((el) => {
     const t = (el.textContent ?? "").toLowerCase();
@@ -456,7 +457,7 @@ describe("CASE-TRAIL-16 — niveau par défaut signalé et modifiable", () => {
         }
         return reponseJson(Object.freeze({ message: "non prévu" }), 404);
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

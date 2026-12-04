@@ -76,7 +76,7 @@ function creerEcriture(logger: Logger, niveau: NiveauJournal): EcritureJournal {
       return;
     }
     logger[niveau](masques, message);
-  }) as EcritureJournal;
+  });
 }
 
 /**
@@ -119,5 +119,5 @@ export function creerJournaliseurStructure(
     },
     options.destination,
   );
-  return adapterPino(logger as Logger);
+  return adapterPino(logger);
 }

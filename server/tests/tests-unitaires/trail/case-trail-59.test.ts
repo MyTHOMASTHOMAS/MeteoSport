@@ -33,6 +33,7 @@ import {
   choisirTrajetConseille,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -131,7 +132,7 @@ type Essai = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const ALERTE_MAFATE = gelerProfond({
@@ -612,7 +613,7 @@ function extraireTrajet(
 }
 
 function idParcoursTrajet(trajet: Record<string, unknown>): string {
-  return String(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
+  return enTexte(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
 }
 
 function estParcoursAttendu(
@@ -652,7 +653,7 @@ function aAvertissementARisque(
     return true;
   }
   const typeMsg = normaliser(
-    String(
+    enTexte(
       r.typeAvertissement ??
         r.avertissementType ??
         trajet.typeAvertissement ??
@@ -689,7 +690,7 @@ function choisir(
 ): ResultatTrajetConseille {
   return choisirTrajetConseille(
     construireContexte(essai, ordreInverse),
-  ) as ResultatTrajetConseille;
+  );
 }
 
 function assertEssai(
@@ -746,10 +747,7 @@ describe("CASE-TRAIL-59 — classement des candidats", () => {
 
     for (const essai of ESSAIS) {
       const contexte = construireContexte(essai, false);
-      const candidats = contexte.candidats as readonly Record<
-        string,
-        unknown
-      >[];
+      const candidats = contexte.candidats;
 
       // Au plus deux candidats
       expect(

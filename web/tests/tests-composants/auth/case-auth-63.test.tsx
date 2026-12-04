@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RegistrationForm } from "../../../src/components/features/auth/registration-form.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE-AUTH-63. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -166,7 +167,7 @@ describe("CASE-AUTH-63 — abandon inscription sans compte ni donnée", () => {
     viderStockages();
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url =
           typeof entree === "string"
             ? entree
@@ -178,15 +179,15 @@ describe("CASE-AUTH-63 — abandon inscription sans compte ni donnée", () => {
           typeof init?.body === "string"
             ? init.body
             : init?.body != null
-              ? String(init.body)
+              ? enTexte(init.body)
               : "";
         demandes.push({ url, method, corps });
-        return new Response(JSON.stringify({ connecte: false }), {
+        return Promise.resolve(new Response(JSON.stringify({ connecte: false }), {
           status: 200,
           headers: { "content-type": "application/json" },
-        });
+        }));
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

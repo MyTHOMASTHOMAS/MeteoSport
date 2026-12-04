@@ -43,6 +43,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const ID_A = "A";
 const ID_B = "B";
@@ -148,7 +149,7 @@ const RESEAUX = Object.freeze([
       CONTRAINTE_DENIVELE_ACCEPTE,
       CONTRAINTE_DIFFICULTE_MAXIMALE,
     ]),
-    deniveleMinimalAttenduM: 1_800 as number | null,
+    deniveleMinimalAttenduM: 1_800,
   }),
   Object.freeze({
     n: 2,
@@ -179,7 +180,7 @@ const RESEAUX = Object.freeze([
       CONTRAINTE_DENIVELE_ACCEPTE,
       CONTRAINTE_DIFFICULTE_MAXIMALE,
     ]),
-    deniveleMinimalAttenduM: 1_800 as number | null,
+    deniveleMinimalAttenduM: 1_800,
   }),
   Object.freeze({
     n: 3,
@@ -207,7 +208,7 @@ const RESEAUX = Object.freeze([
       SENTIER_S9,
     ]),
     contraintesAttendues: Object.freeze([CONTRAINTE_DENIVELE_ACCEPTE]),
-    deniveleMinimalAttenduM: 2_200 as number | null,
+    deniveleMinimalAttenduM: 2_200,
   }),
   Object.freeze({
     n: 4,
@@ -283,7 +284,7 @@ function criteresAb(options?: { pointsHors?: boolean }) {
 function tenterTrajetAb(graphe: GrapheSentiers): TrajetChoisi | null | undefined {
   return construireTrajetChoisi(
     (gelerProfond({ graphe, ...criteresAb() })) as unknown as Parameters<typeof construireTrajetChoisi>[0],
-  ) as TrajetChoisi | null | undefined;
+  );
 }
 
 function diagnostiquerAb(
@@ -309,7 +310,7 @@ function codesContraintes(
   return liste.map((c) => {
     if (typeof c === "string") return c;
     const co = c as Record<string, unknown>;
-    return String(
+    return enTexte(
       co.code ??
         co.contrainte ??
         co.type ??
@@ -366,7 +367,7 @@ function parcoursProcheDuResultat(
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
@@ -379,11 +380,11 @@ function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
 function finParcoursId(parcours: TrajetChoisi): string {
   const o = parcours as unknown as Record<string, unknown>;
   const direct = o.arriveeId ?? o.finId ?? o.jonctionArriveeId;
-  if (direct != null && String(direct) !== "") return String(direct);
+  if (direct != null && enTexte(direct) !== "") return enTexte(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
   const dernier = passages[passages.length-1] as unknown as Record<string, unknown>;
-  return String(
+  return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
       dernier.finId ??
@@ -402,13 +403,13 @@ function denivelePositifM(parcours: TrajetChoisi): number | null {
 function cotationParcours(parcours: TrajetChoisi): string | null {
   const o = parcours as unknown as Record<string, unknown>;
   const c = o.cotation ?? o.difficulte ?? o.difficulteMaximale;
-  return c == null ? null : String(c);
+  return c == null ? null : enTexte(c);
 }
 
 function typeParcours(parcours: TrajetChoisi): string | null {
   const o = parcours as unknown as Record<string, unknown>;
   const t = o.type ?? o.typeTrajet ?? o.typeTrace;
-  return t == null ? null : String(t);
+  return t == null ? null : enTexte(t);
 }
 
 function estHorsReferentiel(rattache: unknown): boolean {
@@ -417,7 +418,7 @@ function estHorsReferentiel(rattache: unknown): boolean {
   return (
     o.horsReferentiel === true ||
     o.contrainte === "hors_referentiel" ||
-    String(o.code ?? o.statut ?? "").includes("hors_referentiel")
+    enTexte(o.code ?? o.statut ?? "").includes("hors_referentiel")
   );
 }
 
@@ -435,7 +436,7 @@ describe("CASE-TRAIL-38 — toutes les contraintes indiquées", () => {
       const jusquaB =
         trajet != null &&
         typeof trajet === "object" &&
-        finParcoursId(trajet as TrajetChoisi) === ID_B;
+        finParcoursId(trajet) === ID_B;
       expect(
         jusquaB,
         `réseau ${reseau.n} : aucun trajet choisi jusqu'à B`,
@@ -463,7 +464,7 @@ describe("CASE-TRAIL-38 — toutes les contraintes indiquées", () => {
       const min = deniveleMinimalNecessaireM(diag);
       if (reseau.deniveleMinimalAttenduM == null) {
         expect(
-          min == null || Number.isNaN(min as number),
+          min == null || Number.isNaN(min),
           `réseau ${reseau.n} : aucun dénivelé minimal`,
         ).toBe(true);
       } else {

@@ -218,7 +218,7 @@ describe("CASE-ADMIN-02 — forçage état sentier durée et confidentialité", 
 
   beforeAll(async () => {
     horloge = creerHorlogePilotable(INSTANT_INITIAL_ISO);
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);

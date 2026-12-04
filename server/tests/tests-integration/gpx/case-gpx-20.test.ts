@@ -31,7 +31,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   ETAT_SENTIER_OUVERT,
@@ -246,7 +246,7 @@ function creerJournaliseurMemoire(journal: EntreeJournal[]): Journaliseur {
     debug: enregistrer("debug"),
     trace: enregistrer("trace"),
     child: () => creerJournaliseurMemoire(journal),
-  } as Journaliseur;
+  };
 }
 
 async function resultatValidation(
@@ -292,7 +292,7 @@ function creerEcrivainRetirantLat(
     if (typeof ecrivainReel.ecrire === "function") {
       xml = ecrivainReel.ecrire(document as never);
     } else if (typeof ecrivainReel.ecrireXml === "function") {
-      xml = ecrivainReel.ecrireXml(document as never);
+      xml = (ecrivainReel.ecrireXml as (d: unknown) => string)(document);
     } else {
       throw new Error("EcrivainXmlGpx réel : méthode introuvable");
     }
@@ -301,7 +301,7 @@ function creerEcrivainRetirantLat(
       (_m, avant: string, apres: string) => `<trkpt${avant}${apres}>`,
     );
   };
-  return Object.freeze({ ecrire, ecrireXml: ecrire }) as EcrivainXmlGpx;
+  return Object.freeze({ ecrire, ecrireXml: ecrire });
 }
 
 function enTeteAttachment(enTetes: Headers): boolean {
@@ -318,7 +318,7 @@ function extraireMessageErreur(texte: string): string {
     const json = JSON.parse(texte) as Record<string, unknown>;
     for (const cle of ["message", "erreur", "error", "detail", "motif"] as const) {
       if (typeof json[cle] === "string" && json[cle].trim() !== "") {
-        return json[cle] as string;
+        return json[cle];
       }
     }
   } catch {
@@ -377,7 +377,7 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     const ecrivainReel = creerEcrivainXmlGpx();
     const ecrivainTest = creerEcrivainRetirantLat(ecrivainReel);
 
-    const dependancesFalsifiees = (await creerDependancesTest({
+    const dependancesFalsifiees = (creerDependancesTest({
       horloge,
       journaliseur,
     })) as DependancesTest;
@@ -385,7 +385,7 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     dependancesFalsifiees.ecrivainXmlGpx = ecrivainTest;
     dependancesFalsifiees.ecrivainGpx = ecrivainTest;
 
-    const accesBdd = dependancesFalsifiees.accesBdd as unknown as AccesBdd;
+    const accesBdd = dependancesFalsifiees.accesBdd;
     await reinitialiserBaseTest(accesBdd);
     await preparerReferentiel(accesBdd);
 
@@ -420,7 +420,7 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     // --- 3. Témoin : vraie écriture XML → fichier remis ---
     const journalTemoin: EntreeJournal[] = [];
     const journaliseurTemoin = creerJournaliseurMemoire(journalTemoin);
-    const dependancesReelles = (await creerDependancesTest({
+    const dependancesReelles = (creerDependancesTest({
       horloge,
       journaliseur: journaliseurTemoin,
     })) as DependancesTest;
@@ -429,7 +429,7 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     delete dependancesReelles.ecrivainXmlGpx;
     delete dependancesReelles.ecrivainGpx;
 
-    const accesBdd2 = dependancesReelles.accesBdd as unknown as AccesBdd;
+    const accesBdd2 = dependancesReelles.accesBdd;
     await reinitialiserBaseTest(accesBdd2);
     await preparerReferentiel(accesBdd2);
 

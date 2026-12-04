@@ -366,30 +366,30 @@ function creerLecteurDecoupageMutable(
 
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson") ||
         chemin.endsWith(".geojson")
       ) {
-        return JSON.stringify(fichier.contenu);
+        return Promise.resolve(JSON.stringify(fichier.contenu));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson") ||
         chemin.endsWith(".geojson")
       ) {
-        return structuredClone(fichier.contenu);
+        return Promise.resolve(structuredClone(fichier.contenu));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creerSourcePrevisions(): SourcePrevisionsSimulee {
@@ -405,15 +405,15 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const temperatureC = source.temperaturesParZone[zoneId];
       if (temperatureC === undefined) {
-        throw Object.assign(new Error(`zone inconnue ${zoneId}`), {
+        return Promise.reject(Object.assign(new Error(`zone inconnue ${zoneId}`), {
           code: "ZONE_INCONNUE",
-        });
+        }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: MAJ_ISO,
         dateReception: MAJ_ISO,
         donnees: Object.freeze({
@@ -425,7 +425,7 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
             }),
           ]),
         }),
-      });
+      }));
     },
   };
   return source;

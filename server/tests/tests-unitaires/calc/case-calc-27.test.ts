@@ -26,6 +26,7 @@ import {
   type ContexteCalcul,
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -329,7 +330,7 @@ function contexteC4(): ContexteCalcul {
 }
 
 function normaliserNiveau(brut: unknown): string {
-  return String(brut ?? "")
+  return enTexte(brut ?? "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()

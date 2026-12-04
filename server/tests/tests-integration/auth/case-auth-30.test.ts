@@ -266,7 +266,7 @@ describe("CASE-AUTH-30 — retrait conserve compte et preuves", () => {
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_ACCORD_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);

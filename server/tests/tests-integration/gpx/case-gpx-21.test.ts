@@ -121,10 +121,10 @@ const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
-  ecrire?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
-  definir?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
+  ecrire?: (cle: string, valeur: unknown) => unknown;
+  definir?: (cle: string, valeur: unknown) => unknown;
 };
 
 type ReponseTelechargement = {
@@ -220,8 +220,8 @@ async function lireDureeInactiviteMs(
       continue;
     }
     const objet =
-      typeof brut === "object" && brut !== null && "valeur" in (brut as object)
-        ? (brut as { valeur: unknown }).valeur
+      typeof brut === "object" && brut !== null && "valeur" in (brut)
+        ? (brut).valeur
         : brut;
     const nombre =
       typeof objet === "number"
@@ -261,7 +261,7 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
       maintenant: () => new Date(instantCourant.getTime()),
     };
 
-    dependances = (await creerDependancesTest({
+    dependances = (creerDependancesTest({
 horloge,
 dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
 configSession: Object.freeze({

@@ -144,7 +144,7 @@ function historiqueComplet(): PluieHoraire[] {
       zoneId: ZONE_Z1,
       _cle: cle(jour, heure),
     }),
-  ) as PluieHoraire[];
+  );
 }
 
 function appliquerModification(
@@ -174,10 +174,7 @@ function appliquerModification(
     return Object.freeze(
       copie.map((e) => {
         if ((e as { _cle?: string })._cle !== cible) return gelerProfond(e);
-        const { pluieMm: _ignore, ...reste } = e as PluieHoraire & {
-          pluieMm: number | null;
-          _cle?: string;
-        };
+        const { pluieMm: _ignore, ...reste } = e;
         void _ignore;
         // Heure présente sans valeur de pluie — Gherkin n°5.
         return gelerProfond({
@@ -528,7 +525,7 @@ describe("CASE-METEO-21 — cumul indisponible si heure non valable", () => {
     for (const { mod, attente } of SITUATIONS_UNITAIRES) {
       const historique = appliquerModification(base, mod);
       const resultat = calculerCumulPluies(
-        (contexteCumul(historique, AGE_MAX_DEFAUT)) as unknown as Parameters<typeof calculerCumulPluies>[0],
+        (contexteCumul(historique, AGE_MAX_DEFAUT)) as Parameters<typeof calculerCumulPluies>[0],
       );
       verifierResultat(resultat, attente, `n°${attente.n}`);
     }
@@ -537,7 +534,7 @@ describe("CASE-METEO-21 — cumul indisponible si heure non valable", () => {
     for (const { mod, attente, heuresTropAnciennes } of SITUATIONS_ARRET) {
       const historique = appliquerModification(base, mod);
       const resultat = calculerCumulPluies(
-        (contexteCumul(historique, AGE_MAX_DEFAUT)) as unknown as Parameters<typeof calculerCumulPluies>[0],
+        (contexteCumul(historique, AGE_MAX_DEFAUT)) as Parameters<typeof calculerCumulPluies>[0],
       );
       verifierResultat(
         resultat,
@@ -555,7 +552,7 @@ describe("CASE-METEO-21 — cumul indisponible si heure non valable", () => {
       majHhMm: "20:59",
     });
     const histoN10 = appliquerModification(base, modN10);
-    const resultat7h = calculerCumulPluies((contexteCumul(histoN10, 7)) as unknown as Parameters<typeof calculerCumulPluies>[0]);
+    const resultat7h = calculerCumulPluies((contexteCumul(histoN10, 7)) as Parameters<typeof calculerCumulPluies>[0]);
     verifierResultat(
       resultat7h,
       Object.freeze({ n: 10, disponible: true as const, cumulMm: 12 }),

@@ -71,7 +71,7 @@ type AppelHttp = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function urlDepuisEntree(entree: RequestInfo | URL): string {
@@ -136,28 +136,28 @@ function installerFetch(): void {
   appels.length = 0;
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL, init?: RequestInit) => {
+    vi.fn((entree: RequestInfo | URL, init?: RequestInit) => {
       const url = urlDepuisEntree(entree);
       const method = (init?.method ?? "GET").toUpperCase();
       appels.push(gelerProfond({ url, method }));
 
       if (url.includes(CHEMIN_AJUSTEMENT)) {
         // Ne doit jamais être appelé dans ce CASE
-        return reponseJson(
+        return Promise.resolve(reponseJson(
           gelerProfond({ accepte: false, message: "ajustement inattendu" }),
           400,
-        );
+        ));
       }
       if (url.includes(CHEMIN_CONSEILLE)) {
-        return reponseJson(corpsDetailConseille(), 200);
+        return Promise.resolve(reponseJson(corpsDetailConseille(), 200));
       }
       if (url.includes(CHEMIN_RECHERCHE)) {
-        return reponseJson(corpsPrincipal(), 200);
+        return Promise.resolve(reponseJson(corpsPrincipal(), 200));
       }
       if (url.includes(CHEMIN_GPX)) {
-        return reponseJson(gelerProfond({ ok: true }), 200);
+        return Promise.resolve(reponseJson(gelerProfond({ ok: true }), 200));
       }
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }
@@ -288,7 +288,7 @@ async function ouvrirDetailConseille(
     screen.queryByRole("region", { name: /conseill|roche/i }) ??
     screen.queryByRole("article", { name: /conseill|roche/i }) ??
     document.body;
-  return detail as HTMLElement;
+  return detail;
 }
 
 async function revenirAuTrajetChoisi(

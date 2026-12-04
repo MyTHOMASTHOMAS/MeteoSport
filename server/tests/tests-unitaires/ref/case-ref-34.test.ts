@@ -132,7 +132,7 @@ function evaluerSituation(entree: {
       fraicheur,
       instant: entree.instant,
     }),
-  ) as ResultatEtatEtendu;
+  );
 }
 
 describe("CASE-REF-34 — absence historique vs fermeture périmée / inconnu", () => {

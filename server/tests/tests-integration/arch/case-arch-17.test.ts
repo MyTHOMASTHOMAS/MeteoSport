@@ -100,10 +100,8 @@ type EntreeParametre = {
   valeur: unknown;
 };
 
-type ResultatDemarrage =
-  | { ok: true; config: unknown }
-  | { ok: false; motif: string }
-  | unknown;
+/** Attendu : `{ ok: true; config }` ou `{ ok: false; motif }`, lu sans garantie. */
+type ResultatDemarrage = unknown;
 
 function estEnregistrement(valeur: unknown): valeur is Record<string, unknown> {
   return typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
@@ -235,30 +233,30 @@ function creerLecteurDemarrage(options: {
   const geojson = structuredClone(options.decoupageGeoJson);
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson") ||
         chemin.endsWith(".geojson")
       ) {
-        return JSON.stringify(geojson);
+        return Promise.resolve(JSON.stringify(geojson));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson") ||
         chemin.endsWith(".geojson")
       ) {
-        return structuredClone(geojson);
+        return Promise.resolve(structuredClone(geojson));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /** Env technique minimal valide (hors clé volontairement absente). */
@@ -400,8 +398,8 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = dependances.accesBdd as AccesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -515,7 +513,7 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
     });
     expect(lectureInitiale.status).toBe(200);
     const catalogueInitial = extraireListeParametres(
-      (await lectureInitiale.json()) as unknown,
+      (await lectureInitiale.json()),
     );
     const ageMaxP0 = lireValeurParametre(
       catalogueInitial,
@@ -542,8 +540,8 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
       casInvalidesAcceptes += 1;
     }
     expect(refusAgeMax.status).toBe(400);
-    const corpsAgeMax = (await refusAgeMax.json()) as unknown;
-    expect(corpsAgeMax).toEqual({ message: expect.any(String) });
+    const corpsAgeMax = (await refusAgeMax.json());
+    expect(corpsAgeMax).toEqual({ message: expect.any(String) as unknown });
     expect(
       (corpsAgeMax as { message: string }).message.length,
     ).toBeGreaterThan(0);
@@ -571,8 +569,8 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
       casInvalidesAcceptes += 1;
     }
     expect(refusVma.status).toBe(400);
-    const corpsVma = (await refusVma.json()) as unknown;
-    expect(corpsVma).toEqual({ message: expect.any(String) });
+    const corpsVma = (await refusVma.json());
+    expect(corpsVma).toEqual({ message: expect.any(String) as unknown });
     expect((corpsVma as { message: string }).message.length).toBeGreaterThan(0);
     expect((corpsVma as { message: string }).message).toMatch(
       new RegExp(CLE_PALIERS_VMA, "i"),
@@ -585,7 +583,7 @@ describe("CASE-ARCH-17 — refus configuration invalide et chevauchement zones",
     });
     expect(lectureApres.status).toBe(200);
     const catalogueApres = extraireListeParametres(
-      (await lectureApres.json()) as unknown,
+      (await lectureApres.json()),
     );
     expect(
       lireValeurParametre(catalogueApres, CLE_AGE_MAX_PREVISIONS),

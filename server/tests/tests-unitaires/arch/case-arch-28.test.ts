@@ -197,7 +197,7 @@ function resoudreConfig(
   tsconfigRel: string,
 ): ts.ParsedCommandLine {
   const configPath = path.join(RACINE_PROJET, tsconfigRel);
-  const lu = ts.readConfigFile(configPath, ts.sys.readFile);
+  const lu = ts.readConfigFile(configPath, (chemin) => ts.sys.readFile(chemin));
   expect(lu.error, `Lecture ${tsconfigRel}`).toBeUndefined();
   return ts.parseJsonConfigFileContent(
     lu.config,

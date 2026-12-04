@@ -230,7 +230,7 @@ function texteAgrege(valeur: unknown): string {
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
   if (Array.isArray(brut)) {
-    return Object.freeze([...brut] as IssueLue[]);
+    return Object.freeze([...(brut as readonly IssueLue[])]);
   }
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
@@ -263,7 +263,7 @@ function alertesTexte(resultat: ResultatEtatEtendu): string {
     "reglesPrisesEnCompte",
   ] as const) {
     const v = resultat[cle];
-    if (Array.isArray(v)) bruts.push(...v);
+    if (Array.isArray(v)) bruts.push(...(v as readonly unknown[]));
     else if (v != null && v !== false) bruts.push(v);
   }
   return sansAccents(texteAgrege(bruts));

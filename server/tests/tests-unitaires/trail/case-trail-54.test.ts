@@ -38,6 +38,7 @@ import {
   choisirTrajetConseille,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 
@@ -341,7 +342,7 @@ function extraireTrajet(
 }
 
 function idParcoursTrajet(trajet: Record<string, unknown>): string {
-  return String(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
+  return enTexte(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
 }
 
 function estRocheEcrite(trajet: Record<string, unknown>): boolean {
@@ -355,7 +356,7 @@ function estRocheEcrite(trajet: Record<string, unknown>): boolean {
 function messageAucun(resultat: ResultatTrajetConseille): boolean {
   const r = resultat as Record<string, unknown>;
   const typeMsg = normaliser(
-    String(
+    enTexte(
       r.typeMessage ??
         r.messageType ??
         r.issue ??
@@ -396,7 +397,7 @@ function candidatsEcartes(
     trace?.ecartes,
   ];
   for (const s of sources) {
-    if (Array.isArray(s)) return [...s];
+    if (Array.isArray(s)) return [...(s as readonly unknown[])];
   }
   return [];
 }
@@ -439,7 +440,7 @@ function evaluerSituation(
   // Aucun client d'IA dans les arguments du moteur
   const resultat = choisirTrajetConseille(
     (contexte) as unknown as Parameters<typeof choisirTrajetConseille>[0],
-  ) as ResultatTrajetConseille;
+  );
   return {
     n: situation.n,
     resultat,

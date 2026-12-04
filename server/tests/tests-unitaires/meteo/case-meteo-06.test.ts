@@ -99,7 +99,7 @@ function originesApplicationTest(): readonly OrigineElementCatalogue[] {
     { element: "pluie", type: "source", sourceId: ID_T1 },
     { element: "cotation officielle", type: "source", sourceId: ID_T3 },
     { element: "points d'eau", type: "aucune_source_externe" },
-  ]) as readonly OrigineElementCatalogue[];
+  ]);
 }
 
 /** Catalogue de test correct — Données / Gherkin (pas de source pour la clarté). */
@@ -332,7 +332,7 @@ function versCatalogueControle(
     fiches: c.fiches,
     // Clarté : aucune source externe demandée (Résultat attendu).
     clariteEau: Object.freeze({ sourceExterne: false }),
-  }) as CatalogueOriginesSources;
+  });
 }
 
 describe("CASE-METEO-06 — origine des critères et autres données", () => {
@@ -347,7 +347,7 @@ describe("CASE-METEO-06 — origine des critères et autres données", () => {
     const resultatOk = controlerOriginesCatalogueSources(
       versCatalogueControle(catalogueCorrect()),
       originesApp,
-    ) as ResultatControleOriginesCatalogue;
+    );
 
     expect(estAccepte(resultatOk)).toBe(true);
     expect(extraireErreurs(resultatOk).length).toBe(0);
@@ -362,7 +362,7 @@ describe("CASE-METEO-06 — origine des critères et autres données", () => {
       const resultat = controlerOriginesCatalogueSources(
         catalogue,
         originesApp,
-      ) as ResultatControleOriginesCatalogue;
+      );
 
       expect(
         estAccepte(resultat),
@@ -381,7 +381,7 @@ describe("CASE-METEO-06 — origine des critères et autres données", () => {
 
     // Origines applicatives réelles lues (non recopiées) — garde-fou revue.
     const originesReelles =
-      originesCriteresApplication as readonly OrigineElementCatalogue[];
+      originesCriteresApplication;
     expect(Array.isArray(originesReelles)).toBe(true);
     expect(originesReelles.length).toBeGreaterThan(0);
     for (const critere of [

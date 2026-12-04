@@ -82,7 +82,7 @@ async function findSpotById(
   id: string,
 ): Promise<SpotLu | null> {
   const lu = await depot.lireSpot(id);
-  return (lu as SpotLu | null) ?? null;
+  return (lu) ?? null;
 }
 
 /**
@@ -118,11 +118,11 @@ describe("CASE-REF-08 — spot absent du référentiel jamais retourné", () => 
   let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 

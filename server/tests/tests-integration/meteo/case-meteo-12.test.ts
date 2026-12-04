@@ -36,6 +36,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const JOUR = "2027-01-15";
@@ -288,28 +289,28 @@ function creerLecteur(fichier: FeatureCollection): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier);
+        return Promise.resolve(JSON.stringify(fichier));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier);
+        return Promise.resolve(structuredClone(fichier));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creerSourceSimulee(): SourceSimulee {
@@ -330,22 +331,22 @@ function creerSourceSimulee(): SourceSimulee {
     resetCompteur() {
       source.compteurAppels = 0;
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       source.compteurAppels += 1;
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone inconnue ${zoneId}`), {
+        return Promise.reject(Object.assign(new Error(`zone inconnue ${zoneId}`), {
           code: "ZONE_INCONNUE",
-        });
+        }));
       }
       const bloc = parZone as {
         dateMiseAJour: string;
         previsionsHoraires: unknown;
       };
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: bloc.dateMiseAJour,
         dateReception: RECEPTION_ISO,
         natureDate: "producteur",
@@ -353,7 +354,7 @@ function creerSourceSimulee(): SourceSimulee {
           zoneId,
           previsionsHoraires: bloc.previsionsHoraires,
         }),
-      });
+      }));
     },
   };
   return source;
@@ -658,7 +659,7 @@ function temperatureA09hPourJour(
   const jours = listeJours(corps);
   for (const jour of jours) {
     const o = commeObjet(jour);
-    const dateBrute = String(o?.date ?? o?.jour ?? o?.dateLocale ?? "");
+    const dateBrute = enTexte(o?.date ?? o?.jour ?? o?.dateLocale ?? "");
     if (!dateBrute.startsWith(jourAttendu)) {
       // Peut être une liste plate : on continue le parcours créneau.
       continue;
@@ -666,7 +667,7 @@ function temperatureA09hPourJour(
     for (const creneau of heuresDuJour(jour)) {
       const c = commeObjet(creneau);
       if (!c) continue;
-      const heure = String(
+      const heure = enTexte(
         c.heure ?? c.heureLocale ?? c.creneau ?? c.debutIso ?? "",
       );
       const est09 =
@@ -690,7 +691,7 @@ function temperatureA09hPourJour(
       return;
     }
     const o = noeud as Record<string, unknown>;
-    const debut = String(o.debutIso ?? o.heure ?? o.creneau ?? "");
+    const debut = enTexte(o.debutIso ?? o.heure ?? o.creneau ?? "");
     if (
       debut.includes(jourAttendu) &&
       (debut.includes("09:00") || debut.includes("T09:"))

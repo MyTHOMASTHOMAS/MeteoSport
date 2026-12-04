@@ -154,7 +154,7 @@ function validerJeuOuRefuser(
       "Jeu de paramètres incomplet ou incohérent au démarrage.";
     throw new Error(message);
   }
-  return Object.freeze({ ...analyse.data }) as JeuParametres;
+  return Object.freeze({ ...analyse.data });
 }
 
 /**

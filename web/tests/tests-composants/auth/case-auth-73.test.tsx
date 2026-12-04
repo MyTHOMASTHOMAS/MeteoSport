@@ -92,7 +92,7 @@ describe("CASE-AUTH-73 — identifiant en lecture seule dans le compte", () => {
     });
 
     fetchOriginal = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       const url =
         typeof entree === "string"
           ? entree
@@ -101,7 +101,7 @@ describe("CASE-AUTH-73 — identifiant en lecture seule dans le compte", () => {
             : entree.url;
 
       if (url.includes("/api/session")) {
-        return new Response(
+        return Promise.resolve(new Response(
           JSON.stringify({
             connecte: true,
             identifiant: IDENTIFIANT,
@@ -111,11 +111,11 @@ describe("CASE-AUTH-73 — identifiant en lecture seule dans le compte", () => {
             status: 200,
             headers: { "content-type": "application/json" },
           },
-        );
+        ));
       }
 
       if (url.includes("/api/moi/profil") || url.includes("/api/moi/")) {
-        return new Response(
+        return Promise.resolve(new Response(
           JSON.stringify({
             consentement: true,
             age: null,
@@ -127,14 +127,14 @@ describe("CASE-AUTH-73 — identifiant en lecture seule dans le compte", () => {
             status: 200,
             headers: { "content-type": "application/json" },
           },
-        );
+        ));
       }
 
-      return new Response(JSON.stringify({}), {
+      return Promise.resolve(new Response(JSON.stringify({}), {
         status: 200,
         headers: { "content-type": "application/json" },
-      });
-    }) as typeof fetch;
+      }));
+    });
   });
 
   afterEach(() => {

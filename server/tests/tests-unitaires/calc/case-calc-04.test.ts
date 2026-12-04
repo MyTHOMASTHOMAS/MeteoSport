@@ -133,7 +133,7 @@ function contexteHeures(heureDepartIso: string): ContexteCalcul {
     parametres: {
       pasArrondiAffichageMinutes: 5,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function hhmmLocalReunion(isoOuDate: string | Date): string {

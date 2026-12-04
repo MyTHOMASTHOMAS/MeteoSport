@@ -57,9 +57,14 @@ function clesDuSchema(schema: ZodTypeAny): readonly string[] {
   if (candidat.shape !== undefined && typeof candidat.shape === "object") {
     return Object.freeze(Object.keys(candidat.shape));
   }
-  const defShape = candidat._def?.shape;
+  // _def vaut any dans ZodTypeAny : lecture explicite en unknown.
+  const def: unknown = (schema as { readonly _def?: unknown })._def;
+  const defShape: unknown =
+    typeof def === "object" && def !== null
+      ? (def as { readonly shape?: unknown }).shape
+      : undefined;
   if (typeof defShape === "function") {
-    return Object.freeze(Object.keys(defShape()));
+    return Object.freeze(Object.keys((defShape as () => object)()));
   }
   return Object.freeze([]);
 }

@@ -345,10 +345,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function payloadPrev(zoneId: string): unknown {
@@ -418,16 +418,16 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: {
+    collecter(secteur: {
       zoneId?: string;
       spotId?: string;
       sentierId?: string;
       id?: string;
     }) {
       if (source.mode === "panne") {
-        throw Object.assign(new Error(`panne ${source.id}`), {
+        return Promise.reject(Object.assign(new Error(`panne ${source.id}`), {
           code: "SOURCE_INDISPONIBLE",
-        });
+        }));
       }
       const sid = String(
         secteur.zoneId ??
@@ -437,22 +437,22 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
           "",
       );
       if (sid && source.secteursEnPanne.has(sid)) {
-        throw Object.assign(new Error(`panne ${sid}`), {
+        return Promise.reject(Object.assign(new Error(`panne ${sid}`), {
           code: "SOURCE_INDISPONIBLE",
-        });
+        }));
       }
       const payload = source.payloads.get(sid) ?? source.payloads.get("*");
       if (payload === undefined) {
-        throw Object.assign(new Error(`pas de donnée ${source.id}/${sid}`), {
+        return Promise.reject(Object.assign(new Error(`pas de donnée ${source.id}/${sid}`), {
           code: "SOURCE_INDISPONIBLE",
-        });
+        }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.maj,
         dateReception: source.rec,
         natureDate: "producteur",
         donnees: payload,
-      });
+      }));
     },
   };
   return source;

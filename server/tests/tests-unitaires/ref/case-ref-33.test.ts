@@ -70,7 +70,7 @@ function normaliserIso(valeur: string | Date | null | undefined): string | null 
 
 function extraireRattachements(brut: unknown): readonly RattachementLu[] {
   if (Array.isArray(brut)) {
-    return Object.freeze([...brut] as RattachementLu[]);
+    return Object.freeze([...(brut as readonly RattachementLu[])]);
   }
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {

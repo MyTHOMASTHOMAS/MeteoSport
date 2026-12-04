@@ -29,6 +29,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : Julien 15/01, Sarah 16/01, Nadia 17/01/2027 à 10h00 Réunion. */
 const INSTANT_JULIEN_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -347,7 +348,7 @@ function lireEtatConsentement(corps: unknown): string | undefined {
   if (typeof brut === "string") {
     return normaliserLibelleConsentement(brut);
   }
-  return String(brut);
+  return enTexte(brut);
 }
 
 function normaliserLibelleConsentement(texte: string): string {
@@ -609,7 +610,7 @@ function lireExportStructure(corps: unknown): ExportLu {
         : dateInscription instanceof Date
           ? dateInscription.toISOString()
           : dateInscription !== undefined && dateInscription !== null
-            ? String(dateInscription)
+            ? enTexte(dateInscription)
             : undefined,
     attestation: normaliserBooleen(attestation),
     dateAcceptationCgu:
@@ -618,7 +619,7 @@ function lireExportStructure(corps: unknown): ExportLu {
         : dateAcceptationCgu instanceof Date
           ? dateAcceptationCgu.toISOString()
           : dateAcceptationCgu !== undefined && dateAcceptationCgu !== null
-            ? String(dateAcceptationCgu)
+            ? enTexte(dateAcceptationCgu)
             : undefined,
     etatConsentement,
     historiqueConsentement: historique,
@@ -875,7 +876,7 @@ describe("CASE-AUTH-41 — export JSON complet et à jour", () => {
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_JULIEN_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);

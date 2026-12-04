@@ -10,7 +10,6 @@
  */
 import type {
   ContexteCalcul,
-  PalierVmaCalcul,
   ParametresCalcul,
   ResultatHeuresPassage,
   ResultatTempsParcours,
@@ -166,16 +165,16 @@ export function calculerTempsParcours(
   if (contexte === null || typeof contexte !== "object") {
     throw new RangeError("contexte : objet attendu");
   }
-  const troncons = contexte.trajet?.troncons;
-  if (!Array.isArray(troncons)) {
+  const tronconsBruts = contexte.trajet?.troncons;
+  if (!Array.isArray(tronconsBruts)) {
     throw new RangeError("trajet.troncons : liste attendue");
   }
+  const troncons: readonly TronconCalcul[] = tronconsBruts;
   const parametres = contexte.parametres ?? {};
   const regle = contexte.tablesRegles?.effortEquivalent;
   const paliers =
     parametres.paliersVma ??
-    (contexte.tablesRegles?.paliersVma as
-      readonly PalierVmaCalcul[] | undefined);
+    (contexte.tablesRegles?.paliersVma);
 
   const { vma, estDefaut } = resoudreVmaEffective(contexte.profil, parametres);
 

@@ -146,7 +146,7 @@ function lireIssue(corps: unknown): string {
   const e = corps as Record<string, unknown>;
   for (const cle of ["issue", "statut", "resultat"] as const) {
     if (typeof e[cle] === "string") {
-      return e[cle] as string;
+      return e[cle];
     }
   }
   return "";
@@ -241,7 +241,7 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);

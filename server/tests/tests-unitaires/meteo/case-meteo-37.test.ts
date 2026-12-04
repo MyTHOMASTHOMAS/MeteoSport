@@ -130,7 +130,7 @@ const SOLEILS: readonly SoleilAttendu[] = Object.freeze([
 type ResultatPhase = {
   readonly anglePhaseDeg: number;
   readonly partieEclairee: number;
-  readonly evolution: EvolutionLune | string;
+  readonly evolution: string;
 };
 
 type ResultatPosition = {
@@ -197,7 +197,7 @@ function calculerTout(): {
     const r = calculerPositionLune(
       new Date(ref.instantIso),
       p,
-    ) as ResultatPosition;
+    );
     return {
       hauteurDeg: Number(r.hauteurDeg),
       directionDeg: Number(r.directionDeg),
@@ -281,7 +281,7 @@ describe("CASE-METEO-37 — lune et soleil calculés localement", () => {
       const resultat = calculerPositionLune(
         new Date(ref.instantIso),
         point(),
-      ) as ResultatPosition;
+      );
 
       expect(
         Math.abs(resultat.hauteurDeg - ref.hauteurDeg),

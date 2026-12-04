@@ -143,7 +143,7 @@ describe("CASE-AUTH-06 — preuves d'inscription enregistrées", () => {
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_UTC_ISO);
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);

@@ -28,6 +28,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TrailSearchForm } from "../../../src/components/features/trail/trail-search-form.js";
 import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE. */
 const FUSEAU_PROCESSUS = "UTC";
@@ -75,15 +76,15 @@ function reponseRechercheAcceptee(): Response {
   );
 }
 
-async function lireCorpsJson(
+function lireCorpsJson(
   init?: RequestInit,
 ): Promise<Record<string, unknown>> {
-  if (!init?.body) return {};
+  if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
-      return JSON.parse(init.body) as Record<string, unknown>;
+      return Promise.resolve(JSON.parse(init.body) as Record<string, unknown>);
     } catch {
-      return {};
+      return Promise.resolve({});
     }
   }
   if (init.body instanceof FormData) {
@@ -91,9 +92,9 @@ async function lireCorpsJson(
     init.body.forEach((valeur, cle) => {
       objet[cle] = valeur;
     });
-    return objet;
+    return Promise.resolve(objet);
   }
-  return {};
+  return Promise.resolve({});
 }
 
 function monterFormulaireVierge(): void {
@@ -133,7 +134,7 @@ function normaliserLieu(valeur: unknown): string | null {
     const nom = objet.nom ?? objet.libelle ?? objet.label ?? objet.name;
     if (typeof nom === "string") return nom.trim();
   }
-  return String(valeur).trim();
+  return enTexte(valeur).trim();
 }
 
 function departDepuisCorps(corps: Record<string, unknown>): string | null {
@@ -177,7 +178,7 @@ function typeSortieDepuisCorps(
   if (typeof brut === "boolean") {
     return brut ? "aller_retour" : "aller_simple";
   }
-  const texte = String(brut)
+  const texte = enTexte(brut)
     .trim()
     .toLowerCase()
     .normalize("NFD")
@@ -244,7 +245,7 @@ function difficulteMaximaleDepuisCorps(
   if (valeur == null || valeur === "" || valeur === "toutes" || valeur === "Toutes") {
     return null;
   }
-  return String(valeur)
+  return enTexte(valeur)
     .trim()
     .toLowerCase()
     .normalize("NFD")
@@ -416,7 +417,7 @@ describe("CASE-TRAIL-02 — critères envoyés avec la recherche", () => {
         }
         return reponseJson(Object.freeze({ message: "non prévu" }), 404);
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

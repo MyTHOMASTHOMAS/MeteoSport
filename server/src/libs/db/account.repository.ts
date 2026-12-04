@@ -197,7 +197,7 @@ export function creerAccountRepository(
         cause !== null &&
         typeof cause === "object" &&
         "code" in cause &&
-        typeof (cause as { code: unknown }).code === "string"
+        typeof (cause).code === "string"
           ? (cause as { code: string }).code
           : "";
       if (code === "23505") {

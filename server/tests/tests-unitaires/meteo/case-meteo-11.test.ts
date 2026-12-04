@@ -29,6 +29,7 @@ import { HORIZON_PREVISIONS_JOURS } from "@meteosport/shared/constants/weather.c
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
 import { preparerPrevisions } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -193,7 +194,7 @@ function construirePrevisionsHoraires(
       debutIso: debutCreneauReunion(2027, 1, 14, 23),
       ...MARQUEUR,
       ensoleillement: 23,
-    }) as PrevisionHoraire,
+    }),
   );
 
   for (const jour of JOURS_ATTENDUS) {
@@ -203,7 +204,7 @@ function construirePrevisionsHoraires(
         gelerProfond({
           debutIso: debutCreneauReunion(2027, 1, jourNum, h),
           ...valeursJour(jour, h),
-        }) as PrevisionHoraire,
+        }),
       );
     }
   }
@@ -213,7 +214,7 @@ function construirePrevisionsHoraires(
       debutIso: debutCreneauReunion(2027, 1, 18, 0),
       ...MARQUEUR,
       ensoleillement: 0,
-    }) as PrevisionHoraire,
+    }),
   );
 
   expect(heures).toHaveLength(74);
@@ -260,7 +261,7 @@ function listeJours(resultat: unknown): unknown[] {
 function dateJour(jour: unknown): string {
   const o = commeObjet(jour);
   if (!o) {
-    return String(jour ?? "");
+    return enTexte(jour ?? "");
   }
   const d = o.date ?? o.jour ?? o.dateLocale ?? o.jourLocal;
   if (typeof d === "string") {
@@ -611,7 +612,7 @@ function assertPrevisionsCompletes(resultat: unknown): void {
 
   // Pluie 0 mm du 16/01 présente dans les deux vues (vraie valeur).
   const jour16 = jours[1]!;
-  const pluie00h = mesuresCreneau(heuresDuJour(jour16)[0]!).pluieMm;
+  const pluie00h = mesuresCreneau(heuresDuJour(jour16)[0]).pluieMm;
   expect(pluie00h, "16/01 00h pluie = 0 mm").toBe(0);
   expect(
     champMesure(syntheseDuJour(jour16), [
@@ -630,12 +631,12 @@ describe("CASE-METEO-11 — prévisions 3 jours par heure et par jour", () => {
     expect(FUSEAU_REUNION).toBe("Indian/Reunion");
 
     const horairesChrono = construirePrevisionsHoraires("chrono");
-    const resultatChrono = preparerPrevisions((contexte(horairesChrono)) as unknown as Parameters<typeof preparerPrevisions>[0]);
+    const resultatChrono = preparerPrevisions((contexte(horairesChrono)) as Parameters<typeof preparerPrevisions>[0]);
     assertPrevisionsCompletes(resultatChrono);
 
     // Ordre inverse : même vues, sans réutiliser le premier résultat.
     const horairesInverse = construirePrevisionsHoraires("inverse");
-    const resultatInverse = preparerPrevisions((contexte(horairesInverse)) as unknown as Parameters<typeof preparerPrevisions>[0]);
+    const resultatInverse = preparerPrevisions((contexte(horairesInverse)) as Parameters<typeof preparerPrevisions>[0]);
     assertPrevisionsCompletes(resultatInverse);
     assertVuesIdentiques(resultatChrono, resultatInverse);
   });

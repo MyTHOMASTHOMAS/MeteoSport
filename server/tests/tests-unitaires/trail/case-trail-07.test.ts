@@ -36,6 +36,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions — Données CASE. */
 const ID_A = "A";
@@ -262,7 +263,7 @@ function construireGrapheTest(
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesAller(trajet: TrajetChoisi): PassageTrajet[] {
@@ -275,7 +276,7 @@ function passagesAller(trajet: TrajetChoisi): PassageTrajet[] {
       (p as unknown as Record<string, unknown>).sens ??
       (p as unknown as Record<string, unknown>).sensPassage;
     if (sens == null) return true;
-    const t = String(sens).toLowerCase();
+    const t = enTexte(sens).toLowerCase();
     return !t.includes("retour");
   });
 }

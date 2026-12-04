@@ -30,6 +30,7 @@ import {
   choisirTrajetConseille,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -97,7 +98,7 @@ type Essai = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const ESSAIS = Object.freeze<readonly Essai[]>([
@@ -475,7 +476,7 @@ function extraireTrajet(
 }
 
 function idParcoursTrajet(trajet: Record<string, unknown>): string {
-  return String(
+  return enTexte(
     trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "",
   );
 }
@@ -524,7 +525,7 @@ function alertesJointes(
   ];
 
   for (const source of sources) {
-    if (Array.isArray(source)) return [...source];
+    if (Array.isArray(source)) return [...(source as readonly unknown[])];
   }
 
   // Fallback : chercher un tableau d'alertes rattaché au conseillé
@@ -561,10 +562,7 @@ describe("CASE-TRAIL-43 — effet d'une alerte sur le classement", () => {
 
     for (const essai of ESSAIS) {
       const contexte = construireContexte(essai);
-      const candidats = contexte.candidats as readonly Record<
-        string,
-        unknown
-      >[];
+      const candidats = contexte.candidats;
 
       // Au plus deux candidats (sentier désactivé écarte son parcours)
       expect(
@@ -573,7 +571,7 @@ describe("CASE-TRAIL-43 — effet d'une alerte sur le classement", () => {
       ).toBeLessThanOrEqual(2);
       expect(
         candidats.some((c) => {
-          const id = String(c.parcoursId ?? "");
+          const id = enTexte(c.parcoursId ?? "");
           if (essai.sentierDesactive === ID_M1) {
             return id === ID_PARCOURS_MAFATE;
           }
@@ -583,10 +581,7 @@ describe("CASE-TRAIL-43 — effet d'une alerte sur le classement", () => {
       ).toBe(false);
 
       // Alertes fournies avec dates (pas un rang pré-calculé)
-      const alertes = contexte.alertes as readonly Record<
-        string,
-        unknown
-      >[];
+      const alertes = contexte.alertes;
       for (const a of alertes) {
         expect(a.debut, `essai ${essai.n} : alerte.debut`).toBeTruthy();
         expect("fin" in a, `essai ${essai.n} : alerte.fin présente`).toBe(
@@ -601,7 +596,7 @@ describe("CASE-TRAIL-43 — effet d'une alerte sur le classement", () => {
 
       const resultat = choisirTrajetConseille(
         contexte,
-      ) as ResultatTrajetConseille;
+      );
 
       const conseille = extraireTrajet(resultat);
       expect(

@@ -32,6 +32,7 @@ import {
   creerProfil,
   creerSessionOuverte,
 } from "../../helpers/compte.fixture.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE. */
 const IDENTIFIANT_JULIEN = "julien@exemple.re";
@@ -197,9 +198,10 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
         }
 
         if (url.includes("/api/auth/connexion") && method === "POST") {
-          const corps =
-            typeof init?.body === "string" ? JSON.parse(init.body) : {};
-          const identifiant = String(corps.identifiant ?? "");
+          const corps = (
+            typeof init?.body === "string" ? JSON.parse(init.body) : {}
+          ) as Record<string, unknown>;
+          const identifiant = enTexte(corps.identifiant ?? "");
           if (identifiant === IDENTIFIANT_SARAH) {
             controle.modeSession = "sarah";
             sessionStore.definirSession?.({
@@ -254,7 +256,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
 
         return reponseJson({});
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {
@@ -462,6 +464,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     ).toBe(false);
     expect(screen.queryByText(/12[,.]6/)).toBeNull();
 
+    // eslint-disable-next-line @typescript-eslint/require-await -- act async : vide les promesses en attente (React)
     await act(async () => {
       resolveSarah(reponseProfil("sarah"));
     });

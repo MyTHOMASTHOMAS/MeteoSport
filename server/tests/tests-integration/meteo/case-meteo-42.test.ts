@@ -128,7 +128,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 function polygoneRect(
@@ -223,28 +223,28 @@ function creerLecteur(fichier: FichierDecoupage): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier.contenu);
+        return Promise.resolve(JSON.stringify(fichier.contenu));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier.contenu);
+        return Promise.resolve(structuredClone(fichier.contenu));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creerSourceSimulee(): SourceSimulee {
@@ -270,18 +270,18 @@ function creerSourceSimulee(): SourceSimulee {
     resetZones() {
       source.zonesDemandees = [];
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       source.zonesDemandees.push(zoneId);
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone ${zoneId}`), {
+        return Promise.reject(Object.assign(new Error(`zone ${zoneId}`), {
           code: "ZONE_INCONNUE",
-        });
+        }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateReception,
         natureDate: "producteur",
@@ -289,7 +289,7 @@ function creerSourceSimulee(): SourceSimulee {
           zoneId,
           previsionsHoraires: parZone,
         }),
-      });
+      }));
     },
   };
   return source;
@@ -445,11 +445,11 @@ typesDonnees: Object.freeze(["previsions"]),
   const depot = resoudreDepot(dependances, dependances.accesBdd);
   const serviceCollecte = creerServiceCollecteMeteo({
     horloge: (dependances.horloge ?? horloge) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["horloge"],
-    configValidee: (dependances.configValidee) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["configValidee"],
+    configValidee: (dependances.configValidee) as Parameters<typeof creerServiceCollecteMeteo>[0]["configValidee"],
     registreSources: (dependances.registreSources ?? [source]) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
+    journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
   });
 
   const collecterMaintenant = async (): Promise<void> => {

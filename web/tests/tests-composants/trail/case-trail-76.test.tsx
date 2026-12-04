@@ -97,7 +97,7 @@ type Reponse = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 /** Quatre réponses serveur — Gherkin / Données CASE. */
@@ -218,18 +218,18 @@ let reponseCourante: Reponse = REPONSES[0]!;
 function installerFetch(): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL) => {
+    vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (url.includes(CHEMIN_CONSEILLE)) {
-        return reponseJson(corpsDetailConseille(reponseCourante), 200);
+        return Promise.resolve(reponseJson(corpsDetailConseille(reponseCourante), 200));
       }
       if (url.includes(CHEMIN_RECHERCHE)) {
-        return reponseJson(corpsReponse(reponseCourante), 200);
+        return Promise.resolve(reponseJson(corpsReponse(reponseCourante), 200));
       }
       if (url.includes(CHEMIN_GPX)) {
-        return reponseJson(gelerProfond({ ok: true }), 200);
+        return Promise.resolve(reponseJson(gelerProfond({ ok: true }), 200));
       }
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }
@@ -254,7 +254,7 @@ function appliquerResultat(corps: unknown): void {
 }
 
 function elementPage(corps: unknown): ReactElement {
-  return <TrailResultPage resultat={corps as never} />;
+  return <TrailResultPage resultat={corps} />;
 }
 
 function sansAccents(texte: string): string {
@@ -342,10 +342,10 @@ function detecterAvertissementConseille(
 
   // Bandeaux / textes d'avertissement (WEB-UI-008)
   const tous = Array.from(
-    (racine === document ? document : (racine as HTMLElement)).querySelectorAll(
+    (racine === document ? document : (racine as HTMLElement)).querySelectorAll<HTMLElement>(
       "[data-avertissement], [role='status'], .alert-banner, [data-testid*='avert']",
     ),
-  ) as HTMLElement[];
+  );
   for (const el of tous) {
     if (MOTIF_AVERTISSEMENT.test(el.textContent ?? "")) {
       candidats.push(el);
@@ -451,7 +451,7 @@ async function ouvrirDetailConseille(
     }) ??
     zoneBlocConseille() ??
     document.body;
-  return detail as HTMLElement;
+  return detail;
 }
 
 async function revenirAuChoisi(

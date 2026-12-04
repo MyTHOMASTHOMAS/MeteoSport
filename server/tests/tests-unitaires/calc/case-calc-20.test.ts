@@ -20,6 +20,7 @@ import {
   type ContexteCalcul,
   type ResultatPointsEau,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -114,7 +115,7 @@ function texteAvertissementR09(resultat: ResultatPointsEau): string {
   }
 
   const o = avis as unknown as Record<string, unknown>;
-  return String(
+  return enTexte(
     o.texte ?? o.message ?? o.libelle ?? o.contenu ?? o.valeur ?? "",
   );
 }

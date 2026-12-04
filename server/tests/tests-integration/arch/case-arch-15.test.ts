@@ -102,8 +102,8 @@ describe("CASE-ARCH-15 — normalisation et neutralité des erreurs HTTP", () =>
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = dependances.accesBdd as AccesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = dependances.accesBdd;
     queryOrigine = accesBdd.query.bind(accesBdd);
     forcerRejetAsync = false;
 

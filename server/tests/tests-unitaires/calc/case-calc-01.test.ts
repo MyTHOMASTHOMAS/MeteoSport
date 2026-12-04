@@ -115,7 +115,7 @@ function contexteNominal(): ContexteCalcul {
     tablesRegles: {
       effortEquivalent: REGLE_EFFORT_EQUIVALENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function contexteSansAltitude(): ContexteCalcul {
@@ -131,14 +131,14 @@ function contexteSansAltitude(): ContexteCalcul {
     tablesRegles: {
       effortEquivalent: REGLE_EFFORT_EQUIVALENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function tempsMinutesDuTroncon(
   resultat: ResultatTempsParcours,
   identifiant: string,
 ): number | null {
-  const liste = resultat.tempsParTroncon as readonly TempsParTroncon[];
+  const liste = resultat.tempsParTroncon;
   const trouve = liste.find(
     (troncon) => troncon.identifiant === identifiant,
   );

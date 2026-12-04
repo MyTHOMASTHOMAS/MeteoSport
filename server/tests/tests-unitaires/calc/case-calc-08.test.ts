@@ -94,7 +94,7 @@ function contexteAvecPaliers(
   return gelerProfond({
     profil: { vma: VMA_UTILISATEUR_KM_H },
     parametres: { paliersVma },
-  }) as ContexteCalcul;
+  });
 }
 
 function niveauDuResultat(resultat: ResultatNiveauUtilisateur): string {
@@ -104,7 +104,7 @@ function niveauDuResultat(resultat: ResultatNiveauUtilisateur): string {
     resultat.trace?.niveau ??
     resultat.trace?.identifiantPalier;
   expect(niveau, "niveau / identifiantPalier absent du résultat").toBeDefined();
-  return niveau as string;
+  return niveau;
 }
 
 describe("CASE-CALC-08 — recalcul niveau après modification seuils VMA", () => {

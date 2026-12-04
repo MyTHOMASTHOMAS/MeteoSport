@@ -184,9 +184,9 @@ async function solliciterCollecte(
   const service = creerServiceCollecteMeteo({
     horloge: dependances.horloge,
     configValidee: dependances.configValidee,
-    registreSources: (dependances.registreSources) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
+    registreSources: (dependances.registreSources) as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
     accesBdd: dependances.accesBdd,
-    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
+    journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
   });
 
   if (typeof service.collecterMaintenant === "function") {
@@ -258,7 +258,7 @@ async function lireCompteurQuotaQuotidien(
     : estEnregistrement(brut) && Array.isArray(brut.rows)
       ? brut.rows
       : [];
-  const premiere = lignes[0];
+  const premiere: unknown = lignes[0];
   if (estEnregistrement(premiere) && typeof premiere.c === "number") {
     return premiere.c;
   }
@@ -324,7 +324,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
   let accesBdd: AccesBdd;
   let fermerServeur: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     gardeReseauMsw.listen({
       onUnhandledRequest(request, print) {
         try {
@@ -341,7 +341,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependancesBase = (await creerDependancesTest({
+    const dependancesBase = (creerDependancesTest({
 horloge,
 adaptateursHttpReels: true,
 })) as unknown as DependancesApplication;
@@ -385,7 +385,7 @@ adaptateursHttpReels: true,
       )!.quotaMax,
     ).toBe(QUOTA_MAX);
 
-    const dependances1 = (await creerDependancesTest({
+    const dependances1 = (creerDependancesTest({
 horloge,
 configValidee: configAvecPlafond,
 adaptateursHttpReels: true,
@@ -425,7 +425,7 @@ accesBdd,
     // Pas de TRUNCATE ici : le compteur doit survivre (Données CASE).
 
     // --- 1er redémarrage le même jour (Horloge figée) ---
-    const dependances2 = (await creerDependancesTest({
+    const dependances2 = (creerDependancesTest({
 horloge,
 configValidee: configAvecPlafond,
 adaptateursHttpReels: true,
@@ -456,7 +456,7 @@ accesBdd,
     fermerServeur = undefined;
 
     // --- 2ᵉ redémarrage le même jour ---
-    const dependances3 = (await creerDependancesTest({
+    const dependances3 = (creerDependancesTest({
 horloge,
 configValidee: configAvecPlafond,
 adaptateursHttpReels: true,
@@ -520,7 +520,7 @@ accesBdd,
     );
     expect(reponsePrevisions.status).toBeLessThan(500);
 
-    const corps = (await reponsePrevisions.json()) as unknown;
+    const corps = (await reponsePrevisions.json());
     const texteCorps = JSON.stringify(corps);
     const signaleOuCache =
       MOTIFS_INDISPONIBILITE.some((m) => m.test(texteCorps)) ||

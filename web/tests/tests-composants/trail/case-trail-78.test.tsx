@@ -81,15 +81,15 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
-async function lireCorpsJson(
+function lireCorpsJson(
   init?: RequestInit,
 ): Promise<Record<string, unknown>> {
-  if (!init?.body) return {};
+  if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
-      return JSON.parse(init.body) as Record<string, unknown>;
+      return Promise.resolve(JSON.parse(init.body) as Record<string, unknown>);
     } catch {
-      return {};
+      return Promise.resolve({});
     }
   }
   if (init.body instanceof FormData) {
@@ -97,15 +97,15 @@ async function lireCorpsJson(
     init.body.forEach((valeur, cle) => {
       objet[cle] = valeur;
     });
-    return objet;
+    return Promise.resolve(objet);
   }
-  return {};
+  return Promise.resolve({});
 }
 
 function monterFormulaire(): void {
   render(
     <RouteSuggestionForm
-      profil={Object.freeze({ vma: null as null })}
+      profil={Object.freeze({ vma: null })}
       niveauParDefaut={NIVEAU_DEBUTANT}
       niveaux={NIVEAUX_TEST}
     />,
@@ -171,7 +171,7 @@ async function saisirHeure08h(
 ): Promise<void> {
   const heure =
     screen.queryByLabelText(/heure\s+de\s+départ/i) ??
-    (document.querySelector('input[type="time"]') as HTMLElement | null);
+    document.querySelector<HTMLElement>('input[type="time"]');
   expect(heure, "champ heure").toBeTruthy();
   await user.clear(heure!);
   if (heure instanceof HTMLInputElement && heure.type === "time") {
@@ -250,7 +250,7 @@ async function deplierOptionsSiBesoin(
   const denivele =
     screen.queryByLabelText(/dénivelé/i) ??
     screen.queryByRole("spinbutton", { name: /dénivelé/i });
-  if (denivele && (denivele as HTMLElement).offsetParent !== null) return;
+  if (denivele && (denivele).offsetParent !== null) return;
 
   const bouton =
     screen.queryByRole("button", {
@@ -350,15 +350,15 @@ function champParRole(role: RoleChamp): HTMLElement {
       screen.queryByRole("textbox", { name: libelle }) ??
       screen.queryByRole("spinbutton", { name: libelle }) ??
       (role === "heure"
-        ? (document.querySelector('input[type="time"]') as HTMLElement | null)
+        ? document.querySelector<HTMLElement>('input[type="time"]')
         : role === "distanceMin"
-          ? (document.querySelector(
+          ? document.querySelector<HTMLElement>(
               'input[name*="distanceMin" i]',
-            ) as HTMLElement | null)
+            )
           : role === "distanceMax"
-            ? (document.querySelector(
+            ? document.querySelector<HTMLElement>(
                 'input[name*="distanceMax" i]',
-              ) as HTMLElement | null)
+              )
             : null);
     if (champ) return champ;
   }
@@ -584,7 +584,7 @@ describe("CASE-TRAIL-78 — erreurs du formulaire de suggestion", () => {
         if (method === "GET") return reponseJson(Object.freeze({}));
         return reponseJson(Object.freeze({ message: "non prévu" }), 404);
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

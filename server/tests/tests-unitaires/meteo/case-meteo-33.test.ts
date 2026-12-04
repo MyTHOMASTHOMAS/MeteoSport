@@ -21,6 +21,7 @@
 import { describe, expect, it } from "vitest";
 
 import { listerReferencesZonesAbsentes } from "../../../src/domain/referential/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -204,7 +205,7 @@ const SITUATIONS: readonly Situation[] = Object.freeze([
 ]);
 
 type SignalementLu = {
-  readonly type: "spot" | "critere" | string;
+  readonly type: string;
   readonly id: string;
   readonly sentierId?: string;
   readonly zoneManquante: string;
@@ -226,7 +227,7 @@ function lireSignalements(brut: unknown): readonly SignalementLu[] {
   return Object.freeze(
     liste.map((item) => {
       const o = (item ?? {}) as Record<string, unknown>;
-      const typeBrut = String(
+      const typeBrut = enTexte(
         o.type ?? o.kind ?? o.elementType ?? "",
       ).toLowerCase();
       const type =
@@ -237,7 +238,7 @@ function lireSignalements(brut: unknown): readonly SignalementLu[] {
               o.critereId !== undefined
             ? "critere"
             : typeBrut || "inconnu";
-      const id = String(
+      const id = enTexte(
         o.id ??
           o.elementId ??
           o.spotId ??
@@ -250,7 +251,7 @@ function lireSignalements(brut: unknown): readonly SignalementLu[] {
           : typeof o.trailId === "string"
             ? o.trailId
             : undefined;
-      const zoneManquante = String(
+      const zoneManquante = enTexte(
         o.zoneManquante ??
           o.zoneAbsente ??
           o.zoneId ??

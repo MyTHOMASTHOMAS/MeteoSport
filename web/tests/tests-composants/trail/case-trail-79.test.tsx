@@ -57,10 +57,6 @@ const ID_S7 = "S7";
 const ID_S2 = "S2";
 const ID_S1 = "S1";
 const ID_A = "A";
-const ID_B = "B";
-const ID_C = "C";
-const ID_D = "D";
-const ID_E = "E";
 
 const NIVEAU_CONFIRME = "confirme";
 const NIVEAU_DEBUTANT = "debutant";
@@ -88,7 +84,7 @@ type ControleFetch = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function urlDepuisEntree(entree: RequestInfo | URL): string {
@@ -196,49 +192,49 @@ function corpsTrajetChoisi(trajet: unknown): unknown {
 function installerFetch(ctrl: ControleFetch): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL, init?: RequestInit) => {
+    vi.fn((entree: RequestInfo | URL, init?: RequestInit) => {
       const url = urlDepuisEntree(entree);
       const method = (init?.method ?? "GET").toUpperCase();
 
       if (url.includes("/api/session") || url.includes("/api/auth/session")) {
         if (method === "GET") {
-          return reponseJson(
+          return Promise.resolve(reponseJson(
             gelerProfond({
               connecte: true,
               identifiant: "utilisateur-test@exemple.re",
               roles: gelerProfond([ROLE_UTILISATEUR]),
             }),
-          );
+          ));
         }
       }
 
       if (url.includes(CHEMIN_SUGGESTION) && method === "POST") {
         ctrl.suggestions += 1;
         if (ctrl.mode === "essai1_distance") {
-          return reponseJson(corpsEssai1(), 200);
+          return Promise.resolve(reponseJson(corpsEssai1(), 200));
         }
         if (ctrl.mode === "essai2_niveau") {
-          return reponseJson(corpsEssai2(), 200);
+          return Promise.resolve(reponseJson(corpsEssai2(), 200));
         }
         if (ctrl.mode === "essai3_sans_proche") {
-          return reponseJson(corpsEssai3(), 200);
+          return Promise.resolve(reponseJson(corpsEssai3(), 200));
         }
         if (ctrl.mode === "trajet_choisi_s2") {
-          return reponseJson(
+          return Promise.resolve(reponseJson(
             corpsTrajetChoisi(traceS2(TYPE_TRAJET_CHOISI)),
             200,
-          );
+          ));
         }
         if (ctrl.mode === "trajet_choisi_s1") {
-          return reponseJson(
+          return Promise.resolve(reponseJson(
             corpsTrajetChoisi(traceS1(TYPE_TRAJET_CHOISI)),
             200,
-          );
+          ));
         }
       }
 
-      if (method === "GET") return reponseJson(gelerProfond({}), 200);
-      return reponseJson(gelerProfond({ message: "non prévu" }), 404);
+      if (method === "GET") return Promise.resolve(reponseJson(gelerProfond({}), 200));
+      return Promise.resolve(reponseJson(gelerProfond({ message: "non prévu" }), 404));
     }),
   );
 }
@@ -354,7 +350,7 @@ async function saisirHeure08h(
 ): Promise<void> {
   const heure =
     screen.queryByLabelText(/heure\s+de\s+départ/i) ??
-    (document.querySelector('input[type="time"]') as HTMLElement | null);
+    document.querySelector<HTMLElement>('input[type="time"]');
   if (!heure) return;
   await user.clear(heure);
   if (heure instanceof HTMLInputElement && heure.type === "time") {

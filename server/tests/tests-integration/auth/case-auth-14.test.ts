@@ -69,10 +69,10 @@ const MARQUEURS_SARAH = Object.freeze([
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
-  ecrire?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
-  definir?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
+  ecrire?: (cle: string, valeur: unknown) => unknown;
+  definir?: (cle: string, valeur: unknown) => unknown;
 };
 
 function estConnecte(corps: unknown): boolean {
@@ -257,8 +257,8 @@ async function lireDureeInactiviteMs(
       continue;
     }
     const objet =
-      typeof brut === "object" && brut !== null && "valeur" in (brut as object)
-        ? (brut as { valeur: unknown }).valeur
+      typeof brut === "object" && brut !== null && "valeur" in (brut)
+        ? (brut).valeur
         : brut;
     const nombre =
       typeof objet === "number"
@@ -299,7 +299,7 @@ describe("CASE-AUTH-14 — session expirée refusée sans donnée autre compte",
       maintenant: () => new Date(instantCourant.getTime()),
     };
 
-    dependances = (await creerDependancesTest({
+    dependances = (creerDependancesTest({
 horloge,
 dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
 configSession: Object.freeze({

@@ -167,7 +167,7 @@ function creerSourceSimulee(id: string): SourceSimulee {
 }
 
 function assertCorpsMessageSeul(corps: unknown): void {
-  expect(corps).toEqual({ message: expect.any(String) });
+  expect(corps).toEqual({ message: expect.any(String) as unknown });
   const enregistre = corps as { message: string };
   expect(Object.keys(enregistre)).toEqual(["message"]);
   expect(enregistre.message.length).toBeGreaterThan(0);
@@ -699,7 +699,7 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
     configurerSourcesNominalesSansVigilanceMajeure();
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: {
         meteo: sourceMeteo,

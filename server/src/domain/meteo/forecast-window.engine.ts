@@ -218,7 +218,7 @@ function resultatSpotHorsZone(spotId: string): ResultatSpotHorsZone {
     indisponible: true as const,
     motif: MOTIF_METEO_HORS_ZONE,
     message,
-    jours: Object.freeze([]) as readonly [],
+    jours: Object.freeze<[]>([]),
     temperatureC: null,
     pluieMm: null,
     ventMoyenKmh: null,

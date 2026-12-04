@@ -199,7 +199,7 @@ describe("CASE-AUTH-69 — sessions conservées après changement de mot de pass
     horloge = {
       maintenant: () => new Date(INSTANT_REUNION_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);

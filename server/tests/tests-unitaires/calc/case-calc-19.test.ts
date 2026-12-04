@@ -21,6 +21,7 @@ import {
   type ContexteCalcul,
   type ResultatPointsEau,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -97,7 +98,7 @@ function idsDuResultat(resultat: ResultatPointsEau): string[] {
   expect(Array.isArray(brut)).toBe(true);
 
   return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
-    const id = String(item.identifiant ?? item.id ?? item.code ?? "");
+    const id = enTexte(item.identifiant ?? item.id ?? item.code ?? "");
     expect(id.length, "point d'eau sans identifiant").toBeGreaterThan(0);
     return id;
   });
@@ -134,8 +135,8 @@ function lireAvertissementR09(resultat: ResultatPointsEau): AvertissementR09Lu {
     };
   }
 
-  const obj = brut as unknown as Record<string, unknown>;
-  const texte = String(
+  const obj = brut as Record<string, unknown>;
+  const texte = enTexte(
     obj.texte ??
       obj.message ??
       obj.libelle ??

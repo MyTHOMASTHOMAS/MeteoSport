@@ -26,7 +26,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   MODE_RECHERCHE_NIVEAU,
-  SENS_PASSAGE_ALLER,
   SENS_PASSAGE_RETOUR,
   TYPE_SORTIE_ALLER_RETOUR,
   TYPE_SORTIE_ALLER_SIMPLE,
@@ -41,6 +40,7 @@ import {
   type SentierReferentiel,
   type TraceSuggeree,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -292,7 +292,7 @@ function construireGrapheTest(): GrapheSentiers {
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDeLaTrace(trace: TraceSuggeree): PassageTrajet[] {
@@ -310,7 +310,7 @@ function idsSentiersAller(trace: TraceSuggeree): string[] {
         (p as unknown as Record<string, unknown>).sensPassage;
       if (sens == null) return true;
       if (sens === SENS_PASSAGE_RETOUR || sens === "retour") return false;
-      const t = String(sens).toLowerCase();
+      const t = enTexte(sens).toLowerCase();
       return !t.includes("retour");
     })
     .map(idSentier);
@@ -503,7 +503,7 @@ describe("CASE-TRAIL-15 — suggestion par niveau selon la durée", () => {
       return (
         sens === SENS_PASSAGE_RETOUR ||
         sens === "retour" ||
-        String(sens ?? "")
+        enTexte(sens ?? "")
           .toLowerCase()
           .includes("retour")
       );

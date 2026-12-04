@@ -51,6 +51,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -59,7 +60,6 @@ const JOUR = "2027-01-15";
 /** Horloge — Données CASE (La Réunion UTC+4). */
 const ENVOI_ISO = `${JOUR}T08:06:00.000${FUSEAU}`;
 const RECEPTION_ISO = `${JOUR}T08:07:00.000${FUSEAU}`;
-const MAJ_FOURNIE_ISO = `${JOUR}T08:00:00.000${FUSEAU}`;
 const LECTURE_0830 = `${JOUR}T08:30:00.000${FUSEAU}`;
 const LECTURE_1407 = `${JOUR}T14:07:00.000${FUSEAU}`;
 const LECTURE_1408 = `${JOUR}T14:08:00.000${FUSEAU}`;
@@ -265,20 +265,20 @@ function creerLecteur(fichier: unknown): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (/weather|zones|geojson/i.test(chemin)) {
-        return JSON.stringify(fichier);
+        return Promise.resolve(JSON.stringify(fichier));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (/weather|zones|geojson/i.test(chemin)) {
-        return structuredClone(fichier);
+        return Promise.resolve(structuredClone(fichier));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /** Contrôle msw : mode + horloge avancée à la réception. */
@@ -308,7 +308,7 @@ function handlerPour(
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
 
-    return HttpResponse.json((corpsPour(meta)) as unknown as Parameters<typeof HttpResponse.json>[0]);
+    return HttpResponse.json((corpsPour(meta)) as Parameters<typeof HttpResponse.json>[0]);
   });
 }
 
@@ -319,17 +319,17 @@ const gardeReseauMsw = setupServer(
   // Catch-all sources connues (sous-chemins).
   http.get(`${URL_FORECAST}/*`, () => {
     controleMsw.horloge?.fixer(RECEPTION_ISO);
-    const meta = CONNECTEURS_PREVUS[0]!;
+    const meta = CONNECTEURS_PREVUS[0];
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
-    return HttpResponse.json((corpsPour(meta)) as unknown as Parameters<typeof HttpResponse.json>[0]);
+    return HttpResponse.json((corpsPour(meta)) as Parameters<typeof HttpResponse.json>[0]);
   }),
   http.get(`${URL_MARINE}/*`, () => {
     controleMsw.horloge?.fixer(RECEPTION_ISO);
-    const meta = CONNECTEURS_PREVUS[1]!;
+    const meta = CONNECTEURS_PREVUS[1];
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
-    return HttpResponse.json((corpsPour(meta)) as unknown as Parameters<typeof HttpResponse.json>[0]);
+    return HttpResponse.json((corpsPour(meta)) as Parameters<typeof HttpResponse.json>[0]);
   }),
 );
 
@@ -339,7 +339,7 @@ function idsDepuisRegistre(registre: unknown): string[] {
       .map((s) => {
         if (s && typeof s === "object") {
           const o = s as Record<string, unknown>;
-          return String(o.id ?? o.identifiant ?? o.code ?? "");
+          return enTexte(o.id ?? o.identifiant ?? o.code ?? "");
         }
         return String(s);
       })
@@ -433,7 +433,7 @@ async function demarrerApplication(options: {
   accesBddExistant?: AccesBdd;
 }): Promise<ContexteApp> {
   const lecteur = creerLecteur(decoupage());
-  const dependances = (await creerDependancesTest({
+  const dependances = (creerDependancesTest({
 horloge: options.horloge,
 lecteurDonnees: lecteur,
 adaptateursHttpReels: true,
@@ -486,9 +486,9 @@ async function declencherCollecte(
   const service = creerServiceCollecteMeteo({
     horloge: dependances.horloge,
     configValidee: dependances.configValidee,
-    registreSources: (dependances.registreSources) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
+    registreSources: (dependances.registreSources) as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
     accesBdd: dependances.accesBdd,
-    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
+    journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
   });
 
   if (idSource && typeof service.collecterSource === "function") {
@@ -584,12 +584,6 @@ async function consulterApplication(client: ClientTest): Promise<unknown> {
   return gelerProfond({ previsions, spot, itineraire });
 }
 
-function commeObjet(v: unknown): Record<string, unknown> | null {
-  if (v !== null && typeof v === "object" && !Array.isArray(v)) {
-    return v as Record<string, unknown>;
-  }
-  return null;
-}
 
 function chercherNoeuds(
   racine: unknown,
@@ -691,7 +685,7 @@ function noeudsPourType(
         t.includes("prevision") ||
         t.includes("temperature") ||
         o.zoneId === ID_ZONE ||
-        String(o.nomZone ?? o.nom ?? "") === NOM_ZONE
+        enTexte(o.nomZone ?? o.nom ?? "") === NOM_ZONE
       );
     }
     if (type === "marines") {
@@ -838,7 +832,7 @@ describe("CASE-METEO-44 — date de réception sans date de mise à jour", () =>
 
     // ── Registre applicatif : N ≥ 3, fixture obligatoire ───────────
     const horlogeRegistre = creerHorlogePilotable(ENVOI_ISO);
-    const depsRegistre = (await creerDependancesTest({
+    const depsRegistre = (creerDependancesTest({
 horloge: horlogeRegistre,
 adaptateursHttpReels: true,
 })) as unknown as DependancesApplication;

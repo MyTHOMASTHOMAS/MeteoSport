@@ -30,6 +30,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Tous les événements à 10h00 Réunion → 06h00 UTC (Données CASE). */
 const INSTANT_INSCRIPTION_ISO = "2026-11-24T10:00:00.000+04:00";
@@ -41,7 +42,6 @@ const INSTANT_RETRAIT_SARAH_1_UTC = "2026-11-27T06:00:00.000Z";
 const INSTANT_RETRAIT_JULIEN_ISO = "2026-11-30T10:00:00.000+04:00";
 const INSTANT_RETRAIT_JULIEN_UTC = "2026-11-30T06:00:00.000Z";
 
-const INSTANT_ACCORD_SARAH_2_ISO = "2026-11-30T10:00:00.000+04:00";
 const INSTANT_ACCORD_SARAH_2_UTC = "2026-11-30T06:00:00.000Z";
 
 const INSTANT_RETRAIT_SARAH_2_ISO = "2026-12-03T10:00:00.000+04:00";
@@ -255,7 +255,7 @@ function lireEtatConsentement(corps: unknown): string | undefined {
   if (typeof brut === "string") {
     return normaliserLibelleConsentement(brut);
   }
-  return String(brut);
+  return enTexte(brut);
 }
 
 function typeEvenement(typeBrut: unknown): EvenementExport["type"] {
@@ -586,7 +586,7 @@ describe("CASE-AUTH-44 — export après retrait du consentement", () => {
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_INSCRIPTION_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);

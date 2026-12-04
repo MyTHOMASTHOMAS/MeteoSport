@@ -174,7 +174,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number((brut).valeur);
   }
   return Number.NaN;
 }
@@ -335,7 +335,7 @@ function champsSignalesParDefaut(profil: ProfilEffectif): string[] {
     ...((profil as { avertissements?: readonly unknown[] }).avertissements ??
       []),
     ...(((profil as { trace?: { defautsAppliques?: readonly unknown[] } })
-      .trace?.defautsAppliques ?? []) as readonly unknown[]),
+      .trace?.defautsAppliques ?? [])),
   ];
   const texte = JSON.stringify(parties).toLocaleLowerCase("fr-FR");
   const signales: string[] = [];
@@ -408,7 +408,7 @@ describe("CASE-AUTH-35 — données absentes remplacées et signalées", () => {
     const horloge: Horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
@@ -480,7 +480,7 @@ describe("CASE-AUTH-35 — données absentes remplacées et signalées", () => {
     expect(majJulien.statut).toBeGreaterThanOrEqual(200);
     expect(majJulien.statut).toBeLessThan(300);
 
-    const clientSarah = await inscrire(adresse, SARAH);
+    await inscrire(adresse, SARAH);
 
     const clientNadia = await inscrire(adresse, NADIA);
     const majNadia = await putJson(clientNadia, CHEMIN_PROFIL, {

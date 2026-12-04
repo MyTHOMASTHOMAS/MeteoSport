@@ -109,12 +109,12 @@ function regleT2(): RegleMutable {
 const PANEL_TEST: readonly RegleSecuritePanel[] = gelerProfond([
   Object.freeze({ id: ID_T1, parcours: PARCOURS_PILOTES[0] }),
   Object.freeze({ id: ID_T2, parcours: PARCOURS_PILOTES[1] }),
-]) as readonly RegleSecuritePanel[];
+]);
 
 const DOCUMENT_TEST_CORRECT: readonly RegleSecuriteDocumentee[] = gelerProfond([
   regleT1(),
   regleT2(),
-]) as readonly RegleSecuriteDocumentee[];
+]);
 
 type ErreurCopie = {
   readonly n: number;
@@ -328,7 +328,7 @@ describe("CASE-TRAIL-55 — référence et validation de chaque règle", () => {
     const resultatOk = controlerDocumentationReglesSecurite(
       PANEL_TEST,
       DOCUMENT_TEST_CORRECT,
-    ) as ResultatControleDocumentationRegles;
+    );
 
     expect(estAccepte(resultatOk)).toBe(true);
     expect(extraireErreurs(resultatOk).length).toBe(0);
@@ -343,9 +343,9 @@ describe("CASE-TRAIL-55 — référence et validation de chaque règle", () => {
       );
 
       const resultat = controlerDocumentationReglesSecurite(
-        gelerProfond(panel) as readonly RegleSecuritePanel[],
-        gelerProfond(document) as readonly RegleSecuriteDocumentee[],
-      ) as ResultatControleDocumentationRegles;
+        gelerProfond(panel),
+        gelerProfond(document),
+      );
 
       expect(
         estAccepte(resultat),
@@ -374,7 +374,7 @@ describe("CASE-TRAIL-55 — référence et validation de chaque règle", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
 
     // --- Liste du panel lue dans l'application (pas d'IDs / N en dur) ---
-    const listePanel = listerReglesSecuritePanelPilote() as readonly RegleSecuritePanel[];
+    const listePanel = listerReglesSecuritePanelPilote();
     expect(
       Array.isArray(listePanel) ? listePanel.length : 0,
       "la liste des règles du panel ne doit pas être vide (N > 0)",

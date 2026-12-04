@@ -274,7 +274,7 @@ function champsSignalesParDefaut(profil: ProfilEffectif): string[] {
     ...((profil as { avertissements?: readonly unknown[] }).avertissements ??
       []),
     ...(((profil as { trace?: { defautsAppliques?: readonly unknown[] } })
-      .trace?.defautsAppliques ?? []) as readonly unknown[]),
+      .trace?.defautsAppliques ?? [])),
   ];
   const texte = JSON.stringify(parties).toLocaleLowerCase("fr-FR");
   const signales: string[] = [];
@@ -422,7 +422,7 @@ describe("CASE-AUTH-29 — retrait : effacement et valeurs par défaut", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }

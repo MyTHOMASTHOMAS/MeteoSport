@@ -43,6 +43,7 @@ import {
   type SentierReferentiel,
   type TraceSuggeree,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -153,7 +154,7 @@ function codesContraintes(resultat: ResultatSuggestion): string[] {
   return liste.map((c) => {
     if (typeof c === "string") return c;
     const co = c as Record<string, unknown>;
-    return String(
+    return enTexte(
       co.code ??
         co.contrainte ??
         co.type ??
@@ -192,7 +193,7 @@ function indiqueAucuneTraceProche(resultat: ResultatSuggestion): boolean {
   if (o.traceProcheAbsente === true) return true;
   if (o.aucuneTraceProcheTrouvee === true) return true;
 
-  const msg = String(
+  const msg = enTexte(
     o.messageTraceProche ??
       o.messageAucuneTraceProche ??
       o.message ??
@@ -211,7 +212,7 @@ function indiqueAucuneTraceProche(resultat: ResultatSuggestion): boolean {
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDeLaTrace(trace: TraceSuggeree): PassageTrajet[] {
@@ -275,7 +276,7 @@ function estPresenteeCommeDansLaPlage(trace: TraceSuggeree): boolean {
   const o = trace as unknown as Record<string, unknown>;
   if (o.dansLaPlage === true || o.dansPlage === true) return true;
   if (o.suggestionValide === true) return true;
-  const type = String(o.type ?? o.typeTrajet ?? o.kind ?? "").toLowerCase();
+  const type = enTexte(o.type ?? o.typeTrajet ?? o.kind ?? "").toLowerCase();
   if (
     type.includes("proche") ||
     type === String(TYPE_PARCOURS_PROCHE).toLowerCase()
@@ -306,7 +307,7 @@ function extraireTraceProche(
     ).toBe(false);
   }
   if (o.type != null) {
-    const t = String(o.type).toLowerCase();
+    const t = enTexte(o.type).toLowerCase();
     expect(
       t.includes("proche") ||
         t === String(TYPE_PARCOURS_PROCHE).toLowerCase() ||
@@ -366,7 +367,7 @@ function suggererDistance(
     }),
   );
   expect(resultat, "résultat de suggestion").toBeTruthy();
-  return resultat as ResultatSuggestion;
+  return resultat;
 }
 
 function suggererNiveau(
@@ -394,7 +395,7 @@ function suggererNiveau(
     }),
   );
   expect(resultat, "résultat de suggestion").toBeTruthy();
-  return resultat as ResultatSuggestion;
+  return resultat;
 }
 
 function assertTraceProcheSentier(

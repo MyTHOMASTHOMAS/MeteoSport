@@ -156,7 +156,7 @@ function contexteRavitaillement(
     tablesRegles: {
       ravitaillement: REGLE_RAVITAILLEMENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function eauDuResultat(resultat: ResultatQuantitesInspecte): number {
@@ -176,7 +176,7 @@ function deductionDuResultat(resultat: ResultatQuantitesInspecte): number {
     resultat.volumeDeduitPointsEauLitres ??
     resultat.trace?.deductionPointsEauLitres ??
     0;
-  return deduction as number;
+  return deduction;
 }
 
 describe("CASE-CALC-13 — quantité d'eau indépendante des points d'eau", () => {

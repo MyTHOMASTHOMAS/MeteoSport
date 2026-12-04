@@ -104,7 +104,7 @@ function chargerJeu(nomFichier: string): JeuGpx10 {
   const brut = JSON.parse(
     fs.readFileSync(path.join(REPERTOIRE_JEUX, nomFichier), "utf8"),
   ) as JeuGpx10;
-  return gelerProfond(brut) as JeuGpx10;
+  return gelerProfond(brut);
 }
 
 function creerHorloge(instant: Date): Horloge {

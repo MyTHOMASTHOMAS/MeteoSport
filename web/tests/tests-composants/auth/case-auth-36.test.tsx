@@ -21,6 +21,7 @@ import {
   creerProfil,
   creerSessionOuverte,
 } from "../../helpers/compte.fixture.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE-AUTH-36. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -189,7 +190,7 @@ describe("CASE-AUTH-36 — profil indique saisie ou par défaut", () => {
 
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url =
           typeof entree === "string"
             ? entree
@@ -201,28 +202,28 @@ describe("CASE-AUTH-36 — profil indique saisie ou par défaut", () => {
           typeof init?.body === "string"
             ? init.body
             : init?.body != null
-              ? String(init.body)
+              ? enTexte(init.body)
               : "";
 
         if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-          return new Response(JSON.stringify(creerSessionOuverte(IDENTIFIANT)), {
+          return Promise.resolve(new Response(JSON.stringify(creerSessionOuverte(IDENTIFIANT)), {
             status: 200,
             headers: { "content-type": "application/json" },
-          });
+          }));
         }
 
         if (url.includes(CHEMIN_CONSENTEMENT)) {
-          return new Response(JSON.stringify(creerConsentement("accorde")), {
+          return Promise.resolve(new Response(JSON.stringify(creerConsentement("accorde")), {
             status: 200,
             headers: { "content-type": "application/json" },
-          });
+          }));
         }
 
         if (url.includes(CHEMIN_PROFIL) && method === "GET") {
-          return new Response(JSON.stringify(corpsProfilApi(etat)), {
+          return Promise.resolve(new Response(JSON.stringify(corpsProfilApi(etat)), {
             status: 200,
             headers: { "content-type": "application/json" },
-          });
+          }));
         }
 
         if (url.includes(CHEMIN_PROFIL) && method === "PUT") {
@@ -248,25 +249,25 @@ describe("CASE-AUTH-36 — profil indique saisie ou par défaut", () => {
             }
           }
 
-          return new Response(JSON.stringify(corpsProfilApi(etat)), {
+          return Promise.resolve(new Response(JSON.stringify(corpsProfilApi(etat)), {
             status: 200,
             headers: { "content-type": "application/json" },
-          });
+          }));
         }
 
         if (url.includes("/api/moi/")) {
-          return new Response(JSON.stringify(corpsProfilApi(etat)), {
+          return Promise.resolve(new Response(JSON.stringify(corpsProfilApi(etat)), {
             status: 200,
             headers: { "content-type": "application/json" },
-          });
+          }));
         }
 
-        return new Response(JSON.stringify({}), {
+        return Promise.resolve(new Response(JSON.stringify({}), {
           status: 200,
           headers: { "content-type": "application/json" },
-        });
+        }));
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

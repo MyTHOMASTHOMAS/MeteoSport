@@ -39,6 +39,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -205,7 +206,7 @@ const UTILISATEURS: readonly ProfilUtilisateur[] = Object.freeze([
 ]);
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -249,10 +250,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(decoupage),
-    lireFichierJson: async () => structuredClone(decoupage),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(decoupage)),
+    lireFichierJson: () => Promise.resolve(structuredClone(decoupage)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
@@ -459,7 +460,7 @@ function idsSentiers(trajet: Record<string, unknown>): string[] {
     []) as Record<string, unknown>[];
   expect(Array.isArray(passages), "passages du trajet").toBe(true);
   return passages.map((p) =>
-    String(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
+    enTexte(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
   );
 }
 
@@ -472,7 +473,7 @@ function cotationSentier(
     for (const e of liste) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
-      const id = String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
       if (id !== sentierId) continue;
       const c = o.cotation ?? o.difficulte;
       expect(typeof c, `cotation ${sentierId}`).toBe("string");
@@ -523,7 +524,7 @@ function aMentionDifficulteDedduite(
     const mention = c.mention ?? c.mentionDifficulte;
     if (mention && typeof mention === "object") {
       const m = mention as Record<string, unknown>;
-      const t = String(m.type ?? m.code ?? m.texte ?? m.libelle ?? "").toLowerCase();
+      const t = enTexte(m.type ?? m.code ?? m.texte ?? m.libelle ?? "").toLowerCase();
       if (t.includes("deduit") || t.includes("déduit")) return true;
     }
     if (typeof mention === "string") {
@@ -612,7 +613,7 @@ function niveauEffectif(
     resultats.niveau ??
     resultats.niveauEffectif ??
     o.niveau;
-  return n == null ? null : String(n).toLowerCase();
+  return n == null ? null : enTexte(n).toLowerCase();
 }
 
 type SnapshotDifficulte = {

@@ -104,7 +104,7 @@ function boutonOeilPourChamp(champ: HTMLInputElement): HTMLElement {
   // Repli : bouton adjacent suivant le champ
   const suivant = champ.parentElement?.querySelector("button");
   if (suivant) {
-    return suivant as HTMLElement;
+    return suivant;
   }
 
   throw new Error("bouton 👁 introuvable pour un champ de mot de passe");

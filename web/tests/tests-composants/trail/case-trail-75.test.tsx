@@ -65,7 +65,6 @@ const ID_S2 = "S2";
 const ID_S4 = "S4";
 const ID_S8 = "S8";
 const ID_S9 = "S9";
-const NOM_ROCHE = "Roche Écrite";
 
 type ControleFetch = {
   mode: "choisi_conseille" | "bloque_proche" | "sans_alerte";
@@ -177,21 +176,21 @@ function corpsSansAlerte(): unknown {
 function installerFetch(ctrl: ControleFetch): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL) => {
+    vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (url.includes(CHEMIN_CONSEILLE)) {
-        return reponseJson(corpsDetailConseille(), 200);
+        return Promise.resolve(reponseJson(corpsDetailConseille(), 200));
       }
       if (url.includes(CHEMIN_RECHERCHE)) {
         if (ctrl.mode === "bloque_proche") {
-          return reponseJson(corpsBloqueProche(), 200);
+          return Promise.resolve(reponseJson(corpsBloqueProche(), 200));
         }
         if (ctrl.mode === "sans_alerte") {
-          return reponseJson(corpsSansAlerte(), 200);
+          return Promise.resolve(reponseJson(corpsSansAlerte(), 200));
         }
-        return reponseJson(corpsChoisiEtConseille(), 200);
+        return Promise.resolve(reponseJson(corpsChoisiEtConseille(), 200));
       }
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }

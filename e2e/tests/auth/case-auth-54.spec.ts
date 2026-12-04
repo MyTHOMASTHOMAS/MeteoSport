@@ -280,13 +280,6 @@ function assertTemoinsComplets(etat: EtatTemoins, libelle: string): void {
   expect(etat.cacheTemoin, `${libelle} cache témoin`).toBe(true);
 }
 
-function assertTemoinsAbsents(etat: EtatTemoins, libelle: string): void {
-  expect(etat.localStorage, `${libelle} localStorage`).toBe(false);
-  expect(etat.sessionStorage, `${libelle} sessionStorage`).toBe(false);
-  expect(etat.indexedDB, `${libelle} IndexedDB`).toBe(false);
-  expect(etat.cookieScript, `${libelle} cookie script`).toBe(false);
-  expect(etat.cacheTemoin, `${libelle} cache témoin`).toBe(false);
-}
 
 async function assertNavigateurVide(appareil: Appareil, libelle: string): Promise<void> {
   const stockages = await inspecterStockages(appareil.page);

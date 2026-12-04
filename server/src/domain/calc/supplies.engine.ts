@@ -34,11 +34,10 @@ const MOTIF_ALTITUDE =
  * @returns Règle, éventuellement vide.
  */
 function lireRegle(contexte: Readonly<ContexteCalcul>): RegleRavitaillement {
-  const tables = contexte.tablesRegles as
-    Readonly<Record<string, unknown>> | undefined;
+  const tables = contexte.tablesRegles;
   const brut = tables?.ravitaillement;
   if (brut && typeof brut === "object") {
-    return brut as RegleRavitaillement;
+    return brut;
   }
   return {};
 }
@@ -140,7 +139,7 @@ export function calculerQuantites(
   const regle = lireRegle(contexte);
   const paliers = regle.coefficientsThermiquesEau ?? [];
   const poidsKg = resoudrePoidsKg(
-    contexte.profil as Readonly<Record<string, unknown>> | undefined,
+    contexte.profil,
     contexte.parametres?.poidsDefaut,
     regle.poidsReferenceKg,
   );

@@ -40,6 +40,7 @@ import type {
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -125,7 +126,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 function creerSourceSimulee(): SourceSimulee {
@@ -148,15 +149,15 @@ function creerSourceSimulee(): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone ${zoneId}`), {
+        return Promise.reject(Object.assign(new Error(`zone ${zoneId}`), {
           code: "ZONE_INCONNUE",
-        });
+        }));
       }
       const reponse: Record<string, unknown> = {
         dateReception: source.dateReception,
@@ -169,7 +170,7 @@ function creerSourceSimulee(): SourceSimulee {
       if (source.dateMaj !== null) {
         reponse.dateMiseAJour = source.dateMaj;
       }
-      return Object.freeze(reponse);
+      return Promise.resolve(Object.freeze(reponse));
     },
   };
   return source;
@@ -365,7 +366,7 @@ async function lireViaDepot(
     try {
       const brut = await essai();
       if (brut === undefined || brut === null) continue;
-      if (Array.isArray(brut)) return Object.freeze(brut);
+      if (Array.isArray(brut)) return Object.freeze(brut as readonly Record<string, unknown>[]);
       if (typeof brut === "object") {
         const o = brut as Record<string, unknown>;
         for (const k of ["heures", "pluies", "creneaux", "historique", "entrees"]) {
@@ -410,11 +411,11 @@ typesDonnees: Object.freeze(["previsions"]),
   const depot = resoudreDepot(dependances, dependances.accesBdd);
   const serviceCollecte = creerServiceCollecteMeteo({
     horloge: (dependances.horloge ?? horloge) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["horloge"],
-    configValidee: (dependances.configValidee) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["configValidee"],
+    configValidee: (dependances.configValidee) as Parameters<typeof creerServiceCollecteMeteo>[0]["configValidee"],
     registreSources: (dependances.registreSources ?? [source]) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["registreSources"],
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: (dependances.journaliseur) as unknown as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
+    journaliseur: (dependances.journaliseur) as Parameters<typeof creerServiceCollecteMeteo>[0]["journaliseur"],
   });
 
   const collecterMaintenant = async (): Promise<void> => {
@@ -483,7 +484,7 @@ function booleanish(valeur: unknown): boolean | null {
 
 function hhMmReunion(valeur: unknown): string | null {
   if (valeur === null || valeur === undefined) return null;
-  const s = String(valeur);
+  const s = enTexte(valeur);
   const mFuseau = s.match(/T(\d{2}:\d{2}).*(?:\+04:00)/);
   if (mFuseau?.[1]) return mFuseau[1];
   const d = new Date(s);

@@ -38,6 +38,7 @@ import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -150,7 +151,7 @@ const ESSAIS: readonly Essai[] = Object.freeze([
 ]);
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -215,10 +216,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /** Prévisions disponibles 15 et 16/01 — Données CASE (pas de coucher imposé). */
@@ -247,7 +248,7 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(
+    collecter(
       secteur: SecteurCollecte &
         Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
     ) {
@@ -255,12 +256,12 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
         secteur.zoneId ?? secteur.spotId ?? secteur.id ?? "",
       );
       const cible = source.payloads.get(sid) ?? source.payloads.values().next().value;
-      return gelerProfond({
+      return Promise.resolve(gelerProfond({
         donnees: cible?.payload ?? null,
         dateMiseAJour: cible?.maj ?? RECEPTION_METEO,
         dateReception: cible?.rec ?? RECEPTION_METEO,
         natureDate: "producteur",
-      });
+      }));
     },
   };
   return source;
@@ -492,7 +493,7 @@ function arriveeEstimee(
 
   for (const c of candidats) {
     if (c == null) continue;
-    const texte = String(c);
+    const texte = enTexte(c);
     const d = new Date(texte);
     if (!Number.isNaN(d.getTime()) && (texte.includes("T") || texte.includes("Z"))) {
       // Jour civil à La Réunion (UTC+4) — pas la date UTC machine

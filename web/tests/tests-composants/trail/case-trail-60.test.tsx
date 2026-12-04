@@ -76,7 +76,7 @@ type Essai = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const ESSAIS: readonly Essai[] = Object.freeze([
@@ -189,16 +189,16 @@ let essaiCourant: Essai = ESSAIS[0]!;
 function installerFetch(): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL) => {
+    vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (url.includes(CHEMIN_CONSEILLE)) {
         expect(essaiCourant.verdictConseille).not.toBeNull();
-        return reponseJson(corpsDetailConseille(), 200);
+        return Promise.resolve(reponseJson(corpsDetailConseille(), 200));
       }
       if (url.includes(CHEMIN_RECHERCHE)) {
-        return reponseJson(corpsEssai(essaiCourant), 200);
+        return Promise.resolve(reponseJson(corpsEssai(essaiCourant), 200));
       }
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }
@@ -456,7 +456,7 @@ describe("CASE-TRAIL-60 — verdicts des deux trajets visibles", () => {
         // Essais 1–2 : verdicts différents — chaque zone porte le sien
         if (essai.n === 1 || essai.n === 2) {
           expect(
-            contientVerdict(texteChoisi, essai.verdictConseille!),
+            contientVerdict(texteChoisi, essai.verdictConseille),
             `essai ${essai.n} : verdict conseillé absent de la zone choisi`,
           ).toBe(false);
           expect(

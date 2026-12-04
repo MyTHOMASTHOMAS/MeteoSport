@@ -79,8 +79,8 @@ const RESULTAT_ATTENDU = Object.freeze({
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 function gelerProfond<T>(valeur: T): T {
@@ -136,7 +136,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number((brut).valeur);
   }
   return Number.NaN;
 }
@@ -246,7 +246,7 @@ describe("CASE-AUTH-62 — confirmations de suppression erronées comptées", ()
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_FIXE_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }

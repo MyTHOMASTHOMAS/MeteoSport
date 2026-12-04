@@ -98,15 +98,15 @@ function gelerProfond<T>(valeur: T): T {
 
 function chargerJeu(): JeuGpx08 {
   const brut = JSON.parse(fs.readFileSync(CHEMIN_JEU, "utf8")) as JeuGpx08;
-  return gelerProfond(brut) as JeuGpx08;
+  return gelerProfond(brut);
 }
 
 function latDe(point: PointTraceGpx): number {
-  return (point.lat ?? point.latitude) as number;
+  return (point.lat ?? point.latitude);
 }
 
 function lonDe(point: PointTraceGpx): number {
-  return (point.lon ?? point.longitude ?? point.lng) as number;
+  return (point.lon ?? point.longitude ?? point.lng);
 }
 
 function tracesEtSegments(document: DocumentGpxInspecte): {

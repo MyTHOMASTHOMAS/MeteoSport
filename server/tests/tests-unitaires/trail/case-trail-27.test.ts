@@ -36,6 +36,7 @@ import {
   choisirTrajetConseille,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -103,7 +104,7 @@ function iso(heure: number, minute: number): string {
 }
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 /** Passages des deux parcours candidats — Gherkin. */
@@ -559,7 +560,7 @@ function idsPassages(trajet: Record<string, unknown>): string[] {
     []) as Record<string, unknown>[];
   expect(Array.isArray(passages), "passages du trajet conseillé").toBe(true);
   return passages.map((p) =>
-    String(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
+    enTexte(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
   );
 }
 
@@ -568,7 +569,7 @@ function sensPassages(trajet: Record<string, unknown>): Sens[] {
     trajet.troncons ??
     []) as Record<string, unknown>[];
   return passages.map((p) => {
-    const s = String(p.sens ?? p.sensPassage ?? "");
+    const s = enTexte(p.sens ?? p.sensPassage ?? "");
     if (s.includes("retour") || s === String(SENS_PASSAGE_RETOUR)) {
       return SENS_PASSAGE_RETOUR;
     }
@@ -585,9 +586,9 @@ function idParcoursResultat(
     (r.trajet as Record<string, unknown> | undefined) ??
     (r.parcours as Record<string, unknown> | undefined);
   if (trajet == null) {
-    return r.parcoursId != null ? String(r.parcoursId) : null;
+    return r.parcoursId != null ? enTexte(r.parcoursId) : null;
   }
-  return String(
+  return enTexte(
     trajet.parcoursId ??
       trajet.id ??
       trajet.parcours ??
@@ -605,7 +606,7 @@ function extraireTrajet(
     (r.trajet as Record<string, unknown> | undefined) ??
     r;
   expect(trajet, "trajet conseillé présent").toBeTruthy();
-  return trajet as Record<string, unknown>;
+  return trajet;
 }
 
 function texteAgrege(valeur: unknown): string {
@@ -655,10 +656,10 @@ function traceConfirmeEcart(
     for (const e of ecartes) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
-      const parcours = String(
+      const parcours = enTexte(
         o.parcoursId ?? o.parcours ?? o.id ?? o.nom ?? "",
       ).toLowerCase();
-      const sid = String(
+      const sid = enTexte(
         o.sentierId ?? o.sentier ?? o.causeSentierId ?? "",
       ).toLowerCase();
       const motif = texteAgrege(o).toLowerCase();
@@ -672,7 +673,7 @@ function traceConfirmeEcart(
       if (situation.motifEcart === "ferme") {
         expect(
           motif.includes("ferm") ||
-            String(o.motif ?? o.raison ?? o.cause ?? "")
+            enTexte(o.motif ?? o.raison ?? o.cause ?? "")
               .toLowerCase()
               .includes("ferm"),
           `situation ${situation.n} : motif fermeture pour ${situation.sentierEcarte}`,
@@ -693,11 +694,11 @@ function traceConfirmeEcart(
         ).toBe(true);
         expect(
           motif.includes(attendSens) ||
-            String(o.sens ?? o.passage ?? o.sensPassage ?? "")
+            enTexte(o.sens ?? o.passage ?? o.sensPassage ?? "")
               .toLowerCase()
               .includes(attendSens) ||
             (situation.sensEcarte != null &&
-              String(o.sens ?? "").includes(String(situation.sensEcarte))),
+              enTexte(o.sens ?? "").includes(String(situation.sensEcarte))),
           `situation ${situation.n} : passage ${attendSens} en cause`,
         ).toBe(true);
       }
@@ -738,15 +739,15 @@ function traceConfirmeEcart(
 describe("CASE-TRAIL-27 — trajet conseillé disponible à chaque passage", () => {
   it("test_CASE_TRAIL_27_trajet_conseille_disponible_a_chaque_passage", () => {
     // Préconditions figées (revue) : X1 ouvert / hors panel ; M1 panel fermé
-    expect(SENTIERS[ID_X1]!.dansPanelPilote).toBe(false);
-    expect(SENTIERS[ID_M1]!.dansPanelPilote).toBe(true);
+    expect(SENTIERS[ID_X1].dansPanelPilote).toBe(false);
+    expect(SENTIERS[ID_M1].dansPanelPilote).toBe(true);
     expect(PLUIE_FORTE_MMH).toBeGreaterThan(SEUIL_PLUIE_MMH);
     expect(PLUIE_FAIBLE_MMH).toBeLessThanOrEqual(SEUIL_PLUIE_MMH);
 
     for (const situation of SITUATIONS) {
       const contexte = construireContexte(situation);
 
-      const resultat = choisirTrajetConseille(contexte) as ResultatTrajetConseille;
+      const resultat = choisirTrajetConseille(contexte);
 
       const trajet = extraireTrajet(resultat);
       const parcoursId = idParcoursResultat(resultat);

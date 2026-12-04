@@ -40,6 +40,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Vue d'inspection permissive de `DefinitionRoute` : variantes de noms de champs tolérées par le CASE. */
 type DefinitionRouteInspecte = DefinitionRoute & {
@@ -158,7 +159,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 function cleRoute(methode: string, chemin: string): string {
@@ -215,17 +216,17 @@ function creerSourceSimulee(): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone ${zoneId}`), {
+        return Promise.reject(Object.assign(new Error(`zone ${zoneId}`), {
           code: "ZONE_INCONNUE",
-        });
+        }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: INSTANT_ISO,
         natureDate: "producteur",
@@ -233,7 +234,7 @@ function creerSourceSimulee(): SourceSimulee {
           zoneId,
           previsionsHoraires: parZone,
         }),
-      });
+      }));
     },
   };
   return source;
@@ -634,7 +635,7 @@ function clarteMauvaiseSansPluie(corps: unknown): boolean {
   const aMauvaise =
     /mauvaise/i.test(blob) ||
     (o !== null &&
-      String(
+      enTexte(
         o.clarte ??
           o.clarteEau ??
           (o.estimation as { clarte?: unknown } | undefined)?.clarte ??
@@ -942,7 +943,7 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
     ).toBe(true);
 
     // --- Aucune route ne lit l'historique / un cumul ---
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     expect(registre.length).toBeGreaterThan(0);
     const routesHistorique = registre.filter(routeLitHistoriqueOuCumul);
     expect(

@@ -354,10 +354,10 @@ function texteEcran(): string {
 
 function lignesAffichees(): HTMLElement[] {
   const parRole = screen.queryAllByRole("listitem");
-  if (parRole.length > 0) return parRole as HTMLElement[];
+  if (parRole.length > 0) return parRole;
 
   const parTestId = screen.queryAllByTestId(/meteo-ligne|weather-line|passage/i);
-  if (parTestId.length > 0) return parTestId as HTMLElement[];
+  if (parTestId.length > 0) return parTestId;
 
   const region =
     screen.queryByTestId(/weather-timeline|meteo-passages|timeline/i) ??
@@ -371,8 +371,8 @@ function lignesAffichees(): HTMLElement[] {
 
   // Repli : blocs numérotés / sentier dans le DOM.
   const candidats = Array.from(
-    document.querySelectorAll("[data-sentier], [data-sens]"),
-  ) as HTMLElement[];
+    document.querySelectorAll<HTMLElement>("[data-sentier], [data-sens]"),
+  );
   return candidats;
 }
 
@@ -521,19 +521,19 @@ describe("CASE-METEO-41 — météo de chaque passage affichée", () => {
     });
 
     fetchOriginal = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (/\/api\/session\b/.test(url)) {
-        return reponseJson({
+        return Promise.resolve(reponseJson({
           connecte: true,
           identifiant: "utilisateur.meteo41@exemple.re",
           roles: [ROLE_UTILISATEUR],
-        });
+        }));
       }
       if (/\/api\/trail\//.test(url)) {
-        return reponseJson(itineraireCourant);
+        return Promise.resolve(reponseJson(itineraireCourant));
       }
-      return reponseJson(itineraireCourant);
+      return Promise.resolve(reponseJson(itineraireCourant));
     });
   });
 
@@ -549,7 +549,7 @@ describe("CASE-METEO-41 — météo de chaque passage affichée", () => {
     await revelerToutesLesLignes(user);
 
     // --- Aller-retour : 11 lignes dans l'ordre ---
-    let lignes = lignesAffichees();
+    const lignes = lignesAffichees();
     if (lignes.length < 11) {
       // Repli texte global si le DOM n'expose pas encore 11 nœuds.
       const texte = texteEcran();

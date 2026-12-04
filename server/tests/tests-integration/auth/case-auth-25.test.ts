@@ -170,7 +170,7 @@ function creerJournaliseurMemoireDetaille(
     debug: enregistrer("debug"),
     trace: enregistrer("trace"),
     child: () => creerJournaliseurMemoireDetaille(journal),
-  } as Journaliseur;
+  };
 }
 
 /** Formes cherchées : texte brut + encodé pour une adresse web. */
@@ -244,7 +244,7 @@ async function requeteBruteMalformee(
   // Demande JSON mal formée contenant vraiment Fuite-2029 (revue CASE)
   const corpsMalforme = `{"identifiant":"${IDENTIFIANT}","motDePasse":"${MDP_FUITE}"`;
   expect(corpsMalforme.includes(MDP_FUITE)).toBe(true);
-  expect(() => JSON.parse(corpsMalforme)).toThrow();
+  expect(() => JSON.parse(corpsMalforme) as unknown).toThrow();
 
   const cookies =
     typeof client.lireCookies === "function"
@@ -349,7 +349,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
       maintenant: () => new Date(INSTANT_FIXE),
     };
     const journaliseur = creerJournaliseurMemoireDetaille(journal);
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       journaliseur,
       niveauJournal: "trace",
@@ -432,7 +432,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
 
     // ——— 3. Connexion Mauvais-2026 — refusée ———
     enregistrerCapture(
-      await requeteJson(creerClientTest(adresse) as ClientTest, "POST", CHEMIN_CONNEXION, {
+      await requeteJson(creerClientTest(adresse), "POST", CHEMIN_CONNEXION, {
         identifiant: IDENTIFIANT,
         motDePasse: MDP_MAUVAIS,
       }),
@@ -450,7 +450,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
 
     // ——— 5. Réinitialisation Lagon-2027 — acceptée ———
     const demande = await requeteJson(
-      creerClientTest(adresse) as ClientTest,
+      creerClientTest(adresse),
       "POST",
       CHEMIN_REINIT,
       { identifiant: IDENTIFIANT },
@@ -467,7 +467,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
 
     enregistrerCapture(
       await requeteJson(
-        creerClientTest(adresse) as ClientTest,
+        creerClientTest(adresse),
         "POST",
         CHEMIN_REINIT_CONFIRMATION,
         {

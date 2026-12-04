@@ -30,6 +30,7 @@ import {
   determinerDifficulteParcours,
   type ResultatDifficulteParcours,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Échelle de cotation de test — Données CASE (ordre croissant fourni). */
 const COTATION_FACILE = "facile";
@@ -43,7 +44,6 @@ const ECHELLE_COTATION = Object.freeze([
 ]);
 
 const DIFFICULTE_NON_RENSEIGNEE = "non_renseignee";
-const COTATION_NON_RENSEIGNEE = "cotation_non_renseignee";
 
 const ID_S1 = "S1";
 const ID_S2 = "S2";
@@ -57,7 +57,7 @@ const ID_S4 = "S4";
  */
 const SENTIER_S1 = Object.freeze({
   id: ID_S1,
-  cotation: COTATION_MOYEN as string | undefined,
+  cotation: COTATION_MOYEN,
   longueurM: 3000,
   denivelePositifM: 200,
 });
@@ -72,7 +72,7 @@ const SENTIER_S2 = Object.freeze({
 
 const SENTIER_S3 = Object.freeze({
   id: ID_S3,
-  cotation: COTATION_FACILE as string | undefined,
+  cotation: COTATION_FACILE,
   longueurM: 3000,
   denivelePositifM: 200,
 });
@@ -222,7 +222,7 @@ function difficulteDuResultat(resultat: ResultatDifficulteParcours): string {
     o.difficulteParcours ??
     o.cotationMaximale;
   expect(
-    d != null && String(d).length > 0,
+    d != null && enTexte(d).length > 0,
     "difficulté du parcours présente",
   ).toBe(true);
   return String(d);
@@ -246,7 +246,7 @@ function passagesDuResultat(
 }
 
 function idSentierPassage(passage: Record<string, unknown>): string {
-  return String(
+  return enTexte(
     passage.sentierId ?? passage.sentier ?? passage.idSentier ?? passage.id ?? "",
   );
 }
@@ -260,7 +260,7 @@ function cotationOuSignal(passage: Record<string, unknown>): {
   if (c == null || c === "") {
     return { presente: false, valeur: null, nonRenseignee: true };
   }
-  const texte = String(c);
+  const texte = enTexte(c);
   if (estNonRenseignee(texte)) {
     return { presente: true, valeur: texte, nonRenseignee: true };
   }
@@ -313,7 +313,7 @@ function estCalculPartiel(resultat: ResultatDifficulteParcours): boolean {
   const signal = o.signalement ?? o.avertissement ?? o.mentionManque;
   if (signal && typeof signal === "object") {
     const s = signal as Record<string, unknown>;
-    const t = String(s.type ?? s.code ?? s.texte ?? "").toLowerCase();
+    const t = enTexte(s.type ?? s.code ?? s.texte ?? "").toLowerCase();
     if (t.includes("partiel") || t.includes("manque") || t.includes("incomplet")) {
       return true;
     }
@@ -325,7 +325,7 @@ function estCalculPartiel(resultat: ResultatDifficulteParcours): boolean {
     }
   }
 
-  const typeMention = String(o.typeMention ?? o.mentionType ?? "").toLowerCase();
+  const typeMention = enTexte(o.typeMention ?? o.mentionType ?? "").toLowerCase();
   if (typeMention.includes("partiel") || typeMention.includes("incomplet")) {
     return true;
   }
@@ -352,7 +352,7 @@ function aMentionDifficulteDedduite(
   const mention = o.mention ?? o.mentionDifficulte;
   if (mention && typeof mention === "object") {
     const m = mention as Record<string, unknown>;
-    const t = String(m.type ?? m.code ?? m.texte ?? m.libelle ?? "").toLowerCase();
+    const t = enTexte(m.type ?? m.code ?? m.texte ?? m.libelle ?? "").toLowerCase();
     if (t.includes("deduit") || t.includes("déduit")) return true;
   }
   if (typeof mention === "string") {
@@ -392,7 +392,7 @@ describe("CASE-TRAIL-25 — cotation absente jamais déduite", () => {
     for (const id of [ID_S2, ID_S4]) {
       const p = passagesDepuisIds([id])[0]!;
       expect(
-        "cotation" in p && (p as PassageEntree).cotation != null,
+        "cotation" in p && (p).cotation != null,
         `${id} : cotation absente des données`,
       ).toBe(false);
     }

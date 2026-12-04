@@ -39,6 +39,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -195,7 +196,7 @@ function tenterTrajetChoisi(
       graphe,
       ...criteresBase(options),
     }),
-  ) as TrajetChoisi | null | undefined;
+  );
 }
 
 function diagnostiquer(
@@ -229,7 +230,7 @@ function codesContraintes(
   return liste.map((c) => {
     if (typeof c === "string") return c;
     const co = c as Record<string, unknown>;
-    return String(
+    return enTexte(
       co.code ??
         co.contrainte ??
         co.type ??
@@ -287,7 +288,7 @@ function indiqueAucunParcoursProche(
   if (o.parcoursProcheTrouve === false) return true;
   if (o.parcoursProcheAbsent === true) return true;
 
-  const msg = String(
+  const msg = enTexte(
     o.messageParcoursProche ??
       o.messageAucunParcoursProche ??
       o.message ??
@@ -307,7 +308,7 @@ function indiqueAucunParcoursProche(
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
@@ -336,7 +337,7 @@ function extraitTraces(resultat: ResultatContraintesBloquantes): unknown[] {
   return candidats.filter((c) => {
     if (c == null) return false;
     if (Array.isArray(c)) return c.length > 0;
-    if (typeof c === "object") return Object.keys(c as object).length > 0;
+    if (typeof c === "object") return Object.keys(c).length > 0;
     return true;
   });
 }
@@ -354,7 +355,7 @@ function assertAucunTraceNiParcoursProche(
   expect(
     proche == null ||
       (typeof proche === "object" &&
-        Object.keys(proche as object).length === 0),
+        Object.keys(proche).length === 0),
     `${libelle} : pas de parcours proche`,
   ).toBe(true);
 
@@ -381,7 +382,7 @@ describe("CASE-TRAIL-13 — aucun parcours proche, aucun tracé", () => {
     expect(
       trajet1 == null ||
         (typeof trajet1 === "object" &&
-          idsSentiersOrdre(trajet1 as TrajetChoisi).length === 0),
+          idsSentiersOrdre(trajet1).length === 0),
       "recherche 1 : aucun trajet choisi",
     ).toBe(true);
 
@@ -407,7 +408,7 @@ describe("CASE-TRAIL-13 — aucun parcours proche, aucun tracé", () => {
     expect(
       trajet2 == null ||
         (typeof trajet2 === "object" &&
-          idsSentiersOrdre(trajet2 as TrajetChoisi).length === 0),
+          idsSentiersOrdre(trajet2).length === 0),
       "recherche 2 : aucun trajet choisi",
     ).toBe(true);
 
@@ -434,7 +435,7 @@ describe("CASE-TRAIL-13 — aucun parcours proche, aucun tracé", () => {
     expect(
       trajet3 == null ||
         (typeof trajet3 === "object" &&
-          idsSentiersOrdre(trajet3 as TrajetChoisi).length === 0),
+          idsSentiersOrdre(trajet3).length === 0),
       "recherche 3 : aucun trajet choisi jusqu'à C",
     ).toBe(true);
 

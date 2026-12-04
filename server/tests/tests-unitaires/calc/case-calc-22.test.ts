@@ -26,6 +26,7 @@ import {
   type ContexteCalcul,
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -172,7 +173,7 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
   expect(Array.isArray(brut)).toBe(true);
 
   return (brut as readonly Record<string, unknown>[]).map((item) => {
-    const libelle = String(
+    const libelle = enTexte(
       item.libelle ??
         item.nom ??
         item.critere ??
@@ -180,19 +181,19 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
         item.donnee ??
         "",
     );
-    const zone = String(item.zone ?? item.secteur ?? "");
-    const sentier = String(
+    const zone = enTexte(item.zone ?? item.secteur ?? "");
+    const sentier = enTexte(
       item.sentier ?? item.nomSentier ?? item.sentierConcerne ?? "",
     );
-    const heure = String(
+    const heure = enTexte(
       item.heure ?? item.heurePassage ?? item.heureDeclenchement ?? "",
     );
-    const passage = String(
+    const passage = enTexte(
       item.passage ?? item.sens ?? item.sensPassage ?? "",
     )
       .toLowerCase()
       .trim();
-    const niveau = String(
+    const niveau = enTexte(
       item.niveau ?? item.verdict ?? item.resultat ?? item.severite ?? "",
     )
       .normalize("NFD")
@@ -210,7 +211,7 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
             ? Boolean(item.estForcage)
             : undefined;
 
-    const dateForcage = String(
+    const dateForcage = enTexte(
       item.dateForcage ??
         item.dateDuForcage ??
         (item.forcage as Record<string, unknown> | undefined)?.date ??

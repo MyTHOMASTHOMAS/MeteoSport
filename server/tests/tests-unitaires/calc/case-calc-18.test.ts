@@ -23,6 +23,7 @@ import {
   type ContexteCalcul,
   type ResultatPointsEau,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -168,7 +169,7 @@ function pointsDuResultat(resultat: ResultatPointsEau): PointLu[] {
   expect(Array.isArray(brut)).toBe(true);
 
   return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
-    const identifiant = String(
+    const identifiant = enTexte(
       item.identifiant ?? item.id ?? item.code ?? "",
     );
     expect(identifiant.length, "point d'eau sans identifiant").toBeGreaterThan(
@@ -188,7 +189,7 @@ function pointsDuResultat(resultat: ResultatPointsEau): PointLu[] {
       dateMiseAJourSource:
         dateBrute === null || dateBrute === undefined
           ? null
-          : String(dateBrute),
+          : enTexte(dateBrute),
     };
   });
 }

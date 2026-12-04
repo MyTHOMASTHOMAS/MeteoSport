@@ -199,7 +199,7 @@ function lireToutesDates(resultat: ResultatEtatEtendu): readonly string[] {
 
   for (const liste of [resultat.dates, resultat.datesAffichees]) {
     if (!Array.isArray(liste)) continue;
-    for (const d of liste) {
+    for (const d of liste as readonly (string | Date | null | undefined)[]) {
       const iso = normaliserIso(d);
       if (iso) collectees.add(iso);
     }
@@ -212,7 +212,7 @@ function lireToutesDates(resultat: ResultatEtatEtendu): readonly string[] {
   ]) {
     if (mappe == null || typeof mappe !== "object") continue;
     for (const d of Object.values(mappe)) {
-      const iso = normaliserIso(d as string | Date);
+      const iso = normaliserIso(d);
       if (iso) collectees.add(iso);
     }
   }
@@ -238,11 +238,11 @@ function texteAgrege(valeur: unknown): string {
 function lireAlertes(resultat: ResultatEtatEtendu): readonly string[] {
   const bruts: unknown[] = [];
   if (Array.isArray(resultat.typesAlerte)) {
-    bruts.push(...resultat.typesAlerte);
+    bruts.push(...(resultat.typesAlerte as readonly unknown[]));
   }
   for (const cle of ["alerte", "alertes", "messages"] as const) {
     const v = resultat[cle];
-    if (Array.isArray(v)) bruts.push(...v);
+    if (Array.isArray(v)) bruts.push(...(v as readonly unknown[]));
     else if (v != null && v !== false) bruts.push(v);
   }
   return Object.freeze(
@@ -265,7 +265,7 @@ function aAlerteRegle(alertes: readonly string[], libelle: string): boolean {
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
   if (Array.isArray(brut)) {
-    return Object.freeze([...brut] as IssueLue[]);
+    return Object.freeze([...(brut as readonly IssueLue[])]);
   }
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {

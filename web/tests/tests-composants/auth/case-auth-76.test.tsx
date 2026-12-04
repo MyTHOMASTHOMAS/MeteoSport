@@ -22,6 +22,7 @@ import {
   creerProfil,
   creerSessionOuverte,
 } from "../../helpers/compte.fixture.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE-AUTH-76. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -130,7 +131,7 @@ function lireSessionCourante(): {
   const brut =
     store.lireSession?.() ?? store.getSnapshot?.() ?? store.session ?? null;
   if (brut !== null && typeof brut === "object") {
-    return brut as { connecte?: boolean; identifiant?: string };
+    return brut;
   }
   return {};
 }
@@ -150,58 +151,58 @@ describe("CASE-AUTH-76 — suppression annulée sans demande envoyée", () => {
 
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url = urlDepuisEntree(entree);
         const method = (init?.method ?? "GET").toUpperCase();
         const corps =
           typeof init?.body === "string"
             ? init.body
             : init?.body != null
-              ? String(init.body)
+              ? enTexte(init.body)
               : "";
         demandes.push({ url, method, corps });
 
         if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-          return new Response(
+          return Promise.resolve(new Response(
             JSON.stringify(creerSessionOuverte(IDENTIFIANT)),
             {
               status: 200,
               headers: { "content-type": "application/json" },
             },
-          );
+          ));
         }
 
         if (url.includes("/api/moi/profil") && method === "GET") {
           // CASE-AUTH-76 ne fixe que l'identifiant connecté : profil sans donnée
-          return new Response(
+          return Promise.resolve(new Response(
             JSON.stringify(creerProfil({ consentementActif: false })),
             {
               status: 200,
               headers: { "content-type": "application/json" },
             },
-          );
+          ));
         }
 
         if (url.includes("/api/moi/consentement") && method === "GET") {
-          return new Response(JSON.stringify(creerConsentement("non_accorde")), {
+          return Promise.resolve(new Response(JSON.stringify(creerConsentement("non_accorde")), {
             status: 200,
             headers: { "content-type": "application/json" },
-          });
+          }));
         }
 
         // Serveur simulé : une demande de suppression serait acceptée
         // (revue CASE — seule l'annulation empêche l'envoi)
         if (url.includes(CHEMIN_SUPPRESSION) && method === "POST") {
-          return new Response(JSON.stringify({ message: "Compte supprimé." }), {
+          return Promise.resolve(new Response(JSON.stringify({ message: "Compte supprimé." }), {
             status: 200,
             headers: { "content-type": "application/json" },
-          });
+          }));
         }
 
-        return new Response(JSON.stringify({}), {
+        return Promise.resolve(new Response(JSON.stringify({}), {
           status: 200,
           headers: { "content-type": "application/json" },
-        });
+        }));
       },
     );
   });

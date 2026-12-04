@@ -43,6 +43,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE — validation 06h00, changement 06h10, téléchargement 06h20. */
 const INSTANT_VALIDATION_ISO = "2027-01-15T06:00:00.000+04:00";
@@ -279,7 +280,7 @@ function lireIssue(corps: unknown): string {
     return "";
   }
   const e = corps as Record<string, unknown>;
-  return String(e.issue ?? e.statut ?? e.resultat ?? "");
+  return enTexte(e.issue ?? e.statut ?? e.resultat ?? "");
 }
 
 function estConfirmationRequise(issue: string): boolean {
@@ -369,7 +370,7 @@ describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", 
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
     sourceEtatsSentiers = creerSourceSimulee("etats-sentiers");
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: {
         meteo: sourceMeteo,
@@ -905,7 +906,7 @@ describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", 
     statut: number;
     texte: string;
     contentType: string | null;
-    json: unknown | null;
+    json: unknown;
   }> {
     const url =
       confirmation === true
@@ -914,7 +915,7 @@ describe("CASE-GPX-14 — relecture au téléchargement et sentiers signalés", 
     const reponse = await client.fetch(url, { method: "GET" });
     const contentType = reponse.headers.get("content-type");
     const texte = await reponse.text();
-    let json: unknown | null = null;
+    let json: unknown = null;
     if (contentType?.includes("json") || texte.trim().startsWith("{")) {
       try {
         json = JSON.parse(texte);

@@ -22,12 +22,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import { creerReferentialRepository,
-  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
 import { listerReferencesZonesAbsentes } from "../../../src/domain/referential/index.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -147,10 +147,10 @@ function normaliserSignalements(valeur: unknown): readonly string[] {
       }
       if (item !== null && typeof item === "object") {
         const enr = item as Record<string, unknown>;
-        const spotId = String(
+        const spotId = enTexte(
           enr.spotId ?? enr.elementId ?? enr.id ?? enr.spot ?? "",
         );
-        const zoneId = String(
+        const zoneId = enTexte(
           enr.zoneId ??
             enr.secteurPluieZoneId ??
             enr.secteurPluieId ??
@@ -210,11 +210,11 @@ describe("CASE-REF-09 — spot sans secteur pluie ou secteur invalide accepté",
   let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 

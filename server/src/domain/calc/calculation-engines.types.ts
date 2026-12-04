@@ -12,7 +12,6 @@ import type {
   ElementTraceCalcul,
   TraceCalcul,
 } from "./calculation-result.types.js";
-import type { SensParcours } from "./calculation-context.types.js";
 
 /** Motif d'ajout d'un équipement (zone, heure, condition). */
 export interface MotifEquipement {
@@ -22,10 +21,10 @@ export interface MotifEquipement {
   readonly condition?: string;
   /** Zone météo. */
   readonly zone?: string;
-  /** Sens de passage. */
-  readonly sens?: SensParcours | string;
-  /** Alias passage. */
-  readonly passage?: SensParcours | string;
+  /** Sens de passage (`SensParcours` attendu). */
+  readonly sens?: string;
+  /** Alias passage (`SensParcours` attendu). */
+  readonly passage?: string;
   /** Heure de passage (HH:mm). */
   readonly heure?: string;
   readonly heurePassage?: string;
@@ -82,8 +81,8 @@ export interface AvertissementR09 {
 export interface CritereVerdict {
   /** Libellé du critère / de la règle. */
   readonly libelle: string;
-  /** Niveau associé (`favorable` exclus). */
-  readonly niveau?: NiveauVerdict | string;
+  /** Niveau associé (`NiveauVerdict`, `favorable` exclus). */
+  readonly niveau?: string;
   /** Issue (`declenchee` / `non_evaluable`). */
   readonly issue?: string;
   readonly statut?: string;
@@ -96,9 +95,9 @@ export interface CritereVerdict {
   /** Heure de passage. */
   readonly heure?: string;
   readonly heurePassage?: string;
-  /** Sens. */
-  readonly sens?: SensParcours | string;
-  readonly passage?: SensParcours | string;
+  /** Sens (`SensParcours` attendu). */
+  readonly sens?: string;
+  readonly passage?: string;
   /** Sévérité grille. */
   readonly severite?: string;
   /** Donnée source. */

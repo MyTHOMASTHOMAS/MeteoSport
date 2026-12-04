@@ -26,6 +26,7 @@ import { HORIZON_PREVISIONS_JOURS } from "@meteosport/shared/constants/weather.c
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
 import { preparerPrevisions } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const INSTANT_ISO = "2027-01-15T00:10:00.000+04:00";
@@ -280,7 +281,7 @@ function listeJours(resultat: unknown): unknown[] {
 
 function dateJour(jour: unknown): string {
   const o = commeObjet(jour);
-  if (!o) return String(jour ?? "");
+  if (!o) return enTexte(jour ?? "");
   const d = o.date ?? o.jour ?? o.dateLocale ?? o.jourLocal;
   return typeof d === "string" ? d.slice(0, 10) : "";
 }
@@ -443,7 +444,7 @@ function assertJourCompletNonPartiel(
   expect(heures, `${date} : 24 h`).toHaveLength(24);
 
   for (let h = 0; h < 24; h += 1) {
-    const m = mesuresCreneau(heures[h]!);
+    const m = mesuresCreneau(heures[h]);
     expect(m.creneauEntierIndisponible, `${date} ${h}h couvert`).toBe(false);
     expect(nombre(m.temperatureC), `${date} ${h}h temp`).toBe(
       BASE.temperatureC,
@@ -471,7 +472,7 @@ function assertJourCompletNonPartiel(
 
 function assertChangement(ch: Changement): void {
   const horaires = ch.construire();
-  const resultat = preparerPrevisions((contexte(horaires)) as unknown as Parameters<typeof preparerPrevisions>[0]);
+  const resultat = preparerPrevisions((contexte(horaires)) as Parameters<typeof preparerPrevisions>[0]);
 
   const jours = listeJours(resultat);
   expect(jours, `ch.${ch.n} : 3 jours`).toHaveLength(3);

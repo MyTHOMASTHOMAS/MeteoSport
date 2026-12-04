@@ -126,14 +126,18 @@ function extraireSommets(
     sentier.trace?.coordinates !== undefined &&
     Array.isArray(sentier.trace.coordinates)
   ) {
-    return sentier.trace.coordinates;
+    const coordonnees: NonNullable<SentierCompletLu["trace"]>["coordinates"] =
+      sentier.trace.coordinates;
+    return coordonnees;
   }
   if (sentier.sommets !== undefined && Array.isArray(sentier.sommets)) {
-    return sentier.sommets.map((s) => {
+    const sommets: NonNullable<SentierCompletLu["sommets"]> = sentier.sommets;
+    return sommets.map((s) => {
       const lon = s.longitude ?? s.lon;
       const lat = s.latitude ?? s.lat;
       const alt = s.altitude ?? s.z;
-      return [lon, lat, alt] as const;
+      // Valeurs éventuellement absentes : les assertions du test les vérifient.
+      return [lon, lat, alt] as readonly number[];
     });
   }
   return [];
@@ -213,11 +217,11 @@ describe("CASE-REF-01 — consultation sentier attributs cotation tracé 3D dén
   let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 

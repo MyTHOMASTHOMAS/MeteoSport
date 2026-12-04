@@ -99,7 +99,7 @@ async function remplirFormulaireValide(
 
   const heure =
     screen.queryByLabelText(/heure\s+de\s+départ/i) ??
-    (document.querySelector('input[type="time"]') as HTMLElement | null);
+    document.querySelector<HTMLElement>('input[type="time"]');
   expect(heure, "champ heure").toBeTruthy();
   await user.clear(heure!);
   if (heure instanceof HTMLInputElement && heure.type === "time") {
@@ -143,7 +143,7 @@ function champParRole(
       screen.queryByRole("textbox", { name: libelle }) ??
       screen.queryByRole("spinbutton", { name: libelle }) ??
       (role === "heure"
-        ? (document.querySelector('input[type="time"]') as HTMLElement | null)
+        ? document.querySelector<HTMLElement>('input[type="time"]')
         : null);
     if (champ) return champ;
   }
@@ -229,37 +229,37 @@ describe("CASE-TRAIL-62 — erreurs signalées dans le formulaire", () => {
 
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url = urlDepuisEntree(entree);
         const method = (init?.method ?? "GET").toUpperCase();
 
         if (url.includes("/api/session") && method === "GET") {
-          return reponseJson(
+          return Promise.resolve(reponseJson(
             Object.freeze({
               connecte: true,
               identifiant: "utilisateur-test@exemple.re",
               roles: [ROLE_UTILISATEUR],
             }),
-          );
+          ));
         }
 
         if (url.includes(CHEMIN_RECHERCHE) && method === "POST") {
           controle.recherches += 1;
           if (controle.mode === "refus_lieu") {
-            return reponseJson(Object.freeze({ message: MSG_REFUS_SERVEUR }), 400);
+            return Promise.resolve(reponseJson(Object.freeze({ message: MSG_REFUS_SERVEUR }), 400));
           }
-          return reponseJson(
+          return Promise.resolve(reponseJson(
             Object.freeze({
               acceptee: true,
               itineraires: Object.freeze([]),
             }),
-          );
+          ));
         }
 
-        if (method === "GET") return reponseJson(Object.freeze({}));
-        return reponseJson(Object.freeze({ message: "non prévu" }), 404);
+        if (method === "GET") return Promise.resolve(reponseJson(Object.freeze({})));
+        return Promise.resolve(reponseJson(Object.freeze({ message: "non prévu" }), 404));
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

@@ -117,7 +117,7 @@ function contextePourProfil(profil: {
         kmPar100mDenivelePositif: 1,
       }),
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function modeAllureDuResultat(resultat: ResultatTempsParcours): string {

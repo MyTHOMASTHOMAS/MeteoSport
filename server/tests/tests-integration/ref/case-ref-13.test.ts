@@ -32,8 +32,7 @@ import {
 
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
-import { creerReferentialRepository,
-  type DepotReferentielLecture } from "../../../src/libs/db/referential.repository.js";
+import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
 import { evaluerFraicheur } from "../../../src/domain/meteo/index.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
@@ -292,12 +291,12 @@ describe("CASE-REF-13 — source externe points d'eau date et péremption", () =
   let sourcePointsEau: SourceSimulee;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = creerHorlogePilotable(INSTANT_T1);
     sourcePointsEau = creerSourceSimulee(ID_SOURCE_POINTS_EAU);
     sourcePointsEau.repondre({ disponibles: true }, DATE_MISE_A_JOUR_SOURCE);
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: { [sourcePointsEau.id]: sourcePointsEau },
     });

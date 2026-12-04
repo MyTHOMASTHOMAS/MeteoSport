@@ -281,7 +281,7 @@ describe("CASE-AUTH-11 — aucune fonction accessible sans session", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
@@ -306,7 +306,7 @@ describe("CASE-AUTH-11 — aucune fonction accessible sans session", () => {
   });
 
   it("test_CASE_AUTH_11_aucune_fonction_accessible_sans_session", async () => {
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     expect(Array.isArray(registre)).toBe(true);
     expect(registre.length).toBeGreaterThan(0);
 

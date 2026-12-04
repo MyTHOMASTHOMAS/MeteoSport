@@ -23,6 +23,7 @@ import {
   type ContexteCalcul,
   type ResultatEquipement,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Vue d'inspection permissive de `ResultatEquipement` : variantes de noms de champs tolérées par le CASE. */
 type ResultatEquipementInspecte = ResultatEquipement & {
@@ -180,7 +181,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
   expect(Array.isArray(brut)).toBe(true);
 
   return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
-    const nom = String(
+    const nom = enTexte(
       item.nom ?? item.libelle ?? item.article ?? item.designation ?? "",
     );
     expect(nom.length, "article sans nom").toBeGreaterThan(0);
@@ -207,6 +208,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
                   (m as Record<string, unknown>).valeur,
               ]
                 .filter((v) => v !== undefined && v !== null)
+                .map(enTexte)
                 .join(" "),
         )
         .join(" | ");
@@ -221,6 +223,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
         m.valeurObservee ?? m.valeur,
       ]
         .filter((v) => v !== undefined && v !== null)
+        .map(enTexte)
         .join(" ");
     }
 
@@ -276,6 +279,7 @@ function textesSignalement(resultat: ResultatEquipement): string {
               (el as Record<string, unknown>).libelle,
             ]
               .filter((v) => v !== undefined && v !== null)
+              .map(enTexte)
               .join(" "),
           );
         }
@@ -286,7 +290,7 @@ function textesSignalement(resultat: ResultatEquipement): string {
 }
 
 function heuresInventeesZone2(resultat: ResultatEquipementInspecte): unknown[] {
-  const trace = resultat.trace as Record<string, unknown> | undefined;
+  const trace = resultat.trace;
   const passagesEvalues =
     resultat.passagesEvalues ??
     resultat.heuresPassees ??
@@ -300,7 +304,7 @@ function heuresInventeesZone2(resultat: ResultatEquipementInspecte): unknown[] {
     if (!p || typeof p !== "object") {
       return false;
     }
-    const zone = String(
+    const zone = enTexte(
       (p as Record<string, unknown>).zone ??
         (p as Record<string, unknown>).nomZone ??
         "",

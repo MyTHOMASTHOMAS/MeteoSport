@@ -113,7 +113,7 @@ function niveauDuResultat(resultat: ResultatNiveauUtilisateur): string {
     resultat.trace?.niveau ??
     resultat.trace?.identifiantPalier;
   expect(niveau, "niveau / identifiantPalier absent du résultat").toBeDefined();
-  return niveau as string;
+  return niveau;
 }
 
 function estDefautVmaDuResultat(
@@ -131,7 +131,7 @@ function contexteAvecProfilEffectif(
   return gelerProfond({
     profil: profilEffectif,
     parametres: PARAMETRES,
-  }) as ContexteCalcul;
+  });
 }
 
 describe("CASE-CALC-07 — niveau défaut sans VMA et avertissement R-17", () => {

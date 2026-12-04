@@ -21,7 +21,7 @@
  *   (`signature-web-etat.md`)
  * - Schémas prévisions ← SHD-SCH-008 (`signature-shared.md`)
  */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -411,7 +411,7 @@ function zoneCourante(): HTMLElement {
     screen.queryByRole("region", { name: /prévisions|météo|zone/i }) ??
     screen.queryByTestId("forecast-days") ??
     document.body;
-  return region as HTMLElement;
+  return region;
 }
 
 function texteZone(): string {
@@ -548,35 +548,35 @@ describe("CASE-METEO-40 — écran des prévisions sur 3 jours", () => {
     });
 
     fetchOriginal = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (/\/api\/session\b/.test(url)) {
-        return reponseJson({
+        return Promise.resolve(reponseJson({
           connecte: true,
           identifiant: "utilisateur.meteo40@exemple.re",
           roles: [ROLE_UTILISATEUR],
-        });
+        }));
       }
       if (/\/api\/meteo\/zones\/.*mafate.*\/previsions/i.test(url)) {
-        return reponseJson(versContrat(MAFATE));
+        return Promise.resolve(reponseJson(versContrat(MAFATE)));
       }
       if (/\/api\/meteo\/zones\/.*possession.*\/previsions/i.test(url)) {
-        return reponseJson(versContrat(POSSESSION));
+        return Promise.resolve(reponseJson(versContrat(POSSESSION)));
       }
       if (/\/api\/spots\//.test(url)) {
-        return reponseJson(spotContrat(MAFATE));
+        return Promise.resolve(reponseJson(spotContrat(MAFATE)));
       }
       if (/\/api\/trail\//.test(url)) {
-        return reponseJson(
+        return Promise.resolve(reponseJson(
           creerReponseItineraire({
             trajetChoisi: creerTrajet({
               sentiers: [{ id: "s-mafate", nom: "Sentier Mafate" }],
               zones: [{ zoneId: ID_MAFATE, nomZone: ZONE_MAFATE }],
             }),
           }),
-        );
+        ));
       }
-      return reponseJson({});
+      return Promise.resolve(reponseJson({}));
     });
   });
 

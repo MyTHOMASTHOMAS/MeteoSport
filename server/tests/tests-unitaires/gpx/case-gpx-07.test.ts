@@ -120,7 +120,7 @@ function gelerProfond<T>(valeur: T): T {
 
 function chargerJeu(): JeuGpx07 {
   const brut = JSON.parse(fs.readFileSync(CHEMIN_JEU, "utf8")) as JeuGpx07;
-  return gelerProfond(brut) as JeuGpx07;
+  return gelerProfond(brut);
 }
 
 /**

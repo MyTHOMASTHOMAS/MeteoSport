@@ -38,6 +38,7 @@ import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -145,7 +146,7 @@ const EXEMPLES: readonly ExempleDate[] = Object.freeze([
 ]);
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -210,10 +211,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creneau(jour: string, heure: number): string {
@@ -273,33 +274,33 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     etreEnPanne() {
       source.mode = "panne";
     },
-    async collecter(
+    collecter(
       secteur: SecteurCollecte &
         Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
     ) {
       if (source.mode === "panne") {
-        throw Object.assign(new Error(`panne ${source.id}`), {
+        return Promise.reject(Object.assign(new Error(`panne ${source.id}`), {
           code: "SOURCE_INDISPONIBLE",
-        });
+        }));
       }
       const sid = String(
         secteur.zoneId ?? secteur.spotId ?? secteur.sentierId ?? secteur.id ?? "",
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return gelerProfond({
+        return Promise.resolve(gelerProfond({
           donnees: cible.payload,
           dateMiseAJour: cible.maj,
           dateReception: cible.rec,
           natureDate: "producteur",
-        });
+        }));
       }
-      return gelerProfond({
+      return Promise.resolve(gelerProfond({
         donnees: source.payloadDefaut,
         dateMiseAJour: source.majDefaut,
         dateReception: source.recDefaut,
         natureDate: "producteur",
-      });
+      }));
     },
   };
   return source;
@@ -568,7 +569,7 @@ function dateDuPassage(passage: Record<string, unknown>): string | null {
   ];
   for (const c of candidats) {
     if (c == null) continue;
-    const texte = String(c);
+    const texte = enTexte(c);
     if (texte.includes(JOUR_MEME) || texte.includes("15/01/2027")) {
       return JOUR_MEME;
     }

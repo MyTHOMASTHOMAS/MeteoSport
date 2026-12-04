@@ -58,7 +58,7 @@ type ClientTest = ReturnType<typeof creerClientTest>;
 
 function lireMessage(corps: unknown): string {
   if (corps !== null && typeof corps === "object" && "message" in corps) {
-    const message = (corps as { message: unknown }).message;
+    const message = (corps).message;
     return typeof message === "string" ? message : "";
   }
   return "";
@@ -142,7 +142,7 @@ describe("CASE-AUTH-03 — attestation d'âge absente, inscription refusée", ()
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
@@ -188,7 +188,7 @@ describe("CASE-AUTH-03 — attestation d'âge absente, inscription refusée", ()
 
       // Alors — inscription refusée
       expect(inscription.statut).toBe(400);
-      expect(inscription.corps).toEqual({ message: expect.any(String) });
+      expect(inscription.corps).toEqual({ message: expect.any(String) as unknown });
 
       // Et — motif vise la limite d'âge de 15 ans (pas un autre élément)
       const message = lireMessage(inscription.corps).toLocaleLowerCase("fr-FR");

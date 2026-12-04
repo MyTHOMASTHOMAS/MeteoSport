@@ -18,6 +18,7 @@
 import { describe, expect, it } from "vitest";
 
 import { construireGraphe } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /**
  * Fixtures en forme « nœuds » du référentiel importé (extrémités
@@ -298,7 +299,7 @@ describe("CASE-REF-03 — enchaînement par jonction déclarée et sentier isol�
         : (noeudsBruts as readonly NoeudGraphe[]);
     const idsNoeuds = new Set(
       noeuds.map(
-        (n) => n.id ?? (n as { noeudId?: string }).noeudId ?? String(n),
+        (n) => n.id ?? (n as { noeudId?: string }).noeudId ?? enTexte(n),
       ),
     );
     if (noeuds.length > 0) {

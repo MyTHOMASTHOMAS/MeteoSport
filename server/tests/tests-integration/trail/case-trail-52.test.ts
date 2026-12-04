@@ -35,6 +35,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -104,7 +105,7 @@ type Contexte = {
 type ModeSuggestion = "distance" | "niveau";
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -169,10 +170,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
@@ -379,7 +380,7 @@ async function posterSuggestion(
 function messageDuCorps(corps: unknown): string {
   if (corps == null) return "";
   if (typeof corps === "string") return corps;
-  if (typeof corps !== "object") return String(corps);
+  if (typeof corps !== "object") return enTexte(corps);
   const o = corps as Record<string, unknown>;
   const parts: string[] = [];
   if (typeof o.message === "string") parts.push(o.message);

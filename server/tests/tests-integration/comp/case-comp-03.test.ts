@@ -164,7 +164,7 @@ function creerSourceSimulee(id: string): SourceSimulee {
 }
 
 function assertCorpsMessageSeul(corps: unknown): void {
-  expect(corps).toEqual({ message: expect.any(String) });
+  expect(corps).toEqual({ message: expect.any(String) as unknown });
   const enregistre = corps as { message: string };
   expect(Object.keys(enregistre)).toEqual(["message"]);
   expect(enregistre.message.length).toBeGreaterThan(0);
@@ -620,7 +620,7 @@ describe("CASE-COMP-03 — équivalence et départage sports favoris", () => {
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
     configurerSourcesSansVigilanceMajeure();
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: {
         meteo: sourceMeteo,

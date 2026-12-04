@@ -40,7 +40,6 @@ import {
 import { evaluerRegles } from "../../../src/domain/rules/index.js";
 import {
   evaluerEtatSentier,
-  type ResultatEtatSentier,
 } from "../../../src/domain/trail/index.js";
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
@@ -52,6 +51,7 @@ import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU = "+04:00";
 const JOUR = "2027-01-15";
@@ -160,7 +160,7 @@ type Contexte = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -239,10 +239,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /**
@@ -287,7 +287,7 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(
+    collecter(
       secteur: SecteurCollecte &
         Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
     ) {
@@ -300,19 +300,19 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return gelerProfond({
+        return Promise.resolve(gelerProfond({
           donnees: cible.payload,
           dateMiseAJour: cible.maj,
           dateReception: cible.rec,
           natureDate: "producteur",
-        });
+        }));
       }
-      return gelerProfond({
+      return Promise.resolve(gelerProfond({
         donnees: source.payloadDefaut,
         dateMiseAJour: source.majDefaut,
         dateReception: source.recDefaut,
         natureDate: "producteur",
-      });
+      }));
     },
   };
   return source;
@@ -717,7 +717,7 @@ function infoSentier(
     for (const e of liste) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
-      const id = String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
       if (id === sentierId) return o;
     }
   }
@@ -725,7 +725,7 @@ function infoSentier(
 }
 
 function normaliserEtat(brut: unknown): string {
-  const t = normaliser(String(brut ?? ""));
+  const t = normaliser(enTexte(brut ?? ""));
   if (t.includes("desactiv")) return "desactive";
   if (t.includes("ferm")) return "ferme";
   if (t.includes("ouvert")) return "ouvert";
@@ -736,7 +736,7 @@ function normaliserEtat(brut: unknown): string {
 }
 
 function heureDepartDuTrajet(trajet: Record<string, unknown>): string | null {
-  const brut = String(
+  const brut = enTexte(
     trajet.heureDepart ??
       trajet.departIso ??
       trajet.debut ??
@@ -872,7 +872,7 @@ function detecteAutreHorairePropose(corps: unknown): {
 function messageAucunConseille(corps: unknown): boolean {
   const t = normaliser(texteAgrege(corps));
   const type = normaliser(
-    String(
+    enTexte(
       (corps as Record<string, unknown>).typeMessage ??
         (corps as Record<string, unknown>).issue ??
         "",
@@ -890,7 +890,7 @@ function estRocheEcrite(trajet: Record<string, unknown>): boolean {
     (trajet.passages ?? trajet.sentiers ?? trajet.sentierIds ?? []) as unknown[]
   ).map((p) =>
     typeof p === "object" && p != null
-      ? String(
+      ? enTexte(
           (p as Record<string, unknown>).sentierId ??
             (p as Record<string, unknown>).id ??
             "",
@@ -968,7 +968,7 @@ function controlerDisponibilite07hSansApi(): void {
       ageMaxHeures: 24,
       instant: new Date(HORLOGE_ISO),
     }),
-  ) as ResultatEtatSentier;
+  );
 
   const etat = normaliserEtat(
     (resultat as Record<string, unknown>).etat ??

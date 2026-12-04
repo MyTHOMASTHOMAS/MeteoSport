@@ -167,7 +167,7 @@ describe("CASE-ARCH-14 — Composition Root et arrêt gracieux", () => {
     );
 
     // Fabrique seule : toujours sans listen / timer / connexion BDD
-    const dependancesImport = await creerDependancesTest({ horloge });
+    const dependancesImport = creerDependancesTest({ horloge });
     const ressourcesAvantFabrique = compterRessourcesActives();
     const applicationIsolee = creerApplication(dependancesImport);
     expect(applicationIsolee).toBeDefined();
@@ -199,7 +199,7 @@ describe("CASE-ARCH-14 — Composition Root et arrêt gracieux", () => {
         poolFermer: 0,
       };
 
-      const dependances = (await creerDependancesTest({
+      const dependances = (creerDependancesTest({
 horloge,
 })) as unknown as Record<string, unknown>;
       instrumenterFermetures(dependances, compteurs);

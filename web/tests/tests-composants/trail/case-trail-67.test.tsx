@@ -33,6 +33,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RouteSuggestionForm } from "../../../src/components/features/trail/route-suggestion-form.js";
 import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE — fuseau métier La Réunion (UTC+4), tests en UTC. */
 const FUSEAU_PROCESSUS = "UTC";
@@ -90,15 +91,15 @@ function reponseSuggestionAcceptee(): Response {
   );
 }
 
-async function lireCorpsJson(
+function lireCorpsJson(
   init?: RequestInit,
 ): Promise<Record<string, unknown>> {
-  if (!init?.body) return {};
+  if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
-      return JSON.parse(init.body) as Record<string, unknown>;
+      return Promise.resolve(JSON.parse(init.body) as Record<string, unknown>);
     } catch {
-      return {};
+      return Promise.resolve({});
     }
   }
   if (init.body instanceof FormData) {
@@ -106,9 +107,9 @@ async function lireCorpsJson(
     init.body.forEach((valeur, cle) => {
       objet[cle] = valeur;
     });
-    return objet;
+    return Promise.resolve(objet);
   }
-  return {};
+  return Promise.resolve({});
 }
 
 /**
@@ -118,7 +119,7 @@ async function lireCorpsJson(
 function monterFormulaireSuggestion(): void {
   render(
     <RouteSuggestionForm
-      profil={Object.freeze({ vma: null as null })}
+      profil={Object.freeze({ vma: null })}
       niveauParDefaut={NIVEAU_DEBUTANT}
       niveaux={NIVEAUX_TEST}
     />,
@@ -177,7 +178,7 @@ function normaliserLieu(valeur: unknown): string | null {
     const nom = objet.nom ?? objet.libelle ?? objet.label ?? objet.name;
     if (typeof nom === "string") return nom.trim();
   }
-  return String(valeur).trim();
+  return enTexte(valeur).trim();
 }
 
 function departDepuisCorps(corps: Record<string, unknown>): string | null {
@@ -206,7 +207,7 @@ function typeSortieDepuisCorps(
   if (typeof brut === "boolean") {
     return brut ? "aller_retour" : "aller_simple";
   }
-  const texte = String(brut)
+  const texte = enTexte(brut)
     .trim()
     .toLowerCase()
     .normalize("NFD")
@@ -237,7 +238,7 @@ function normaliserHeureHhMm(brute: unknown): string | null {
     const m = total % 60;
     return `${String(h).padStart(2, "0")}h${String(m).padStart(2, "0")}`;
   }
-  const texte = String(brute).trim();
+  const texte = enTexte(brute).trim();
   const matchHm = texte.match(/(\d{1,2})\s*[h:]\s*(\d{2})/i);
   if (matchHm) {
     return `${matchHm[1]!.padStart(2, "0")}h${matchHm[2]}`;
@@ -311,7 +312,7 @@ function indicationHeureModifiee(
 
 function normaliserNiveau(valeur: unknown): string | null {
   if (valeur == null) return null;
-  const texte = String(valeur)
+  const texte = enTexte(valeur)
     .trim()
     .toLowerCase()
     .normalize("NFD")
@@ -435,7 +436,7 @@ function difficulteMaximaleDepuisCorps(
   ) {
     return null;
   }
-  return String(valeur)
+  return enTexte(valeur)
     .trim()
     .toLowerCase()
     .normalize("NFD")
@@ -733,7 +734,7 @@ describe("CASE-TRAIL-67 — critères envoyés par la suggestion", () => {
         }
         return reponseJson(Object.freeze({ message: "non prévu" }), 404);
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

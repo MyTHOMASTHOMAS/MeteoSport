@@ -254,18 +254,18 @@ function creerLecteur(fichier: unknown): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
-      if (/weather|zones|geojson/i.test(chemin)) return JSON.stringify(fichier);
-      return "{}";
+    lireFichierTexte: (chemin: string) => {
+      if (/weather|zones|geojson/i.test(chemin)) return Promise.resolve(JSON.stringify(fichier));
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (/weather|zones|geojson/i.test(chemin)) {
-        return structuredClone(fichier);
+        return Promise.resolve(structuredClone(fichier));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function payloadInitial(): readonly PayloadVigZone[] {
@@ -331,38 +331,38 @@ function creerSourceVigilances(): SourceVigilances {
     arreterAuPlafond() {
       source.mode = "arretee_plafond";
     },
-    async collecter(_secteur?: { id?: string; zoneId?: string }) {
+    collecter(_secteur?: { id?: string; zoneId?: string }) {
       if (source.mode === "arretee_plafond") {
         // P-16 : plafond applicatif ≠ panne ; aucun appel réel (compteur inchangé).
-        throw Object.assign(new Error("plafond atteint — pas d'appel"), {
+        return Promise.reject(Object.assign(new Error("plafond atteint — pas d'appel"), {
           code: "PLAFOND_ATTEINT",
           panne: false,
-        });
+        }));
       }
 
       source.compteurAppels += 1;
 
       if (source.mode === "panne") {
-        throw Object.assign(new Error("erreur source vigilances"), {
+        return Promise.reject(Object.assign(new Error("erreur source vigilances"), {
           code: "SOURCE_EN_ERREUR",
           panne: true,
-        });
+        }));
       }
 
       if (source.mode === "quota_refuse") {
-        throw Object.assign(new Error("refus quota vigilances"), {
+        return Promise.reject(Object.assign(new Error("refus quota vigilances"), {
           code: "QUOTA_REFUSE",
           panne: true,
           heureReprise: null,
-        });
+        }));
       }
 
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateReception,
         natureDate: "producteur",
         donnees: Object.freeze([...source.payloads.values()]),
-      });
+      }));
     },
   };
   return source;
@@ -373,14 +373,14 @@ function creerSourceAutre(id: string, typeDonnee: TypeDonneeSource): SourceAutre
     id,
     typeDonnee,
     compteurAppels: 0,
-    async collecter() {
+    collecter() {
       source.compteurAppels += 1;
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: MAJ_0800,
         dateReception: COLLECTE_0805,
         natureDate: "producteur",
         donnees: Object.freeze({ ok: true, typeDonnee }),
-      });
+      }));
     },
   };
   return source;

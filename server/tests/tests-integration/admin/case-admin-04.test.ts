@@ -31,6 +31,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Instant initial CASE : 2026-12-01T08:00:00+04:00 */
 const INSTANT_INITIAL_ISO = "2026-12-01T08:00:00.000+04:00";
@@ -182,7 +183,7 @@ function lireIdAlerte(corps: unknown): string | undefined {
   }
   const enregistre = corps as Record<string, unknown>;
   const id = enregistre.id ?? enregistre.alerteId ?? enregistre.identifiant;
-  return id === undefined || id === null ? undefined : String(id);
+  return id === undefined || id === null ? undefined : enTexte(id);
 }
 
 function extraireListeAlertes(corps: unknown): Record<string, unknown>[] {
@@ -323,7 +324,7 @@ describe("CASE-ADMIN-04 — propagation transverse alertes et littoral", () => {
 
   beforeAll(async () => {
     horloge = creerHorlogePilotable(INSTANT_INITIAL_ISO);
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);

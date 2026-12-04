@@ -26,6 +26,7 @@ import {
   type ContexteCalcul,
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -198,7 +199,7 @@ verdict: GRILLE_GENERALE_VERDICT,
 }
 
 function normaliserNiveau(brut: unknown): string {
-  return String(brut ?? "")
+  return enTexte(brut ?? "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
@@ -290,8 +291,8 @@ function heurePassageT2(resultat: ResultatVerdict): unknown {
   if (Array.isArray(passages)) {
     const t2 = passages.find((p) => {
       const o = p as Record<string, unknown>;
-      const id = String(o.identifiant ?? o.troncon ?? o.id ?? "");
-      const zone = String(o.zone ?? "");
+      const id = enTexte(o.identifiant ?? o.troncon ?? o.id ?? "");
+      const zone = enTexte(o.zone ?? "");
       return id === "T2" || zone === "Zone B";
     }) as Record<string, unknown> | undefined;
     if (t2) {

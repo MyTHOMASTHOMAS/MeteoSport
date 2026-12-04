@@ -113,7 +113,7 @@ function instrumenterPort<T extends object>(
       }
       return valeur;
     },
-  }) as T;
+  });
 }
 
 function compterPortsObserves(
@@ -165,7 +165,7 @@ describe("CASE-ARCH-13 — inversion de contrôle et doubles de test", () => {
       maintenant: () => new Date(INSTANT_FIXE),
     };
 
-    const dependancesBase = (await creerDependancesTest({
+    const dependancesBase = (creerDependancesTest({
       horloge,
     })) as DependancesApplication;
 
@@ -183,7 +183,7 @@ describe("CASE-ARCH-13 — inversion de contrôle et doubles de test", () => {
       const port = dependancesBase[nom];
       instrumentees[nom] =
         port !== null && typeof port === "object"
-          ? instrumenterPort(port as object, compteurs[nom])
+          ? instrumenterPort(port, compteurs[nom])
           : port;
     }
 
@@ -229,13 +229,13 @@ describe("CASE-ARCH-13 — inversion de contrôle et doubles de test", () => {
     process.env = new Proxy(envOriginal, {
       get(cible, prop, receveur) {
         accesEnvPendantEndpoints += 1;
-        return Reflect.get(cible, prop, receveur);
+        return Reflect.get(cible, prop, receveur) as unknown;
       },
       set(cible, prop, valeur, receveur) {
         accesEnvPendantEndpoints += 1;
         return Reflect.set(cible, prop, valeur, receveur);
       },
-    }) as NodeJS.ProcessEnv;
+    });
   }
 
   function arreterSurveillanceEnv(): void {

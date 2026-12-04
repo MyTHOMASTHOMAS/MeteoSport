@@ -282,7 +282,7 @@ async function listerZones(
   const features = configValidee?.decoupageMeteo?.features ?? [];
   return Object.freeze(
     features.map((f) => {
-      const point = centroideApprox(f.geometry as unknown);
+      const point = centroideApprox(f.geometry);
       return Object.freeze({
         type: "zone" as const,
         id: f.properties.identifiant,

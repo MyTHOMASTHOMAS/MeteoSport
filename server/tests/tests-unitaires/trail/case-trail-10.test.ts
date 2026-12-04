@@ -31,6 +31,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / extrémités — Données CASE. */
 const ID_A = "A";
@@ -188,7 +189,7 @@ function gelerProfond<T>(valeur: T): T {
 
 function idSentier(passage: PassageTrajet): string {
   const o = passage as unknown as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiers(trajet: TrajetChoisi): string[] {
@@ -225,7 +226,7 @@ function motifRefus(resultat: unknown): "hors_referentiel" | "trajet_discontinu"
   ];
   const texte = candidats
     .filter((c) => c != null)
-    .map((c) => String(c).toLowerCase())
+    .map((c) => enTexte(c).toLowerCase())
     .join(" ");
   if (
     texte.includes("hors") ||
@@ -315,16 +316,16 @@ describe("CASE-TRAIL-10 — ajustement invalide refusé", () => {
     expect(idsSentiers(trajetDepart!)).toEqual([ID_S1, ID_S2]);
     expect(longueurKm(trajetDepart!)).toBe(5);
 
-    const trajetDepartGele = gelerProfond(
-      structuredClone(trajetDepart),
-    ) as TrajetChoisi;
+    const trajetDepartGele = gelerProfond<TrajetChoisi>(
+      structuredClone(trajetDepart!),
+    );
     const snapshotDepart = snapshotCanonique(trajetDepartGele);
 
     // ——— 4 ajustements refusés ; trajet rétabli avant chaque essai ———
     for (const essai of ESSAIS_REFUS) {
-      const trajetEssai = gelerProfond(
+      const trajetEssai = gelerProfond<TrajetChoisi>(
         structuredClone(trajetDepartGele),
-      ) as TrajetChoisi;
+      );
       expect(snapshotCanonique(trajetEssai)).toBe(snapshotDepart);
 
       const resultat = ajusterTrajetChoisi(
@@ -362,9 +363,9 @@ describe("CASE-TRAIL-10 — ajustement invalide refusé", () => {
     }
 
     // ——— Ajustement valide S2 → S3 : le moteur ne refuse pas tout ———
-    const trajetPourValide = gelerProfond(
+    const trajetPourValide = gelerProfond<TrajetChoisi>(
       structuredClone(trajetDepartGele),
-    ) as TrajetChoisi;
+    );
     const valide = ajusterTrajetChoisi(
       gelerProfond({
         graphe,

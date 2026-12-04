@@ -25,6 +25,7 @@ import {
   type ContexteCalcul,
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -141,7 +142,7 @@ verdict: GRILLE_GENERALE_VERDICT,
 }
 
 function normaliserNiveau(brut: unknown): string {
-  return String(brut ?? "")
+  return enTexte(brut ?? "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
@@ -187,7 +188,7 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
   expect(Array.isArray(brut)).toBe(true);
 
   return (brut as readonly Record<string, unknown>[]).map((item) => {
-    const libelle = String(
+    const libelle = enTexte(
       item.libelle ??
         item.nom ??
         item.critere ??
@@ -198,14 +199,14 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
     );
     return {
       libelle,
-      zone: String(item.zone ?? item.secteur ?? ""),
-      sentier: String(
+      zone: enTexte(item.zone ?? item.secteur ?? ""),
+      sentier: enTexte(
         item.sentier ?? item.nomSentier ?? item.sentierConcerne ?? "",
       ),
-      heure: String(
+      heure: enTexte(
         item.heure ?? item.heurePassage ?? item.heureDeclenchement ?? "",
       ),
-      passage: String(item.passage ?? item.sens ?? item.sensPassage ?? "")
+      passage: enTexte(item.passage ?? item.sens ?? item.sensPassage ?? "")
         .toLowerCase()
         .trim(),
       niveau: normaliserNiveau(

@@ -278,7 +278,7 @@ let sourceVigilances: SourceSimulee;
 let dependancesCourantes: DependancesComp & Record<string, unknown>;
 
 function assertCorpsMessageSeul(corps: unknown): void {
-  expect(corps).toEqual({ message: expect.any(String) });
+  expect(corps).toEqual({ message: expect.any(String) as unknown });
   const enregistre = corps as { message: string };
   expect(Object.keys(enregistre)).toEqual(["message"]);
   expect(enregistre.message.length).toBeGreaterThan(0);
@@ -920,7 +920,7 @@ describe("CASE-COMP-01 — score comparatif candidats proches, sources et accès
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
     configurerSourcesNominales();
 
-    const dependances = (await creerDependancesTest({
+    const dependances = (creerDependancesTest({
 horloge,
 registreSources: {
 meteo: sourceMeteo,
@@ -1047,7 +1047,7 @@ fuseau: FUSEAU_REUNION,
     } else if (Array.isArray(justification)) {
       expect(justification.length).toBeGreaterThan(0);
     } else if (justification !== null && typeof justification === "object") {
-      expect(Object.keys(justification as object).length).toBeGreaterThan(0);
+      expect(Object.keys(justification).length).toBeGreaterThan(0);
     }
     assertAucunNomNiIdentifiantCandidat(reponseA.corps);
 

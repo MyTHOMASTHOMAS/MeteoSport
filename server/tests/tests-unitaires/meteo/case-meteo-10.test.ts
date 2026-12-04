@@ -38,6 +38,7 @@ import {
   type PointAvecAltitude,
   type ZoneMeteo,
 } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -164,7 +165,7 @@ function pointPortion(p: Portion): PointAvecAltitude {
     longitude: p.longitude,
     latitude: p.latitude,
     altitude: p.altitude,
-  }) as PointAvecAltitude;
+  });
 }
 
 function identifiantZone(
@@ -234,7 +235,7 @@ function assertSansEmpruntVoisine(resultat: unknown, etiquette: string): void {
               enfant === undefined ||
               (typeof enfant === "object" &&
                 enfant !== null &&
-                "indisponible" in (enfant as object)),
+                "indisponible" in (enfant)),
             `${etiquette}.${cle} sans valeur empruntée`,
           ).toBe(true);
         }
@@ -255,7 +256,7 @@ function mentionHorsZones(resultat: unknown): boolean {
   }
   const o = resultat as Record<string, unknown> | null;
   if (o && typeof o === "object") {
-    const motif = String(
+    const motif = enTexte(
       o.motif ?? o.code ?? o.type ?? o.raison ?? o.statut ?? "",
     ).toLowerCase();
     if (
@@ -290,7 +291,7 @@ function extraireTempEtPluie09h(resultat: unknown): {
       return;
     }
     const o = noeud as Record<string, unknown>;
-    const heure = String(o.heure ?? o.heurePassage ?? o.creneau ?? "");
+    const heure = enTexte(o.heure ?? o.heurePassage ?? o.creneau ?? "");
     const est09 =
       heure.includes("09:00") ||
       heure.includes("09h00") ||

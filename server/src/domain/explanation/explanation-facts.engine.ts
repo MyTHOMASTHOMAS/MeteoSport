@@ -5,7 +5,6 @@
  *
  * @packageDocumentation
  */
-import type { NiveauVerdict } from "@meteosport/shared/constants/verdict.constants.js";
 import {
   VERDICT_A_RISQUE,
   VERDICT_DEFAVORABLE,
@@ -40,7 +39,7 @@ export type {
  * @param code - Code `NiveauVerdict` ou libellé déjà français.
  * @returns Libellé affichable dans le texte type.
  */
-export function libelleVerdictFrancais(code: NiveauVerdict | string): string {
+export function libelleVerdictFrancais(code: string): string {
   if (code === VERDICT_A_RISQUE || code === "à risque") {
     return "à risque";
   }
@@ -73,7 +72,7 @@ export function construireFaits(
     appliquerVerdictAuxFaits(faits, verdictSrc);
   }
   projeterItineraireAuxFaits(faits, entree);
-  return faits as FaitsExplication;
+  return faits;
 }
 
 /**

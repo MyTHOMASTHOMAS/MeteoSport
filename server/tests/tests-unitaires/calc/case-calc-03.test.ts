@@ -120,7 +120,7 @@ function contexteAvecProfilEffectif(
         kmPar100mDenivelePositif: 1,
       }),
     },
-  }) as ContexteCalcul;
+  });
 }
 
 describe("CASE-CALC-03 — VMA absente, allure défaut et avertissement R-17", () => {

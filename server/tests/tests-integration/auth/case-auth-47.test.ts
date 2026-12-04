@@ -20,6 +20,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -304,7 +305,7 @@ async function compteBloque(
     throw new Error(`compte introuvable : ${identifiant}`);
   }
   const fin = ligne.bloque_jusqu_a;
-  return fin !== null && fin !== undefined && String(fin).length > 0;
+  return fin !== null && fin !== undefined && enTexte(fin).length > 0;
 }
 
 /**
@@ -397,7 +398,7 @@ describe("CASE-AUTH-47 — sans confirmation valide, aucune suppression", () => 
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_FIXE_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);

@@ -79,8 +79,8 @@ const RESULTAT_ATTENDU = Object.freeze({
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 type ReponseHttp = {
@@ -162,7 +162,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number((brut).valeur);
   }
   return Number.NaN;
 }
@@ -270,9 +270,9 @@ function espionnerHacheur(hacheur: HacheurMotDePasse): {
   for (const nom of Object.keys(enregistre)) {
     const original = enregistre[nom];
     if (typeof original === "function") {
-      proxy[nom] = vi.fn(async (...args: unknown[]) => {
+      proxy[nom] = vi.fn((...args: unknown[]) => {
         compteurAppels.valeur += 1;
-        return (original as (...a: unknown[]) => unknown).apply(hacheur, args);
+        return Promise.resolve((original as (...a: unknown[]) => unknown).apply(hacheur, args));
       });
     }
   }
@@ -292,7 +292,7 @@ describe("CASE-AUTH-26 — message neutre à chaque refus jusqu'au blocage", () 
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependancesBrutes = (await creerDependancesTest({
+    const dependancesBrutes = (creerDependancesTest({
 horloge,
 })) as unknown as Record<string, unknown>;
     accesBdd = dependancesBrutes.accesBdd as AccesBdd;

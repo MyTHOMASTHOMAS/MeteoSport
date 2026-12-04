@@ -333,10 +333,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function debutCreneau(heure: number): string {
@@ -445,15 +445,15 @@ function creerSource(id: string, typeDonnee: TypeDonnee): SourceSimulee {
     atteindreQuota() {
       /* plafonds 100 jamais atteints — Données */
     },
-    async collecter(secteur: { zoneId?: string; spotId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; spotId?: string; id?: string }) {
       source.compteurAppels += 1;
       if (source.mode === "panne") {
-        throw Object.assign(new Error(`panne ${source.id}`), {
+        return Promise.reject(Object.assign(new Error(`panne ${source.id}`), {
           code: "SOURCE_INDISPONIBLE",
-        });
+        }));
       }
       if (source.mode === "arretee") {
-        return Object.freeze({ ignore: true, motif: "collecte_arretee" });
+        return Promise.resolve(Object.freeze({ ignore: true, motif: "collecte_arretee" }));
       }
       // Payload éventuellement re-généré par secteur
       let donnees = source.payload;
@@ -491,12 +491,12 @@ function creerSource(id: string, typeDonnee: TypeDonnee): SourceSimulee {
           String(secteur.zoneId ?? secteur.id ?? ID_ZONE_A),
         );
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateReception,
         natureDate: "producteur",
         donnees,
-      });
+      }));
     },
   };
   return source;
@@ -566,7 +566,10 @@ function lireRegistreDepuisService(
   };
   if (typeof service.lister === "function") return service.lister();
   if (typeof service.sources === "function") return service.sources();
-  if (Array.isArray(service.entrees)) return service.entrees;
+  if (Array.isArray(service.entrees)) {
+    const entrees: readonly EntreeRegistre[] = service.entrees;
+    return entrees;
+  }
   // Repli : forme exposée par le service une fois implémenté.
   return sources.map((s) =>
     Object.freeze({

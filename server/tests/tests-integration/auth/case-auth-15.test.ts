@@ -70,8 +70,8 @@ type TransportCourrielTest = {
 };
 
 type ServiceParametresTest = {
-  lire: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 function estConnecte(corps: unknown): boolean {
@@ -208,8 +208,8 @@ async function lireParametreNumerique(
             ? Number(brut)
             : typeof brut === "object" &&
                 brut !== null &&
-                "valeur" in (brut as object)
-              ? Number((brut as { valeur: unknown }).valeur)
+                "valeur" in (brut)
+              ? Number((brut).valeur)
               : Number.NaN;
       if (Number.isFinite(nombre)) {
         return nombre;
@@ -249,7 +249,7 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
     horloge = {
       maintenant: () => new Date(INSTANT_REUNION_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (

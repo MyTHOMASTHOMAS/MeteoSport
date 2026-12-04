@@ -134,7 +134,7 @@ const RESULTATS_COMMUNS = Object.freeze({
 });
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function corpsReponse(ecran: EcranFiche): unknown {

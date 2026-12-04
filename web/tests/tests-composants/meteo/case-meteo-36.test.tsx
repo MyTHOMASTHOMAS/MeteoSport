@@ -140,7 +140,7 @@ function listeMentionsSources(pied: HTMLElement): HTMLElement {
     }) ??
     within(pied).queryByTestId("mentions-sources-donnees") ??
     within(pied).queryByLabelText(/mentions.*sources|sources de donn/i);
-  return (liste ?? pied) as HTMLElement;
+  return (liste ?? pied);
 }
 
 function textesMentionsSourcesVisibles(pied: HTMLElement): string[] {
@@ -196,7 +196,7 @@ async function allerAuSpot(): Promise<void> {
     "navigation itinéraire → spot sans recharger l'app",
   ).toBeTruthy();
   await act(async () => {
-    naviguer!(CHEMIN_SPOT);
+    await naviguer!(CHEMIN_SPOT);
   });
   await waitFor(() => {
     expect(
@@ -274,18 +274,18 @@ describe("CASE-METEO-36 — mentions des sources affichées", () => {
     settingsStore.reinitialiser?.();
 
     fetchOriginal = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
 
       if (/\/api\/session\b/.test(url)) {
-        return reponseJson(
+        return Promise.resolve(reponseJson(
           creerSessionOuverte("utilisateur.meteo36@exemple.re"),
-        );
+        ));
       }
 
       // Deux listes distinctes : mentions sources ≠ attribution carte.
       if (/\/api\/reglages-affichage\b/.test(url)) {
-        return reponseJson(
+        return Promise.resolve(reponseJson(
           schemaReglagesAffichage.parse({
             mentionsSources: controle.mentionsSources.map(versMentionContrat),
             fondsCarte: [
@@ -299,17 +299,17 @@ describe("CASE-METEO-36 — mentions des sources affichées", () => {
               },
             ],
           }),
-        );
+        ));
       }
 
       if (/\/api\/spots\//i.test(url)) {
-        return reponseJson(
+        return Promise.resolve(reponseJson(
           creerPageSpot({ id: "spot-temoin", nom: "Spot témoin" }),
-        );
+        ));
       }
 
-      return reponseJson({ ok: true });
-    }) as typeof fetch;
+      return Promise.resolve(reponseJson({ ok: true }));
+    });
   });
 
   afterEach(() => {
@@ -328,6 +328,7 @@ describe("CASE-METEO-36 — mentions des sources affichées", () => {
       settingsStore.reinitialiser?.();
       controle.mentionsSources = situation.mentionsSources;
 
+      // eslint-disable-next-line @typescript-eslint/require-await -- act async : vide les promesses en attente (React)
       await act(async () => {
         monterApplication(CHEMIN_ITINERAIRE);
       });

@@ -373,7 +373,7 @@ function contextePipeline(options: {
       grilleGenerale: GRILLE_VERDICT,
       verdict: GRILLE_VERDICT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 /**
@@ -395,7 +395,7 @@ function minutesBrutes(resultat: ResultatTempsParcours): number | null {
     resultat.tempsTotalMinutes ??
     resultat.dureeTotaleMinutes ??
     resultat.trace?.tempsTotalMinutes;
-  return brut === undefined ? null : (brut as number | null);
+  return brut === undefined ? null : (brut);
 }
 
 function eauBrute(resultat: ResultatQuantitesInspecte): number | null {

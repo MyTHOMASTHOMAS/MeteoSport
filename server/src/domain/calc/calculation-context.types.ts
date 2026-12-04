@@ -179,8 +179,8 @@ export interface TronconCalcul {
 
 /** Trajet choisi ou conseillé fourni au contexte. */
 export interface TrajetCalcul {
-  /** Nature du trajet. */
-  readonly type?: "choisi" | "conseille" | string;
+  /** Nature du trajet (`choisi` ou `conseille`). */
+  readonly type?: string;
   /** Suite ordonnée de tronçons (aller puis retour le cas échéant). */
   readonly troncons: readonly TronconCalcul[];
   /** `true` si le trajet comporte un retour. */

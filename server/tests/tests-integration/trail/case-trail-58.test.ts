@@ -45,6 +45,7 @@ import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -192,7 +193,7 @@ type Situation = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const SITUATIONS: readonly Situation[] = Object.freeze([
@@ -314,10 +315,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creneau(heure: number): string {
@@ -360,7 +361,7 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(
+    collecter(
       secteur: SecteurCollecte &
         Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
     ) {
@@ -373,19 +374,19 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return gelerProfond({
+        return Promise.resolve(gelerProfond({
           donnees: cible.payload,
           dateMiseAJour: cible.maj,
           dateReception: cible.rec,
           natureDate: "producteur",
-        });
+        }));
       }
-      return gelerProfond({
+      return Promise.resolve(gelerProfond({
         donnees: source.payloadDefaut,
         dateMiseAJour: source.majDefaut,
         dateReception: source.recDefaut,
         natureDate: "producteur",
-      });
+      }));
     },
   };
   return source;
@@ -405,13 +406,13 @@ function creerSourceVigilances(): SourceVigilances {
       source.dateMaj = dateMaj;
       source.dateReception = dateReception;
     },
-    async collecter() {
-      return Object.freeze({
+    collecter() {
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateReception,
         natureDate: "producteur",
         donnees: Object.freeze([...source.payloads.values()]),
-      });
+      }));
     },
   };
   return source;
@@ -693,11 +694,11 @@ function payloadVigilance(
     zones.map((z) => {
       const majeure =
         secteurMajeur !== "aucun" && z.id === secteurMajeur;
-      return gelerProfond({
+      return gelerProfond<PayloadVigZone>({
         zoneId: z.id,
         nomZone: z.nom,
         vigilanceMajeure: majeure,
-        niveau: (majeure ? "orange" : "vert") as "vert" | "orange",
+        niveau: majeure ? "orange" : "vert",
         absenceConfirmee: !majeure,
       });
     }),
@@ -872,7 +873,7 @@ function lireVerdict(trajet: Record<string, unknown>): string {
     trajet.verdictNiveau ??
     (trajet.resultats as Record<string, unknown> | undefined)?.verdict ??
     (trajet.assessment as Record<string, unknown> | undefined)?.verdict;
-  return normaliser(String(v ?? ""));
+  return normaliser(enTexte(v ?? ""));
 }
 
 function estFavorable(trajet: Record<string, unknown>): boolean {

@@ -297,28 +297,28 @@ function creerLecteur(fichier: FeatureCollection): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier);
+        return Promise.resolve(JSON.stringify(fichier));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier);
+        return Promise.resolve(structuredClone(fichier));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function debutCreneau(jour: string, heure: number): string {
@@ -415,21 +415,21 @@ function creerSourceSimulee(id: string, typeDonnee: TypeDonneeSource): SourceSim
     atteindreQuota() {
       /* no-op */
     },
-    async collecter() {
+    collecter() {
       source.compteurAppels += 1;
       if (source.mode !== "repondre") {
         // Collecte arrêtée : ne pas répondre, sans signaler de panne.
-        return Object.freeze({
+        return Promise.resolve(Object.freeze({
           ignore: true,
           motif: "collecte_arretee",
-        });
+        }));
       }
-      return Object.freeze({
+      return Promise.resolve(Object.freeze({
         dateMiseAJour: source.dateMaj,
         dateReception: source.dateReception,
         natureDate: "producteur",
         donnees: source.payload,
-      });
+      }));
     },
   };
   return source;
@@ -919,7 +919,7 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
       sous.houleM ??
       sous.houle ??
       choisi.houleM ??
-      (commeObjet(choisi.donneesMarines)?.houleM as unknown);
+      (commeObjet(choisi.donneesMarines)?.houleM);
     if (typeof h === "number") houleM = h;
     valeurPresente = houleM !== null && !indispo;
   } else if (cle === "etat_sentiers") {

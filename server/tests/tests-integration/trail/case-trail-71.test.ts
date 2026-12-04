@@ -45,6 +45,7 @@ import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -174,7 +175,7 @@ type SnapshotMetier = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function iso(h: number, m = 0): string {
@@ -253,10 +254,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /**
@@ -301,7 +302,7 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(
+    collecter(
       secteur: SecteurCollecte &
         Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
     ) {
@@ -314,19 +315,19 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return gelerProfond({
+        return Promise.resolve(gelerProfond({
           donnees: cible.payload,
           dateMiseAJour: cible.maj,
           dateReception: cible.rec,
           natureDate: "producteur",
-        });
+        }));
       }
-      return gelerProfond({
+      return Promise.resolve(gelerProfond({
         donnees: source.payloadDefaut,
         dateMiseAJour: source.majDefaut,
         dateReception: source.recDefaut,
         natureDate: "producteur",
-      });
+      }));
     },
   };
   return source;
@@ -771,7 +772,7 @@ function infoSentier(
     for (const item of liste) {
       if (item == null || typeof item !== "object") continue;
       const o = item as Record<string, unknown>;
-      const id = String(o.sentierId ?? o.sentier ?? o.id ?? "");
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.id ?? "");
       if (id === sentierId) return o;
     }
   }
@@ -779,7 +780,7 @@ function infoSentier(
 }
 
 function normaliserEtat(valeur: unknown): string {
-  const t = normaliser(String(valeur ?? ""));
+  const t = normaliser(enTexte(valeur ?? ""));
   if (t.includes("desactiv") || t.includes("regle")) return "desactive";
   if (t.includes("ferm")) return "ferme";
   if (t.includes("ouvert")) return "ouvert";
@@ -796,7 +797,7 @@ function lireVerdict(corps: unknown, trajet: Record<string, unknown>): string {
     (trajet.resultats as Record<string, unknown> | undefined)?.verdict ??
     (o.resultats as Record<string, unknown> | undefined)?.verdict ??
     o.verdict;
-  return normaliser(String(v ?? ""));
+  return normaliser(enTexte(v ?? ""));
 }
 
 function estRocheEcrite(conseille: Record<string, unknown>): boolean {
@@ -834,11 +835,11 @@ function heuresPassage(
   info: Record<string, unknown>,
 ): { debut: string | null; fin: string | null } {
   return {
-    debut: info.debut != null ? String(info.debut) : info.heureDebut != null
-      ? String(info.heureDebut)
+    debut: info.debut != null ? enTexte(info.debut) : info.heureDebut != null
+      ? enTexte(info.heureDebut)
       : null,
-    fin: info.fin != null ? String(info.fin) : info.heureFin != null
-      ? String(info.heureFin)
+    fin: info.fin != null ? enTexte(info.fin) : info.heureFin != null
+      ? enTexte(info.heureFin)
       : null,
   };
 }
@@ -888,24 +889,6 @@ function explicationMentionnePluieForte(corps: unknown): boolean {
   );
 }
 
-function explicationAucunProbleme(corps: unknown): boolean {
-  const o = corps as Record<string, unknown>;
-  const texte = normaliser(
-    texteAgrege(o.explication) +
-      " " +
-      texteAgrege(
-        (o.resultats as Record<string, unknown> | undefined)?.explication,
-      ),
-  );
-  if (texte.includes(normaliser(NOM_REGLE))) return false;
-  return (
-    texte.length === 0 ||
-    texte.includes("aucun probleme") ||
-    texte.includes("favorable") ||
-    texte.includes("pas de probleme") ||
-    !texte.includes("pluie forte")
-  );
-}
 
 /**
  * Recherche + éventuels appels conseillé / explication
@@ -1031,7 +1014,7 @@ function assertSnapshot09h(
   expect(s.conseilleRoche, `${label} : Roche Écrite conseillée`).toBe(true);
   expect(conseille).toBeTruthy();
   // Trajet conseillé part à 09h00 (heure choisie)
-  const dep = String(
+  const dep = enTexte(
     conseille!.heureDepart ??
       conseille!.debut ??
       (conseille!.passages as Record<string, unknown>[] | undefined)?.[0]

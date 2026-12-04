@@ -36,6 +36,7 @@ import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -129,7 +130,7 @@ type EssaiRefuse = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -194,10 +195,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function lineString(
@@ -428,7 +429,7 @@ async function posterSuggestion(
 function messageDuCorps(corps: unknown): string {
   if (corps == null) return "";
   if (typeof corps === "string") return corps;
-  if (typeof corps !== "object") return String(corps);
+  if (typeof corps !== "object") return enTexte(corps);
   const o = corps as Record<string, unknown>;
   const parts: string[] = [];
   if (typeof o.message === "string") parts.push(o.message);
@@ -559,7 +560,7 @@ function collecterPassages(corps: unknown): Record<string, unknown>[] {
 
 function normaliserHeureHhMm(brute: unknown): string | null {
   if (brute == null) return null;
-  const texte = String(brute).trim();
+  const texte = enTexte(brute).trim();
   const matchHm = texte.match(/(\d{1,2})\s*[h:]\s*(\d{2})/i);
   if (matchHm) {
     return `${matchHm[1]!.padStart(2, "0")}h${matchHm[2]}`;
@@ -605,7 +606,7 @@ function dateDuPassage(passage: Record<string, unknown>): string | null {
   ];
   for (const c of candidats) {
     if (c == null) continue;
-    const texte = String(c);
+    const texte = enTexte(c);
     const iso = texte.match(/(\d{4})-(\d{2})-(\d{2})/);
     if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
     const fr = texte.match(/(\d{2})\/(\d{2})\/(\d{4})/);

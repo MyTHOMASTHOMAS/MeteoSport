@@ -162,7 +162,7 @@ describe("CASE-AUTH-50 — identifiant non modifiable", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
@@ -188,7 +188,7 @@ describe("CASE-AUTH-50 — identifiant non modifiable", () => {
 
   it("test_CASE_AUTH_50_identifiant_non_modifiable", async () => {
     // Alors — aucune fonction du registre ne sert à modifier l'identifiant
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     expect(Array.isArray(registre)).toBe(true);
     expect(registre.length).toBeGreaterThan(0);
     expect(routesModificationIdentifiant(registre)).toEqual([]);
