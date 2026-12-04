@@ -294,7 +294,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_OUEST,
           nom: NOM_ZONE_OUEST,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         // Côte Ouest : sauf trou km 2–2,5 (lon ≈ 55.28–55.29)
         geometry: polygone(
@@ -310,7 +310,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_MAFATE,
           nom: NOM_ZONE_MAFATE,
-          type: "cirque",
+          type: "secteur_altitude",
         }),
         geometry: polygone(
           LON_MAFATE - 0.05,
@@ -325,7 +325,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_PLAINE,
           nom: NOM_ZONE_PLAINE,
-          type: "plaine",
+          type: "secteur_altitude",
         }),
         geometry: polygone(
           LON_PLAINE - 0.04,
@@ -680,6 +680,7 @@ async function demarrer(n: Situation | "deux-zones"): Promise<ContexteApp> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: registre,
     cacheExterneVide: true,
     parametresMetier: Object.freeze({

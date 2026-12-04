@@ -271,7 +271,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_OUEST,
           nom: "ouest",
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(55.2, 55.35, -21.25, -21.15),
       },
@@ -281,7 +281,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_NORD,
           nom: "nord",
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(55.4, 55.55, -20.95, -20.85),
       },
@@ -291,7 +291,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_EST,
           nom: "est",
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(55.65, 55.8, -21.15, -21.05),
       },
@@ -561,6 +561,7 @@ async function demarrerContexte(): Promise<Contexte> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [sourcePrevisions, sourceEtat, sourceVigilances],
     ordreCollecte: [sourcePrevisions.id, sourceEtat.id, sourceVigilances.id],
     cacheExterneVide: true,

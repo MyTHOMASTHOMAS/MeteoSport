@@ -219,13 +219,21 @@ function decoupage(): unknown {
       {
         type: "Feature",
         id: ID_Z1,
-        properties: { identifiant: ID_Z1, nom: NOM_Z1, type: "secteur" },
+        properties: {
+          identifiant: ID_Z1,
+          nom: NOM_Z1,
+          type: "secteur_altitude",
+        },
         geometry: polygone(LON_Z1),
       },
       {
         type: "Feature",
         id: ID_Z2,
-        properties: { identifiant: ID_Z2, nom: NOM_Z2, type: "secteur" },
+        properties: {
+          identifiant: ID_Z2,
+          nom: NOM_Z2,
+          type: "secteur_altitude",
+        },
         geometry: polygone(LON_Z2),
       },
     ],
@@ -486,6 +494,7 @@ async function demarrerApplication(options: {
   const dependances = creerDependancesTest({
     horloge: options.horloge,
     lecteurDonnees: creerLecteur(decoupage()),
+    decoupageMeteo: decoupage(),
     registreSources: sources,
     cacheExterneVide: true,
     parametresMetier: Object.freeze({

@@ -254,7 +254,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_Z1,
           nom: ID_Z1,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON_Z1 - 0.04, LON_Z1 + 0.04),
       },
@@ -264,7 +264,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_Z2,
           nom: ID_Z2,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON_Z2 - 0.04, LON_Z2 + 0.04),
       },
@@ -576,6 +576,7 @@ async function demarrer(situation: Situation): Promise<ContexteApp> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: ordreSources,
     ordreCollecte: ordreSources.map((s) => s.id),
     cacheExterneVide: true,

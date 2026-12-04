@@ -171,11 +171,11 @@ function polygoneZone() {
     type: "Polygon" as const,
     coordinates: [
       [
-        [LON_A - 0.1, LAT - 0.1],
+        [LON_A - 0.09, LAT - 0.1],
         [LON_B + 0.1, LAT - 0.1],
         [LON_B + 0.1, LAT + 0.1],
-        [LON_A - 0.1, LAT + 0.1],
-        [LON_A - 0.1, LAT - 0.1],
+        [LON_A - 0.09, LAT + 0.1],
+        [LON_A - 0.09, LAT - 0.1],
       ],
     ],
   });
@@ -191,7 +191,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE,
           nom: ID_ZONE,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygoneZone(),
       },
@@ -325,6 +325,7 @@ async function demarrerContexte(): Promise<Contexte> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [previsions],
     ordreCollecte: [previsions.id],
     cacheExterneVide: true,

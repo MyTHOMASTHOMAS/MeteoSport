@@ -113,6 +113,11 @@ export interface OptionsDependancesTest {
   readonly tablesRegles?: Readonly<Record<string, unknown>>;
   /** Lecteur de données (environnement + fichiers) simulé. */
   readonly lecteurDonnees?: LecteurDonneesDemarrage;
+  /**
+   * Découpage météo substitué à `server/data/weather-zones.geojson` (validé
+   * par le même schéma que la production) : zones propres au scénario.
+   */
+  readonly decoupageMeteo?: unknown;
   /** Connecteurs HTTP réels de production (réseau intercepté par le test). */
   readonly adaptateursHttpReels?: boolean;
   /** Active le client d'IA locale (désactivé par défaut). */
@@ -193,9 +198,10 @@ function construireConfigTest(options: OptionsDependancesTest): AppConfig {
     REPORTS_DIR: path.join(os.tmpdir(), "meteosport-rapports-test"),
   });
   const decoupage = schemaDecoupageMeteo.parse(
-    JSON.parse(
-      fs.readFileSync(env.reglages.chemins.decoupageMeteo, "utf8"),
-    ) as unknown,
+    options.decoupageMeteo ??
+      (JSON.parse(
+        fs.readFileSync(env.reglages.chemins.decoupageMeteo, "utf8"),
+      ) as unknown),
   );
   const tablesRegles = {
     verdict: lireTable("verdict.json", schemaTableVerdict),

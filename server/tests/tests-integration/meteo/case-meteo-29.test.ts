@@ -202,7 +202,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE,
           nom: NOM_ZONE,
-          type: "cirque",
+          type: "secteur_altitude",
         }),
         geometry: {
           type: "Polygon" as const,
@@ -344,6 +344,7 @@ async function demarrerApplication(): Promise<ContexteApp> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [previsions, marines],
     cacheExterneVide: true,
     parametresMetier: Object.freeze({

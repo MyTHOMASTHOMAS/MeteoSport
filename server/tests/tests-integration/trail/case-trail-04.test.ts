@@ -157,7 +157,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE,
           nom: ID_ZONE,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygoneZone(),
       },
@@ -241,6 +241,7 @@ async function demarrerContexte(): Promise<Contexte> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [],
     cacheExterneVide: true,
     parametresMetier: Object.freeze({

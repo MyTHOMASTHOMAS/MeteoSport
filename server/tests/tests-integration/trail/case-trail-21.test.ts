@@ -423,7 +423,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_MAFATE,
           nom: ZONE_MAFATE,
-          type: "cirque",
+          type: "secteur_altitude",
         }),
         geometry: polygone(lonS5 - 0.005, lonS7 + 0.005),
       },
@@ -433,7 +433,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_AUTRE,
           nom: ID_ZONE_AUTRE,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON0 - 0.02, lonS5 - 0.005),
       },
@@ -673,6 +673,7 @@ async function demarrerContexte(): Promise<Contexte> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: registre,
     ordreCollecte: registre.map((s) => s.id),
     cacheExterneVide: true,

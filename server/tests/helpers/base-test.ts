@@ -123,8 +123,17 @@ function domaineDeCle(cle: string): string {
  * l'alias direct ; la valeur est convertie dans l'unité du catalogue.
  */
 const EQUIVALENCES_CATALOGUE: Readonly<
-  Record<string, { readonly cle: string; readonly facteur: number }>
+  Record<
+    string,
+    | { readonly cle: string; readonly facteur: number }
+    | readonly { readonly cle: string; readonly facteur: number }[]
+  >
 > = Object.freeze({
+  // Fraction de VMA (0,5) → pourcentage d'allure, randonnée comme trail.
+  "vitesse.facteur_vma": [
+    { cle: "CALC.pourcentage_vma_allure_randonnee", facteur: 100 },
+    { cle: "CALC.pourcentage_vma_allure_trail", facteur: 100 },
+  ],
   "age_max.previsions": { cle: "METEO.age_max_previsions_h", facteur: 1 },
   "age_max.marines": { cle: "METEO.age_max_marines_h", facteur: 1 },
   "age_max.vigilances": { cle: "METEO.age_max_vigilances_min", facteur: 60 },
@@ -237,18 +246,16 @@ export async function semerBase(
       },
       true,
     );
-    const equivalence = EQUIVALENCES_CATALOGUE[cle];
-    const initial = initiaux.find((p) => p.cle === equivalence?.cle);
-    if (
-      equivalence !== undefined &&
-      initial !== undefined &&
-      typeof valeur === "number"
-    ) {
-      await ecrireParametre(
-        acces,
-        { ...initial, valeur: valeur * equivalence.facteur },
-        true,
-      );
+    const equivalences = [EQUIVALENCES_CATALOGUE[cle] ?? []].flat();
+    for (const equivalence of equivalences) {
+      const initial = initiaux.find((p) => p.cle === equivalence.cle);
+      if (initial !== undefined && typeof valeur === "number") {
+        await ecrireParametre(
+          acces,
+          { ...initial, valeur: valeur * equivalence.facteur },
+          true,
+        );
+      }
     }
   }
   for (const code of graine?.sources ?? []) {

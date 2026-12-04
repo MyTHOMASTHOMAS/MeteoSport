@@ -203,7 +203,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_Z_S2,
           nom: ID_Z_S2,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON_A - 0.05, LON_B + 0.02),
       },
@@ -213,7 +213,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_Z_RE,
           nom: ID_Z_RE,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON_RE_A - 0.02, LON_PN_B + 0.05),
       },
@@ -471,6 +471,7 @@ async function demarrerContexte(): Promise<Contexte> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [sourcePrevisions, sourceEtat],
     ordreCollecte: [sourcePrevisions.id, sourceEtat.id],
     cacheExterneVide: true,
@@ -711,6 +712,10 @@ function infoSentier(
 }
 
 function normaliserEtat(brut: unknown): string {
+  // Contrat : sentiers[].etat est un objet { etat, miseAJour, ... }.
+  if (brut !== null && typeof brut === "object" && "etat" in brut) {
+    return normaliserEtat(brut.etat);
+  }
   const t = normaliser(enTexte(brut ?? ""));
   if (t.includes("desactiv")) return "desactive";
   if (t.includes("ferm")) return "ferme";

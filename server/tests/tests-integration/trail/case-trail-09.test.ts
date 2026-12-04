@@ -194,13 +194,21 @@ function decoupage() {
       {
         type: "Feature" as const,
         id: ID_Z1,
-        properties: Object.freeze({ identifiant: ID_Z1, nom: ID_Z1 }),
+        properties: Object.freeze({
+          identifiant: ID_Z1,
+          nom: ID_Z1,
+          type: "secteur_altitude",
+        }),
         geometry: polygone(LON_A - 0.02, LON_B + 0.01),
       },
       {
         type: "Feature" as const,
         id: ID_Z2,
-        properties: Object.freeze({ identifiant: ID_Z2, nom: ID_Z2 }),
+        properties: Object.freeze({
+          identifiant: ID_Z2,
+          nom: ID_Z2,
+          type: "secteur_altitude",
+        }),
         geometry: polygone(LON_B + 0.01, LON_C + 0.03),
       },
     ],
@@ -482,6 +490,7 @@ async function demarrerContexte(
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [sourcePrev, sourceEtat],
     ordreCollecte: [sourcePrev.id, sourceEtat.id],
     cacheExterneVide: true,

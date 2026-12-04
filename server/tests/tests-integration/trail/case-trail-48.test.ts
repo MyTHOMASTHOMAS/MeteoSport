@@ -610,9 +610,9 @@ function infoSentier(
 ): Record<string, unknown> | null {
   if (!trajet) return null;
   for (const cle of [
+    "sentiers",
     "passages",
     "troncons",
-    "sentiers",
     "etatsSentiers",
     "etats",
   ]) {
@@ -630,8 +630,15 @@ function infoSentier(
 
 function lireEtat(info: Record<string, unknown> | null): string {
   if (!info) return "";
-  const brut =
+  const brutInitial =
     info.etatAffiche ?? info.libelleEtat ?? info.etat ?? info.libelle;
+  // Contrat : sentiers[].etat est un objet { etat, miseAJour, ... }.
+  const brut =
+    brutInitial !== null &&
+    typeof brutInitial === "object" &&
+    "etat" in brutInitial
+      ? brutInitial.etat
+      : brutInitial;
   const t = sansAccents(enTexte(brut ?? ""));
   if (t.includes("desactiv")) return "desactive";
   if (t.includes("ferm")) return "ferme";

@@ -210,7 +210,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_Z1,
           nom: ID_Z1,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON_A - 0.02, LON_B),
       },
@@ -220,7 +220,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_Z2,
           nom: ID_Z2,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON_B, LON_C + 0.02),
       },
@@ -462,6 +462,7 @@ async function demarrerContexte(): Promise<Contexte> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [sourcePrevisions, sourceEtat],
     ordreCollecte: [sourcePrevisions.id, sourceEtat.id],
     cacheExterneVide: true,
@@ -683,9 +684,9 @@ function infoSentier(
   sentierId: string,
 ): Record<string, unknown> | null {
   const listes = [
+    trajet.sentiers,
     trajet.passages,
     trajet.troncons,
-    trajet.sentiers,
     trajet.etatsSentiers,
     trajet.etats,
   ];
@@ -702,6 +703,10 @@ function infoSentier(
 }
 
 function normaliserEtat(brut: unknown): string {
+  // Contrat : sentiers[].etat est un objet { etat, miseAJour, ... }.
+  if (brut !== null && typeof brut === "object" && "etat" in brut) {
+    return normaliserEtat(brut.etat);
+  }
   const t = enTexte(brut ?? "")
     .toLowerCase()
     .normalize("NFD")
