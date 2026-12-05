@@ -218,7 +218,7 @@ Les 15 points relevés pendant la rédaction ont été tranchés le 01/12/2026. 
 | Point | Sujet | Décision | Suite |
 |---|---|---|---|
 | `P-6` | Suppression en libre-service d'un compte administrateur | Refus avec un message explicite, comme dans l'`ADR-004`. La suppression redevient possible si l'équipe retire le rôle | `CASE-AUTH-79` |
-| `P-9` | Demande de modification avec un en-tête `Origin` étranger | Aucune règle ajoutée aux specs | Pas de CASE. Le test demandé par l'`ADR-011` (point 18) reste à écrire ; il faudra vérifier son traitement par `npm run tracabilite` |
+| `P-9` | Demande de modification avec un en-tête `Origin` étranger | Aucune règle ajoutée aux specs | Pas de CASE. Le test demandé par l'`ADR-011` (point 18) est écrit le 05/12/2026 : `server/tests/tests-integration/auth/securite-csrf-origine.test.ts`. Son traitement par `npm run tracabilite` reste à vérifier : ce script n'existe pas encore dans le dépôt |
 | `P-10` | Profil facultatif proposé après l'inscription | Test de l'interface | `CASE-AUTH-71` |
 | `P-11` | Adresses qui ne diffèrent que par les majuscules | Même compte : l'adresse est convertie en minuscules avant d'être enregistrée ou comparée | `CASE-AUTH-77` |
 | `P-12` | Ordre des sports affiché par défaut | Test de l'interface : l'ordre n'est envoyé qu'après confirmation | `CASE-AUTH-72` |
