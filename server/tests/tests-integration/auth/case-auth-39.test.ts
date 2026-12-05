@@ -40,6 +40,11 @@ const INSTANT_SARAH_ISO = "2027-01-16T10:00:00.000+04:00";
 const INSTANT_SARAH_UTC = "2027-01-16T06:00:00.000Z";
 const DATE_JULIEN = "2027-01-15";
 const DATE_SARAH = "2027-01-16";
+/**
+ * Instant des essais, après les deux inscriptions : une action de Julien datée
+ * « maintenant » (retrait du consentement…) ne tombe pas le jour de Sarah.
+ */
+const INSTANT_ESSAIS_ISO = "2027-01-17T10:00:00.000+04:00";
 
 /** Données CASE-AUTH-39. */
 const JULIEN = Object.freeze({
@@ -296,6 +301,15 @@ function estConnecte(corps: unknown): boolean {
   return false;
 }
 
+/**
+ * Masque la valeur des cookies renvoyés : chaque essai repart d'une session
+ * neuve de Julien, dont l'identifiant change sans rien dire du compte visé.
+ * Le nom et les attributs du cookie restent comparés.
+ */
+function masquerValeursCookies(valeur: string): string {
+  return valeur.replace(/(^|,\s*)([^=;,\s]+)=[^;]*/gu, "$1$2=<masque>");
+}
+
 function normaliserEntetes(reponse: Response): Map<string, string> {
   const entetes = new Map<string, string>();
   reponse.headers.forEach((valeur, cle) => {
@@ -303,7 +317,10 @@ function normaliserEntetes(reponse: Response): Map<string, string> {
     if (ENTETES_VARIABLES.has(cleNorm)) {
       return;
     }
-    entetes.set(cleNorm, valeur);
+    entetes.set(
+      cleNorm,
+      cleNorm === "set-cookie" ? masquerValeursCookies(valeur) : valeur,
+    );
   });
   return entetes;
 }
@@ -860,6 +877,17 @@ async function assertFacon3SurJulienSeulement(params: {
     return;
   }
 
+  // Suppression acceptée : le compte de Julien n'existe plus, il n'a donc pas
+  // d'empreinte à lire.
+  if (operationId === "supprimer_compte") {
+    expect(await compteExiste(accesBdd, JULIEN.identifiant)).toBe(false);
+    expect(await compteExiste(accesBdd, SARAH.identifiant)).toBe(true);
+    // Session Julien fermée / compte absent — Sarah toujours connectable
+    const sessionJulien = await getJson(clientJulien, CHEMIN_SESSION);
+    expect(estConnecte(sessionJulien.corps)).toBe(false);
+    return;
+  }
+
   const julienApres = await lireEmpreinteCompte(accesBdd, JULIEN.identifiant);
 
   if (operationId === "modifier_profil") {
@@ -883,14 +911,6 @@ async function assertFacon3SurJulienSeulement(params: {
       empreinteJulienAvant.hashMotDePasse,
     );
     expect(julienApres.hashMotDePasse.length).toBeGreaterThan(0);
-    return;
-  }
-  if (operationId === "supprimer_compte") {
-    expect(await compteExiste(accesBdd, JULIEN.identifiant)).toBe(false);
-    expect(await compteExiste(accesBdd, SARAH.identifiant)).toBe(true);
-    // Session Julien fermée / compte absent — Sarah toujours connectable
-    const sessionJulien = await getJson(clientJulien, CHEMIN_SESSION);
-    expect(estConnecte(sessionJulien.corps)).toBe(false);
   }
 }
 
@@ -959,7 +979,10 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
     );
 
     // Préalable — sans ajout d'identifiant, chaque demande est valide pour Julien
-    {
+    // Situations de départ rétablies avant chaque essai (CASE) : la remise à
+    // zéro efface aussi les sessions, donc chaque essai prend le client du
+    // départ qu'il vient de rétablir.
+    for (const operation of OPERATIONS) {
       const depart = await retablirSituationsDepart({
         adresse,
         accesBdd,
@@ -967,41 +990,16 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
       });
       expect(horloge.maintenant().toISOString()).toBe(INSTANT_SARAH_UTC);
 
-      for (const operation of OPERATIONS) {
-        if (
-          operation.id === "supprimer_compte" ||
-          operation.id === "retirer_consentement" ||
-          operation.id === "changer_mot_de_passe"
-        ) {
-          // Opérations destructives : rétablir avant l'essai nominal
-          const etat = await retablirSituationsDepart({
-            adresse,
-            accesBdd,
-            avancerHorloge,
-          });
-          const reponse = await appeler(
-            etat.clientJulien,
-            operation.methode,
-            operation.chemin,
-            operation.corps,
-          );
-          expect(
-            reponseAcceptee(reponse.statut),
-            `baseline ${operation.id} doit être valide pour Julien`,
-          ).toBe(true);
-        } else {
-          const reponse = await appeler(
-            depart.clientJulien,
-            operation.methode,
-            operation.chemin,
-            operation.corps,
-          );
-          expect(
-            reponseAcceptee(reponse.statut),
-            `baseline ${operation.id} doit être valide pour Julien`,
-          ).toBe(true);
-        }
-      }
+      const reponse = await appeler(
+        depart.clientJulien,
+        operation.methode,
+        operation.chemin,
+        operation.corps,
+      );
+      expect(
+        reponseAcceptee(reponse.statut),
+        `baseline ${operation.id} doit être valide pour Julien`,
+      ).toBe(true);
     }
 
     let essais = 0;
@@ -1020,6 +1018,7 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
           accesBdd,
           avancerHorloge,
         });
+        avancerHorloge(INSTANT_ESSAIS_ISO);
         const { chemin, corps } = construireEssai({
           operation,
           facon,

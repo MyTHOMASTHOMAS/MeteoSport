@@ -204,16 +204,21 @@ async function putJson(
   );
 }
 
-/** Présente l'ancien cookie sans passer par le jar du client A (effacé à la déconnexion). */
+/**
+ * Présente l'ancien cookie sans passer par le jar du client A (effacé à la déconnexion).
+ * L'en-tête `Origin` est celui de l'application : la requête est légitime côté
+ * CSRF, seul l'état de la session peut motiver le refus.
+ */
 async function fetchAvecAncienCookie(
   adresse: string,
+  origineApplication: string,
   cookie: string,
   methode: string,
   chemin: string,
 ): Promise<{ statut: number; texteBrut: string; corps: unknown }> {
   const headers = new Headers({
     cookie,
-    origin: adresse,
+    origin: origineApplication,
   });
   const init: RequestInit = { method: methode, headers };
   if (methode !== "GET" && methode !== "HEAD" && methode !== "DELETE") {
@@ -234,6 +239,7 @@ function routesNiveauUtilisateur(
 
 describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
   let adresse: string;
+  let origineApplication: string;
   let fermerServeur: () => Promise<void>;
   let accesBdd: AccesBdd;
   let horloge: Horloge;
@@ -244,6 +250,7 @@ describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
     };
     const dependances = creerDependancesTest({ horloge });
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
+    origineApplication = dependances.configValidee.reglages.origineApplication;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -333,6 +340,7 @@ describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
       const chemin = materialiserChemin(cheminModele);
       const reponse = await fetchAvecAncienCookie(
         adresse,
+        origineApplication,
         cookieA,
         methode,
         chemin,
