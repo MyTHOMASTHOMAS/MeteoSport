@@ -81,6 +81,12 @@ const ID_ZONE_1 = "Z1";
 const ID_ZONE_2 = "Z2";
 const ID_SENTIER = uuidTest("meteo24-sentier-critere-pluie");
 
+/** Clés du catalogue des paramètres (`parameter-catalog-entries.config.ts`). */
+const CLE_CONSERVATION = "METEO.duree_conservation_pluies_h";
+/** Fenêtre des pluies récentes, commune au verdict et à la clarté (SPEC-METEO-05). */
+const CLE_FENETRE = "CALC.fenetre_pluies_recentes_h";
+const META_TEST = Object.freeze({ motif: "test-meteo24" });
+
 const COMPTE_ADMIN = Object.freeze({
   identifiant: "admin.meteo24@exemple.re",
   motDePasse: "Mafate-2027",
@@ -225,6 +231,51 @@ async function preparerZones(accesBdd: AccesBdd): Promise<void> {
   }
 }
 
+/**
+ * Critère de pluie d'un sentier enregistré (réglage « critère d'un sentier »
+ * du cas) : un sentier et un critère de cumul sur `periodeHeures`.
+ */
+async function enregistrerCritereSentier(
+  accesBdd: AccesBdd,
+  periodeHeures: number,
+): Promise<void> {
+  await accesBdd.query(
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', 'Sentier critère pluie', $2::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_SENTIER, INSTANT_ETAPES],
+  );
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES ($1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromText('LINESTRING Z(55.25 -21.10 100, 55.26 -21.10 120)'), 4326),
+       1000, 20, 0)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_SENTIER],
+  );
+  await accesBdd.query(`DELETE FROM critere_securite WHERE sentier_id = $1`, [
+    ID_SENTIER,
+  ]);
+  await accesBdd.query(
+    `INSERT INTO critere_securite (id, sentier_id, sensibilite, condition, zone_id, valide_recette)
+     VALUES ($1, $2, 'pluie', $3::jsonb, $4, TRUE)`,
+    [
+      uuidTest(`meteo24-critere-${String(periodeHeures)}`),
+      ID_SENTIER,
+      JSON.stringify({
+        donnee: "pluie",
+        operateur: ">",
+        seuil: 50,
+        periodeHeures,
+      }),
+      ID_ZONE_1,
+    ],
+  );
+}
+
 async function insererPluiesInitiales(accesBdd: AccesBdd): Promise<void> {
   for (const zoneId of [ID_ZONE_1, ID_ZONE_2]) {
     for (const h of HEURES_INITIALES) {
@@ -320,12 +371,15 @@ async function demarrerContexte(options: {
       "pluies.duree_conservation": options.conservationHeures,
       "verdict.periode_pluie_heures": periodes.verdict,
       "clarte.periode_heures": periodes.clarte,
-      "critere_sentier.periode_pluie_max_heures": periodes.critereSentier,
     }),
   }) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerZones(dependances.accesBdd);
+  await enregistrerCritereSentier(
+    dependances.accesBdd,
+    periodes.critereSentier,
+  );
 
   const depot = resoudreDepot(dependances, dependances.accesBdd);
   const servicePurge = creerServicePurgeHistoriquePluies({
@@ -391,7 +445,7 @@ async function demarrerContexte(options: {
       throw new Error("point d'entrée paramètres manquant (SRV-SVC-003)");
     }
     try {
-      const r = await fn.call(svc, "pluies.duree_conservation", heures, {
+      const r = await fn.call(svc, CLE_CONSERVATION, heures, {
         auteur: COMPTE_ADMIN.identifiant,
         motif: "test-meteo24",
       });
@@ -615,16 +669,13 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
     // ========== Limite exacte P-20 ==========
     await reinitialiserBaseTest(ctx.accesBdd);
     await preparerZones(ctx.accesBdd);
-    await ctx.modifierConservation(72);
-    // Remettre aussi les périodes à 72 h pour le cumul limite.
+    expect((await ctx.modifierConservation(72)).accepte).toBe(true);
+    // Périodes de cumul à 72 h pour toutes les utilisations (Données).
     const svcParam = ctx.dependances.serviceParametres as {
-      modifier?: (c: string, v: unknown) => Promise<unknown>;
+      modifier: (c: string, v: unknown, meta: unknown) => Promise<unknown>;
     };
-    if (typeof svcParam?.modifier === "function") {
-      await svcParam.modifier("verdict.periode_pluie_heures", 72);
-      await svcParam.modifier("clarte.periode_heures", 72);
-      await svcParam.modifier("critere_sentier.periode_pluie_max_heures", 72);
-    }
+    await svcParam.modifier(CLE_FENETRE, 72, META_TEST);
+    await enregistrerCritereSentier(ctx.accesBdd, 72);
     await insererHistoriqueCompletLimite(ctx.accesBdd);
 
     const limites = Object.freeze([
@@ -710,9 +761,7 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
     let n3Accepte = true;
     let n3Motif = "";
     try {
-      const r = await svc.modifier("verdict.periode_pluie_heures", 73, {
-        motif: "test",
-      });
+      const r = await svc.modifier(CLE_FENETRE, 73, META_TEST);
       n3Accepte = Boolean(r?.accepte ?? r?.ok ?? false);
       n3Motif = String(r?.motif ?? "");
     } catch (e) {
@@ -724,33 +773,33 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
     expect((await ctxP21.lirePluies(ID_ZONE_1)).length).toBe(pluiesAvant);
 
     // n°4 — clarté 73 h au démarrage : application ne démarre pas
+    // Réglages incorrects préparés en base avant le démarrage (Données), puis
+    // contrôle des paramètres du démarrage (`src/index.ts`), qui précède
+    // l'ouverture du serveur. Les réglages acceptés sont remis ensuite.
+    const fenetreAvant = await ctxP21.accesBdd.query<{ valeur: unknown }>(
+      `SELECT valeur FROM parametre WHERE cle = $1`,
+      [CLE_FENETRE],
+    );
+    await ctxP21.accesBdd.query(
+      `UPDATE parametre SET valeur = '73'::jsonb WHERE cle = $1`,
+      [CLE_FENETRE],
+    );
     let demarrageOk = true;
     let motifDemarrage = "";
     try {
-      creerDependancesTest({
-        horloge: creerHorlogePilotable(INSTANT_ETAPES),
-        parametresMetier: Object.freeze({
-          "pluies.duree_conservation": 72,
-          "verdict.periode_pluie_heures": 48,
-          "clarte.periode_heures": 73,
-          "critere_sentier.periode_pluie_max_heures": 60,
-        }),
-      });
-      creerApplication(
-        creerDependancesTest({
-          horloge: creerHorlogePilotable(INSTANT_ETAPES),
-          parametresMetier: Object.freeze({
-            "pluies.duree_conservation": 72,
-            "verdict.periode_pluie_heures": 48,
-            "clarte.periode_heures": 73,
-            "critere_sentier.periode_pluie_max_heures": 60,
-          }),
-        }),
-      );
+      await (
+        ctxP21.dependances.serviceParametres as {
+          controlerCompletudeAuDemarrage: () => Promise<unknown>;
+        }
+      ).controlerCompletudeAuDemarrage();
     } catch (e) {
       demarrageOk = false;
       motifDemarrage = e instanceof Error ? e.message : String(e);
     }
+    await ctxP21.accesBdd.query(
+      `UPDATE parametre SET valeur = $2::jsonb WHERE cle = $1`,
+      [CLE_FENETRE, JSON.stringify(fenetreAvant.rows[0]?.valeur)],
+    );
     expect(demarrageOk, "n°4 démarrage refusé").toBe(false);
     expect(motifDemarrage).toMatch(/clarte|clarté|conservation|73/i);
 
@@ -778,6 +827,8 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
             sentiers: [
               {
                 id: ID_SENTIER,
+                // Seuls les sentiers du panel pilote portent des critères (R-19).
+                estPanelPilote: true,
                 criteres: [
                   {
                     identifiant: "pluie-recente",
