@@ -719,14 +719,6 @@ function chaine(valeur: unknown): string {
   return typeof valeur === "string" ? valeur : "";
 }
 
-function dateContient(dateIso: string, fragment: string): boolean {
-  return (
-    dateIso.includes(fragment) ||
-    dateIso.includes(fragment.replace(":", "h")) ||
-    dateIso.includes(fragment.replace("T", " "))
-  );
-}
-
 function estDateVideOuInventee(date: string | null): boolean {
   if (date === null) return false;
   const t = date.trim();
@@ -734,7 +726,7 @@ function estDateVideOuInventee(date: string | null): boolean {
   if (t === "0" || t.startsWith("0001-") || t.startsWith("1970-01-01")) {
     return true;
   }
-  if (dateContient(t, "08:00") && dateContient(t, JOUR_15)) {
+  if (memeInstant(t, INSTANT_ISO)) {
     return true; // égale à l'horloge
   }
   return false;
@@ -767,11 +759,23 @@ function extraireDateDepuisObjet(o: Record<string, unknown>): string | null {
     o.dateMaj,
     (o.fraicheur as { dateMiseAJour?: unknown } | undefined)?.dateMiseAJour,
     (o.dateDonnee as { valeur?: unknown } | undefined)?.valeur,
+    // Contrat partagé : `DateDonnee` ({ date, nature }) dans la fraîcheur,
+    // l'état (`miseAJour`) ou la source des points d'eau (`dateSource`).
+    (o.fraicheur as { dateDonnee?: { date?: unknown } | null } | undefined)
+      ?.dateDonnee?.date,
+    (o.miseAJour as { date?: unknown } | null | undefined)?.date,
+    (o.dateSource as { date?: unknown } | null | undefined)?.date,
+    (o.dateDonnee as { date?: unknown } | null | undefined)?.date,
   ];
   for (const c of candidats) {
     if (typeof c === "string" && c.trim().length > 0) return c;
   }
   return null;
+}
+
+/** Même instant, quel que soit le décalage horaire écrit (Données CASE). */
+function memeInstant(a: string, b: string): boolean {
+  return Date.parse(a) === Date.parse(b);
 }
 
 function extraireDateReception(o: Record<string, unknown>): string | null {
@@ -801,6 +805,8 @@ function signalIndisponible(o: Record<string, unknown>): boolean {
     motif.includes("indisponible") ||
     texte.includes("indisponible") ||
     o.disponible === false ||
+    // Contrat des points d'eau : source indisponible, aucun point affiché.
+    o.sourceDisponible === false ||
     o.indisponible === true
   );
 }
@@ -1055,19 +1061,19 @@ describe("CASE-METEO-25 — date de chaque information externe", () => {
       const attendu = INFOS[cle];
       expect(bloc.dateMiseAJour, `${cle} a une date`).not.toBeNull();
       expect(
-        dateContient(bloc.dateMiseAJour!, attendu.majIso.slice(0, 16)),
+        memeInstant(bloc.dateMiseAJour!, attendu.majIso),
         `${cle} date = producteur ${attendu.majIso}`,
       ).toBe(true);
 
       // ≠ date de réception
       expect(
-        dateContient(bloc.dateMiseAJour!, attendu.receptionIso.slice(11, 16)),
+        memeInstant(bloc.dateMiseAJour!, attendu.receptionIso),
         `${cle} ≠ réception ${attendu.receptionIso}`,
       ).toBe(false);
 
       // ≠ horloge 08h00
       expect(
-        dateContient(bloc.dateMiseAJour!, "08:00"),
+        memeInstant(bloc.dateMiseAJour!, INSTANT_ISO),
         `${cle} ≠ horloge 08h00`,
       ).toBe(false);
 
@@ -1078,7 +1084,10 @@ describe("CASE-METEO-25 — date de chaque information externe", () => {
       datesMaj.push(bloc.dateMiseAJour!);
     }
 
-    expect(new Set(datesMaj).size, "5 dates distinctes").toBe(5);
+    expect(
+      new Set(datesMaj.map((d) => Date.parse(d))).size,
+      "5 dates distinctes",
+    ).toBe(5);
     expect(datesMaj.length, "5 informations datées").toBe(5);
 
     // Prévisions et vigilances : même date dans toutes les réponses qui les
@@ -1089,20 +1098,20 @@ describe("CASE-METEO-25 — date de chaque information externe", () => {
       "prévisions présentes ≥ 1 réponse",
     ).toBeGreaterThan(0);
     expect(
-      new Set(datesPrev.map((d) => d.slice(0, 16))).size,
+      new Set(datesPrev.map((d) => Date.parse(d))).size,
       "prévisions : une seule date partout",
     ).toBe(1);
-    expect(dateContient(datesPrev[0]!, "07:00")).toBe(true);
+    expect(memeInstant(datesPrev[0]!, INFOS.previsions.majIso)).toBe(true);
 
     const datesVig = datesDansReponses(reponses1, "vigilances");
     expect(datesVig.length, "vigilances présentes ≥ 1 réponse").toBeGreaterThan(
       0,
     );
     expect(
-      new Set(datesVig.map((d) => d.slice(0, 16))).size,
+      new Set(datesVig.map((d) => Date.parse(d))).size,
       "vigilances : une seule date partout",
     ).toBe(1);
-    expect(dateContient(datesVig[0]!, "07:30")).toBe(true);
+    expect(memeInstant(datesVig[0]!, INFOS.vigilances.majIso)).toBe(true);
 
     // Âges attendus calculés à la main
     expect(ageHeures(INFOS.previsions.majIso, INSTANT_ISO)).toBe(1);

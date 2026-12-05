@@ -273,7 +273,7 @@ async function chargerPointsEauAvecDateSource(
   );
   await accesBdd.query(
     `INSERT INTO point_eau (id, position, nom, source_maj_le)
-     VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326), 'Source test', $5::date)`,
+     VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326), 'Source test', $5::timestamptz)`,
     [ID_PE1, dep[0], dep[1], dep[2], DATE_MISE_A_JOUR_SOURCE],
   );
   await accesBdd.query(
