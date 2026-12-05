@@ -15,6 +15,7 @@ import {
   creerParameterRepository,
   type DepotParametres,
 } from "../../libs/db/parameter.repository.js";
+import { exigerConservationPluies } from "./parameters-rain-conservation.service.js";
 import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
 import type {
   ModificationParametreStockee,
@@ -201,6 +202,7 @@ export function creerServiceParametres(
 
   const controlerCompletudeAuDemarrage = async (): Promise<JeuParametres> => {
     const jeu = await lireJeuCourant();
+    await exigerConservationPluies(depot, jeu, (m) => new Error(m));
     journaliseur?.info(
       { nombreParametres: CATALOGUE_PARAMETRES.length },
       "Jeu de paramètres métier complet et cohérent",
@@ -244,6 +246,9 @@ export function creerServiceParametres(
     if (courant === undefined) {
       throw new ErreurRequeteInvalide(`Paramètre ${cle} inconnu du catalogue.`);
     }
+    // Refus avant écriture : les anciens réglages restent en place.
+    const nouveauJeu = { ...versObjetJeu(existants), [cle]: validation.valeur };
+    await exigerConservationPluies(depot, nouveauJeu);
     const modification: ModificationParametreStockee = Object.freeze({
       id: genererId(),
       cle,

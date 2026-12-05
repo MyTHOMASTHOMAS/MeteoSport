@@ -75,3 +75,11 @@ export {
   type ResultatPhaseLune,
   type ResultatPositionLune,
 } from "./solunar.engine.js";
+export {
+  CLE_CONSERVATION_PLUIES_H,
+  CLE_FENETRE_PLUIES_RECENTES_H,
+  controlerConservationPluies,
+  periodeCumulCritere,
+  periodeMaxCriteres,
+} from "./rain-conservation.helper.js";
+export type { ReglagesConservationPluies } from "./rain-conservation.helper.js";

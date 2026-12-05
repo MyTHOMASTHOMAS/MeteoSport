@@ -177,12 +177,12 @@
       "libelle": "Âge maximal de la source des points d'eau"
     },
     {
-      "cle": "METEO.duree_conservation_pluies_j",
+      "cle": "METEO.duree_conservation_pluies_h",
       "domaine": "METEO",
-      "valeur": 7,
-      "unite": "jours",
+      "valeur": 168,
+      "unite": "h",
       "borneMin": 1,
-      "borneMax": 365,
+      "borneMax": 8760,
       "libelle": "Durée de conservation de l'historique interne des pluies"
     },
     {

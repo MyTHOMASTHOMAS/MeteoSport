@@ -129,10 +129,19 @@ const EQUIVALENCES_CATALOGUE: Readonly<
     | readonly { readonly cle: string; readonly facteur: number }[]
   >
 > = Object.freeze({
-  // Conservation en heures → paramètre du catalogue en jours.
+  // Conservation des pluies, en heures dans le catalogue.
   "pluies.duree_conservation": {
-    cle: "METEO.duree_conservation_pluies_j",
-    facteur: 1 / 24,
+    cle: "METEO.duree_conservation_pluies_h",
+    facteur: 1,
+  },
+  // Verdict et clarté partagent la fenêtre des pluies récentes (SPEC-METEO-05).
+  "verdict.periode_pluie_heures": {
+    cle: "CALC.fenetre_pluies_recentes_h",
+    facteur: 1,
+  },
+  "clarte.periode_heures": {
+    cle: "CALC.fenetre_pluies_recentes_h",
+    facteur: 1,
   },
   // Fraction de VMA (0,5) → pourcentage d'allure, randonnée comme trail.
   "vitesse.facteur_vma": [

@@ -27,7 +27,15 @@ export type DepotParametres = Pick<
   | "amorcerParametres"
   | "modifierParametre"
   | "lireHistoriqueParametre"
->;
+> & {
+  /**
+   * Conditions des critères de sécurité enregistrés, pour comparer leurs
+   * périodes de cumul à la conservation des pluies (`SPEC-METEO-05` AC-6).
+   */
+  readonly listerConditionsCriteres?: () => Promise<
+    readonly Readonly<Record<string, unknown>>[]
+  >;
+};
 
 /**
  * Crée le dépôt des paramètres et de leur historique (A-01).
@@ -162,10 +170,27 @@ export function creerParameterRepository(
     );
   };
 
+  const listerConditionsCriteres = async (): Promise<
+    readonly Readonly<Record<string, unknown>>[]
+  > => {
+    const r = await accesBdd.query<{ condition: unknown }>(
+      `SELECT condition FROM critere_securite`,
+    );
+    return Object.freeze(
+      r.rows
+        .map((l) => l.condition)
+        .filter(
+          (c): c is Record<string, unknown> =>
+            typeof c === "object" && c !== null && !Array.isArray(c),
+        ),
+    );
+  };
+
   return Object.freeze({
     listerParametres,
     amorcerParametres,
     modifierParametre,
     lireHistoriqueParametre,
+    listerConditionsCriteres,
   });
 }

@@ -205,12 +205,12 @@ export const CATALOGUE_PARAMETRES = [
     libelle: "Âge maximal de la source des points d'eau",
   },
   {
-    cle: "METEO.duree_conservation_pluies_j",
+    cle: "METEO.duree_conservation_pluies_h",
     domaine: "METEO",
     nature: "entier",
-    unite: "jours",
+    unite: "h",
     borneMin: 1,
-    borneMax: 365,
+    borneMax: 8760,
     libelle: "Durée de conservation de l'historique des pluies",
   },
   {

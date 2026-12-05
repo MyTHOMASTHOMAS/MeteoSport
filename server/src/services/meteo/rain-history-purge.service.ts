@@ -6,6 +6,7 @@
  *
  * @packageDocumentation
  */
+import { CLE_CONSERVATION_PLUIES_H } from "../../domain/meteo/index.js";
 import { creerDepotCacheMeteo } from "../../libs/db/weather-cache.repository.js";
 import type { Horloge } from "../../types/clock.types.js";
 import type { AccesBdd } from "../../types/database.types.js";
@@ -15,15 +16,6 @@ import { creerServiceParametres } from "../config/parameters.service.js";
 
 /** Nombre de millisecondes dans une heure. */
 const MS_PAR_HEURE = 3_600_000;
-
-/** Nombre d'heures dans un jour civil. */
-const HEURES_PAR_JOUR = 24;
-
-/** Clé catalogue de la durée de conservation en jours (`parameter-catalog.config.ts`). */
-const CLE_CONSERVATION_JOURS = "METEO.duree_conservation_pluies_j";
-
-/** Clé alias en heures utilisée par certains contextes d'intégration. */
-const CLE_CONSERVATION_HEURES = "pluies.duree_conservation";
 
 /** Fournisseur de paramètres : service S0 complet ou snapshot clé-valeur. */
 export type SourceParametresPurge =
@@ -118,13 +110,9 @@ async function resoudreConservationHeures(
   }
 
   if (jeu !== null) {
-    const heuresDirectes = lireNombrePositif(jeu, CLE_CONSERVATION_HEURES);
-    if (heuresDirectes !== null) {
-      return heuresDirectes;
-    }
-    const jours = lireNombrePositif(jeu, CLE_CONSERVATION_JOURS);
-    if (jours !== null) {
-      return jours * HEURES_PAR_JOUR;
+    const heures = lireNombrePositif(jeu, CLE_CONSERVATION_PLUIES_H);
+    if (heures !== null) {
+      return heures;
     }
   }
   throw new Error(

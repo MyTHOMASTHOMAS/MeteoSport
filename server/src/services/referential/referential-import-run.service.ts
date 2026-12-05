@@ -9,6 +9,7 @@
  *
  * @packageDocumentation
  */
+import { CLE_CONSERVATION_PLUIES_H } from "../../domain/meteo/index.js";
 import type {
   CritereImportBrut,
   DetailRefusImport,
@@ -137,11 +138,11 @@ export async function resoudreConservationHeures(
   try {
     const r = await accesBdd.query<{ valeur: unknown }>(
       `SELECT valeur FROM parametre WHERE cle = $1`,
-      ["METEO.duree_conservation_pluies_j"],
+      [CLE_CONSERVATION_PLUIES_H],
     );
     const val = Number(r.rows[0]?.valeur);
     return Number.isFinite(val) && val > 0
-      ? val * 24
+      ? val
       : CONSERVATION_PLUIES_HEURES_DEFAUT;
   } catch {
     return CONSERVATION_PLUIES_HEURES_DEFAUT;

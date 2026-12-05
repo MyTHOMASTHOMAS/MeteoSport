@@ -9,10 +9,16 @@
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
 import { formaterIsoReunion } from "../../domain/calc/index.js";
-import { calculerCumulPluies } from "../../domain/meteo/index.js";
+import {
+  calculerCumulPluies,
+  periodeCumulCritere,
+} from "../../domain/meteo/index.js";
 import type { IssueCritereEntree } from "../../domain/trail/index.js";
 import type { CritereSecuriteStocke } from "../../types/referential-repository.types.js";
 import type { DepotMeteo } from "../../types/weather-repository.types.js";
+
+/** Période d'un critère de cumul, définie avec la conservation des pluies. */
+export { periodeCumulCritere };
 
 /** Durée d'une heure (ms). */
 const MS_PAR_HEURE = 3_600_000;
@@ -65,27 +71,6 @@ export const COMPARATEURS_SEUIL: Readonly<
   "==": (v, s) => v === s,
   "===": (v, s) => v === s,
 });
-
-/**
- * Période d'un critère de cumul de pluie, en heures (`periodeHeures`,
- * `periode.dureeHeures` ou donnée `cumul<N>h`) ; `null` pour un critère
- * évalué à l'heure de passage.
- *
- * @param cond - Condition du critère.
- * @returns La période, ou `null`.
- */
-export function periodeCumulCritere(
-  cond: Readonly<Record<string, unknown>>,
-): number | null {
-  const periode = cond["periode"] as { dureeHeures?: unknown } | undefined;
-  const brut = cond["periodeHeures"] ?? periode?.dureeHeures;
-  if (typeof brut === "number" && brut > 0) {
-    return brut;
-  }
-  const donnee = typeof cond["donnee"] === "string" ? cond["donnee"] : "";
-  const motif = /^cumul(\d+)h$/u.exec(donnee);
-  return motif ? Number(motif[1]) : null;
-}
 
 /**
  * Compare une valeur au seuil d'un critère.
