@@ -446,6 +446,20 @@ describe("CASE-AUTH-18 — seul le dernier lien émis est valable", () => {
     expect(jetonSecond.length).toBeGreaterThan(0);
     expect(jetonPremier).not.toBe(jetonSecond);
 
+    // Et — en base : un seul jeton subsiste pour le compte (jeton_compte_uq)
+    const idCompte = (
+      await accesBdd.query<{ id: string }>(
+        `SELECT id FROM compte WHERE lower(email) = lower($1)`,
+        [IDENTIFIANT],
+      )
+    ).rows[0]?.id;
+    expect(idCompte).toBeDefined();
+    const jetonsApresDemandes = await accesBdd.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM jeton_reinitialisation WHERE compte_id = $1`,
+      [idCompte],
+    );
+    expect(jetonsApresDemandes.rows[0]?.n).toBe(1);
+
     // Quand — essai des deux liens à 10h10 (aucun expiré : âges 10 et 5 < 30)
     avancerHorloge(instantEssais);
     const agePremier =

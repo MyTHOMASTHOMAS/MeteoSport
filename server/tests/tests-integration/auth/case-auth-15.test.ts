@@ -362,6 +362,29 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
     expect(confirmation.statut).toBeGreaterThanOrEqual(200);
     expect(confirmation.statut).toBeLessThan(300);
 
+    // Et — en base : le jeton est détruit, l'empreinte est Argon2id
+    // et ne contient pas le nouveau mot de passe en clair
+    const idCompte = (
+      await accesBdd.query<{ id: string }>(
+        `SELECT id FROM compte WHERE lower(email) = lower($1)`,
+        [IDENTIFIANT],
+      )
+    ).rows[0]?.id;
+    expect(idCompte).toBeDefined();
+    const jetonsRestants = await accesBdd.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM jeton_reinitialisation WHERE compte_id = $1`,
+      [idCompte],
+    );
+    expect(jetonsRestants.rows[0]?.n).toBe(0);
+    const empreinte = (
+      await accesBdd.query<{ mot_de_passe_empreinte: string }>(
+        `SELECT mot_de_passe_empreinte FROM compte WHERE id = $1`,
+        [idCompte],
+      )
+    ).rows[0]?.mot_de_passe_empreinte;
+    expect(empreinte).toMatch(/^\$argon2id\$/);
+    expect(empreinte).not.toContain(NOUVEAU_MOT_DE_PASSE);
+
     // Et — connexion avec Sentier-2026 refusée (client sans session)
     const clientAncienMdp = creerClientTest(adresse);
     const connexionAncien = await postJson(clientAncienMdp, CHEMIN_CONNEXION, {

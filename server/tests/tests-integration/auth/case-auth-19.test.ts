@@ -453,5 +453,24 @@ describe("CASE-AUTH-19 — réinitialisation réussie lève le blocage", () => {
     expect(connexionApres.acceptee).toBe(true);
     expect(connexionApres.statut).toBeGreaterThanOrEqual(200);
     expect(connexionApres.statut).toBeLessThan(300);
+
+    // Et — en base : compteur d'échecs remis à zéro, blocage levé
+    const idCompte = (
+      await accesBdd.query<{ id: string }>(
+        `SELECT id FROM compte WHERE lower(email) = lower($1)`,
+        [IDENTIFIANT],
+      )
+    ).rows[0]?.id;
+    expect(idCompte).toBeDefined();
+    const etatBlocage = (
+      await accesBdd.query<{
+        echecs_connexion: number;
+        bloque_jusqu_a: Date | null;
+      }>(`SELECT echecs_connexion, bloque_jusqu_a FROM compte WHERE id = $1`, [
+        idCompte,
+      ])
+    ).rows[0];
+    expect(etatBlocage?.echecs_connexion).toBe(0);
+    expect(etatBlocage?.bloque_jusqu_a).toBeNull();
   });
 });
