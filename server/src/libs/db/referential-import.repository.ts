@@ -8,6 +8,7 @@
  */
 import type { LigneZ, PointZ } from "@meteosport/shared/types/common.types.js";
 
+import { genererUuidStable } from "../crypto/uuid.lib.js";
 import type {
   AccesBdd,
   ExecuteurRequetes,
@@ -531,6 +532,68 @@ async function executerLotTransaction(
   });
 }
 
+/** Forme canonique d'un UUID (identifiants déjà conformes au MPD). */
+const MOTIF_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+/**
+ * Convertit les identifiants lisibles du fichier d'import (`possession-mafate`,
+ * `j-01`…) en UUID stables, type des clés du MPD. Un même identifiant donne
+ * toujours le même UUID : un nouvel import met à jour au lieu de dupliquer.
+ * Un identifiant déjà UUID est conservé.
+ */
+function creerConvertisseurIds(): {
+  readonly versBase: (id: string) => string;
+  readonly versFichier: (id: string) => string;
+} {
+  const correspondances = new Map<string, string>();
+  const versBase = (id: string): string => {
+    const uuid = MOTIF_UUID.test(id)
+      ? id
+      : genererUuidStable(`referentiel:${id}`);
+    correspondances.set(uuid, id);
+    return uuid;
+  };
+  const versFichier = (id: string): string => correspondances.get(id) ?? id;
+  return Object.freeze({ versBase, versFichier });
+}
+
+function convertirLot(
+  lot: LotImportReferentiel,
+  versBase: (id: string) => string,
+): LotImportReferentiel {
+  const ids = (liste: readonly string[]): readonly string[] =>
+    Object.freeze(liste.map(versBase));
+  return Object.freeze({
+    sentiers: lot.sentiers.map((s) => ({
+      ...s,
+      id: versBase(s.id),
+      jonctionIds: ids(s.jonctionIds),
+      criteresSecurite: s.criteresSecurite.map((c) => ({
+        ...c,
+        id: versBase(c.id),
+      })),
+    })),
+    jonctions: lot.jonctions.map((j) => ({
+      ...j,
+      id: versBase(j.id),
+      sentierIds: ids(j.sentierIds),
+    })),
+    pointsEau: lot.pointsEau.map((p) => ({
+      ...p,
+      id: versBase(p.id),
+      sentierIds: ids(p.sentierIds),
+    })),
+    spots: lot.spots.map((s) => ({ ...s, id: versBase(s.id) })),
+    parcours: lot.parcours.map((p) => ({
+      ...p,
+      id: versBase(p.id),
+      sentierIds: ids(p.sentierIds),
+    })),
+    retraits: lot.retraits.map((r) => ({ ...r, id: versBase(r.id) })),
+  });
+}
+
 /**
  * Crée le dépôt d'écriture d'import référentiel.
  *
@@ -545,7 +608,16 @@ export function creerReferentialImportRepository(
   const ecrireImport = async (
     lot: LotImportReferentiel,
   ): Promise<BilanEcritureImport> => {
-    return accesBdd.transaction((tx) => executerLotTransaction(tx, lot));
+    const { versBase, versFichier } = creerConvertisseurIds();
+    const lotBase = convertirLot(lot, versBase);
+    const bilan = await accesBdd.transaction((tx) =>
+      executerLotTransaction(tx, lotBase),
+    );
+    return Object.freeze({
+      ajouts: Object.freeze(bilan.ajouts.map(versFichier)),
+      misesAJour: Object.freeze(bilan.misesAJour.map(versFichier)),
+      retraits: Object.freeze(bilan.retraits.map(versFichier)),
+    });
   };
 
   return Object.freeze({ ecrireImport });
