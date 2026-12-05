@@ -8,7 +8,12 @@
  * @packageDocumentation
  */
 import type { EtatSentierSignalable } from "@meteosport/shared/constants/trail.constants.js";
-import type { TypeDonneeMeteo } from "@meteosport/shared/constants/weather.constants.js";
+import {
+  NATURE_DATE_PRODUCTEUR,
+  NATURE_DATE_RECEPTION,
+  type NatureDate,
+  type TypeDonneeMeteo,
+} from "@meteosport/shared/constants/weather.constants.js";
 
 import type { AccesBdd } from "../../types/database.types.js";
 import type {
@@ -23,6 +28,11 @@ import type {
   ZoneMeteoStockee,
 } from "../../types/weather-repository.types.js";
 
+import {
+  creerSourceOutageRepository,
+  type DepotPannesSources,
+} from "./source-outage.repository.js";
+
 /** Dépendances injectées du dépôt cache météo. */
 export interface DependancesDepotCacheMeteo {
   /** Accès à la base PostgreSQL / PostGIS. */
@@ -33,7 +43,30 @@ export interface DependancesDepotCacheMeteo {
 export type DepotCacheMeteo = Omit<
   DepotMeteo,
   "lireCompteurAppels" | "incrementerCompteurAppels"
->;
+> &
+  DepotPannesSources;
+
+/**
+ * Nature à enregistrer avec `maj_le` : producteur quand elle n'est pas donnée.
+ *
+ * @param nature - Nature éventuelle.
+ * @returns Nature enregistrée.
+ */
+function natureOuDefaut(nature: NatureDate | undefined): NatureDate {
+  return nature ?? NATURE_DATE_PRODUCTEUR;
+}
+
+/**
+ * Relit la nature enregistrée avec `maj_le`.
+ *
+ * @param brute - Valeur de la colonne `nature_date`.
+ * @returns Nature typée.
+ */
+function natureLue(brute: string): NatureDate {
+  return brute === NATURE_DATE_RECEPTION
+    ? NATURE_DATE_RECEPTION
+    : NATURE_DATE_PRODUCTEUR;
+}
 
 /**
  * Construit les clauses optionnelles de période `[depuis ; jusqua[`.
@@ -115,13 +148,22 @@ export function creerDepotCacheMeteo(
     for (const p of previsions) {
       await accesBdd.query(
         `INSERT INTO serie_meteo (
-           zone_id, creneau, type_donnee, valeur, source, maj_le
-         ) VALUES ($1, $2, $3, $4, $5, $6)
+           zone_id, creneau, type_donnee, valeur, source, maj_le, nature_date
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7)
          ON CONFLICT (zone_id, creneau, type_donnee) DO UPDATE SET
            valeur = EXCLUDED.valeur,
            source = EXCLUDED.source,
-           maj_le = EXCLUDED.maj_le`,
-        [p.zoneId, p.creneau, p.typeDonnee, p.valeur, p.source, p.majLe],
+           maj_le = EXCLUDED.maj_le,
+           nature_date = EXCLUDED.nature_date`,
+        [
+          p.zoneId,
+          p.creneau,
+          p.typeDonnee,
+          p.valeur,
+          p.source,
+          p.majLe,
+          natureOuDefaut(p.natureDate),
+        ],
       );
     }
   };
@@ -138,8 +180,9 @@ export function creerDepotCacheMeteo(
       valeur: string | number;
       source: string;
       maj_le: Date;
+      nature_date: string;
     }>(
-      `SELECT zone_id, creneau, type_donnee, valeur, source, maj_le
+      `SELECT zone_id, creneau, type_donnee, valeur, source, maj_le, nature_date
        FROM serie_meteo
        WHERE zone_id = $1${bornes.sql}
        ORDER BY creneau ASC, type_donnee ASC`,
@@ -154,6 +197,7 @@ export function creerDepotCacheMeteo(
           valeur: Number(l.valeur),
           source: l.source,
           majLe: l.maj_le,
+          natureDate: natureLue(l.nature_date),
         }),
       ),
     );
@@ -172,9 +216,18 @@ export function creerDepotCacheMeteo(
       for (const v of vigilances) {
         await tx.query(
           `INSERT INTO vigilance (
-             id, zone_id, niveau, debut, fin, source, maj_le
-           ) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [v.id, v.zoneId, v.niveau, v.debut, v.fin, v.source, v.majLe],
+             id, zone_id, niveau, debut, fin, source, maj_le, nature_date
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [
+            v.id,
+            v.zoneId,
+            v.niveau,
+            v.debut,
+            v.fin,
+            v.source,
+            v.majLe,
+            natureOuDefaut(v.natureDate),
+          ],
         );
       }
     });
@@ -191,8 +244,9 @@ export function creerDepotCacheMeteo(
       fin: Date | null;
       source: string;
       maj_le: Date;
+      nature_date: string;
     }>(
-      `SELECT id, zone_id, niveau, debut, fin, source, maj_le
+      `SELECT id, zone_id, niveau, debut, fin, source, maj_le, nature_date
        FROM vigilance WHERE zone_id = $1 ORDER BY debut ASC`,
       [zoneId],
     );
@@ -206,6 +260,7 @@ export function creerDepotCacheMeteo(
           fin: l.fin,
           source: l.source,
           majLe: l.maj_le,
+          natureDate: natureLue(l.nature_date),
         }),
       ),
     );
@@ -217,14 +272,16 @@ export function creerDepotCacheMeteo(
     for (const c of creneaux) {
       await accesBdd.query(
         `INSERT INTO donnees_marines (
-           spot_id, creneau, houle, vent, hauteur_maree, source, maj_le
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+           spot_id, creneau, houle, vent, hauteur_maree, source, maj_le,
+           nature_date
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (spot_id, creneau) DO UPDATE SET
            houle = EXCLUDED.houle,
            vent = EXCLUDED.vent,
            hauteur_maree = EXCLUDED.hauteur_maree,
            source = EXCLUDED.source,
-           maj_le = EXCLUDED.maj_le`,
+           maj_le = EXCLUDED.maj_le,
+           nature_date = EXCLUDED.nature_date`,
         [
           c.spotId,
           c.creneau,
@@ -233,6 +290,7 @@ export function creerDepotCacheMeteo(
           c.hauteurMaree,
           c.source,
           c.majLe,
+          natureOuDefaut(c.natureDate),
         ],
       );
     }
@@ -251,8 +309,10 @@ export function creerDepotCacheMeteo(
       hauteur_maree: string | number | null;
       source: string;
       maj_le: Date;
+      nature_date: string;
     }>(
-      `SELECT spot_id, creneau, houle, vent, hauteur_maree, source, maj_le
+      `SELECT spot_id, creneau, houle, vent, hauteur_maree, source, maj_le,
+              nature_date
        FROM donnees_marines
        WHERE spot_id = $1${bornes.sql}
        ORDER BY creneau ASC`,
@@ -269,6 +329,7 @@ export function creerDepotCacheMeteo(
             l.hauteur_maree === null ? null : Number(l.hauteur_maree),
           source: l.source,
           majLe: l.maj_le,
+          natureDate: natureLue(l.nature_date),
         }),
       ),
     );
@@ -278,12 +339,19 @@ export function creerDepotCacheMeteo(
     etat: EtatSentierRecuStocke,
   ): Promise<void> => {
     await accesBdd.query(
-      `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le, nature_date)
+       VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (sentier_id, source) DO UPDATE SET
          etat = EXCLUDED.etat,
-         maj_le = EXCLUDED.maj_le`,
-      [etat.sentierId, etat.source, etat.etat, etat.majLe],
+         maj_le = EXCLUDED.maj_le,
+         nature_date = EXCLUDED.nature_date`,
+      [
+        etat.sentierId,
+        etat.source,
+        etat.etat,
+        etat.majLe,
+        natureOuDefaut(etat.natureDate),
+      ],
     );
   };
 
@@ -295,8 +363,9 @@ export function creerDepotCacheMeteo(
       source: string;
       etat: string;
       maj_le: Date;
+      nature_date: string;
     }>(
-      `SELECT sentier_id, source, etat, maj_le
+      `SELECT sentier_id, source, etat, maj_le, nature_date
        FROM etat_sentier_recu WHERE sentier_id = $1 ORDER BY source ASC`,
       [sentierId],
     );
@@ -307,6 +376,7 @@ export function creerDepotCacheMeteo(
           source: l.source,
           etat: l.etat as EtatSentierSignalable,
           majLe: l.maj_le,
+          natureDate: natureLue(l.nature_date),
         }),
       ),
     );
@@ -318,13 +388,21 @@ export function creerDepotCacheMeteo(
     for (const rel of releves) {
       await accesBdd.query(
         `INSERT INTO historique_pluie (
-           zone_id, creneau, hauteur, source, maj_le
-         ) VALUES ($1, $2, $3, $4, $5)
+           zone_id, creneau, hauteur, source, maj_le, nature_date
+         ) VALUES ($1, $2, $3, $4, $5, $6)
          ON CONFLICT (zone_id, creneau) DO UPDATE SET
            hauteur = EXCLUDED.hauteur,
            source = EXCLUDED.source,
-           maj_le = EXCLUDED.maj_le`,
-        [rel.zoneId, rel.creneau, rel.hauteur, rel.source, rel.majLe],
+           maj_le = EXCLUDED.maj_le,
+           nature_date = EXCLUDED.nature_date`,
+        [
+          rel.zoneId,
+          rel.creneau,
+          rel.hauteur,
+          rel.source,
+          rel.majLe,
+          natureOuDefaut(rel.natureDate),
+        ],
       );
     }
   };
@@ -340,8 +418,9 @@ export function creerDepotCacheMeteo(
       hauteur: string | number;
       source: string;
       maj_le: Date;
+      nature_date: string;
     }>(
-      `SELECT zone_id, creneau, hauteur, source, maj_le
+      `SELECT zone_id, creneau, hauteur, source, maj_le, nature_date
        FROM historique_pluie
        WHERE zone_id = $1${bornes.sql}
        ORDER BY creneau ASC`,
@@ -355,6 +434,7 @@ export function creerDepotCacheMeteo(
           hauteur: Number(l.hauteur),
           source: l.source,
           majLe: l.maj_le,
+          natureDate: natureLue(l.nature_date),
         }),
       ),
     );
@@ -386,6 +466,7 @@ export function creerDepotCacheMeteo(
   };
 
   return Object.freeze({
+    ...creerSourceOutageRepository({ accesBdd }),
     remplacerZonesMeteo,
     enregistrerPrevisions,
     lirePrevisions,

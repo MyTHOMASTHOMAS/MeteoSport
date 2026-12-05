@@ -22,6 +22,7 @@ import type {
 
 export {
   formulerMessageIndisponibilite,
+  formulerMessagePanne,
   type EntreeMessageIndisponibilite,
   type SecteurMessage,
 } from "./freshness-message.helper.js";

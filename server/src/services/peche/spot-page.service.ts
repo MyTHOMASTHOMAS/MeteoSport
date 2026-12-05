@@ -46,6 +46,11 @@ import {
   resoudreZoneSpot,
 } from "./fishing-geo.service.js";
 import {
+  lireParametresLecture,
+  natureDerniereMaj,
+  type SourceParametresLecture,
+} from "../meteo/weather-read-format.service.js";
+import {
   construireDonneesMarinesSpot,
   mapperPrevisionsZoneSpot,
 } from "./spot-page-format.service.js";
@@ -56,11 +61,12 @@ export interface DependancesServicePageSpot {
   readonly depotReferentiel: Pick<DepotReferentiel, "lireSpot">;
   readonly depotMeteo: Pick<
     DepotMeteo,
-    "lirePrevisions" | "lireDonneesMarines" | "lireVigilances"
+    "lirePrevisions" | "lireDonneesMarines" | "lireVigilances" | "estEnPanne"
   >;
   readonly serviceAlertes: Pick<ServiceAlertes, "listerAlertesEnCoursActivite">;
   readonly zonesMeteo?: readonly ZoneMeteo[];
-  readonly parametres?: Readonly<Record<string, unknown>>;
+  /** Paramètres courants : service S0 (relus à chaque page) ou jeu figé. */
+  readonly parametres?: SourceParametresLecture;
   readonly catalogueSources?: Readonly<Record<string, unknown>>;
 }
 
@@ -94,7 +100,9 @@ export function creerServicePageSpot(
       throw new ErreurIntrouvable("Spot introuvable.");
     }
 
-    const seuils = resoudreSeuilsFraicheur(deps.parametres);
+    const seuils = resoudreSeuilsFraicheur(
+      await lireParametresLecture(deps.parametres, undefined, deps.horloge),
+    );
     const marineRetiree = estSourceMarineRetiree(deps.catalogueSources);
     const zoneId = resoudreZoneSpot(
       {
@@ -106,20 +114,27 @@ export function creerServicePageSpot(
       deps.zonesMeteo ?? [],
     );
 
-    const [alertesRes, previsionsBrutes, marinesBrutes, vigilancesZone] =
-      await Promise.all([
-        deps.serviceAlertes.listerAlertesEnCoursActivite(spot.id),
-        zoneId ? deps.depotMeteo.lirePrevisions(zoneId) : Promise.resolve([]),
-        marineRetiree
-          ? Promise.resolve([])
-          : deps.depotMeteo.lireDonneesMarines(spot.id),
-        lireVigilancesSecteur(
-          deps.depotMeteo,
-          zoneId,
-          maintenant,
-          seuils.ageMaxVigilancesH,
-        ),
-      ]);
+    const [
+      alertesRes,
+      previsionsBrutes,
+      marinesBrutes,
+      vigilancesZone,
+      marinesEnPanne,
+    ] = await Promise.all([
+      deps.serviceAlertes.listerAlertesEnCoursActivite(spot.id),
+      zoneId ? deps.depotMeteo.lirePrevisions(zoneId) : Promise.resolve([]),
+      marineRetiree
+        ? Promise.resolve([])
+        : deps.depotMeteo.lireDonneesMarines(spot.id),
+      lireVigilancesSecteur(
+        deps.depotMeteo,
+        zoneId,
+        maintenant,
+        seuils.ageMaxVigilancesH,
+      ),
+      deps.depotMeteo.estEnPanne?.("marines", spot.id) ??
+        Promise.resolve(false),
+    ]);
 
     let meteo: PrevisionsZone | null = null;
     let indisponibiliteMeteo: IndisponibiliteSecteur | null = null;
@@ -151,6 +166,7 @@ export function creerServicePageSpot(
         previsionsHoraires: heures,
         instant: maintenant,
         dateMiseAJour: derniereMaj,
+        natureDate: natureDerniereMaj(previsionsBrutes),
         ageMaxHeures: seuils.ageMaxPrevisionsH,
         fuseau: FUSEAU_REUNION,
         horizonJours: HORIZON_PREVISIONS_JOURS,
@@ -165,6 +181,7 @@ export function creerServicePageSpot(
       maintenant,
       ageMaxMarinesH: seuils.ageMaxMarinesH,
       marineRetiree,
+      sourceEnPanne: marinesEnPanne,
     });
     const alertes = [...alertesRes.alertes];
 

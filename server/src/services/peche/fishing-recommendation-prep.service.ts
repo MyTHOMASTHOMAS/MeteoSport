@@ -33,7 +33,7 @@ import type {
   DepotMeteo,
   PrevisionHoraireStockee,
 } from "../../types/weather-repository.types.js";
-import { maxMajLe } from "../meteo/weather-read-format.service.js";
+import { datesFraicheur } from "../meteo/weather-read-format.service.js";
 import {
   creerIndisponibilite,
   extraireTendanceMareeCreneau,
@@ -140,12 +140,12 @@ export async function preparerSpotPourClassement(args: {
   ]);
 
   const fraicheurMeteo = evaluerFraicheur({
-    dateMiseAJourSource: maxMajLe(previsions),
+    ...datesFraicheur(previsions),
     maintenant,
     ageMaxHeures: seuils.ageMaxPrevisionsH,
   });
   const fraicheurMarines = evaluerFraicheur({
-    dateMiseAJourSource: maxMajLe(marines),
+    ...datesFraicheur(marines),
     maintenant,
     ageMaxHeures: seuils.ageMaxMarinesH,
   });

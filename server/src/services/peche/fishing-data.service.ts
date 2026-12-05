@@ -39,7 +39,10 @@ import type {
   DepotMeteo,
   VigilanceStockee,
 } from "../../types/weather-repository.types.js";
-import { maxMajLe } from "../meteo/weather-read-format.service.js";
+import {
+  datesFraicheur,
+  maxMajLe,
+} from "../meteo/weather-read-format.service.js";
 import { formaterIsoReunion } from "./fishing-geo.service.js";
 
 const MS_PAR_HEURE = 3_600_000;
@@ -83,9 +86,8 @@ export async function lireVigilancesSecteur(
   }
 
   const stockees = await depotMeteo.lireVigilances(zoneId);
-  const maxDate = maxMajLe(stockees);
   const resFraicheur = evaluerFraicheur({
-    dateMiseAJourSource: maxDate,
+    ...datesFraicheur(stockees),
     maintenant,
     ageMaxHeures: ageMaxVigilancesH,
   });
@@ -132,7 +134,7 @@ export async function lireVigilancesSecteur(
           majeure: true,
           dateDonnee: {
             date: formaterIsoReunion(v.majLe),
-            nature: NATURE_DATE_PRODUCTEUR,
+            nature: v.natureDate ?? NATURE_DATE_PRODUCTEUR,
           },
         })),
       }
@@ -166,7 +168,7 @@ export function construireEtatVigilances(
       majeure: estVigilanceMajeure(v.niveau),
       dateDonnee: {
         date: formaterIsoReunion(v.majLe),
-        nature: NATURE_DATE_PRODUCTEUR,
+        nature: v.natureDate ?? NATURE_DATE_PRODUCTEUR,
       },
     })),
     message: res.indisponibilite?.message ?? null,

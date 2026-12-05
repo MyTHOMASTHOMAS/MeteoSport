@@ -16,12 +16,16 @@ import {
   TYPE_DONNEE_PLUIE,
   TYPE_DONNEE_TEMPERATURE,
   TYPE_DONNEE_VENT,
+  NATURE_DATE_PRODUCTEUR,
+  NATURE_DATE_RECEPTION,
   type EtatFraicheur,
   type MotifIndisponibiliteMeteo,
+  type NatureDate,
 } from "@meteosport/shared/constants/weather.constants.js";
 
 import {
   formulerMessageIndisponibilite,
+  formulerMessagePanne,
   type EntreeMessageIndisponibilite,
   type ResultatFraicheur,
   type SecteurMessage,
@@ -208,6 +212,40 @@ export function maxMajLe(
 }
 
 /**
+ * Dates à passer à `evaluerFraicheur` : la plus récente `majLe`, placée en
+ * date producteur ou en date de réception selon la nature enregistrée avec
+ * elle (`SPEC-METEO-06` cas limite 6, `REQ-104`).
+ *
+ * @param items - Éléments portant `majLe` et, éventuellement, sa nature.
+ * @returns Date producteur ou date de réception (l'autre à `null`).
+ */
+export function datesFraicheur(
+  items: readonly {
+    readonly majLe: Date;
+    readonly natureDate?: NatureDate;
+  }[],
+): {
+  readonly dateMiseAJourSource: Date | null;
+  readonly dateReception: Date | null;
+} {
+  let plusRecent: (typeof items)[number] | null = null;
+  for (const item of items) {
+    if (
+      plusRecent === null ||
+      item.majLe.getTime() > plusRecent.majLe.getTime()
+    ) {
+      plusRecent = item;
+    }
+  }
+  if (plusRecent === null) {
+    return { dateMiseAJourSource: null, dateReception: null };
+  }
+  return plusRecent.natureDate === NATURE_DATE_RECEPTION
+    ? { dateMiseAJourSource: null, dateReception: plusRecent.majLe }
+    : { dateMiseAJourSource: plusRecent.majLe, dateReception: null };
+}
+
+/**
  * Extrait l'état de fraîcheur d'un résultat typé.
  *
  * @param fraicheur - Résultat de fraîcheur.
@@ -239,4 +277,43 @@ export function messageSelonFraicheur(
       ? MOTIF_METEO_PERIMEE
       : MOTIF_METEO_SOURCE_INDISPONIBLE;
   return formulerMessageIndisponibilite({ typeDonnee, secteur, motif });
+}
+
+/**
+ * Ajoute au message d'une lecture celui d'une source en panne (`P-18`).
+ *
+ * @param message - Message d'indisponibilité éventuel.
+ * @param isEnPanne - `true` si une source de ce type est en panne pour l'élément.
+ * @param typeDonnee - Type de donnée.
+ * @param secteur - Élément nommé.
+ * @returns Message complété, ou le message reçu sans panne.
+ */
+export function ajouterMessagePanne(
+  message: string | null,
+  isEnPanne: boolean,
+  typeDonnee: EntreeMessageIndisponibilite["typeDonnee"],
+  secteur: Readonly<SecteurMessage>,
+): string | null {
+  if (!isEnPanne) {
+    return message;
+  }
+  const panne = formulerMessagePanne(typeDonnee, secteur);
+  return message === null ? panne : `${message} ${panne}`;
+}
+
+/**
+ * Nature de la date la plus récente d'une série (`REQ-104`).
+ *
+ * @param items - Éléments portant `majLe` et, éventuellement, sa nature.
+ * @returns `reception` si la donnée la plus récente n'était pas datée par sa source.
+ */
+export function natureDerniereMaj(
+  items: readonly {
+    readonly majLe: Date;
+    readonly natureDate?: NatureDate;
+  }[],
+): NatureDate {
+  return datesFraicheur(items).dateReception !== null
+    ? NATURE_DATE_RECEPTION
+    : NATURE_DATE_PRODUCTEUR;
 }

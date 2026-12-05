@@ -11,10 +11,13 @@
  */
 import type { EtatSentierSignalable } from "@meteosport/shared/constants/trail.constants.js";
 import type {
+  NatureDate,
   TypeDonneeMeteo,
   TypeZone,
 } from "@meteosport/shared/constants/weather.constants.js";
 import type { MultiPolygone } from "@meteosport/shared/types/common.types.js";
+
+import type { TypeDonneeSource } from "./weather-source.types.js";
 
 /** Période de lecture `[depuis ; jusqua[` ; une borne absente n'est pas appliquée. */
 export interface PeriodeLecture {
@@ -54,6 +57,8 @@ export interface PrevisionHoraireStockee {
   readonly source: string;
   /** Date de mise à jour de la donnée. */
   readonly majLe: Date;
+  /** Nature de `majLe` (producteur par défaut, `REQ-104`). */
+  readonly natureDate?: NatureDate;
 }
 
 /** Relevé horaire de pluie d'une zone (table `historique_pluie`). */
@@ -68,6 +73,8 @@ export interface RelevePluieStocke {
   readonly source: string;
   /** Date de mise à jour de la donnée. */
   readonly majLe: Date;
+  /** Nature de `majLe` (producteur par défaut, `REQ-104`). */
+  readonly natureDate?: NatureDate;
 }
 
 /** Vigilance officielle d'une zone (table `vigilance`). */
@@ -86,6 +93,8 @@ export interface VigilanceStockee {
   readonly source: string;
   /** Date de mise à jour de la donnée. */
   readonly majLe: Date;
+  /** Nature de `majLe` (producteur par défaut, `REQ-104`). */
+  readonly natureDate?: NatureDate;
 }
 
 /** Créneau horaire marin d'un spot (table `donnees_marines`). */
@@ -104,6 +113,8 @@ export interface CreneauMarinStocke {
   readonly source: string;
   /** Date de mise à jour de la donnée. */
   readonly majLe: Date;
+  /** Nature de `majLe` (producteur par défaut, `REQ-104`). */
+  readonly natureDate?: NatureDate;
 }
 
 /** Dernier état reçu d'un sentier pour une source (table `etat_sentier_recu`). */
@@ -116,6 +127,8 @@ export interface EtatSentierRecuStocke {
   readonly etat: EtatSentierSignalable;
   /** Date de mise à jour de la donnée (conservée même périmée). */
   readonly majLe: Date;
+  /** Nature de `majLe` (producteur par défaut, `REQ-104`). */
+  readonly natureDate?: NatureDate;
 }
 
 /** Information reçue d'une source sans élément connu (`SPEC-REF-06` AC-2). */
@@ -199,4 +212,25 @@ export interface DepotMeteo {
   readonly consignerInfoSansCorrespondance: (
     info: InfoSansCorrespondance,
   ) => Promise<void>;
+  /** Met une source en panne pour un élément ; garde le début d'une panne en cours (`P-18`). */
+  readonly signalerPanne?: (panne: PanneSource) => Promise<void>;
+  /** Termine la panne d'une source pour un élément (premier essai réussi). */
+  readonly finirPanne?: (source: string, secteurId: string) => Promise<void>;
+  /** Indique si une source de ce type est en panne pour l'élément. */
+  readonly estEnPanne?: (
+    typeDonnee: TypeDonneeSource,
+    secteurId: string,
+  ) => Promise<boolean>;
+}
+
+/** Panne en cours d'une source pour un élément (table `panne_source`). */
+export interface PanneSource {
+  /** Code de la source. */
+  readonly source: string;
+  /** Type de donnée livré par la source. */
+  readonly typeDonnee: TypeDonneeSource;
+  /** Zone, spot ou sentier concerné. */
+  readonly secteurId: string;
+  /** Instant du premier échec. */
+  readonly depuis: Date;
 }

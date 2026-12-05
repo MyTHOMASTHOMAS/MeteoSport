@@ -10,6 +10,7 @@ import {
   TYPE_DONNEE_PLUIE,
   TYPE_DONNEE_TEMPERATURE,
   TYPE_DONNEE_VENT,
+  type NatureDate,
 } from "@meteosport/shared/constants/weather.constants.js";
 
 import type {
@@ -170,6 +171,7 @@ interface ContexteAccumulationPrevision {
   readonly zoneId: string;
   readonly sourceId: string;
   readonly majLe: Readonly<Date>;
+  readonly natureDate?: NatureDate;
   readonly series: PrevisionHoraireStockee[];
   readonly pluies: RelevePluieStocke[];
 }
@@ -186,6 +188,8 @@ export interface OptionsPersistancePrevisions {
   readonly reponse: ReponseSourceDatee;
   /** Horodatage effectif. */
   readonly majLe: Readonly<Date>;
+  /** Nature de l'horodatage (producteur par défaut). */
+  readonly natureDate?: NatureDate;
 }
 
 /**
@@ -198,7 +202,7 @@ function accumulerCreneauPrevision(
   item: Readonly<Record<string, unknown>>,
   ctx: Readonly<ContexteAccumulationPrevision>,
 ): void {
-  const { zoneId, sourceId, majLe, series, pluies } = ctx;
+  const { zoneId, sourceId, majLe, natureDate, series, pluies } = ctx;
   const creneau = resoudreCreneauHoraire(item, majLe);
   if (creneau === null) {
     return;
@@ -216,6 +220,7 @@ function accumulerCreneauPrevision(
       valeur: temp,
       source: sourceId,
       majLe,
+      natureDate,
     });
   }
   if (pluie !== null && pluie >= 0) {
@@ -226,8 +231,16 @@ function accumulerCreneauPrevision(
       valeur: pluie,
       source: sourceId,
       majLe,
+      natureDate,
     });
-    pluies.push({ zoneId, creneau, hauteur: pluie, source: sourceId, majLe });
+    pluies.push({
+      zoneId,
+      creneau,
+      hauteur: pluie,
+      source: sourceId,
+      majLe,
+      natureDate,
+    });
   }
   if (vent !== null && vent >= 0) {
     series.push({
@@ -237,6 +250,7 @@ function accumulerCreneauPrevision(
       valeur: vent,
       source: sourceId,
       majLe,
+      natureDate,
     });
   }
   if (ensol !== null && ensol >= 0) {
@@ -247,6 +261,7 @@ function accumulerCreneauPrevision(
       valeur: ensol,
       source: sourceId,
       majLe,
+      natureDate,
     });
   }
 }
@@ -260,7 +275,7 @@ function accumulerCreneauPrevision(
 export async function persisterPrevisionsEtPluies(
   options: Readonly<OptionsPersistancePrevisions>,
 ): Promise<void> {
-  const { depot, sourceId, zoneId, reponse, majLe } = options;
+  const { depot, sourceId, zoneId, reponse, majLe, natureDate } = options;
   const items = extraireTableauObjets(reponse.donnees, [
     "creneaux",
     "previsionsHoraires",
@@ -274,6 +289,7 @@ export async function persisterPrevisionsEtPluies(
         valeur: 0,
         source: sourceId,
         majLe,
+        natureDate,
       },
     ]);
     return;
@@ -285,6 +301,7 @@ export async function persisterPrevisionsEtPluies(
     zoneId,
     sourceId,
     majLe,
+    natureDate,
     series,
     pluies,
   };

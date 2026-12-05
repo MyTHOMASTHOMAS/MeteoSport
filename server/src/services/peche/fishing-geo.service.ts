@@ -227,20 +227,26 @@ export function resoudreSeuilsFraicheur(
   params: Readonly<Record<string, unknown>> | undefined,
 ): SeuilsFraicheurPeche {
   const jeu = params ?? {};
-  const ageMaxVigMin = lireSeuilHeures(
-    jeu,
-    ["METEO.age_max_vigilances_min"],
-    DEFAUT_AGE_MAX_VIGILANCES_H * 60,
-  );
+  // Même lecture que la consultation d'une zone : clé en heures d'abord,
+  // puis clé du catalogue en minutes.
+  const ageMaxVigH = lireSeuilHeures(jeu, ["age_max.vigilances"], 0);
+  const ageMaxVigMin =
+    ageMaxVigH > 0
+      ? ageMaxVigH * 60
+      : lireSeuilHeures(
+          jeu,
+          ["METEO.age_max_vigilances_min"],
+          DEFAUT_AGE_MAX_VIGILANCES_H * 60,
+        );
   return {
     ageMaxPrevisionsH: lireSeuilHeures(
       jeu,
-      ["METEO.age_max_previsions_h"],
+      ["METEO.age_max_previsions_h", "age_max.previsions"],
       DEFAUT_AGE_MAX_PREVISIONS_H,
     ),
     ageMaxMarinesH: lireSeuilHeures(
       jeu,
-      ["METEO.age_max_marines_h"],
+      ["METEO.age_max_marines_h", "age_max.marines"],
       DEFAUT_AGE_MAX_MARINES_H,
     ),
     ageMaxVigilancesH: ageMaxVigMin / 60,

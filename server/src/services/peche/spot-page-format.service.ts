@@ -10,6 +10,7 @@ import {
   ETAT_FRAICHEUR_INDISPONIBLE,
   MOTIF_METEO_PERIMEE,
   MOTIF_METEO_SOURCE_INDISPONIBLE,
+  SECTEUR_SPOT,
   SECTEUR_ZONE,
   TYPE_DONNEE_HOULE,
   TYPE_DONNEE_PLUIE,
@@ -34,9 +35,15 @@ import {
 } from "../../domain/meteo/index.js";
 import { evaluerTendanceMaree } from "../../domain/peche/index.js";
 import type { CreneauMarinStocke } from "../../types/weather-repository.types.js";
-import { maxMajLe } from "../meteo/weather-read-format.service.js";
+import {
+  ajouterMessagePanne,
+  datesFraicheur,
+} from "../meteo/weather-read-format.service.js";
 import { creerIndisponibilite } from "./fishing-data.service.js";
 import { formaterIsoReunion } from "./fishing-geo.service.js";
+
+/** Durée d'un créneau horaire, en millisecondes. */
+const MS_PAR_HEURE = 3_600_000;
 
 function construireCreneauPrevision(
   jour: string,
@@ -122,9 +129,21 @@ export function construireDonneesMarinesSpot(args: {
   readonly maintenant: Readonly<Date>;
   readonly ageMaxMarinesH: number;
   readonly marineRetiree: boolean;
+  /** Source marine en panne pour ce spot (`P-18`). */
+  readonly sourceEnPanne?: boolean;
 }): DonneesMarines {
   const { spotId, spotNom, lignes, maintenant, ageMaxMarinesH, marineRetiree } =
     args;
+  const panne = (message: string | null): string | null =>
+    ajouterMessagePanne(
+      message,
+      args.sourceEnPanne === true,
+      TYPE_DONNEE_HOULE,
+      {
+        type: SECTEUR_SPOT,
+        nom: spotNom,
+      },
+    );
   if (marineRetiree) {
     return {
       fraicheur: {
@@ -136,7 +155,7 @@ export function construireDonneesMarinesSpot(args: {
     };
   }
   const fraicheurRes = evaluerFraicheur({
-    dateMiseAJourSource: maxMajLe(lignes),
+    ...datesFraicheur(lignes),
     maintenant,
     ageMaxHeures: ageMaxMarinesH,
   });
@@ -151,11 +170,14 @@ export function construireDonneesMarinesSpot(args: {
       spotNom,
       fraicheur,
     );
-    return { fraicheur, creneaux: [], message: indispo.message };
+    return { fraicheur, creneaux: [], message: panne(indispo.message) };
   }
 
   const maintenantMs = maintenant.getTime();
-  const filtres = lignes.filter((l) => l.creneau.getTime() >= maintenantMs);
+  // L'heure en cours reste affichée, comme dans les prévisions de la zone.
+  const filtres = lignes.filter(
+    (l) => l.creneau.getTime() + MS_PAR_HEURE > maintenantMs,
+  );
   const hauteurs = filtres
     .filter(
       (l): l is CreneauMarinStocke & { readonly hauteurMaree: number } =>
@@ -182,5 +204,5 @@ export function construireDonneesMarinesSpot(args: {
     tendanceMaree: tendanceGlobale,
   }));
 
-  return { fraicheur, creneaux, message: null };
+  return { fraicheur, creneaux, message: panne(null) };
 }

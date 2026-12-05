@@ -5,6 +5,12 @@
  *
  * @packageDocumentation
  */
+import {
+  NATURE_DATE_PRODUCTEUR,
+  NATURE_DATE_RECEPTION,
+  type NatureDate,
+} from "@meteosport/shared/constants/weather.constants.js";
+
 import { genererUuidV4 } from "../../libs/crypto/uuid.lib.js";
 import type {
   CreneauMarinStocke,
@@ -46,6 +52,23 @@ export function resoudreMajLe(
   );
 }
 
+/**
+ * Résout la nature de l'horodatage `maj_le` : celle annoncée par la source,
+ * sinon « producteur » si la source a daté sa donnée, « réception » sinon
+ * (`SPEC-METEO-06` cas limite 6).
+ *
+ * @param reponse - Réponse datée de la source.
+ * @returns Nature de la date à enregistrer avec `maj_le`.
+ */
+export function resoudreNatureDate(reponse: ReponseSourceDatee): NatureDate {
+  if (reponse.natureDate === NATURE_DATE_RECEPTION) {
+    return NATURE_DATE_RECEPTION;
+  }
+  return parserDateCollecte(reponse.dateMiseAJour) !== null
+    ? NATURE_DATE_PRODUCTEUR
+    : NATURE_DATE_RECEPTION;
+}
+
 /** Options de persistance d'une réponse collectée. */
 export interface OptionsPersistanceCollecte {
   /** Dépôt météo. */
@@ -60,6 +83,8 @@ export interface OptionsPersistanceCollecte {
   readonly reponse: ReponseSourceDatee;
   /** Horodatage effectif. */
   readonly majLe: Readonly<Date>;
+  /** Nature de l'horodatage (producteur ou réception, `REQ-104`). */
+  readonly natureDate: NatureDate;
 }
 
 /**
@@ -71,7 +96,7 @@ export interface OptionsPersistanceCollecte {
 async function persisterMarines(
   options: Readonly<OptionsPersistanceCollecte>,
 ): Promise<void> {
-  const { depot, sourceId, secteur, reponse, majLe } = options;
+  const { depot, sourceId, secteur, reponse, majLe, natureDate } = options;
   const spotId = secteur.id;
   const bruts = extraireTableauObjets(reponse.donnees, [
     "creneaux",
@@ -88,6 +113,7 @@ async function persisterMarines(
         hauteurMaree: null,
         source: sourceId,
         majLe,
+        natureDate,
       },
     ]);
     return;
@@ -106,6 +132,7 @@ async function persisterMarines(
       hauteurMaree: nombreFini(item.hauteurMerM ?? item.hauteurMaree),
       source: sourceId,
       majLe,
+      natureDate,
     });
   }
   if (creneaux.length > 0) {
@@ -122,7 +149,7 @@ async function persisterMarines(
 async function persisterVigilances(
   options: Readonly<OptionsPersistanceCollecte>,
 ): Promise<void> {
-  const { depot, sourceId, secteur, reponse, majLe } = options;
+  const { depot, sourceId, secteur, reponse, majLe, natureDate } = options;
   const zoneId = secteur.id;
   // Une réponse qui donne directement le niveau de la zone (sans tableau)
   // est une vigilance de ce niveau : sa date reste celle d'une donnée reçue,
@@ -145,6 +172,7 @@ async function persisterVigilances(
         fin: fin !== null && fin.getTime() > debut.getTime() ? fin : null,
         source: sourceId,
         majLe,
+        natureDate,
       });
     }
   }
@@ -160,7 +188,8 @@ async function persisterVigilances(
 export async function persisterReponseCollecte(
   options: Readonly<OptionsPersistanceCollecte>,
 ): Promise<void> {
-  const { depot, typeDonnee, sourceId, secteur, reponse, majLe } = options;
+  const { depot, typeDonnee, sourceId, secteur, reponse, majLe, natureDate } =
+    options;
   if (typeDonnee === "previsions") {
     await persisterPrevisionsEtPluies({
       depot,
@@ -168,6 +197,7 @@ export async function persisterReponseCollecte(
       zoneId: secteur.id,
       reponse,
       majLe,
+      natureDate,
     });
     return;
   }
@@ -186,6 +216,7 @@ export async function persisterReponseCollecte(
       source: sourceId,
       etat: obj?.etat === "ferme" ? "ferme" : "ouvert",
       majLe,
+      natureDate,
     });
   }
 }

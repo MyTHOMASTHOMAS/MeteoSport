@@ -322,6 +322,7 @@ function construireControleurs(
     depotMeteo,
     serviceAlertes,
     zonesMeteo,
+    parametres: serviceParametres,
   });
   const serviceComparateur = creerServiceComparateur({
     horloge,

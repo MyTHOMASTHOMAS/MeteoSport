@@ -7,7 +7,6 @@
  */
 import {
   MOTIF_METEO_HORS_ZONE,
-  MOTIF_METEO_PERIMEE,
   SECTEUR_HORS_ZONE,
   SECTEUR_SENTIER,
   SECTEUR_SPOT,
@@ -111,15 +110,14 @@ function nomsSecteurEtDependants(
 }
 
 /**
- * Cause textuelle selon le motif d'indisponibilité.
+ * Cause textuelle d'une indisponibilité. Une donnée périmée est présentée
+ * comme une donnée non disponible (`SPEC-METEO-06`, scénario « Donnée
+ * périmée ») ; seule la date de la dernière mise à jour la distingue.
  *
- * @param motif - Motif reçu.
- * @returns Fragment verbal (« ne sont plus à jour » / « ne sont pas disponibles »).
+ * @param _motif - Motif reçu (source indisponible ou donnée périmée).
+ * @returns Fragment verbal « ne sont pas disponibles ».
  */
-function causeIndisponibilite(motif: MotifIndisponibiliteMeteo): string {
-  if (motif === MOTIF_METEO_PERIMEE) {
-    return "ne sont plus à jour";
-  }
+function causeIndisponibilite(_motif: MotifIndisponibiliteMeteo): string {
   return "ne sont pas disponibles";
 }
 
@@ -196,4 +194,28 @@ export function formulerMessageIndisponibilite(
     return messageZone(typeLibelle, secteur, entree.motif);
   }
   return `Les ${typeLibelle} ne sont pas disponibles pour « ${secteur.nom} ».`;
+}
+
+/**
+ * Message d'une source en panne pour un élément nommé (`P-18`, `P-19`,
+ * `REQ-103`). Il accompagne la donnée encore à jour (`P-1`) ou le message
+ * d'indisponibilité ; il n'est pas émis quand seul le plafond d'appels arrête
+ * la collecte (`P-16`).
+ *
+ * @param typeDonnee - Type de donnée dont la source est en panne.
+ * @param secteur - Élément nommé.
+ * @returns Message lisible.
+ */
+export function formulerMessagePanne(
+  typeDonnee: EntreeMessageIndisponibilite["typeDonnee"],
+  secteur: Readonly<SecteurMessage>,
+): string {
+  const typeLibelle = libelleTypeDonnee(typeDonnee);
+  const cible =
+    secteur.type === SECTEUR_SPOT
+      ? `le spot « ${secteur.nom} »`
+      : secteur.type === SECTEUR_ZONE
+        ? `la zone « ${secteur.nom} »`
+        : `« ${secteur.nom} »`;
+  return `La source des ${typeLibelle} est en panne pour ${cible}.`;
 }

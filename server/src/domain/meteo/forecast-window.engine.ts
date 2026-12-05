@@ -13,7 +13,9 @@ import {
   ETAT_FRAICHEUR_COURANTE,
   HORIZON_PREVISIONS_JOURS,
   MOTIF_METEO_HORS_ZONE,
+  NATURE_DATE_RECEPTION,
   SECTEUR_HORS_ZONE,
+  type NatureDate,
 } from "@meteosport/shared/constants/weather.constants.js";
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
@@ -51,6 +53,8 @@ export interface ContextePrevisionsZone {
   readonly previsionsHoraires: readonly PrevisionHoraireBrute[];
   readonly instant: string | Date;
   readonly dateMiseAJour?: string | Date | null;
+  /** Nature de `dateMiseAJour` : producteur par défaut (`REQ-104`). */
+  readonly natureDate?: NatureDate;
   readonly ageMaxHeures: number;
   readonly fuseau?: string;
   readonly horizonJours?: number;
@@ -112,8 +116,10 @@ export function preparerPrevisions(
     typeof contexte.horizonJours === "number" && contexte.horizonJours > 0
       ? Math.floor(contexte.horizonJours)
       : HORIZON_PREVISIONS_JOURS;
+  const enReception = contexte.natureDate === NATURE_DATE_RECEPTION;
   const fraicheur = evaluerFraicheur({
-    dateMiseAJourSource: contexte.dateMiseAJour ?? null,
+    dateMiseAJourSource: enReception ? null : (contexte.dateMiseAJour ?? null),
+    dateReception: enReception ? (contexte.dateMiseAJour ?? null) : null,
     ageMaxHeures: contexte.ageMaxHeures,
     maintenant: instant,
   });

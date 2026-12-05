@@ -384,6 +384,7 @@ du jour même au surlendemain (`R-18`, `REQ-031`).
 | `valeur` | Valeur | `DÉCIMAL(7,2)` | O | R | Unité selon le type (§ 1.3) | |
 | `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` | `REQ-113` |
 | `maj_le` | Date de mise à jour | `INSTANT` | O | R | | `REQ-104` |
+| `nature_date` | Nature de la date | `TEXTE(10)` | O | R | `producteur` ou `reception` ; `reception` quand la source ne date pas sa donnée | `SPEC-METEO-06` cas 6 |
 
 #### `historique_pluie` — Relevé de pluie
 
@@ -399,6 +400,7 @@ purgé au-delà de la durée de conservation paramétrée (`R-10`,
 | `hauteur` | Hauteur de pluie (mm) | `DÉCIMAL(6,2)` | O | R | ≥ 0 |
 | `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` (FOURNIR, `mcd.md`) |
 | `maj_le` | Date de mise à jour | `INSTANT` | O | R | |
+| `nature_date` | Nature de la date | `TEXTE(10)` | O | R | `producteur` ou `reception` ; `reception` quand la source ne date pas sa donnée |
 
 #### `vigilance` — Vigilance officielle
 
@@ -410,6 +412,7 @@ purgé au-delà de la durée de conservation paramétrée (`R-10`,
 | `debut` / `fin` | Période de validité | `INSTANT` | O / F | R | `fin > debut` | |
 | `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` | `mcd.md` (FOURNIR) |
 | `maj_le` | Date de mise à jour | `INSTANT` | O | R | | `REQ-104` |
+| `nature_date` | Nature de la date | `TEXTE(10)` | O | R | `producteur` ou `reception` ; `reception` quand la source ne date pas sa donnée | `SPEC-METEO-06` cas 6 |
 
 *Dérivé* : `majeure` (niveau orange ou rouge, à confirmer) ⇒ verdict trail
 jamais favorable, spot de pêche non favorable (`R-19`).
@@ -427,6 +430,7 @@ Série horaire sur 3 jours par spot (`SPEC-METEO-01`, `SPEC-REF-06` AC-5, `SPEC-
 | `hauteur_maree` | Hauteur de marée (m) | `DÉCIMAL(4,2)` | F | R | |
 | `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` (FOURNIR, `mcd.md`) |
 | `maj_le` | Date de mise à jour | `INSTANT` | O | R | `REQ-104` |
+| `nature_date` | Nature de la date | `TEXTE(10)` | O | R | `producteur` ou `reception` ; `reception` quand la source ne date pas sa donnée |
 
 #### `etat_sentier_recu` — Information d'état de sentier
 
@@ -436,6 +440,7 @@ Série horaire sur 3 jours par spot (`SPEC-METEO-01`, `SPEC-REF-06` AC-5, `SPEC-
 | `source` | Source | `TEXTE(50)` | O | R | Clé étrangère `source` ; clé primaire `(sentier_id, source)` : on garde la plus récente | `SPEC-REF-06` |
 | `etat` | État reçu | `ÉNUM(etat_forcable)` | O | R | Entre sources, `fermé` l'emporte | `meteo.puml` |
 | `maj_le` | Date de l'information | `INSTANT` | O | R | Conservé même périmé | `SPEC-REF-06` cas 3 |
+| `nature_date` | Nature de la date | `TEXTE(10)` | O | R | `producteur` ou `reception` ; `reception` quand la source ne date pas sa donnée | `SPEC-METEO-06` cas 6 |
 
 #### `info_sans_correspondance` — Information reçue sans correspondance
 
@@ -454,6 +459,19 @@ Série horaire sur 3 jours par spot (`SPEC-METEO-01`, `SPEC-REF-06` AC-5, `SPEC-
 | `source` | Source | `TEXTE(50)` | O | T | Clé étrangère `source` ; clé primaire `(source, jour)` | `ADR-005` |
 | `jour` | Jour | `DATE` | O | T | | |
 | `nombre` | Appels effectués | `ENTIER` | O | T | Plafond × marge de sécurité ; résiste aux redémarrages | `SPEC-ARCH-05` AC-4 |
+
+#### `panne_source` — Panne en cours d'une source pour un élément
+
+Une ligne par source et par zone, spot ou sentier en panne. Elle est créée au
+premier échec et supprimée au premier essai réussi ; un refus de quota met en
+panne tous les éléments des sources qui partagent ce quota.
+
+| Code | Libellé | Type | Obl. | Nature | Contraintes / règles | Source |
+|---|---|---|---|---|---|---|
+| `source` | Source | `TEXTE(50)` | O | T | Clé étrangère `source` ; clé primaire `(source, secteur_id)` | `P-18` |
+| `type_donnee` | Type de donnée | `TEXTE(20)` | O | T | Type livré par la source | |
+| `secteur_id` | Élément | `TEXTE(50)` | O | T | Zone, spot ou sentier ; sans clé étrangère | `P-19` |
+| `depuis` | En panne depuis | `INSTANT` | O | T | Premier échec, gardé jusqu'à la fin de la panne | |
 
 ### 3.5 Paramétrage
 

@@ -28,6 +28,7 @@ import {
 } from "../../domain/meteo/index.js";
 import { creerDepotCacheMeteo } from "../../libs/db/weather-cache.repository.js";
 import type { Horloge } from "../../types/clock.types.js";
+import type { TypeDonneeSource } from "../../types/weather-source.types.js";
 import type { AccesBdd } from "../../types/database.types.js";
 import type {
   CreneauMarinStocke,
@@ -42,7 +43,9 @@ import {
   lireNomZone,
   lireParametresLecture,
   lireSeuilHeures,
-  maxMajLe,
+  ajouterMessagePanne,
+  datesFraicheur,
+  natureDerniereMaj,
   messageSelonFraicheur,
   type SourceParametresLecture,
 } from "./weather-read-format.service.js";
@@ -63,6 +66,7 @@ export interface DependancesLectureMeteo {
     | "lireDonneesMarines"
     | "lireEtatsSentier"
     | "lireHistoriquePluies"
+    | "estEnPanne"
   >;
   /** Service ou snapshot des paramètres métier. */
   readonly parametres?: SourceParametresLecture;
@@ -141,15 +145,18 @@ export function creerServiceLectureMeteo(
       "creerServiceLectureMeteo : depotMeteo ou accesBdd requis.",
     );
   }
+  const enPanne = (type: TypeDonneeSource, id: string): Promise<boolean> =>
+    depot.estEnPanne?.(type, id) ?? Promise.resolve(false);
 
   const lirePrevisionsZone = async (
     zoneId: string,
   ): Promise<ResultatPrevisionsZone> => {
     const maintenant = horloge.maintenant();
-    const [nomZone, lignes, jeu] = await Promise.all([
+    const [nomZone, lignes, jeu, panne] = await Promise.all([
       lireNomZone(accesBdd, zoneId),
       depot.lirePrevisions(zoneId),
       lireParametresLecture(parametres, accesBdd, horloge),
+      enPanne("previsions", zoneId),
     ]);
     const ageMaxHeures = lireSeuilHeures(
       jeu,
@@ -163,37 +170,39 @@ export function creerServiceLectureMeteo(
       previsionsHoraires: heures,
       instant: maintenant,
       dateMiseAJour: derniereMaj,
+      natureDate: natureDerniereMaj(lignes),
       ageMaxHeures,
       fuseau: FUSEAU_REUNION,
     });
     const etat = etatDeFraicheur(resultat.fraicheur);
-    if (etat === ETAT_FRAICHEUR_COURANTE) {
-      return resultat;
-    }
-    return Object.freeze({
-      ...resultat,
-      message: messageSelonFraicheur(etat, "previsions", {
-        type: SECTEUR_ZONE,
-        nom: nomZone,
-      }),
-    });
+    const secteur = { type: SECTEUR_ZONE, nom: nomZone } as const;
+    const message = ajouterMessagePanne(
+      messageSelonFraicheur(etat, "previsions", secteur),
+      panne,
+      "previsions",
+      secteur,
+    );
+    return message === null
+      ? resultat
+      : Object.freeze({ ...resultat, message });
   };
 
   const lireVigilancesZone = async (
     zoneId: string,
   ): Promise<ResultatVigilancesZone> => {
     const maintenant = horloge.maintenant();
-    const [nomZone, vigilances, jeu] = await Promise.all([
+    const [nomZone, vigilances, jeu, panne] = await Promise.all([
       lireNomZone(accesBdd, zoneId),
       depot.lireVigilances(zoneId),
       lireParametresLecture(parametres, accesBdd, horloge),
+      enPanne("vigilances", zoneId),
     ]);
     const ageHeuresDirect = lireSeuilHeures(jeu, ["age_max.vigilances"], 0);
     const ageMin = lireSeuilHeures(jeu, ["METEO.age_max_vigilances_min"], 0);
     const ageMaxHeures =
       ageHeuresDirect > 0 ? ageHeuresDirect : ageMin > 0 ? ageMin / 60 : 1;
     const fraicheur = evaluerFraicheur({
-      dateMiseAJourSource: maxMajLe(vigilances),
+      ...datesFraicheur(vigilances),
       ageMaxHeures,
       maintenant,
     });
@@ -204,10 +213,15 @@ export function creerServiceLectureMeteo(
       fraicheur,
       vigilances:
         etat === ETAT_FRAICHEUR_COURANTE ? vigilances : Object.freeze([]),
-      message: messageSelonFraicheur(etat, TYPE_DONNEE_VIGILANCE, {
-        type: SECTEUR_ZONE,
-        nom: nomZone,
-      }),
+      message: ajouterMessagePanne(
+        messageSelonFraicheur(etat, TYPE_DONNEE_VIGILANCE, {
+          type: SECTEUR_ZONE,
+          nom: nomZone,
+        }),
+        panne,
+        TYPE_DONNEE_VIGILANCE,
+        { type: SECTEUR_ZONE, nom: nomZone },
+      ),
     });
   };
 
@@ -216,9 +230,10 @@ export function creerServiceLectureMeteo(
     nomSpot?: string,
   ): Promise<ResultatDonneesMarinesSpot> => {
     const maintenant = horloge.maintenant();
-    const [creneaux, jeu] = await Promise.all([
+    const [creneaux, jeu, panne] = await Promise.all([
       depot.lireDonneesMarines(spotId),
       lireParametresLecture(parametres, accesBdd, horloge),
+      enPanne("marines", spotId),
     ]);
     const ageMaxHeures = lireSeuilHeures(
       jeu,
@@ -227,7 +242,7 @@ export function creerServiceLectureMeteo(
     );
     const nom = nomSpot ?? spotId;
     const fraicheur = evaluerFraicheur({
-      dateMiseAJourSource: maxMajLe(creneaux),
+      ...datesFraicheur(creneaux),
       ageMaxHeures,
       maintenant,
     });
@@ -237,10 +252,15 @@ export function creerServiceLectureMeteo(
       nomSpot: nom,
       fraicheur,
       creneaux: etat === ETAT_FRAICHEUR_COURANTE ? creneaux : Object.freeze([]),
-      message: messageSelonFraicheur(etat, TYPE_DONNEE_HOULE, {
-        type: SECTEUR_SPOT,
-        nom,
-      }),
+      message: ajouterMessagePanne(
+        messageSelonFraicheur(etat, TYPE_DONNEE_HOULE, {
+          type: SECTEUR_SPOT,
+          nom,
+        }),
+        panne,
+        TYPE_DONNEE_HOULE,
+        { type: SECTEUR_SPOT, nom },
+      ),
     });
   };
 
@@ -265,7 +285,7 @@ export function creerServiceLectureMeteo(
       null,
     );
     const fraicheur = evaluerFraicheur({
-      dateMiseAJourSource: plusRecent?.majLe ?? null,
+      ...datesFraicheur(plusRecent === null ? [] : [plusRecent]),
       ageMaxHeures,
       maintenant,
     });

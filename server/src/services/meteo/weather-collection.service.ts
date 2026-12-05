@@ -28,8 +28,13 @@ import {
   type ServiceRegistreSources,
 } from "./source-registry.service.js";
 import {
+  finirPanneCollecte,
+  signalerPanneCollecte,
+} from "./weather-collection-outage.service.js";
+import {
   persisterReponseCollecte,
   resoudreMajLe,
+  resoudreNatureDate,
 } from "./weather-collection-persist.service.js";
 import {
   aQuotaDisponible,
@@ -196,11 +201,23 @@ export function creerServiceCollecteMeteo(
           secteur,
           reponse,
           majLe,
+          natureDate: resoudreNatureDate(reponse),
         });
       }
+      await finirPanneCollecte(depot, entree.id, secteur.id);
       return "ok";
     } catch (erreur) {
       const echec = analyserEchecSource(erreur);
+      await signalerPanneCollecte({
+        accesBdd,
+        depot,
+        registre,
+        configValidee,
+        entree,
+        secteur,
+        maintenant,
+        isQuotaRefuse: echec.isQuotaRefuse,
+      });
       if (echec.isQuotaRefuse) {
         const jusquaMs =
           echec.heureRepriseMs ?? prochainMinuitReunionMs(maintenant);

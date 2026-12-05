@@ -26,7 +26,7 @@ import { evaluerEtatSentier } from "../../domain/trail/index.js";
 import type { DepotAdministration } from "../../types/admin-repository.types.js";
 import type { SentierStocke } from "../../types/referential-repository.types.js";
 import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import { maxMajLe } from "../meteo/weather-read-format.service.js";
+import { datesFraicheur } from "../meteo/weather-read-format.service.js";
 import {
   creerIndisponibilite,
   lireCumulPluieZone,
@@ -147,7 +147,7 @@ export async function evaluerSentiersProches(args: {
     }
 
     const fraicheurMeteo = evaluerFraicheur({
-      dateMiseAJourSource: maxMajLe(previsions),
+      ...datesFraicheur(previsions),
       maintenant,
       ageMaxHeures: seuils.ageMaxPrevisionsH,
     });

@@ -32,6 +32,7 @@ export {
 export {
   evaluerFraicheur,
   formulerMessageIndisponibilite,
+  formulerMessagePanne,
   type EntreeFraicheur,
   type EntreeMessageIndisponibilite,
   type ResultatFraicheur,

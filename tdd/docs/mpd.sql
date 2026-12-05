@@ -3,10 +3,15 @@
 -- SGBD    : PostgreSQL 17 + PostGIS 3.5 (image postgis/postgis:17-3.5-alpine)
 -- Sources : tdd/docs/mcd.md, tdd/docs/dictionnaire-donnees.md, ADR-002,
 --           ADR-003, ADR-004, ADR-005
--- Version : v1.1 (04/12/2026) — à relire par l'équipe
+-- Version : v1.2 (05/12/2026) — à relire par l'équipe
 --           v1.1 : profil_forme.taille en NUMERIC(4,1), taille décimale
 --           acceptée (SPEC-AUTH-06 cas limite 3) ; migration
 --           1796342400000_taille-decimale.
+--           v1.2 : nature_date dans chaque table de données datées, pour
+--           relire une date de réception comme telle (SPEC-METEO-06 cas
+--           limite 6, REQ-104) ; migration 1796428800000_nature-date-meteo.
+--           Table technique panne_source : panne en cours par source et par
+--           élément (P-18, P-19) ; migration 1796428800001_panne-source.
 --
 -- Ce script est la référence de la première migration `node-pg-migrate`
 -- (ADR-002). Il est rejouable sur une base vide.
@@ -338,7 +343,8 @@ CREATE INDEX zone_meteo_emprise_gix ON zone_meteo USING GIST (emprise);
 COMMENT ON TABLE zone_meteo IS 'Zone météo ; aucune clé étrangère ne la vise (RG-12). Non-chevauchement vérifié dans domain/ (RG-07).';
 
 -- Spécialisation DONNEE_DATEE (XT) : sur-type absorbé dans chaque sous-type.
--- Chaque table porte maj_le et source (association FOURNIR).
+-- Chaque table porte maj_le et source (association FOURNIR), et la nature
+-- de maj_le : date du producteur ou, à défaut, date de réception (REQ-104).
 
 -- PREVISION_HORAIRE + PRÉVOIR
 CREATE TABLE serie_meteo (
@@ -348,11 +354,13 @@ CREATE TABLE serie_meteo (
   valeur       NUMERIC(7,2)  NOT NULL,
   source       VARCHAR(50)   NOT NULL REFERENCES source (code_source),
   maj_le       TIMESTAMPTZ   NOT NULL,
+  nature_date  VARCHAR(10)   NOT NULL DEFAULT 'producteur',
   PRIMARY KEY (zone_id, creneau, type_donnee),  -- RG-08
   CONSTRAINT serie_meteo_type_ck CHECK (
     type_donnee IN ('pluie', 'vent', 'temperature', 'ensoleillement')
   ),
-  CONSTRAINT serie_meteo_heure_pleine_ck CHECK (EXTRACT(EPOCH FROM creneau)::BIGINT % 3600 = 0)
+  CONSTRAINT serie_meteo_heure_pleine_ck CHECK (EXTRACT(EPOCH FROM creneau)::BIGINT % 3600 = 0),
+  CONSTRAINT serie_meteo_nature_date_ck CHECK (nature_date IN ('producteur', 'reception'))
 );
 CREATE INDEX serie_meteo_creneau_idx ON serie_meteo (creneau);
 COMMENT ON TABLE serie_meteo IS 'Prévision horaire (MCD : PREVISION_HORAIRE), fenêtre glissante de 3 jours.';
@@ -364,9 +372,11 @@ CREATE TABLE historique_pluie (
   hauteur  NUMERIC(6,2) NOT NULL,
   source   VARCHAR(50)  NOT NULL REFERENCES source (code_source),
   maj_le   TIMESTAMPTZ  NOT NULL,
+  nature_date VARCHAR(10)  NOT NULL DEFAULT 'producteur',
   PRIMARY KEY (zone_id, creneau),  -- RG-08
   CONSTRAINT historique_pluie_hauteur_ck CHECK (hauteur >= 0),
-  CONSTRAINT historique_pluie_heure_pleine_ck CHECK (EXTRACT(EPOCH FROM creneau)::BIGINT % 3600 = 0)
+  CONSTRAINT historique_pluie_heure_pleine_ck CHECK (EXTRACT(EPOCH FROM creneau)::BIGINT % 3600 = 0),
+  CONSTRAINT historique_pluie_nature_date_ck CHECK (nature_date IN ('producteur', 'reception'))
 );
 -- Purge au-delà de pluies.duree_conservation (RG-13).
 CREATE INDEX historique_pluie_creneau_idx ON historique_pluie (creneau);
@@ -381,7 +391,9 @@ CREATE TABLE vigilance (
   fin      TIMESTAMPTZ,
   source   VARCHAR(50)  NOT NULL REFERENCES source (code_source),
   maj_le   TIMESTAMPTZ  NOT NULL,
-  CONSTRAINT vigilance_periode_ck CHECK (fin IS NULL OR fin > debut)
+  nature_date VARCHAR(10)  NOT NULL DEFAULT 'producteur',
+  CONSTRAINT vigilance_periode_ck CHECK (fin IS NULL OR fin > debut),
+  CONSTRAINT vigilance_nature_date_ck CHECK (nature_date IN ('producteur', 'reception'))
 );
 CREATE INDEX vigilance_zone_debut_idx ON vigilance (zone_id, debut);
 COMMENT ON TABLE vigilance IS 'Vigilance officielle ; niveaux non fermés tant que SPEC-METEO-06 est ouvert.';
@@ -395,11 +407,13 @@ CREATE TABLE donnees_marines (
   hauteur_maree  NUMERIC(4,2),
   source         VARCHAR(50)  NOT NULL REFERENCES source (code_source),
   maj_le         TIMESTAMPTZ  NOT NULL,
+  nature_date    VARCHAR(10)  NOT NULL DEFAULT 'producteur',
   PRIMARY KEY (spot_id, creneau),  -- RG-08
   CONSTRAINT donnees_marines_positif_ck CHECK (
     (houle IS NULL OR houle >= 0) AND (vent IS NULL OR vent >= 0)
   ),
-  CONSTRAINT donnees_marines_heure_pleine_ck CHECK (EXTRACT(EPOCH FROM creneau)::BIGINT % 3600 = 0)
+  CONSTRAINT donnees_marines_heure_pleine_ck CHECK (EXTRACT(EPOCH FROM creneau)::BIGINT % 3600 = 0),
+  CONSTRAINT donnees_marines_nature_date_ck CHECK (nature_date IN ('producteur', 'reception'))
 );
 CREATE INDEX donnees_marines_creneau_idx ON donnees_marines (creneau);
 COMMENT ON TABLE donnees_marines IS 'Série horaire marine par spot (MCD : DONNEE_MARINE).';
@@ -410,8 +424,10 @@ CREATE TABLE etat_sentier_recu (
   source      VARCHAR(50)  NOT NULL REFERENCES source (code_source),
   etat        VARCHAR(10)  NOT NULL,
   maj_le      TIMESTAMPTZ  NOT NULL,
+  nature_date VARCHAR(10)  NOT NULL DEFAULT 'producteur',
   PRIMARY KEY (sentier_id, source),  -- RG-09 : le plus récent par sentier et par source
-  CONSTRAINT etat_sentier_recu_etat_ck CHECK (etat IN ('ouvert', 'ferme'))
+  CONSTRAINT etat_sentier_recu_etat_ck CHECK (etat IN ('ouvert', 'ferme')),
+  CONSTRAINT etat_sentier_recu_nature_date_ck CHECK (nature_date IN ('producteur', 'reception'))
 );
 COMMENT ON TABLE etat_sentier_recu IS 'Dernier état reçu par sentier et par source, conservé même périmé.';
 
@@ -434,6 +450,19 @@ CREATE TABLE compteur_appels (
   CONSTRAINT compteur_appels_nombre_ck CHECK (nombre >= 0)
 );
 COMMENT ON TABLE compteur_appels IS 'Compteur quotidien d''appels par source (ADR-005). Hors MCD.';
+
+CREATE TABLE panne_source (
+  source       VARCHAR(50)  NOT NULL REFERENCES source (code_source),
+  type_donnee  VARCHAR(20)  NOT NULL,
+  secteur_id   VARCHAR(50)  NOT NULL,  -- zone, spot ou sentier (sans clé étrangère, RG-12)
+  depuis       TIMESTAMPTZ  NOT NULL,
+  PRIMARY KEY (source, secteur_id),
+  CONSTRAINT panne_source_type_ck CHECK (
+    type_donnee IN ('previsions', 'marines', 'vigilances', 'etat_sentiers', 'points_eau')
+  )
+);
+CREATE INDEX panne_source_secteur_idx ON panne_source (type_donnee, secteur_id);
+COMMENT ON TABLE panne_source IS 'Panne en cours par source et par élément (P-18, P-19). Hors MCD.';
 
 -- ============================================================================
 -- 6. Paramétrage (texte actuel d'ADR-003, option C)
