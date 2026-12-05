@@ -135,7 +135,11 @@ const CONNECTEURS_PREVUS = Object.freeze([
     element: NOM_SPOT,
     /** Houle 08h locale dans la fixture. */
     valeurAttendue: 1.2,
-    motifValeur: /1[,.]2/,
+    /**
+     * Houle de la fixture encore affichée : 1,2 m à 08h, puis 1,15 m, 1,05 m
+     * et 0,95 m une fois l'heure de 08h passée (lecture de 14h07).
+     */
+    motifValeur: /1[,.]2|1[,.]15|1[,.]05|0[,.]95/,
     peutFournirDate: false,
     urls: Object.freeze([`${URL_MARINE}/v1/marine`]),
   }),
@@ -145,7 +149,11 @@ const CONNECTEURS_PREVUS = Object.freeze([
     typeDonnee: "vigilances",
     element: NOM_ZONE,
     valeurAttendue: "vert",
-    motifValeur: /vert|color_id.?1|niveau.?1|vigilance/i,
+    /**
+     * Niveau reçu, et non le mot « vigilance », que contient aussi le
+     * message d'indisponibilité.
+     */
+    motifValeur: /niveau":"vert|color_id.?1|niveau":"?1/i,
     peutFournirDate: true,
     urls: Object.freeze([
       `${URL_VIGILANCE}/v1/vigilance/outremer`,
@@ -641,6 +649,8 @@ function extraireNature(o: Record<string, unknown>): BlocLu["nature"] {
     o.kind,
     (o.fraicheur as { typeHorodatage?: unknown } | undefined)?.typeHorodatage,
     (o.fraicheur as { natureDate?: unknown } | undefined)?.natureDate,
+    (o.fraicheur as { dateDonnee?: { nature?: unknown } | null } | undefined)
+      ?.dateDonnee?.nature,
   ];
   for (const c of candidats) {
     if (typeof c !== "string") continue;
@@ -675,6 +685,9 @@ function extraireDate(o: Record<string, unknown>): string | null {
     o.date,
     (o.fraicheur as { dateReception?: unknown } | undefined)?.dateReception,
     (o.fraicheur as { dateMiseAJour?: unknown } | undefined)?.dateMiseAJour,
+    // Contrat partagé `schemaFraicheur` : date et nature dans `dateDonnee`.
+    (o.fraicheur as { dateDonnee?: { date?: unknown } | null } | undefined)
+      ?.dateDonnee?.date,
   ];
   for (const c of candidats) {
     if (typeof c === "string" && c.trim().length > 0) return c;
@@ -714,7 +727,12 @@ function noeudsPourType(
 }
 
 function lireBloc(reponse: unknown, meta: MetaConnecteur): BlocLu {
-  const noeuds = noeudsPourType(reponse, meta);
+  // Seuls les blocs datés de la donnée (ceux qui portent leur fraîcheur) sont
+  // lus : un nœud englobant, comme la racine de l'itinéraire, porterait aussi
+  // les messages d'autres données (points d'eau…), hors de ce cas.
+  const tous = noeudsPourType(reponse, meta);
+  const dates = tous.filter((n) => n.fraicheur !== undefined);
+  const noeuds = dates.length > 0 ? dates : tous;
   if (noeuds.length === 0) {
     return {
       present: false,
@@ -739,11 +757,13 @@ function lireBloc(reponse: unknown, meta: MetaConnecteur): BlocLu {
     /indisponible|périm|perime|non disponible/.test(texte) ||
     noeuds.some((n) => n.indisponible === true || n.disponible === false);
 
+  // L'élément est nommé par la réponse qui contient le bloc daté.
+  const texteReponse = texteSerre(tous);
   const elementNomme =
-    texte.includes(meta.element.toLowerCase()) ||
+    texteReponse.includes(meta.element.toLowerCase()) ||
     (meta.typeDonnee === "marines"
-      ? texte.includes("spot")
-      : texte.includes("zone") || texte.includes(ID_ZONE));
+      ? texteReponse.includes("spot")
+      : texteReponse.includes("zone") || texteReponse.includes(ID_ZONE));
 
   return {
     present: true,
