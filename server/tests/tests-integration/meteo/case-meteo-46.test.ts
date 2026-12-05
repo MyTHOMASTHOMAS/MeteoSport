@@ -502,7 +502,6 @@ async function demarrerApplication(options: {
       "age_max.previsions": AGE_AUTRES_H,
       "age_max.marines": AGE_AUTRES_H,
       "age_max.etat_sentiers": AGE_AUTRES_H,
-      "age_max.points_eau": AGE_AUTRES_H,
     }),
     catalogueSources: gelerProfond({
       [options.vigilances.id]: {

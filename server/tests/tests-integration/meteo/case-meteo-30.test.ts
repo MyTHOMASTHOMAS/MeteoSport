@@ -688,7 +688,6 @@ async function demarrer(n: Situation | "deux-zones"): Promise<ContexteApp> {
       "age_max.marines": AGE_MAX_H,
       "age_max.vigilances": AGE_MAX_H,
       "age_max.etat_sentiers": AGE_MAX_H,
-      "age_max.points_eau": AGE_MAX_H,
     }),
     catalogueSources: gelerProfond(
       Object.fromEntries(

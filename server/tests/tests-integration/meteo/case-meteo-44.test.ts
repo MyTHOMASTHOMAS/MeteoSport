@@ -452,7 +452,6 @@ async function demarrerApplication(options: {
       "age_max.marines": AGE_MAX_H,
       "age_max.vigilances": AGE_MAX_H,
       "age_max.etat_sentiers": AGE_MAX_H,
-      "age_max.points_eau": AGE_MAX_H,
     }),
   }) as unknown as DependancesApplication;
 
