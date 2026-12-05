@@ -210,7 +210,7 @@ export function construireLotPersistance(params: {
           id: pe.id,
           nom: pe.nom ?? null,
           position: versPointZ(pe.position),
-          sourceMajLe: pe.dateMiseAJourSource ?? null,
+          sourceMajLe: instantSource(pe.dateMiseAJourSource ?? null),
           sentierIds: Object.freeze([...(pe.sentierIds ?? [])].sort()),
         }),
       ),
@@ -249,4 +249,18 @@ export function construireLotPersistance(params: {
     ),
     retraits: Object.freeze([...params.retraits]),
   });
+}
+
+/**
+ * Date de la source d'un point d'eau importé, en instant : un jour seul
+ * (`AAAA-MM-JJ`) vaut minuit, heure de La Réunion (`REQ-104`).
+ *
+ * @param brute - Date ou instant ISO 8601 du fichier, ou `null`.
+ * @returns Instant ISO 8601 avec fuseau, ou `null`.
+ */
+function instantSource(brute: string | null): string | null {
+  if (brute === null) {
+    return null;
+  }
+  return /^\d{4}-\d{2}-\d{2}$/.test(brute) ? `${brute}T00:00:00+04:00` : brute;
 }

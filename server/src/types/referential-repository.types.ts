@@ -90,7 +90,7 @@ export interface PointEauStocke {
   readonly nom: string | null;
   /** Position à altitude. */
   readonly position: PointZ;
-  /** Date de mise à jour de la source (`AAAA-MM-JJ`), `null` si inconnue. */
+  /** Instant de mise à jour de la source (ISO 8601), `null` si inconnu. */
   readonly sourceMajLe: string | null;
   /** Sentiers jalonnés, triés par identifiant. */
   readonly sentierIds: readonly string[];

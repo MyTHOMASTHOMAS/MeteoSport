@@ -210,6 +210,11 @@ export function formulerMessagePanne(
   typeDonnee: EntreeMessageIndisponibilite["typeDonnee"],
   secteur: Readonly<SecteurMessage>,
 ): string {
+  if (typeDonnee === TYPE_DONNEE_ETAT_SENTIER) {
+    // L'état reste « disponible par défaut » (R-02) : le message dit que la
+    // source qui le confirmerait est indisponible.
+    return `L'état de « ${secteur.nom} » n'est pas confirmé : sa source est indisponible (en panne).`;
+  }
   const typeLibelle = libelleTypeDonnee(typeDonnee);
   const cible =
     secteur.type === SECTEUR_SPOT

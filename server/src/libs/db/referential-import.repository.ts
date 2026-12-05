@@ -295,7 +295,7 @@ async function upsertPointEau(
   if (!existe) {
     await tx.query(
       `INSERT INTO point_eau (id, position, nom, source_maj_le)
-       VALUES ($1, ${geomDepuisParam(2)}, $3, $4::date)`,
+       VALUES ($1, ${geomDepuisParam(2)}, $3, $4::timestamptz)`,
       [point.id, geoJsonTexte(point.position), point.nom, point.sourceMajLe],
     );
   } else {
@@ -303,7 +303,7 @@ async function upsertPointEau(
       `UPDATE point_eau SET
          position = ${geomDepuisParam(2)},
          nom = $3,
-         source_maj_le = $4::date
+         source_maj_le = $4::timestamptz
        WHERE id = $1`,
       [point.id, geoJsonTexte(point.position), point.nom, point.sourceMajLe],
     );

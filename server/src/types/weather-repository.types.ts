@@ -212,6 +212,15 @@ export interface DepotMeteo {
   readonly consignerInfoSansCorrespondance: (
     info: InfoSansCorrespondance,
   ) => Promise<void>;
+  /**
+   * Enregistre les points d'eau reçus d'une source pour un sentier, avec la
+   * date de la source, et les rattache à ce sentier (`SPEC-REF-03` AC-4).
+   */
+  readonly enregistrerPointsEauSource?: (
+    sentierId: string,
+    points: readonly PointEauRecu[],
+    sourceMajLe: Date,
+  ) => Promise<void>;
   /** Met une source en panne pour un élément ; garde le début d'une panne en cours (`P-18`). */
   readonly signalerPanne?: (panne: PanneSource) => Promise<void>;
   /** Termine la panne d'une source pour un élément (premier essai réussi). */
@@ -221,6 +230,20 @@ export interface DepotMeteo {
     typeDonnee: TypeDonneeSource,
     secteurId: string,
   ) => Promise<boolean>;
+}
+
+/** Point d'eau reçu d'une source externe, déjà identifié en base. */
+export interface PointEauRecu {
+  /** Identifiant stable du point (dérivé de la source et de son identifiant). */
+  readonly id: string;
+  /** Nom du point, `null` si absent. */
+  readonly nom: string | null;
+  /** Latitude WGS 84. */
+  readonly latitude: number;
+  /** Longitude WGS 84. */
+  readonly longitude: number;
+  /** Altitude en mètres ; absente, elle est lue sur le tracé du sentier. */
+  readonly altitude: number | null;
 }
 
 /** Panne en cours d'une source pour un élément (table `panne_source`). */

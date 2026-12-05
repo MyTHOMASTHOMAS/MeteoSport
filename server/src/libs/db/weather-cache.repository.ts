@@ -22,6 +22,7 @@ import type {
   EtatSentierRecuStocke,
   InfoSansCorrespondance,
   PeriodeLecture,
+  PointEauRecu,
   PrevisionHoraireStockee,
   RelevePluieStocke,
   VigilanceStockee,
@@ -448,6 +449,47 @@ export function creerDepotCacheMeteo(
     return r.rowCount ?? 0;
   };
 
+  const enregistrerPointsEauSource = async (
+    sentierId: string,
+    points: readonly PointEauRecu[],
+    sourceMajLe: Date,
+  ): Promise<void> => {
+    await accesBdd.transaction(async (tx) => {
+      for (const p of points) {
+        // Altitude absente : celle du tracé au point le plus proche.
+        await tx.query(
+          `WITH t AS (SELECT trace FROM sentier WHERE id = $6),
+                p AS (SELECT ST_SetSRID(ST_MakePoint($3, $4), 4326) AS g)
+           INSERT INTO point_eau (id, position, nom, source_maj_le)
+           SELECT $1,
+                  ST_SetSRID(ST_MakePoint($3, $4, COALESCE($5::float8,
+                    ST_Z(ST_LineInterpolatePoint(t.trace,
+                      ST_LineLocatePoint(t.trace, p.g))), 0)), 4326),
+                  $2, $7
+           FROM t, p
+           ON CONFLICT (id) DO UPDATE SET
+             position = EXCLUDED.position,
+             nom = EXCLUDED.nom,
+             source_maj_le = EXCLUDED.source_maj_le`,
+          [
+            p.id,
+            p.nom,
+            p.longitude,
+            p.latitude,
+            p.altitude,
+            sentierId,
+            sourceMajLe,
+          ],
+        );
+        await tx.query(
+          `INSERT INTO point_eau_sentier (point_eau_id, sentier_id)
+           VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+          [p.id, sentierId],
+        );
+      }
+    });
+  };
+
   const consignerInfoSansCorrespondance = async (
     info: InfoSansCorrespondance,
   ): Promise<void> => {
@@ -480,5 +522,6 @@ export function creerDepotCacheMeteo(
     lireHistoriquePluies,
     purgerHistoriquePluies,
     consignerInfoSansCorrespondance,
+    enregistrerPointsEauSource,
   });
 }

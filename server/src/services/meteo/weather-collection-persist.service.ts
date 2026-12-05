@@ -11,10 +11,14 @@ import {
   type NatureDate,
 } from "@meteosport/shared/constants/weather.constants.js";
 
-import { genererUuidV4 } from "../../libs/crypto/uuid.lib.js";
+import {
+  genererUuidStable,
+  genererUuidV4,
+} from "../../libs/crypto/uuid.lib.js";
 import type {
   CreneauMarinStocke,
   DepotMeteo,
+  PointEauRecu,
   VigilanceStockee,
 } from "../../types/weather-repository.types.js";
 import type {
@@ -180,6 +184,46 @@ async function persisterVigilances(
 }
 
 /**
+ * Persiste les points d'eau d'un sentier reçus d'une source externe, avec la
+ * date de la source (`SPEC-REF-03` AC-4, `REQ-104`).
+ *
+ * @param options - Paramètres de persistance.
+ * @returns Promesse résolue après écriture.
+ */
+async function persisterPointsEau(
+  options: Readonly<OptionsPersistanceCollecte>,
+): Promise<void> {
+  const { depot, sourceId, secteur, reponse, majLe } = options;
+  const bruts = extraireTableauObjets(reponse.donnees, ["points", "pointsEau"]);
+  if (bruts === null || depot.enregistrerPointsEauSource === undefined) {
+    return;
+  }
+  const points: PointEauRecu[] = [];
+  for (const item of bruts) {
+    const latitude = nombreFini(item.latitude);
+    const longitude = nombreFini(item.longitude);
+    if (
+      typeof item.id !== "string" ||
+      latitude === null ||
+      longitude === null
+    ) {
+      continue;
+    }
+    points.push({
+      // Même source et même identifiant : même point d'eau mis à jour.
+      id: genererUuidStable(`${sourceId}:${item.id}`),
+      nom: typeof item.nom === "string" ? item.nom : null,
+      latitude,
+      longitude,
+      altitude: nombreFini(item.altitude),
+    });
+  }
+  if (points.length > 0) {
+    await depot.enregistrerPointsEauSource(secteur.id, points, majLe);
+  }
+}
+
+/**
  * Persiste une réponse datée dans le dépôt météo selon le type de donnée.
  *
  * @param options - Dépôt, type de donnée, source, secteur, réponse et date.
@@ -207,6 +251,10 @@ export async function persisterReponseCollecte(
   }
   if (typeDonnee === "vigilances") {
     await persisterVigilances(options);
+    return;
+  }
+  if (typeDonnee === "points_eau") {
+    await persisterPointsEau(options);
     return;
   }
   if (typeDonnee === "etat_sentiers") {

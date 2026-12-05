@@ -330,21 +330,21 @@ export function creerReferentialRepository(
             id: string;
             nom: string | null;
             position_geojson: unknown;
-            source_maj_le: string | null;
+            source_maj_le: Date | null;
           }>(
             `SELECT id, nom, ST_AsGeoJSON(position)::json AS position_geojson,
-                    source_maj_le::text AS source_maj_le
+                    source_maj_le
              FROM point_eau ORDER BY id ASC`,
           )
         : await accesBdd.query<{
             id: string;
             nom: string | null;
             position_geojson: unknown;
-            source_maj_le: string | null;
+            source_maj_le: Date | null;
           }>(
             `SELECT pe.id, pe.nom,
                     ST_AsGeoJSON(pe.position)::json AS position_geojson,
-                    pe.source_maj_le::text AS source_maj_le
+                    pe.source_maj_le
              FROM point_eau pe
              INNER JOIN point_eau_sentier pes ON pes.point_eau_id = pe.id
              WHERE pes.sentier_id = $1
@@ -363,7 +363,7 @@ export function creerReferentialRepository(
           id: ligne.id,
           nom: ligne.nom,
           position: parserPointZ(ligne.position_geojson),
-          sourceMajLe: ligne.source_maj_le,
+          sourceMajLe: ligne.source_maj_le?.toISOString() ?? null,
           sentierIds: Object.freeze(liens.rows.map((l) => l.sentier_id)),
         }),
       );

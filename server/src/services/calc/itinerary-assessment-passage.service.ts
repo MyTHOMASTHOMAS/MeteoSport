@@ -52,6 +52,8 @@ export interface EntreeEvaluationItineraire {
   readonly zoneIds?: readonly string[];
   readonly sentierIds?: readonly string[];
   readonly pointsEau?: readonly Record<string, unknown>[];
+  /** Source des points d'eau en panne pour un sentier du trajet (`P-18`). */
+  readonly isSourcePointsEauEnPanne?: boolean;
   readonly pointSoleil?: EntreeContexteCalcul["pointSoleil"];
   readonly sentierConsulte?: EntreeContexteCalcul["sentierConsulte"];
   readonly tablesRegles?: EntreeContexteCalcul["tablesRegles"];

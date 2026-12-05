@@ -10,7 +10,11 @@ import {
   SENS_PASSAGE_RETOUR,
   type SensPassage,
 } from "@meteosport/shared/constants/trail.constants.js";
-import { NATURE_DATE_PRODUCTEUR } from "@meteosport/shared/constants/weather.constants.js";
+import {
+  NATURE_DATE_PRODUCTEUR,
+  SECTEUR_SENTIER,
+  TYPE_DONNEE_ETAT_SENTIER,
+} from "@meteosport/shared/constants/weather.constants.js";
 import type { DateDonnee } from "@meteosport/shared/types/common.types.js";
 import type { SentierItineraire } from "@meteosport/shared/types/itinerary.types.js";
 
@@ -29,6 +33,7 @@ import type { ForcageStocke } from "../../types/admin-repository.types.js";
 import type { SentierStocke } from "../../types/referential-repository.types.js";
 import type { DepotMeteo } from "../../types/weather-repository.types.js";
 import type { ServiceAlertes } from "../admin/alert.service.js";
+import { ajouterMessagePanne } from "../meteo/weather-read-format.service.js";
 import type { PassageMeteoEvalue } from "../calc/itinerary-assessment.service.js";
 import type { GrapheSentiersEnMemoire } from "../referential/trail-graph.service.js";
 import { evaluerCriteresCumulSentier } from "./trail-criteria-cumul.service.js";
@@ -174,7 +179,7 @@ export async function construireSentiersItineraire(params: {
   >;
   readonly depotMeteo: Pick<
     DepotMeteo,
-    "lireEtatsSentier" | "lireHistoriquePluies"
+    "lireEtatsSentier" | "lireHistoriquePluies" | "estEnPanne"
   >;
   readonly maintenant: Date;
   readonly dateDepart: Date;
@@ -191,6 +196,8 @@ export async function construireSentiersItineraire(params: {
   for (const id of ordreIds) {
     const stocke = params.sentiersParId.get(id);
     const infosEtat = await params.depotMeteo.lireEtatsSentier(id);
+    const isEtatEnPanne =
+      (await params.depotMeteo.estEnPanne?.("etat_sentiers", id)) ?? false;
     const forcagesSentier = params.forcagesTous.filter(
       (f) => f.sentierId === id,
     );
@@ -279,7 +286,12 @@ export async function construireSentiersItineraire(params: {
           mapperRegleEtat(r, null),
         ),
         alerte: evalEtat.alertes[0] ?? null,
-        message: evalEtat.message ?? null,
+        message: ajouterMessagePanne(
+          evalEtat.message ?? null,
+          isEtatEnPanne,
+          TYPE_DONNEE_ETAT_SENTIER,
+          { type: SECTEUR_SENTIER, nom: stocke?.nom ?? id },
+        ),
       },
       alertes: [...alertesAffichees],
     });

@@ -146,7 +146,7 @@ package "Référentiels" {
     {field} PK id : uuid
     {field} position : geometry(PointZ, 4326)  «GIST»
     {field} nom ? : varchar(200)
-    {field} source_maj_le ? : date
+    {field} source_maj_le ? : timestamptz
   }
   class point_eau_sentier <<table>> {
     {field} PK,FK point_eau_id : uuid

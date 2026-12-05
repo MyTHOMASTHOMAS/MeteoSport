@@ -260,7 +260,7 @@ par ordre lexicographique en cas de frontière) (`ADR-002`).
 | `id` | Identifiant | `ID` | O | I | | `SPEC-REF-03` |
 | `position` | Position | `POINT Z` | O | I | Refusé si trop éloigné du tracé de son sentier (distance paramétrée) | `SPEC-REF-03` cas 3 |
 | `nom` | Nom | `TEXTE(200)` | F | I | | |
-| `source_maj_le` | Date de la source | `DATE` | F | I | Présente si source externe | `SPEC-REF-03` AC-4 |
+| `source_maj_le` | Date et heure de la source | `INSTANT` | F | I | Présente si source externe | `SPEC-REF-03` AC-4 |
 | `point_eau_sentier.point_eau_id` / `.sentier_id` | Sentiers concernés | `ID` × 2 | O | I | Au moins 1 sentier | `ADR-002` |
 
 Toujours présenté comme **indicatif**, avec l'avertissement `R-09` ; ne réduit

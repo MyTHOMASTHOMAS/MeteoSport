@@ -62,7 +62,7 @@ export interface DependancesAssemblageTrajet {
   >;
   readonly depotMeteo: Pick<
     DepotMeteo,
-    "lireEtatsSentier" | "lireHistoriquePluies"
+    "lireEtatsSentier" | "lireHistoriquePluies" | "estEnPanne"
   >;
   readonly zonesMeteo?: readonly ZoneMeteo[];
   readonly serviceEvaluation: ServiceEvaluationItineraire;
@@ -162,6 +162,14 @@ export async function assemblerTrajetComplet(
   ]);
 
   const zoneIds = [...new Set(zoneParSentier.values())];
+  // Source des points d'eau en panne pour un sentier du trajet (`P-18`).
+  const pannesEau = await Promise.all(
+    sentierIds.map(
+      (id) =>
+        deps.depotMeteo.estEnPanne?.("points_eau", id) ??
+        Promise.resolve(false),
+    ),
+  );
   const pointsEauSentiers: PointEauStocke[] = pointsEauTous.filter((pe) =>
     pe.sentierIds.some((id) => sentierIds.includes(id)),
   );
@@ -190,6 +198,7 @@ export async function assemblerTrajetComplet(
       dateMiseAJourSource: pe.sourceMajLe,
     })),
     nomsReferentiel: sentierIds.map((id) => sentiersParId.get(id)?.nom ?? id),
+    isSourcePointsEauEnPanne: pannesEau.some((p) => p),
   });
 
   const sentiersItineraire = await construireSentiersItineraire({

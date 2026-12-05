@@ -65,6 +65,13 @@ function requeteMajParType(typeDonnee: TypeDonneeSource): string | null {
   if (typeDonnee === "etat_sentiers") {
     return `SELECT MAX(maj_le) AS maj_le FROM etat_sentier_recu WHERE source = $1 AND sentier_id = $2`;
   }
+  if (typeDonnee === "points_eau") {
+    // point_eau ne garde pas sa source : seule la date du sentier compte.
+    return `SELECT MAX(pe.source_maj_le) AS maj_le
+            FROM point_eau pe
+            JOIN point_eau_sentier pes ON pes.point_eau_id = pe.id
+            WHERE $1::text IS NOT NULL AND pes.sentier_id = $2`;
+  }
   return null;
 }
 
@@ -224,7 +231,11 @@ export async function listerSecteurs(
   typeDonnee: TypeDonneeSource,
   configValidee: Partial<AppConfig> | undefined,
 ): Promise<readonly SecteurCollecte[]> {
-  if (typeDonnee === "marines" || typeDonnee === "etat_sentiers") {
+  if (
+    typeDonnee === "marines" ||
+    typeDonnee === "etat_sentiers" ||
+    typeDonnee === "points_eau"
+  ) {
     const requete =
       typeDonnee === "marines"
         ? `SELECT s.id, a.nom, ST_Y(s.position) AS lat, ST_X(s.position) AS lon

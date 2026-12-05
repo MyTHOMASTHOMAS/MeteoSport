@@ -137,6 +137,11 @@ export function creerServiceEvaluationItineraire(
 
     const contexteEnrichi = Object.freeze({
       ...contexte,
+      ...sourcePointsEauDuParcours(
+        entree.pointsEau,
+        contexte.parametres,
+        entree.isSourcePointsEauEnPanne === true,
+      ),
       trajet,
       tempsParcours: tempsParcours ?? undefined,
       passages,
@@ -181,4 +186,47 @@ export function creerServiceEvaluationItineraire(
     evaluer,
     evaluerItineraire: evaluer,
   });
+}
+
+/**
+ * Source des points d'eau du parcours, déduite des points eux-mêmes : sans
+ * date de source externe, ce sont des points du référentiel, toujours
+ * disponibles ; sinon la date la plus récente est comparée à l'âge maximal
+ * paramétré (`SPEC-REF-03` AC-4, `R-07`, `REQ-104`).
+ *
+ * @param points - Points d'eau candidats du parcours.
+ * @param parametres - Paramètres courants du calcul.
+ * @param isEnPanne - Source en panne : aucun point n'est supposé (`R-07`).
+ * @returns Source et âge maximal en jours à ajouter au contexte.
+ */
+function sourcePointsEauDuParcours(
+  points: readonly Record<string, unknown>[] | undefined,
+  parametres: Readonly<Record<string, unknown>>,
+  isEnPanne: boolean,
+): {
+  readonly sourcePointsEau: {
+    readonly etat: string;
+    readonly dateMiseAJour?: string;
+  };
+  readonly parametres: Readonly<Record<string, unknown>>;
+} {
+  const dates = (points ?? [])
+    .map((p) => p.dateMiseAJourSource)
+    .filter((d): d is string => typeof d === "string" && d.length > 0)
+    .sort((a, b) => Date.parse(b) - Date.parse(a));
+  const heures = Number(parametres["age_max.points_eau"]);
+  const jours = Number(parametres["REF.age_max_source_points_eau_j"]);
+  const ageMaxPointsEauJours =
+    Number.isFinite(heures) && heures > 0
+      ? heures / 24
+      : Number.isFinite(jours) && jours > 0
+        ? jours
+        : parametres.ageMaxPointsEauJours;
+  return {
+    sourcePointsEau: {
+      etat: isEnPanne ? "indisponible" : "courante",
+      ...(dates[0] === undefined ? {} : { dateMiseAJour: dates[0] }),
+    },
+    parametres: Object.freeze({ ...parametres, ageMaxPointsEauJours }),
+  };
 }

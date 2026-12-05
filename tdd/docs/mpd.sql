@@ -227,7 +227,7 @@ CREATE TABLE point_eau (
   id             UUID                    PRIMARY KEY,
   position       geometry(PointZ, 4326)  NOT NULL,
   nom            VARCHAR(200),
-  source_maj_le  DATE
+  source_maj_le  TIMESTAMPTZ
 );
 CREATE INDEX point_eau_position_gix ON point_eau USING GIST (position);
 

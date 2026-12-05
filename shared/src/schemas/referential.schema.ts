@@ -69,8 +69,12 @@ export const schemaPointEau = z.object({
     .array(schemaIdentifiantReferentiel)
     .min(1, { message: "Un point d'eau est rattaché à au moins un sentier." }),
   sourceMajLe: z
-    .string()
-    .date("Date de mise à jour de la source invalide (AAAA-MM-JJ).")
+    .union([z.string().date(), z.string().datetime({ offset: true })], {
+      errorMap: () => ({
+        message:
+          "Date de mise à jour de la source invalide : AAAA-MM-JJ ou date ISO 8601 avec fuseau attendue.",
+      }),
+    })
     .nullable()
     .default(null),
   estIndicatif: z
