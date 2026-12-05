@@ -12,7 +12,8 @@
     "cli:migrate": "tsx src/cli/migrate.cli.ts",
     "cli:seed-parameters": "tsx src/cli/seed-parameters.cli.ts",
     "cli:import-referentials": "tsx src/cli/import-referentials.cli.ts",
-    "cli:admin-role": "tsx src/cli/admin-role.cli.ts"
+    "cli:admin-role": "tsx src/cli/admin-role.cli.ts",
+    "cli:seed-demo": "tsx src/cli/seed-demo-accounts.cli.ts"
   },
   "dependencies": {
     "@meteosport/shared": "^0.1.0",
