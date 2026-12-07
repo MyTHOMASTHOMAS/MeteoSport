@@ -396,11 +396,10 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
         Object.freeze({
           dateMiseAJour: source.dateMaj,
           dateReception: source.dateMaj,
+          // Données de la zone telles que la source les fournit.
           donnees: Object.freeze({
             zoneId,
-            ...(parZone !== undefined
-              ? { valeur: parZone }
-              : { valeur: payload }),
+            ...((parZone ?? payload ?? {}) as Record<string, unknown>),
           }),
         }),
       );
@@ -558,6 +557,9 @@ function extraireZoneId(corps: unknown): string | null {
     (o.zone as { identifiant?: unknown } | undefined)?.identifiant,
     (o.meteo as { zoneId?: unknown } | undefined)?.zoneId,
     (o.previsions as { zoneId?: unknown } | undefined)?.zoneId,
+    // Contrat de la page du spot : zone des prévisions (`previsions.meteo`).
+    (o.previsions as { meteo?: { zoneId?: unknown } } | undefined)?.meteo
+      ?.zoneId,
   ];
   for (const c of candidates) {
     if (typeof c === "string" && c.length > 0) {
@@ -593,6 +595,15 @@ function extraireTemperature09h(corps: unknown): number | null {
 }
 
 function vigilanceMajeureAffichee(corps: unknown): boolean {
+  // Contrat de la page du spot : vigilances de la zone, une par entrée.
+  const bloc = (
+    corps as { previsions?: { vigilances?: { vigilances?: unknown } } }
+  ).previsions?.vigilances?.vigilances;
+  if (Array.isArray(bloc)) {
+    return bloc.some(
+      (v) => (v as { majeure?: unknown } | null)?.majeure === true,
+    );
+  }
   const texte = texteCorps(corps).toLowerCase();
   const o = corps as Record<string, unknown>;
   const vig =
@@ -631,6 +642,26 @@ function vigilanceMajeureAffichee(corps: unknown): boolean {
 }
 
 function absenceVigilanceConfirmee(corps: unknown): boolean {
+  // Contrat de la page du spot : l'absence n'est confirmée que si les
+  // vigilances de la zone sont à jour et qu'aucune n'est majeure.
+  const bloc = (
+    corps as {
+      previsions?: {
+        vigilances?: {
+          fraicheur?: { etat?: unknown };
+          vigilances?: unknown;
+        };
+      };
+    }
+  ).previsions?.vigilances;
+  if (bloc !== undefined && Array.isArray(bloc.vigilances)) {
+    return (
+      bloc.fraicheur?.etat === "courante" &&
+      !bloc.vigilances.some(
+        (v) => (v as { majeure?: unknown } | null)?.majeure === true,
+      )
+    );
+  }
   const texte = texteCorps(corps).toLowerCase();
   if (
     texte.includes("sans vigilance") ||
@@ -686,9 +717,9 @@ function preparerSources(
 
   const vigParZone: Record<string, unknown> = {};
   for (const zoneId of Object.keys(TEMPS)) {
+    // Niveaux officiels : rouge (majeure) pour « b-est », vert ailleurs.
     vigParZone[zoneId] = Object.freeze({
-      majeure: zoneId === "b-est",
-      niveau: zoneId === "b-est" ? "majeure" : "aucune",
+      niveau: zoneId === "b-est" ? "rouge" : "vert",
     });
   }
   sourceVig.repondre(gelerProfond(vigParZone), MAJ_ISO);

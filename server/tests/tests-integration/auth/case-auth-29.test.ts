@@ -253,13 +253,15 @@ function parametresDefaut() {
 function preparerProfilCalcul(stocke: ProfilStocke): ProfilEffectif {
   return appliquerDefautsProfil(
     gelerProfond({
+      // Colonnes NUMERIC lues en texte par `pg` : converties en nombres comme
+      // le fait le dépôt du profil avant tout calcul.
       profil: {
-        age: stocke.age,
-        poids: stocke.poids,
-        poidsKg: stocke.poids,
-        taille: stocke.taille,
-        tailleCm: stocke.taille,
-        vma: stocke.vma,
+        age: nombre(stocke.age) ?? null,
+        poids: nombre(stocke.poids) ?? null,
+        poidsKg: nombre(stocke.poids) ?? null,
+        taille: nombre(stocke.taille) ?? null,
+        tailleCm: nombre(stocke.taille) ?? null,
+        vma: nombre(stocke.vma) ?? null,
       },
       parametres: parametresDefaut(),
     }) as unknown as Parameters<typeof appliquerDefautsProfil>[0],
@@ -343,6 +345,15 @@ async function compterTemoinsEnBase(
     `SELECT table_name, column_name, data_type
      FROM information_schema.columns
      WHERE table_schema = 'public'
+       -- Tables d'une extension (PostGIS : spatial_ref_sys…) : catalogue
+       -- technique installé avec la base, sans donnée de l'application.
+       AND table_name NOT IN (
+         SELECT c.relname
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         JOIN pg_depend d ON d.objid = c.oid AND d.deptype = 'e'
+         WHERE n.nspname = 'public'
+       )
        AND data_type IN (
          'text',
          'character varying',

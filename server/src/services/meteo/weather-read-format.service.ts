@@ -22,6 +22,10 @@ import {
   type MotifIndisponibiliteMeteo,
   type NatureDate,
 } from "@meteosport/shared/constants/weather.constants.js";
+import {
+  heureReunion,
+  jourReunion,
+} from "@meteosport/shared/utils/datetime.utils.js";
 
 import {
   formulerMessageIndisponibilite,
@@ -172,7 +176,8 @@ export function grouperPrevisionsParCreneau(
     let entree = parCreneau.get(ms);
     if (entree === undefined) {
       entree = {
-        debutIso: l.creneau.toISOString(),
+        // Heure de La Réunion, comme les créneaux de la page d'un spot.
+        debutIso: `${jourReunion(l.creneau)}T${heureReunion(l.creneau)}:00.000+04:00`,
         temperatureC: null,
         pluieMm: null,
         ventMoyenKmh: null,

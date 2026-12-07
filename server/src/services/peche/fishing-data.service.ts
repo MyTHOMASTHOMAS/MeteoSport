@@ -10,6 +10,7 @@ import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants
 import {
   ETAT_FRAICHEUR_COURANTE,
   ETAT_FRAICHEUR_INDISPONIBLE,
+  MOTIF_METEO_HORS_ZONE,
   MOTIF_METEO_PERIMEE,
   MOTIF_METEO_SOURCE_INDISPONIBLE,
   NATURE_DATE_PRODUCTEUR,
@@ -56,6 +57,31 @@ export interface VigilancesZoneResolvees {
   readonly indisponibilite: IndisponibiliteSecteur | null;
 }
 
+/**
+ * Vigilances d'un spot hors de toutes les zones météo : rien n'est lu, et
+ * l'absence de vigilance n'est pas confirmée (`R-07`, `R-19`, `CASE-METEO-38`).
+ *
+ * @param spot - Spot hors zone.
+ * @returns Indisponibilité signalée.
+ */
+function indisponibiliteHorsZone(
+  spot: Readonly<{ readonly id: string; readonly nom: string }>,
+): IndisponibiliteSecteur {
+  const message =
+    formulerMessageIndisponibilite({
+      typeDonnee: TYPE_DONNEE_VIGILANCE,
+      secteur: { type: SECTEUR_SPOT, nom: spot.nom },
+      motif: MOTIF_METEO_HORS_ZONE,
+    }) + " L'absence de vigilance n'est pas confirmée.";
+  return {
+    typeDonnee: TYPE_DONNEE_VIGILANCE,
+    secteur: { type: SECTEUR_SPOT, id: spot.id, nom: spot.nom, portion: null },
+    motif: MOTIF_METEO_HORS_ZONE,
+    message,
+    derniereDonnee: null,
+  };
+}
+
 function estVigilanceMajeure(niveau: string): boolean {
   return niveau === VIGILANCE_ORANGE || niveau === VIGILANCE_ROUGE;
 }
@@ -74,6 +100,7 @@ export async function lireVigilancesSecteur(
   zoneId: string | null,
   maintenant: Readonly<Date>,
   ageMaxVigilancesH: number,
+  spot?: Readonly<{ readonly id: string; readonly nom: string }>,
 ): Promise<VigilancesZoneResolvees> {
   if (!zoneId) {
     return {
@@ -81,7 +108,8 @@ export async function lireVigilancesSecteur(
       vigilances: [],
       alertePrioritaire: null,
       majeure: false,
-      indisponibilite: null,
+      indisponibilite:
+        spot === undefined ? null : indisponibiliteHorsZone(spot),
     };
   }
 

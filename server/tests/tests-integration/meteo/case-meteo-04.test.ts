@@ -301,7 +301,11 @@ async function demarrerApplication(situation: Situation): Promise<ContexteApp> {
   const dependances = creerDependancesTest({
     horloge,
     decoupageMeteo: decoupageRectangles([
-      { identifiant: ID_ZONE, emprise: [55.2, -21.2, 55.4, -21.0] },
+      {
+        identifiant: ID_ZONE,
+        nom: ZONE_COTE_OUEST,
+        emprise: [55.2, -21.2, 55.4, -21.0],
+      },
     ]),
     parametresMetier: gelerProfond({
       "age_max.previsions": AGE_MAX_HEURES,
@@ -576,17 +580,20 @@ function extraireCritères(corps: unknown): ReadonlyArray<{
       o.nom ?? o.critere ?? o.critère ?? o.id ?? o.code ?? "",
     ).toLowerCase();
     if (CRITERES_PECHE.some((c) => nom.includes(c) || nom.includes("marée"))) {
+      // Statut du contrat partagé : `retire_sans_source` (soulignés).
+      const motif = enTexte(o.motif ?? o.raison ?? o.statut ?? "").replace(
+        /_/g,
+        " ",
+      );
       resultat.push({
         nom: nom.normalize("NFD").replace(/\p{M}/gu, ""),
         retire: Boolean(
           o.retire === true ||
           o.retireSansSource === true ||
           o.sansSource === true ||
-          enTexte(o.motif ?? o.statut ?? "")
-            .toLowerCase()
-            .includes("sans source"),
+          motif.toLowerCase().includes("sans source"),
         ),
-        motif: enTexte(o.motif ?? o.raison ?? o.statut ?? ""),
+        motif,
         valeur: o.valeur ?? o.value,
         date: o.date ?? o.dateMiseAJour ?? o.miseAJour,
         utilise: o.utilise !== false && o.retire !== true,
@@ -647,7 +654,10 @@ function extraireEtatSentier(corps: unknown): {
           ? enTexte(e.date)
           : e.dateMiseAJour !== undefined && e.dateMiseAJour !== null
             ? enTexte(e.dateMiseAJour)
-            : null,
+            : // Contrat `schemaEtatSentierAffiche` : `miseAJour.date`.
+              e.miseAJour !== undefined && e.miseAJour !== null
+              ? enTexte((e.miseAJour as { date?: unknown }).date)
+              : null,
     };
   }
   return { libelle: "", date: null };

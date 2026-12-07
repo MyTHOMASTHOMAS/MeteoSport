@@ -896,7 +896,9 @@ function extraireBloc(reponses: readonly unknown[], cle: CleInfo): BlocDate {
           (o.etat !== undefined &&
             (chaine(o.sentierId) === ID_SENTIER ||
               chaine(o.sentier) === ID_SENTIER ||
-              o.etat === ETAT_SENTIER_OUVERT))
+              o.etat === ETAT_SENTIER_OUVERT ||
+              // Contrat : état d'un sentier d'itinéraire, quel qu'il soit.
+              (typeof o.etat === "string" && "miseAJour" in o)))
         );
       }
       return (

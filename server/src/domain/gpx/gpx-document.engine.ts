@@ -295,8 +295,9 @@ function construireMentionDescription(
     );
   }
   if (estSourcePointsEauIndisponible(contexte)) {
+    // La mention reprend l'avertissement R-09 (`CASE-GPX-11`).
     morceaux.push(
-      "Source des points d'eau indisponible ou périmée : aucun point d'eau exporté.",
+      `Source des points d'eau indisponible ou périmée : aucun point d'eau exporté. ${AVERTISSEMENT_R09_POINTS_EAU}`,
     );
   }
   return morceaux.join(" ");

@@ -29,6 +29,7 @@ import {
 import type { Horloge } from "../../types/clock.types.js";
 import type { DepotReferentiel } from "../../types/referential-repository.types.js";
 import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
+import { creerCompleteurConseil } from "./trail-advice-completion.service.js";
 import { libelleContrainteRecherche } from "./trail-constraints.service.js";
 import {
   chargerGrapheTrail,
@@ -79,6 +80,8 @@ export interface ServiceRechercheTrail {
 export function creerServiceRechercheTrail(
   deps: Readonly<DependancesServiceRechercheTrail>,
 ): ServiceRechercheTrail {
+  const completerConseil = creerCompleteurConseil(deps);
+
   const rechercher = async (
     criteres: CriteresRecherche,
     options?: OptionsRechercheTrail,
@@ -147,15 +150,19 @@ export function creerServiceRechercheTrail(
         heureDepart,
         profil: options?.profil,
       });
-      return {
-        jour: heureDepart.jour,
-        heureDepart: heureDepart.heureDepartIso,
-        trajetChoisi,
-        contraintes: [],
-        parcoursProche: null,
-        trajetConseille: null,
-        messageTrajetConseille: null,
-      };
+      return completerConseil(
+        {
+          jour: heureDepart.jour,
+          heureDepart: heureDepart.heureDepartIso,
+          trajetChoisi,
+          contraintes: [],
+          parcoursProche: null,
+          trajetConseille: null,
+          messageTrajetConseille: null,
+        },
+        criteres,
+        options,
+      );
     }
 
     const diag = identifierContraintesBloquantes(entreeDomaine);
@@ -173,18 +180,22 @@ export function creerServiceRechercheTrail(
       });
     }
 
-    return {
-      jour: heureDepart.jour,
-      heureDepart: heureDepart.heureDepartIso,
-      trajetChoisi: null,
-      contraintes:
-        contraintes.length > 0
-          ? contraintes
-          : [libelleContrainteRecherche(CONTRAINTE_POINTS_NON_RELIES, null)],
-      parcoursProche,
-      trajetConseille: null,
-      messageTrajetConseille: null,
-    };
+    return completerConseil(
+      {
+        jour: heureDepart.jour,
+        heureDepart: heureDepart.heureDepartIso,
+        trajetChoisi: null,
+        contraintes:
+          contraintes.length > 0
+            ? contraintes
+            : [libelleContrainteRecherche(CONTRAINTE_POINTS_NON_RELIES, null)],
+        parcoursProche,
+        trajetConseille: null,
+        messageTrajetConseille: null,
+      },
+      criteres,
+      options,
+    );
   };
 
   const ajuster = async (
@@ -257,15 +268,19 @@ export function creerServiceRechercheTrail(
       avertissements: resAjustement.avertissements,
     });
 
-    return {
-      jour: heureDepart.jour,
-      heureDepart: heureDepart.heureDepartIso,
-      trajetChoisi,
-      contraintes: [],
-      parcoursProche: null,
-      trajetConseille: null,
-      messageTrajetConseille: null,
-    };
+    return completerConseil(
+      {
+        jour: heureDepart.jour,
+        heureDepart: heureDepart.heureDepartIso,
+        trajetChoisi,
+        contraintes: [],
+        parcoursProche: null,
+        trajetConseille: null,
+        messageTrajetConseille: null,
+      },
+      criteres,
+      options,
+    );
   };
 
   return Object.freeze({ rechercher, ajuster });

@@ -727,10 +727,10 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     }
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
-    if (typeof sid === "string" && /^S\d+$/.test(sid)) ids.push(sid);
+    if (typeof sid === "string" && /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)) ids.push(sid);
     if (
       typeof o.id === "string" &&
-      /^S\d+$/.test(o.id) &&
+      /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(o.id) &&
       (o.longueurM != null || o.longueur_m != null)
     ) {
       ids.push(o.id);
@@ -812,32 +812,42 @@ function infoSentier(
   trajet: Record<string, unknown>,
   sentierId: string,
 ): Record<string, unknown> | null {
-  const listes = [
-    trajet.passages,
+  // Contrat : `sentiers[]` porte l'état (objet imbriqué) et les alertes ;
+  // les tronçons portent la météo et les heures. Vue fusionnée des deux.
+  const trouves: Record<string, unknown>[] = [];
+  for (const liste of [
     trajet.troncons,
+    trajet.passages,
     trajet.sentiers,
     trajet.etatsSentiers,
-  ];
-  for (const liste of listes) {
+    trajet.etats,
+  ]) {
     if (!Array.isArray(liste)) continue;
-    for (const item of liste) {
-      if (item == null || typeof item !== "object") continue;
-      const o = item as Record<string, unknown>;
-      const id = enTexte(o.sentierId ?? o.sentier ?? o.id ?? "");
-      if (id === sentierId) return o;
+    for (const e of liste) {
+      if (e == null || typeof e !== "object") continue;
+      const o = e as Record<string, unknown>;
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+      if (id === sentierId) {
+        trouves.push(o);
+        break;
+      }
     }
   }
-  if (
-    trajet.etatsSentiers != null &&
-    typeof trajet.etatsSentiers === "object" &&
-    !Array.isArray(trajet.etatsSentiers)
-  ) {
-    const map = trajet.etatsSentiers as Record<string, unknown>;
-    if (map[sentierId] != null && typeof map[sentierId] === "object") {
-      return map[sentierId] as Record<string, unknown>;
-    }
+  if (trouves.length === 0) return null;
+  const vue: Record<string, unknown> = Object.assign({}, ...trouves);
+  const etat = vue.etat;
+  if (etat != null && typeof etat === "object" && !Array.isArray(etat)) {
+    const e = etat as Record<string, unknown>;
+    const miseAJour = e.miseAJour as { date?: string } | null | undefined;
+    vue.etatDetail = e;
+    vue.etat = e.etat;
+    vue.etatAffiche = e.libelle;
+    vue.dateInfoEtat = miseAJour?.date ?? null;
+    vue.estDesactive = e.etat === "ferme" || e.etat === "desactive";
+    vue.alerte ??= e.alerte;
+    vue.message ??= e.message;
   }
-  return null;
+  return vue;
 }
 
 function normaliserEtat(valeur: unknown): string {

@@ -549,22 +549,27 @@ function temperatureRepresentative(jour: unknown): number | "indisponible" {
   return temperature;
 }
 
-function texteSerialise(valeur: unknown): string {
-  try {
-    return JSON.stringify(valeur);
-  } catch {
-    return String(valeur);
-  }
+/** Jour de La Réunion (UTC+4) d'un instant ISO, quel que soit son décalage. */
+function jourReunion(iso: string): string {
+  return new Date(Date.parse(iso) + 4 * 3_600_000).toISOString().slice(0, 10);
 }
 
+/**
+ * Une heure de prévision du 15/01 (heure de La Réunion) est-elle renvoyée ?
+ * Seuls les jours et les heures de prévision comptent : la date de mise à
+ * jour de la première prévision (15/01 à 23h00) reste une date du 15/01.
+ */
 function contientHeure15Janvier(corps: unknown): boolean {
-  const texte = texteSerialise(corps);
-  if (texte.includes("2027-01-15T") || texte.includes("2027-01-15 ")) {
-    return true;
-  }
   for (const jour of listeJours(corps)) {
     if (dateJour(jour) === "2027-01-15") {
       return true;
+    }
+    for (const heure of heuresDuJour(jour)) {
+      const o = heure as Record<string, unknown>;
+      const debut = o.debutIso ?? o.debut ?? o.heure;
+      if (typeof debut === "string" && jourReunion(debut) === "2027-01-15") {
+        return true;
+      }
     }
   }
   return false;

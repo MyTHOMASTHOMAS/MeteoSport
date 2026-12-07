@@ -220,6 +220,9 @@ export function creerServiceImportReferentiels(
           toleranceJonctionMetres: dependances.toleranceJonctionMetres,
           aliasEnBase,
           idsExistants,
+          tracesExistantes: new Map(
+            sentiersBase.map((s) => [s.id, s.trace.coordinates] as const),
+          ),
         }),
         dependances.echelleCotationOfficielle,
       );

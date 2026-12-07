@@ -72,7 +72,10 @@ import { creerServiceInscription } from "./services/auth/registration.service.js
 import { creerServiceCompteSession } from "./services/auth/session-account.service.js";
 import { creerServiceExplication } from "./services/calc/explanation.service.js";
 import { creerServiceEvaluationItineraire } from "./services/calc/itinerary-assessment.service.js";
-import { creerServiceComparateur } from "./services/comp/comparator.service.js";
+import {
+  creerServiceComparateur,
+  type DependancesServiceComparateur,
+} from "./services/comp/comparator.service.js";
 import { creerServiceParametres } from "./services/config/parameters.service.js";
 import {
   creerServiceReglagesPublics,
@@ -85,6 +88,7 @@ import type { ServiceRegistreSources } from "./services/meteo/source-registry.se
 import { creerServiceLectureMeteo } from "./services/meteo/weather-read.service.js";
 import { creerServiceRecommandationPeche } from "./services/peche/fishing-recommendation.service.js";
 import { creerServicePageSpot } from "./services/peche/spot-page.service.js";
+import { criteresPecheSansSource } from "./services/peche/fishing-source-criteria.service.js";
 import type { ServiceGrapheSentiers } from "./services/referential/trail-graph.service.js";
 import { creerServiceTrajetConseille } from "./services/trail/advised-route.service.js";
 import { creerServiceSuggestionTrace } from "./services/trail/route-suggestion.service.js";
@@ -130,6 +134,11 @@ export interface DependancesApplication {
   readonly hacheurMotDePasse?: HacheurMotDePasseComplet;
   /** Graphe des sentiers pré-construit en mémoire. */
   readonly grapheSentiers?: ServiceGrapheSentiers;
+  /**
+   * Catalogue des sources (gratuité, couverture), relu à chaque demande de
+   * pêche ou de comparaison ; absent par défaut.
+   */
+  readonly catalogueSources?: Readonly<Record<string, unknown>>;
   /** Réglages d'affichage publics optionnels. */
   readonly reglagesAffichage?: DependancesReglagesPublics;
 }
@@ -247,6 +256,12 @@ function construireControleurs(
     horloge,
     depotMeteo,
     parametres: serviceParametres,
+    nomsZones: new Map(
+      configValidee.decoupageMeteo.features.map((f) => [
+        String(f.properties.identifiant),
+        String(f.properties.nom ?? f.properties.identifiant),
+      ]),
+    ),
   });
   const serviceExplication = creerServiceExplication({
     clientIa: clientIA,
@@ -309,12 +324,18 @@ function construireControleurs(
     depotMeteo,
     serviceAlertes,
   });
+  // Critères de pêche sans source gratuite retenue (SPEC-METEO-01 AC-4).
+  const criteresSansSource = criteresPecheSansSource(registreSources);
   const serviceRecommandationPeche = creerServiceRecommandationPeche({
     horloge,
     depotReferentiel,
     depotMeteo,
     serviceAlertes,
     zonesMeteo,
+    criteresSansSource,
+    get catalogueSources() {
+      return dependances.catalogueSources;
+    },
   });
   const servicePageSpot = creerServicePageSpot({
     horloge,
@@ -323,6 +344,9 @@ function construireControleurs(
     serviceAlertes,
     zonesMeteo,
     parametres: serviceParametres,
+    get catalogueSources() {
+      return dependances.catalogueSources;
+    },
   });
   const serviceComparateur = creerServiceComparateur({
     horloge,
@@ -331,6 +355,17 @@ function construireControleurs(
     depotAdministration: depotForcage,
     depotComptes,
     zonesMeteo,
+    parametres: serviceParametres,
+    criteresSansSource,
+    get catalogueSources() {
+      return dependances.catalogueSources;
+    },
+    // Formule du score et barème de pêche lus dans les tables de règles,
+    // validées au démarrage par leurs schémas (`rule-tables.service.ts`).
+    tableComparateur: configValidee.tablesRegles
+      .comparateur as unknown as DependancesServiceComparateur["tableComparateur"],
+    baremePeche: configValidee.tablesRegles
+      .baremePeche as DependancesServiceComparateur["baremePeche"],
   });
   const serviceValidationTrace = creerServiceValidationTrace({
     horloge,

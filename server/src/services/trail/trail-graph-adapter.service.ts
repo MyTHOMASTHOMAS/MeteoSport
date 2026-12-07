@@ -24,6 +24,8 @@ import type {
   SentierStocke,
 } from "../../types/referential-repository.types.js";
 
+import { ordonnerJonctionsSurTrace } from "./trail-graph-junction-order.service.js";
+
 /** Distance maximale par défaut (m) pour rattacher un point saisi au graphe. */
 export const DISTANCE_RATTACHEMENT_DEFAUT_M = 2000;
 
@@ -170,7 +172,13 @@ export async function chargerGrapheTrail(
       cotation: s.cotationOfficielle,
       dansPanelPilote: s.estPanelPilote,
       geometrie,
-      jonctionsDeclarees: s.jonctionIds,
+      jonctionsDeclarees: ordonnerJonctionsSurTrace({
+        jonctionIds: s.jonctionIds,
+        departId,
+        arriveeId,
+        geometrie,
+        jonctionsParId,
+      }),
     };
   });
 

@@ -10,10 +10,7 @@
  *
  * @packageDocumentation
  */
-import {
-  VERSION_FORMAT_EXPORT,
-  schemaExportCompte,
-} from "@meteosport/shared/schemas/account-export.schema.js";
+import { schemaExportCompte } from "@meteosport/shared/schemas/account-export.schema.js";
 import type { ExportCompte } from "@meteosport/shared/types/account-export.types.js";
 import type {
   EtatConsentement,
@@ -160,7 +157,6 @@ export function creerServiceExportCompte(
     const donneesForme = resoudreDonneesFormeExport(etatConsentement, profil);
 
     const exportValide = schemaExportCompte.parse({
-      versionFormat: VERSION_FORMAT_EXPORT,
       identifiant: compte.email,
       dateInscription: compte.inscritLe.toISOString(),
       attestationAge: true,

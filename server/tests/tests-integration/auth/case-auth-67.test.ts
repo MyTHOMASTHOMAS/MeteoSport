@@ -99,7 +99,9 @@ const RESULTAT_ATTENDU = Object.freeze({
   comptesAvecIdentifiant: 1,
   donneesFormeEtConsentement: 0,
   ageLienMinutes: 13,
+  /** Accès accordés avec les anciens éléments : 0 sur 3 essais. */
   accesAnciensElements: 0,
+  essaisAnciensElements: 3,
   connexionNouveauMdp: "acceptee",
 } as const);
 
@@ -451,6 +453,15 @@ async function compterAnciennesDecimales(accesBdd: AccesBdd): Promise<number> {
     `SELECT table_name, column_name, data_type
      FROM information_schema.columns
      WHERE table_schema = 'public'
+       -- Tables d'une extension (PostGIS : spatial_ref_sys…) : catalogue
+       -- technique installé avec la base, sans donnée de l'application.
+       AND table_name NOT IN (
+         SELECT c.relname
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         JOIN pg_depend d ON d.objid = c.oid AND d.deptype = 'e'
+         WHERE n.nspname = 'public'
+       )
        AND data_type IN (
          'text', 'character varying', 'character', 'json', 'jsonb',
          'numeric', 'double precision', 'real', 'decimal'
@@ -765,7 +776,11 @@ describe("CASE-AUTH-67 — réinscription sans donnée de l'ancien compte", () =
         !estConnecte(connexionAncienMdp.corps),
     ).toBe(true);
     accesAnciensRefuses += 1;
-    expect(accesAnciensRefuses).toBe(RESULTAT_ATTENDU.accesAnciensElements);
+    // Ancienne session, ancien lien et ancien mot de passe : 0 accès sur 3
+    expect(accesAnciensRefuses).toBe(RESULTAT_ATTENDU.essaisAnciensElements);
+    expect(RESULTAT_ATTENDU.essaisAnciensElements - accesAnciensRefuses).toBe(
+      RESULTAT_ATTENDU.accesAnciensElements,
+    );
 
     // Quand connexion avec Lagon-2027
     const connexionNouveau = await postJson(

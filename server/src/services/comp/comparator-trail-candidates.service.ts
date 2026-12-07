@@ -39,12 +39,16 @@ import {
   type SeuilsFraicheurPeche,
 } from "../peche/fishing-geo.service.js";
 import {
+  scoreCandidat,
+  type FormuleScoreComparateur,
+} from "./comparator-formula.service.js";
+import {
   distanceMinSentierKm,
   evaluerCritereSecuriteTrail,
   maxValeurPrevisionTrail,
 } from "./comparator-trail-criteria.service.js";
 
-const SCORE_PENALITE = 25;
+/** Score en dessous duquel un sentier est défavorable. */
 const SEUIL_DEFAVORABLE_SCORE = 40;
 
 /** Résultat d'évaluation des candidats pour une activité. */
@@ -75,6 +79,8 @@ export async function evaluerSentiersProches(args: {
     readonly longitude: number;
   }>;
   readonly rayonProchesKm: number;
+  /** Formule du score (table de règles `comparateur`). */
+  readonly formule: FormuleScoreComparateur;
   readonly debutDate: Date;
   readonly finDate: Date;
   readonly maintenant: Date;
@@ -225,10 +231,10 @@ export async function evaluerSentiersProches(args: {
 
     const estFerme = etatEval.etat === ETAT_SENTIER_FERME;
     let verdict: NiveauVerdict = VERDICT_FAVORABLE;
-    let score = Math.max(0, 100 - SCORE_PENALITE * nbDefavorables);
+    let score = scoreCandidat(args.formule, nbDefavorables);
     if (estFerme || vigZone.majeure) {
       verdict = VERDICT_A_RISQUE;
-      score = 0;
+      score = args.formule.scoreARisque;
     } else if (score < SEUIL_DEFAVORABLE_SCORE) {
       verdict = VERDICT_DEFAVORABLE;
     }

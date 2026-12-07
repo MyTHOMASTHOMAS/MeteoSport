@@ -38,10 +38,11 @@ import {
   mapperTronconsContrat,
 } from "./trail-itinerary-mapper.service.js";
 import { mapperResultatsCalcul } from "./trail-itinerary-results.service.js";
+import { construireSentiersItineraire } from "./trail-status-resolver.service.js";
 import {
-  construireSentiersItineraire,
   resoudreZonesParSentier,
-} from "./trail-status-resolver.service.js";
+  zonesTraverseesTrajet,
+} from "./trail-zones.service.js";
 
 const MS_PAR_MINUTE = 60_000;
 const DEFAUT_ECHELLE_COTATION = ["T1", "T2", "T3", "T4", "T5", "T6"] as const;
@@ -148,7 +149,7 @@ export async function assemblerTrajetComplet(
     ...new Set(trajetChoisi.passages.map((p) => p.sentierId)),
   ];
 
-  const { zoneParSentier, nomsZone } = resoudreZonesParSentier(
+  const zonesTrajet = resoudreZonesParSentier(
     trajetChoisi.passages,
     sentiersParId,
     deps.zonesMeteo ?? [],
@@ -161,7 +162,11 @@ export async function assemblerTrajetComplet(
     deps.serviceAlertes.listerAlertesEnCoursActivites(sentierIds),
   ]);
 
-  const zoneIds = [...new Set(zoneParSentier.values())];
+  const { zoneParSentier, nomsZone } = zonesTrajet;
+  // Toutes les zones traversées, une seule fois chacune (CASE-METEO-12).
+  const zoneIds = [
+    ...zonesTraverseesTrajet(trajetChoisi.passages, zonesTrajet),
+  ];
   // Source des points d'eau en panne pour un sentier du trajet (`P-18`).
   const pannesEau = await Promise.all(
     sentierIds.map(
@@ -211,6 +216,7 @@ export async function assemblerTrajetComplet(
     dateDepart: heureDepart.dateDepart,
     evaluationPassages: evaluation.passages,
     zoneParSentier,
+    ageMaxEtatHeures: evaluation.ageMaxEtatSentiersH,
   });
 
   const difficulteCalc = determinerDifficulteParcours({

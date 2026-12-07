@@ -22,7 +22,10 @@ import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import { enTexte } from "../../../../tests/helpers/texte.helper.js";
@@ -97,7 +100,15 @@ const DIST_SP3_KM = 65;
 
 const POS_SP1 = decalerNord(SAINT_PAUL, DIST_SP1_KM);
 const POS_SP2 = decalerSud(SAINT_PAUL, DIST_SP2_KM);
-const POS_SP3 = decalerEst(SAINT_PAUL, DIST_SP3_KM);
+/**
+ * SP3 à ~65 km dans l'emprise de La Réunion : 40 km au sud puis le reste
+ * vers l'est (√(65² − 40²) ≈ 51 km). Un décalage de 65 km plein est sortait
+ * de l'emprise (longitude > 55,85) et excluait SP3 comme un spot hors île.
+ */
+const POS_SP3 = decalerEst(
+  decalerSud(SAINT_PAUL, 40),
+  Math.sqrt(DIST_SP3_KM ** 2 - 40 ** 2),
+);
 /** Maurice — hors emprise La Réunion (cas limite 2). */
 const POS_SP_HORS = Object.freeze({ latitude: -20.1609, longitude: 57.5012 });
 
@@ -449,12 +460,15 @@ function lireFenetreCreneau(
     enregistre.debut ??
     enregistre.heureDebut ??
     enregistre.debutLocal ??
-    enregistre.start;
+    enregistre.start ??
+    // Contrat partagé `schemaCreneau` : instants ISO à l'heure de La Réunion.
+    enregistre.debutIso;
   const finBrut =
     enregistre.fin ??
     enregistre.heureFin ??
     enregistre.finLocal ??
-    enregistre.end;
+    enregistre.end ??
+    enregistre.finIso;
   if (typeof debutBrut !== "string" || typeof finBrut !== "string") {
     return undefined;
   }
@@ -531,7 +545,9 @@ function lireDateMiseAJour(
 }
 
 function normaliserIsoPourComparaison(iso: string): string {
-  return new Date(iso).toISOString();
+  // Les chaînes non datées de la réponse (noms, messages) restent telles quelles.
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : date.toISOString();
 }
 
 function assertDateProche(obtenue: string, attendueIso: string): void {
@@ -798,6 +814,19 @@ async function preparerReferentielComplet(): Promise<void> {
      ON CONFLICT (spot_id, creneau) DO NOTHING`,
     valeursMarines,
   );
+
+  // Vigilance officielle majeure « orange » sur la zone de SP2 (Gherkin).
+  await accesBdd.query(
+    `INSERT INTO vigilance (
+       id, zone_id, niveau, debut, fin, source, maj_le
+     ) VALUES ($1, $2, 'orange', $3::timestamptz, NULL, 'meteo-france-vigilance', $3::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [
+      uuidTest("peche01-vigilance-ouest-cotier"),
+      ZONE_OUEST_COTIER,
+      MAJ_VIGILANCES_ISO,
+    ],
+  );
 }
 
 async function creerAlerteLittoralSp1(
@@ -862,6 +891,11 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
         fuseau: FUSEAU_REUNION,
         "peche.ponderation_distance": PONDERATION_DISTANCE,
       }),
+      // Seules les zones du découpage courant sont lues : celui du test
+      // couvre les trois spots de La Réunion dans `OUEST-COTIER`.
+      decoupageMeteo: decoupageRectangles([
+        { identifiant: ZONE_OUEST_COTIER, emprise: [55.2, -21.4, 55.85, -20.85] },
+      ]),
     });
 
     accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;

@@ -104,6 +104,8 @@ type PointEauLu = {
     readonly latitude?: number;
     readonly lon?: number;
     readonly longitude?: number;
+    /** Point GeoJSON `[lon, lat, alt]` (`PointZ`, SRV-TYP-005). */
+    readonly coordinates?: readonly number[];
   };
   readonly latitude?: number;
   readonly lat?: number;
@@ -127,6 +129,7 @@ function lireLatitude(point: PointEauLu): number | undefined {
   return (
     point.position?.lat ??
     point.position?.latitude ??
+    point.position?.coordinates?.[1] ??
     point.lat ??
     point.latitude
   );
@@ -136,6 +139,7 @@ function lireLongitude(point: PointEauLu): number | undefined {
   return (
     point.position?.lon ??
     point.position?.longitude ??
+    point.position?.coordinates?.[0] ??
     point.lon ??
     point.longitude
   );

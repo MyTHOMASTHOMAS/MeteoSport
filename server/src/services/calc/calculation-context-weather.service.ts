@@ -7,6 +7,10 @@
  * @packageDocumentation
  */
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
+import {
+  VIGILANCE_ORANGE,
+  VIGILANCE_ROUGE,
+} from "@meteosport/shared/constants/weather.constants.js";
 import { versFuseauReunion } from "@meteosport/shared/utils/datetime.utils.js";
 
 import type {
@@ -157,6 +161,26 @@ function construirePaquetZone(
 }
 
 /**
+ * Marque une vigilance stockée pour le verdict (`R-19`) : `majeure` si son
+ * niveau est orange ou rouge et qu'elle est en cours, `commune` = sa zone.
+ *
+ * @param v - Vigilance stockée.
+ * @param maintenant - Instant du calcul.
+ * @returns La vigilance complétée de `majeure` et `commune`.
+ */
+function marquerVigilance(
+  v: VigilanceStockee,
+  maintenant: Readonly<Date>,
+): VigilanceStockee & { readonly majeure: boolean; readonly commune: string } {
+  const t = maintenant.getTime();
+  const enCours =
+    v.debut.getTime() <= t && (v.fin === null || v.fin.getTime() >= t);
+  const niveauMajeur =
+    v.niveau === VIGILANCE_ORANGE || v.niveau === VIGILANCE_ROUGE;
+  return { ...v, majeure: enCours && niveauMajeur, commune: v.zoneId };
+}
+
+/**
  * Charge prévisions, vigilances, cumuls de pluie et états sentiers pour
  * l'ensemble des secteurs concernés.
  *
@@ -180,6 +204,8 @@ export async function chargerDonneesMeteoContexte(
     readonly maintenant: Readonly<Date>;
     readonly ageMaxPrevisionsH: number;
     readonly fenetrePluieH: number;
+    /** Départ de l'itinéraire : ses heures passées gardent leur prévision. */
+    readonly heureDepart?: string;
   }>,
 ): Promise<DonneesMeteoContexte> {
   if (depotMeteo === undefined) {
@@ -192,8 +218,16 @@ export async function chargerDonneesMeteoContexte(
   }
   const { zoneIds, sentierIds, maintenant, ageMaxPrevisionsH, fenetrePluieH } =
     entree;
+  // Un départ déjà passé garde la prévision de ses heures, même périmée, pour
+  // en donner la date de mise à jour (SPEC-METEO-04, CASE-METEO-32).
+  const departMs = Date.parse(entree.heureDepart ?? "");
   const depuisPrev = new Date(
-    maintenant.getTime() - ageMaxPrevisionsH * MS_PAR_HEURE,
+    Math.min(
+      maintenant.getTime() - ageMaxPrevisionsH * MS_PAR_HEURE,
+      Number.isFinite(departMs)
+        ? Math.floor(departMs / MS_PAR_HEURE) * MS_PAR_HEURE
+        : Number.POSITIVE_INFINITY,
+    ),
   );
   const jusquaPrev = new Date(
     maintenant.getTime() + DEFAUT_HORIZON_PREVISION_J * MS_PAR_JOUR,
@@ -217,7 +251,7 @@ export async function chargerDonneesMeteoContexte(
       ageMaxPrevisionsH,
     );
     const vigs = await depotMeteo.lireVigilances(zoneId);
-    vigilances.push(...vigs);
+    vigilances.push(...vigs.map((v) => marquerVigilance(v, maintenant)));
     const relevesPluie = await depotMeteo.lireHistoriquePluies(zoneId, {
       depuis: depuisPluie,
       jusqua: maintenant,

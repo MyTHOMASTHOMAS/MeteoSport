@@ -19,11 +19,6 @@ import type { DateDonnee } from "@meteosport/shared/types/common.types.js";
 import type { SentierItineraire } from "@meteosport/shared/types/itinerary.types.js";
 
 import {
-  decouperAreteParZones,
-  zonePrincipale,
-  type ZoneMeteo,
-} from "../../domain/meteo/index.js";
-import {
   evaluerEtatSentier,
   passagesDeclencheurs,
   type PassageDeclencheur,
@@ -35,70 +30,11 @@ import type { DepotMeteo } from "../../types/weather-repository.types.js";
 import type { ServiceAlertes } from "../admin/alert.service.js";
 import { ajouterMessagePanne } from "../meteo/weather-read-format.service.js";
 import type { PassageMeteoEvalue } from "../calc/itinerary-assessment.service.js";
-import type { GrapheSentiersEnMemoire } from "../referential/trail-graph.service.js";
 import { evaluerCriteresCumulSentier } from "./trail-criteria-cumul.service.js";
 import {
   evaluerCriteresSentierSurPassages,
   meteoDuPassage,
 } from "./trail-itinerary-mapper.service.js";
-
-/**
- * Résout la zone principale de chaque sentier traversé et le nom des zones.
- *
- * @param passages - Passages.
- * @param sentiersParId - Sentiers par id.
- * @param zonesMeteo - Zones meteo.
- * @param obtenirGrapheEnMemoire - Obtenir graphe en memoire.
- * @returns Valeur de type `{ readonly zoneParSentier: ReadonlyMap<string, string>; readonly nomsZone: ReadonlyMap<string, string>; }`.
- */
-export function resoudreZonesParSentier(
-  passages: readonly PassageTrajet[],
-  sentiersParId: ReadonlyMap<string, SentierStocke>,
-  zonesMeteo: readonly ZoneMeteo[] = [],
-  obtenirGrapheEnMemoire?: () => GrapheSentiersEnMemoire | null,
-): {
-  readonly zoneParSentier: ReadonlyMap<string, string>;
-  readonly nomsZone: ReadonlyMap<string, string>;
-} {
-  const nomsZone = new Map(zonesMeteo.map((z) => [z.identifiant, z.nom]));
-  const grapheMem = obtenirGrapheEnMemoire?.() ?? null;
-  const zoneParSentier = new Map<string, string>();
-
-  if (grapheMem) {
-    for (const arete of grapheMem.aretes) {
-      const z = zonePrincipale(arete.tronconsParZone);
-      if (z) {
-        zoneParSentier.set(arete.sentierId, z);
-      }
-    }
-  }
-
-  for (const p of passages) {
-    if (zoneParSentier.has(p.sentierId) || zonesMeteo.length === 0) {
-      continue;
-    }
-    const s = sentiersParId.get(p.sentierId);
-    const coords = (s?.trace.coordinates ?? []) as readonly (readonly [
-      number,
-      number,
-      number,
-    ])[];
-    const points = coords.map(([lon, lat, alt]) => ({
-      longitude: lon,
-      latitude: lat,
-      altitude: alt,
-    }));
-    if (points.length >= 2) {
-      const decoup = decouperAreteParZones({ points, zones: zonesMeteo });
-      const principale = zonePrincipale(decoup.parties);
-      if (principale) {
-        zoneParSentier.set(p.sentierId, principale);
-      }
-    }
-  }
-
-  return { zoneParSentier, nomsZone };
-}
 
 function mapperRegleEtat(
   libelle: string,
@@ -186,6 +122,8 @@ export async function construireSentiersItineraire(params: {
   readonly evaluationPassages?: readonly PassageMeteoEvalue[];
   /** Zone principale de chaque sentier (critères de cumul sans zone). */
   readonly zoneParSentier?: ReadonlyMap<string, string>;
+  /** Âge maximal de l'état reçu (h) : au-delà, il est périmé (`R-07`). */
+  readonly ageMaxEtatHeures?: number;
 }): Promise<readonly SentierItineraire[]> {
   const { ordreIds, sensParId, passagesParSentier } = regrouperPassages(
     params.passages,
@@ -227,6 +165,8 @@ export async function construireSentiersItineraire(params: {
     const declencheurs = passagesDeclencheurs(issuesCriteres);
     const evalEtat = evaluerEtatSentier({
       sentierId: id,
+      ageMaxHeures: params.ageMaxEtatHeures,
+      sourceEnPanne: isEtatEnPanne,
       sentier: {
         id,
         nom: stocke?.nom ?? id,
@@ -241,6 +181,8 @@ export async function construireSentiersItineraire(params: {
       forcage: fActif
         ? {
             etat: fActif.etatForce,
+            // Date affichée d'un état forcé : celle de la pose (`R-08`).
+            date: fActif.poseLe,
             debut: fActif.poseLe,
             fin: fActif.expireLe,
             retireLe: fActif.retireLe,

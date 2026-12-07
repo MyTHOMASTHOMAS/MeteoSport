@@ -110,6 +110,15 @@ const MOTIFS_CLES_AUTORISES: Readonly<
   ]),
 });
 
+/**
+ * Clés de regroupement déclarées par l'`ADR-004` (« données de forme
+ * renseignées ») : la clé elle-même n'est pas une information non prévue,
+ * mais chacun de ses sous-champs reste comparé à la liste autorisée.
+ */
+const MOTIFS_CONTENEURS_DECLARES: readonly RegExp[] = Object.freeze([
+  /^donnees.?forme$/,
+]);
+
 const RESULTAT_ATTENDU = Object.freeze({
   secretsCherches: 7,
   secretsTrouves: 0,
@@ -365,7 +374,14 @@ function compterChampsNonPrevus(corps: unknown): {
         visiter(valeur, cheminComplet, true);
         continue;
       }
-      if (!sousInformationAutorisee && !cleEstAutorisee(cle)) {
+      const estConteneurDeclare = MOTIFS_CONTENEURS_DECLARES.some((motif) =>
+        motif.test(cleNormalisee(cle)),
+      );
+      if (
+        !sousInformationAutorisee &&
+        !estConteneurDeclare &&
+        !cleEstAutorisee(cle)
+      ) {
         nonPrevus.push(cheminComplet);
       }
       visiter(valeur, cheminComplet, sousInformationAutorisee);

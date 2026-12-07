@@ -241,7 +241,16 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
         Object.freeze({
           dateMiseAJour: iso(prochaine.heureMaj),
           dateReception: source /* renseigné par la collecte via Horloge */,
-          donnees: Object.freeze({ zoneId, ok: true }),
+          // Une donnée de prévision : l'heure de sa mise à jour.
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: Object.freeze([
+              Object.freeze({
+                debutIso: iso(prochaine.heureMaj),
+                temperatureC: 22,
+              }),
+            ]),
+          }),
         }),
       );
     },

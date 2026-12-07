@@ -673,7 +673,13 @@ function extraireTemperature09h(corps: unknown): number | null {
     }
     const o = noeud as Record<string, unknown>;
     const heureBrute =
-      o.heure ?? o.heurePassage ?? o.creneau ?? o.debut ?? o.time;
+      o.heure ??
+      o.heurePassage ??
+      o.creneau ??
+      o.debut ??
+      o.time ??
+      // Contrat partagé des créneaux horaires (`debutIso` à +04:00).
+      o.debutIso;
     const heure =
       typeof heureBrute === "string"
         ? heureBrute

@@ -265,6 +265,7 @@ export function creerServiceContexteCalcul(
         maintenant,
         ageMaxPrevisionsH,
         fenetrePluieH,
+        heureDepart: entree.heureDepart,
       });
       const forcagesEnVigueur = await lireForcagesActifs(
         depotAdmin,

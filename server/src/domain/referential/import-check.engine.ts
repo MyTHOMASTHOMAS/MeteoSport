@@ -279,10 +279,15 @@ export function controlerImport(
   );
   const { admis, traces } = lotSentiers;
   const lotSpots = controlerLotSpots(spots, dupSpots.idsDupliques);
+  // Tracés en base d'abord, ceux du fichier les remplacent (mise à jour).
+  const tracesConnues = new Map<
+    string,
+    NonNullable<SentierImportBrut["trace"]>
+  >([...(entree.tracesExistantes ?? new Map()), ...traces]);
   const lotPointsEau = controlerLotPointsEau(
     pointsEau,
     dupPointsEau.idsDupliques,
-    { traces, distanceMax: entree.distanceMaxPointEauMetres },
+    { traces: tracesConnues, distanceMax: entree.distanceMaxPointEauMetres },
   );
   refuses.push(
     ...lotSentiers.refuses,

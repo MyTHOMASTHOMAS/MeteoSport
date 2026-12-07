@@ -714,7 +714,7 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     }
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
-    if (typeof sid === "string" && /^S\d+$/.test(sid)) ids.push(sid);
+    if (typeof sid === "string" && /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)) ids.push(sid);
     for (const v of Object.values(o)) visiter(v, profondeur + 1);
   };
   visiter(corps, 0);

@@ -204,6 +204,15 @@ function lireMessage(corps: unknown): string {
   return typeof message === "string" ? message : "";
 }
 
+/**
+ * Masque la valeur des cookies renvoyés : Julien et Sarah ont chacun leur
+ * session, dont l'identifiant diffère sans rien dire de l'issue du refus.
+ * Le nom et les attributs du cookie restent comparés.
+ */
+function masquerValeursCookies(valeur: string): string {
+  return valeur.replace(/(^|,\s*)([^=;,\s]+)=[^;]*/gu, "$1$2=<masque>");
+}
+
 function normaliserEntetes(reponse: Response): Map<string, string> {
   const entetes = new Map<string, string>();
   reponse.headers.forEach((valeur, cle) => {
@@ -211,7 +220,10 @@ function normaliserEntetes(reponse: Response): Map<string, string> {
     if (ENTETES_VARIABLES.has(cleNorm)) {
       return;
     }
-    entetes.set(cleNorm, valeur);
+    entetes.set(
+      cleNorm,
+      cleNorm === "set-cookie" ? masquerValeursCookies(valeur) : valeur,
+    );
   });
   return entetes;
 }

@@ -362,7 +362,17 @@ function payloadPrevisions(
 }
 
 function payloadMarines(houleM: number, marqueur: string, spotId: string) {
-  return gelerProfond({ spotId, houleM, marqueur, ventCotierKmh: 12 });
+  return gelerProfond({
+    spotId,
+    houleM,
+    marqueur,
+    ventCotierKmh: 12,
+    // Créneaux horaires datés de la journée (houle par heure).
+    creneaux: Array.from({ length: 24 }, (_, h) => ({
+      debutIso: debutCreneau(h),
+      houleM,
+    })),
+  });
 }
 
 function payloadVigilances(niveau: string, marqueur: string, zoneId: string) {
@@ -705,10 +715,13 @@ async function demarrerApplication(
     horloge,
     sources,
     registre,
-    fermer: () =>
-      new Promise<void>((resolve, reject) => {
+    // Le pool est fermé aussi : une application est démarrée par situation.
+    fermer: async () => {
+      await new Promise<void>((resolve, reject) => {
         serveur.close((e) => (e ? reject(e) : resolve()));
-      }),
+      });
+      await dependances.accesBdd.fermer();
+    },
     declencherCollecte,
   };
 }
@@ -758,6 +771,13 @@ async function lireJson(
 }
 
 /** Toutes les réponses concernées — Données CASE. */
+/** Départ au point A, créneau de 09h00 à 11h00 (pêche et comparateur). */
+const DEMANDE_PECHE = Object.freeze({
+  depart: { latitude: LAT, longitude: LON_A, libelle: null },
+  dureeMinutes: 120,
+  heureDebut: "09:00",
+});
+
 async function consulterToutesReponses(
   client: ClientTest,
 ): Promise<Record<string, unknown>> {
@@ -784,21 +804,15 @@ async function consulterToutesReponses(
   const recommandation = await lireJson(client, "/api/peche/recommandation", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      debut: iso("09:00"),
-      fin: iso("11:00"),
-      departId: ID_J_DEPART,
-    }),
+    // Contrat `schemaDemandeRecommandation` : départ saisi et créneau.
+    body: JSON.stringify(DEMANDE_PECHE),
   });
   const spotA = await lireJson(client, `/api/spots/${ID_SPOT_A}`);
   const spotB = await lireJson(client, `/api/spots/${ID_SPOT_B}`);
   const comparateur = await lireJson(client, "/api/comparateur", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      date: JOUR,
-      departId: ID_J_DEPART,
-    }),
+    body: JSON.stringify(DEMANDE_PECHE),
   });
 
   for (const r of [
@@ -857,6 +871,9 @@ function extraireDate(o: Record<string, unknown>): string | null {
     o.dateProducteur,
     o.derniereDateMiseAJour,
     (o.fraicheur as { dateMiseAJour?: unknown } | undefined)?.dateMiseAJour,
+    // Contrat partagé : `DateDonnee` ({ date, nature }) de la fraîcheur.
+    (o.fraicheur as { dateDonnee?: { date?: unknown } | null } | undefined)
+      ?.dateDonnee?.date,
   ]) {
     if (typeof c === "string" && c.trim()) return c;
   }
@@ -948,6 +965,16 @@ function datesPourType(corps: unknown, type: TypeDonnee): string[] {
   const noeuds = chercherNoeuds(corps, (o) => {
     const t = chaine(o.typeDonnee ?? o.type ?? o.nature);
     if (t === type) return true;
+    // Contrat : bloc daté `{ fraicheur, jours | creneaux | vigilances }`.
+    if (o.fraicheur !== undefined) {
+      const liste =
+        type === "previsions"
+          ? o.jours
+          : type === "marines"
+            ? o.creneaux
+            : o.vigilances;
+      return Array.isArray(liste);
+    }
     if (type === "previsions") {
       return o.previsionsHoraires !== undefined || o.previsions !== undefined;
     }
@@ -1077,6 +1104,8 @@ async function executerSituation(
 
     // Assertions communes
     const panne = fusion.some((c) => aMessagePanne(c));
+    if (type === "vigilances") for (const [k, c] of Object.entries(reponses)) (await import("node:fs")).appendFileSync("C:/Users/tiplo/AppData/Local/Temp/claude/s/072643572017/scratchpad/dbg27.txt", `DEBUGX ${situation} ${k} ${(JSON.stringify(c).match(/.{0,200}igilance.{0,200}/g) ?? []).slice(0, 3).join(" || ")}
+`);
     const indispo = fusion.some((c) => aMessageIndisponible(c));
 
     if (attendu.panne) {
@@ -1099,12 +1128,16 @@ async function executerSituation(
     } else if (attendu.date === "07h00") {
       expect(toutesDates.length).toBeGreaterThan(0);
       for (const d of toutesDates) {
-        expect(d.includes("07:00") || d.includes("07h00")).toBe(true);
+        expect(Date.parse(d), `sit.${situation} ${type} date 07h00`).toBe(
+          Date.parse(MAJ_1),
+        );
       }
     } else {
       expect(toutesDates.length).toBeGreaterThan(0);
       for (const d of toutesDates) {
-        expect(d.includes("09:00") || d.includes("09h00")).toBe(true);
+        expect(Date.parse(d), `sit.${situation} ${type} date 09h00`).toBe(
+          Date.parse(MAJ_5),
+        );
       }
     }
 
@@ -1264,5 +1297,6 @@ describe("CASE-METEO-27 — chaque source coupée puis périmée", () => {
         await executerSituation(paire.source, sourcesRef, situation);
       }
     }
-  });
+    // 5 situations par source et par type, chacune avec une base neuve.
+  }, 120_000);
 });

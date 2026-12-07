@@ -199,6 +199,8 @@ export interface ResultatPointsEau {
   readonly avertissementR09?: AvertissementR09;
   /** Source indisponible / périmée. */
   readonly sourceIndisponible: boolean;
+  /** Dernière mise à jour connue de la source, même périmée (`R-07`). */
+  readonly dateDerniereMiseAJour?: string;
   readonly message?: string;
   readonly messageAbsence?: string;
   readonly messageSource?: string;

@@ -13,8 +13,8 @@ import {
 } from "@meteosport/shared/constants/weather.constants.js";
 import type { RappelValidation } from "@meteosport/shared/types/gpx.types.js";
 import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
-import { distanceGeodesique } from "@meteosport/shared/utils/geo-distance.utils.js";
 
+import { distancePointLigne } from "../../domain/geo/index.js";
 import type {
   RappelValidationGpx,
   SentierDocumentGpx,
@@ -147,33 +147,26 @@ export function mapperRappelRelecture(
 }
 
 /**
- * Indique si un point d'eau est associé à un sentier du tracé ou à proximité.
+ * Indique si un point d'eau est à la distance maximale du tracé validé au
+ * plus (`SPEC-GPX-01`, `SPEC-CALC-05`) : un rattachement à un sentier du
+ * tracé ne suffit pas, la distance au tracé fait foi (`CASE-GPX-11`, E3).
  *
- * @param pe - Pe.
- * @param sentierIdsSet - Sentier ids set.
- * @param sentiersStockes - Sentiers stockes.
- * @param distanceMaxM - Distance max m.
- * @returns Valeur de type `boolean`.
+ * @param pe - Point d'eau stocké.
+ * @param sentiersStockes - Sentiers du tracé validé.
+ * @param distanceMaxM - Distance maximale point d'eau – tracé (m).
+ * @returns `true` si le point d'eau est retenu.
  */
 export function pointEauProcheDuTrace(
   pe: PointEauStocke,
-  sentierIdsSet: ReadonlySet<string>,
   sentiersStockes: readonly SentierStocke[],
   distanceMaxM: number,
 ): boolean {
-  if (pe.sentierIds.some((id) => sentierIdsSet.has(id))) {
-    return true;
-  }
-  const [peLon, peLat] = pe.position.coordinates;
-  for (const s of sentiersStockes) {
-    for (const [lon, lat] of s.trace.coordinates) {
-      const dist = distanceGeodesique({ lat: peLat, lon: peLon }, { lat, lon });
-      if (dist <= distanceMaxM) {
-        return true;
-      }
-    }
-  }
-  return false;
+  const [lon, lat] = pe.position.coordinates;
+  return sentiersStockes.some(
+    (s) =>
+      s.trace.coordinates.length >= 2 &&
+      distancePointLigne({ lat, lon }, s.trace.coordinates) <= distanceMaxM,
+  );
 }
 
 function estDatePerimee(

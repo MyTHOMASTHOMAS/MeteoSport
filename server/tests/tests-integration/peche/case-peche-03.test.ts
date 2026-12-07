@@ -20,7 +20,10 @@ import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import { enTexte } from "../../../../tests/helpers/texte.helper.js";
@@ -547,7 +550,9 @@ function extraireHeuresPourJour(corps: unknown, jour: string): string[] {
             enregistre.hour ??
             enregistre.debut ??
             enregistre.time ??
-            enregistre.horaire,
+            enregistre.horaire ??
+            // Contrat partagé des créneaux horaires : heure de La Réunion.
+            enregistre.heureLocale,
         ) ??
         (() => {
           const iso =
@@ -984,6 +989,11 @@ describe("CASE-PECHE-03 — consultation spot prévisions 3 jours alertes vigila
       parametresMetier: Object.freeze({
         fuseau: FUSEAU_REUNION,
       }),
+      // Seules les zones du découpage courant sont lues : celui du test
+      // couvre les spots de La Réunion dans `OUEST-COTIER`.
+      decoupageMeteo: decoupageRectangles([
+        { identifiant: ZONE_OUEST_COTIER, emprise: [55.2, -21.4, 55.85, -20.85] },
+      ]),
     });
 
     dependancesCourantes = dependances as unknown as DependancesPeche03 &

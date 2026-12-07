@@ -47,6 +47,7 @@ import type {
   ResultatsCalcul,
   Verdict,
 } from "@meteosport/shared/types/assessment.types.js";
+import type { DateDonnee } from "@meteosport/shared/types/common.types.js";
 import type { SentierItineraire } from "@meteosport/shared/types/itinerary.types.js";
 import type { PointEau } from "@meteosport/shared/types/referential.types.js";
 
@@ -284,9 +285,10 @@ export function mapperResultatsCalcul(
     pointsEau: {
       sourceDisponible: sourceEauDisponible,
       points: pointsMap,
-      dateSource: pointsMap[0]?.sourceMajLe
-        ? { date: pointsMap[0].sourceMajLe, nature: NATURE_DATE_PRODUCTEUR }
-        : null,
+      // Source périmée : la dernière date connue reste donnée (R-07).
+      dateSource: dateProducteur(
+        pointsMap[0]?.sourceMajLe ?? pointsEau?.dateDerniereMiseAJour,
+      ),
       avertissement: AVERTISSEMENT_POINTS_EAU,
       message:
         pointsMap.length === 0
@@ -318,4 +320,14 @@ export function mapperResultatsCalcul(
     valeursParDefaut: [],
     indisponibilites: [],
   };
+}
+
+/**
+ * Date du producteur, ou `null` sans date.
+ *
+ * @param date - Date ISO éventuelle.
+ * @returns La date datée par le producteur, ou `null`.
+ */
+function dateProducteur(date: string | undefined): DateDonnee | null {
+  return date ? { date, nature: NATURE_DATE_PRODUCTEUR } : null;
 }

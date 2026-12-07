@@ -727,6 +727,12 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
     const ageMaxMs = ageMaxJours * 24 * 60 * 60 * 1000;
     const instantPerime = new Date(majMs + ageMaxMs + 60_000);
     horloge.fixer(instantPerime.toISOString());
+    // « La première situation » : seuls les points d'eau sont périmés ; l'état
+    // des sentiers reste à jour (reçu de nouveau à l'instant avancé).
+    await accesBdd.query(
+      `UPDATE etat_sentier_recu SET maj_le = $1::timestamptz`,
+      [instantPerime.toISOString()],
+    );
 
     const dl3 = await client3.fetch("/api/gpx/telechargement", {
       method: "GET",

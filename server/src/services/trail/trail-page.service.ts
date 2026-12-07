@@ -84,6 +84,8 @@ export function creerServicePageSentier(
       forcage: forcageActif
         ? {
             etat: forcageActif.etatForce,
+            // Date de l'information d'état : celle de la saisie (R-08).
+            date: forcageActif.poseLe,
             debut: forcageActif.poseLe,
             fin: forcageActif.expireLe,
             retireLe: forcageActif.retireLe,
@@ -111,6 +113,7 @@ export function creerServicePageSentier(
         miseAJour: etatEval.dateInfoEtat
           ? { date: etatEval.dateInfoEtat, nature: NATURE_DATE_PRODUCTEUR }
           : null,
+        libelle: etatEval.libelleEtat,
       },
       pointsEau: pointsEauStockes.map((pe) => ({
         id: pe.id,

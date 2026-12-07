@@ -20,7 +20,7 @@ import type { IndisponibiliteSecteur } from "@meteosport/shared/types/weather.ty
 
 import type { CandidatSpotComparateur } from "../../domain/comp/index.js";
 import type { ZoneMeteo } from "../../domain/meteo/index.js";
-import { classerSpots } from "../../domain/peche/index.js";
+import { classerSpots, type BaremePeche } from "../../domain/peche/index.js";
 import type { SpotStocke } from "../../types/referential-repository.types.js";
 import type { DepotMeteo } from "../../types/weather-repository.types.js";
 import type { VigilancesZoneResolvees } from "../peche/fishing-data.service.js";
@@ -30,10 +30,11 @@ import {
   type SeuilsFraicheurPeche,
 } from "../peche/fishing-geo.service.js";
 import { preparerSpotPourClassement } from "../peche/fishing-recommendation-prep.service.js";
+import {
+  scoreCandidat,
+  type FormuleScoreComparateur,
+} from "./comparator-formula.service.js";
 import type { CandidatsEvalues } from "./comparator-trail-candidates.service.js";
-
-const SCORE_PENALITE = 25;
-const SEUIL_DEFAVORABLE_SCORE = 40;
 
 /**
  * Sélectionne et évalue les spots de pêche proches du point de départ.
@@ -56,6 +57,10 @@ export async function evaluerSpotsProches(args: {
   readonly zonesMeteo: readonly ZoneMeteo[];
   readonly marineRetiree: boolean;
   readonly criteresRetires: readonly CriterePeche[];
+  /** Formule du score (table de règles `comparateur`). */
+  readonly formule: FormuleScoreComparateur;
+  /** Barème des critères de pêche (table de règles `baremePeche`). */
+  readonly bareme?: Readonly<BaremePeche>;
   readonly depotMeteo: Pick<
     DepotMeteo,
     | "lirePrevisions"
@@ -138,6 +143,7 @@ export async function evaluerSpotsProches(args: {
     const resClassement = classerSpots({
       heureReference: args.debutDate.toISOString(),
       criteresSansSource: args.criteresRetires,
+      bareme: args.bareme,
       spots: [prep.entree],
     });
     const spotClasse = resClassement.classement[0];
@@ -146,13 +152,13 @@ export async function evaluerSpotsProches(args: {
     }
 
     const nbDef = spotClasse.criteresDefavorables.length;
-    const score = Math.max(0, 100 - SCORE_PENALITE * nbDef);
+    const score = scoreCandidat(args.formule, nbDef);
     const nonEvaluables = spotClasse.criteresProvisoirementEcartes.map((c) =>
       String(c),
     );
     const verdict: NiveauVerdict = prep.vigilancesZone.majeure
       ? VERDICT_A_RISQUE
-      : score < SEUIL_DEFAVORABLE_SCORE
+      : score < args.formule.defavorableSous
         ? VERDICT_DEFAVORABLE
         : VERDICT_FAVORABLE;
 

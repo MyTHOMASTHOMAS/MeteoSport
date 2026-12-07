@@ -136,43 +136,45 @@ export function estimerClariteEau(
       "cumul de pluies récentes manquant",
     );
   }
+  // Le cumul sert seulement au calcul : il n'apparaît dans aucun texte
+  // renvoyé, pas plus que l'historique des pluies (R-10, SPEC-METEO-05 AC-4).
   const bareme = entree.bareme ?? BAREME_CLARITE_DEFAUT;
   const fenetre = bareme.fenetreHeures ?? 48;
   if (cumulMm <= bareme.claireEstimeeMaxCumulMm) {
     return Object.freeze({
       disponible: true,
       favorable: true,
-      valeur: `claire (estimation, ${cumulMm} mm/${fenetre}h)`,
+      valeur: "claire (estimation)",
       nature: "estimation" as const,
       estimation: true as const,
       injecteeAuScore: true,
       scoreNormalise: 100,
       dateMiseAJour: dateMaj,
-      explication: `Clarté estimée claire d'après les pluies récentes sur les bassins versants côtiers (${cumulMm} mm sur ${fenetre}h).`,
+      explication: `Clarté estimée claire d'après les pluies récentes sur les bassins versants côtiers (${fenetre} dernières heures).`,
     });
   }
   if (cumulMm < bareme.defavorableMinCumulMm) {
     return Object.freeze({
       disponible: true,
       favorable: true,
-      valeur: `modérée (estimation, ${cumulMm} mm/${fenetre}h)`,
+      valeur: "modérée (estimation)",
       nature: "estimation" as const,
       estimation: true as const,
       injecteeAuScore: true,
       scoreNormalise: 60,
       dateMiseAJour: dateMaj,
-      explication: `Clarté estimée modérée d'après les pluies récentes sur les bassins versants côtiers (${cumulMm} mm sur ${fenetre}h).`,
+      explication: `Clarté estimée modérée d'après les pluies récentes sur les bassins versants côtiers (${fenetre} dernières heures).`,
     });
   }
   return Object.freeze({
     disponible: true,
     favorable: false,
-    valeur: `trouble (estimation, ${cumulMm} mm/${fenetre}h)`,
+    valeur: "mauvaise (estimation, eau trouble)",
     nature: "estimation" as const,
     estimation: true as const,
     injecteeAuScore: true,
     scoreNormalise: 0,
     dateMiseAJour: dateMaj,
-    explication: `Clarté estimée défavorable (eau trouble) d'après les pluies récentes sur les bassins versants côtiers (${cumulMm} mm sur ${fenetre}h).`,
+    explication: `Clarté estimée mauvaise (eau trouble) d'après les pluies récentes sur les bassins versants côtiers (${fenetre} dernières heures).`,
   });
 }

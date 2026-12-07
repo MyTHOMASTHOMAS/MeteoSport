@@ -830,10 +830,11 @@ function infoSentier(
   corps: unknown,
 ): Record<string, unknown> | null {
   const sidUuid = uuidSentier(sentierId);
+  // Contrat : `sentiers[]` porte l'état ; les tronçons n'en portent pas.
   const listes = [
+    trajet.sentiers,
     trajet.passages,
     trajet.troncons,
-    trajet.sentiers,
     trajet.etatsSentiers,
     trajet.etats,
   ];
@@ -878,7 +879,22 @@ function texteAgrege(valeur: unknown): string {
   return "";
 }
 
-function lireEtat(info: Record<string, unknown> | null): string {
+/**
+ * Contrat : `sentiers[].etat` est un objet `{ etat, miseAJour, libelle, … }`.
+ * Renvoie cet objet, ou l'entrée elle-même si l'état n'y est pas imbriqué.
+ */
+function etatImbrique(
+  info: Record<string, unknown> | null,
+): Record<string, unknown> | null {
+  if (!info) return null;
+  const e = info.etat;
+  return e !== null && typeof e === "object" && !Array.isArray(e)
+    ? (e as Record<string, unknown>)
+    : info;
+}
+
+function lireEtat(entree: Record<string, unknown> | null): string {
+  const info = etatImbrique(entree);
   if (!info) return "";
   const brut =
     info.etatAffiche ??
@@ -902,10 +918,13 @@ function lireEtat(info: Record<string, unknown> | null): string {
   return t;
 }
 
-function lireDate(info: Record<string, unknown> | null): string | null {
+function lireDate(entree: Record<string, unknown> | null): string | null {
+  const info = etatImbrique(entree);
   if (!info) return null;
+  const miseAJour = info.miseAJour as { date?: string } | null | undefined;
   return normaliserIso(
-    (info.dateInfoEtat ??
+    (miseAJour?.date ??
+      info.dateInfoEtat ??
       info.dateEtat ??
       info.date ??
       info.dateInformation ??

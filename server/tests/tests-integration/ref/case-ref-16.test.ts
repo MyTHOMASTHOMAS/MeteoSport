@@ -47,18 +47,46 @@ const CHEMIN_FICHIER_IMPORT =
 
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
 
+/**
+ * UUID déterministe dérivé d'une clé lisible : les clés du MPD sont des UUID
+ * (identifiants des Données CASE convertis, comme dans les autres CASE-REF).
+ */
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Identifiants valides — Données CASE. */
-const ID_S_OK = "S_OK";
-const ID_SP_OK = "SP_OK";
-const ID_PE_OK = "PE_OK";
+const ID_S_OK = uuidTest("S_OK");
+const ID_SP_OK = uuidTest("SP_OK");
+const ID_PE_OK = uuidTest("PE_OK");
 
 /** Identifiants invalides — Données CASE. */
-const ID_S_SANS_COTATION = "S_SANS_COTATION";
-const ID_S_SANS_TRACE = "S_SANS_TRACE";
-const ID_SP_SANS_POS = "SP_SANS_POS";
-const ID_PE_SANS_POS = "PE_SANS_POS";
-const ID_SP_MAURICE = "SP_MAURICE";
-const ID_S_HORS_CONTOUR = "S_HORS_CONTOUR";
+const ID_S_SANS_COTATION = uuidTest("S_SANS_COTATION");
+const ID_S_SANS_TRACE = uuidTest("S_SANS_TRACE");
+const ID_SP_SANS_POS = uuidTest("SP_SANS_POS");
+const ID_PE_SANS_POS = uuidTest("PE_SANS_POS");
+const ID_SP_MAURICE = uuidTest("SP_MAURICE");
+const ID_S_HORS_CONTOUR = uuidTest("S_HORS_CONTOUR");
 
 /** Position Île Maurice — Données CASE. */
 const LAT_MAURICE = -20.16;
@@ -76,14 +104,14 @@ const REFUSES = 6;
  * Jonctions / géométries à La Réunion (fixtures techniques hors Données CASE
  * pour les éléments structurellement valides — ADR-007 / SRV-CFG-004).
  */
-const ID_J_OK_DEP = "ref16-j-ok-dep";
-const ID_J_OK_ARR = "ref16-j-ok-arr";
-const ID_J_SANS_COT_DEP = "ref16-j-sans-cot-dep";
-const ID_J_SANS_COT_ARR = "ref16-j-sans-cot-arr";
-const ID_J_SANS_TRACE_DEP = "ref16-j-sans-trace-dep";
-const ID_J_SANS_TRACE_ARR = "ref16-j-sans-trace-arr";
-const ID_J_HORS_DEP = "ref16-j-hors-dep";
-const ID_J_HORS_ARR = "ref16-j-hors-arr";
+const ID_J_OK_DEP = uuidTest("ref16-j-ok-dep");
+const ID_J_OK_ARR = uuidTest("ref16-j-ok-arr");
+const ID_J_SANS_COT_DEP = uuidTest("ref16-j-sans-cot-dep");
+const ID_J_SANS_COT_ARR = uuidTest("ref16-j-sans-cot-arr");
+const ID_J_SANS_TRACE_DEP = uuidTest("ref16-j-sans-trace-dep");
+const ID_J_SANS_TRACE_ARR = uuidTest("ref16-j-sans-trace-arr");
+const ID_J_HORS_DEP = uuidTest("ref16-j-hors-dep");
+const ID_J_HORS_ARR = uuidTest("ref16-j-hors-arr");
 
 const TRACE_S_OK = Object.freeze([
   Object.freeze([55.43, -21.05, 800] as const),

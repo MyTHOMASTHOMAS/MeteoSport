@@ -168,6 +168,11 @@ export interface ParametresControleImport {
   readonly aliasEnBase?: readonly AliasEnBase[];
   /** Identifiants déjà présents (mise à jour vs ajout). */
   readonly idsExistants?: readonly string[];
+  /**
+   * Tracés des sentiers déjà en base, par identifiant : un point d'eau peut
+   * se rattacher à un sentier absent du fichier (`CASE-REF-19`).
+   */
+  readonly tracesExistantes?: ReadonlyMap<string, readonly Coordonnee3d[]>;
 }
 
 /** Lot brut soumis au contrôle. */

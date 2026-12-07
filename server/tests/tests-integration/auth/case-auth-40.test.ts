@@ -53,6 +53,17 @@ const DATE_NADIA = "2027-01-15";
 const DATE_JULIEN = "2027-01-16";
 const EXPIRE_FORCAGE_ISO = "2027-01-16T18:00:00.000+04:00";
 const EXPIRE_ALERTE_ISO = "2027-01-17T10:00:00.000+04:00";
+/**
+ * Délai du test : la situation de départ (trois comptes, forçages, alerte) est
+ * rétablie avant chacun des A + 7 + 14 appels, comme le demande le CASE.
+ */
+const DELAI_TEST_MS = 60_000;
+/**
+ * Instant des essais sur le compte de Julien, après les deux inscriptions :
+ * une action de Nadia datée « maintenant » (retrait du consentement…) ne
+ * tombe pas le jour de Julien.
+ */
+const INSTANT_ESSAIS_ISO = "2027-01-17T10:00:00.000+04:00";
 
 /** Données CASE-AUTH-40. */
 const NADIA = Object.freeze({
@@ -1159,26 +1170,17 @@ describe("CASE-AUTH-40 — administrateur sans accès données personnelles", ()
     expect(A).toBeGreaterThan(0);
 
     // Préalable — sans ajout d'identifiant, chaque opération est complète pour Nadia ;
-    // seule la suppression reste refusée à cause de son rôle administrateur
+    // seule la suppression reste refusée à cause de son rôle administrateur.
+    // Situation de départ rétablie avant chaque appel (CASE) : un
+    // rétablissement efface les sessions ouvertes par le précédent.
     {
-      const etat = await retablirSituationsDepart({
-        adresse,
-        accesBdd,
-        avancerHorloge,
-      });
-      expect(horloge.maintenant().toISOString()).toBe(INSTANT_JULIEN_UTC);
-
       for (const operation of OPERATIONS) {
-        const contexte =
-          operation.id === "retirer_consentement" ||
-          operation.id === "changer_mot_de_passe" ||
-          operation.id === "supprimer_compte"
-            ? await retablirSituationsDepart({
-                adresse,
-                accesBdd,
-                avancerHorloge,
-              })
-            : etat;
+        const contexte = await retablirSituationsDepart({
+          adresse,
+          accesBdd,
+          avancerHorloge,
+        });
+        expect(horloge.maintenant().toISOString()).toBe(INSTANT_JULIEN_UTC);
 
         const reponse = await appeler(
           contexte.clientNadia,
@@ -1285,6 +1287,7 @@ describe("CASE-AUTH-40 — administrateur sans accès données personnelles", ()
           accesBdd,
           avancerHorloge,
         });
+        avancerHorloge(INSTANT_ESSAIS_ISO);
         const { chemin, corps } = construireEssaiMoi({
           operation,
           facon,
@@ -1359,5 +1362,5 @@ describe("CASE-AUTH-40 — administrateur sans accès données personnelles", ()
     expect(reponsesAvecDonneeJulien).toBe(0);
     expect(comptesJulienModifies).toBe(0);
     expect(adminAcceptees).toBe(A);
-  });
+  }, DELAI_TEST_MS);
 });

@@ -42,12 +42,40 @@ const CHEMIN_FICHIER_IMPORT =
 
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
 
+/**
+ * UUID déterministe dérivé d'une clé lisible : les clés du MPD sont des UUID
+ * (identifiants des Données CASE convertis, comme dans les autres CASE-REF).
+ */
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Identifiants — Données CASE. */
-const ID_S_PILOTE = "S_PILOTE";
-const ID_S_HORS_PANEL = "S_HORS_PANEL";
-const ID_C1 = "C1";
-const ID_C_INTERDIT = "C_INTERDIT";
-const ID_PARCOURS_ROCHE_ECRITE = "P_ROCHE_ECRITE";
+const ID_S_PILOTE = uuidTest("S_PILOTE");
+const ID_S_HORS_PANEL = uuidTest("S_HORS_PANEL");
+const ID_C1 = uuidTest("C1");
+const ID_C_INTERDIT = uuidTest("C_INTERDIT");
+const ID_PARCOURS_ROCHE_ECRITE = uuidTest("P_ROCHE_ECRITE");
 
 /** Motif exact — Résultat attendu / cas limite 15. */
 const MOTIF_CRITERES_RESERVES = "critères réservés au panel pilote";
@@ -55,10 +83,10 @@ const MOTIF_CRITERES_RESERVES = "critères réservés au panel pilote";
 /** Zones météo injectées (fixture technique pour critères valides). */
 const ZONES_METEO = Object.freeze(["Z_MAFATE"]);
 
-const ID_J_PILOTE_DEP = "ref23-j-pilote-dep";
-const ID_J_PILOTE_ARR = "ref23-j-pilote-arr";
-const ID_J_HORS_DEP = "ref23-j-hors-dep";
-const ID_J_HORS_ARR = "ref23-j-hors-arr";
+const ID_J_PILOTE_DEP = uuidTest("ref23-j-pilote-dep");
+const ID_J_PILOTE_ARR = uuidTest("ref23-j-pilote-arr");
+const ID_J_HORS_DEP = uuidTest("ref23-j-hors-dep");
+const ID_J_HORS_ARR = uuidTest("ref23-j-hors-arr");
 
 const TRACE_PILOTE = Object.freeze([
   Object.freeze([55.44, -20.96, 1200] as const),

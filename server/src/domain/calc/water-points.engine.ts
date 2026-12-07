@@ -71,7 +71,9 @@ function lireMaintenant(contexte: Readonly<ContexteCalcul>): Date | null {
   if (horloge?.maintenant !== undefined) {
     return horloge.maintenant();
   }
-  const instant = (contexte as Readonly<Record<string, unknown>>).instant;
+  const ctx = contexte as Readonly<Record<string, unknown>>;
+  // Contexte de calcul complet : instant courant lu depuis l'horloge injectée.
+  const instant = ctx.maintenant ?? ctx.instant;
   if (instant instanceof Date) {
     return instant;
   }
@@ -168,7 +170,12 @@ export function calculerPointsEau(
     const message =
       `La source des points d'eau n'a pas pu être obtenue ou est périmée ` +
       `pour « ${itineraire} » : aucun point d'eau n'est affiché.`;
+    const source = (contexte as Readonly<Record<string, unknown>>)
+      .sourcePointsEau as SourcePointsEau | null | undefined;
     return {
+      ...(typeof source?.dateMiseAJour === "string"
+        ? { dateDerniereMiseAJour: source.dateMiseAJour }
+        : {}),
       pointsEau: [],
       points: [],
       liste: [],

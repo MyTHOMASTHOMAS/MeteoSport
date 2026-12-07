@@ -683,21 +683,42 @@ function infoSentier(
   trajet: Record<string, unknown>,
   sid: string,
 ): Record<string, unknown> | null {
+  // Contrat : `sentiers[]` porte l'état (objet imbriqué) et les alertes ;
+  // les tronçons portent la météo et les heures. Vue fusionnée des deux.
+  const trouves: Record<string, unknown>[] = [];
   for (const liste of [
-    trajet.passages,
     trajet.troncons,
+    trajet.passages,
     trajet.sentiers,
     trajet.etatsSentiers,
+    trajet.etats,
   ]) {
     if (!Array.isArray(liste)) continue;
     for (const e of liste) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
-      const id = enTexte(o.sentierId ?? o.sentier ?? o.id ?? "");
-      if (id === sid) return o;
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+      if (id === sid) {
+        trouves.push(o);
+        break;
+      }
     }
   }
-  return null;
+  if (trouves.length === 0) return null;
+  const vue: Record<string, unknown> = Object.assign({}, ...trouves);
+  const etat = vue.etat;
+  if (etat != null && typeof etat === "object" && !Array.isArray(etat)) {
+    const e = etat as Record<string, unknown>;
+    const miseAJour = e.miseAJour as { date?: string } | null | undefined;
+    vue.etatDetail = e;
+    vue.etat = e.etat;
+    vue.etatAffiche = e.libelle;
+    vue.dateInfoEtat = miseAJour?.date ?? null;
+    vue.estDesactive = e.etat === "ferme" || e.etat === "desactive";
+    vue.alerte ??= e.alerte;
+    vue.message ??= e.message;
+  }
+  return vue;
 }
 
 function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
@@ -718,7 +739,8 @@ function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
     entreBC?.alertes ?? entreBC?.alerte ?? "",
   ).toLowerCase();
 
-  const difficulte = enTexte(
+  // Contrat : `difficulte` est un objet `{ cotationGlobale, mention, … }`.
+  const difficulte = texteAgrege(
     choisi.difficulte ?? choisi.difficulteGlobale ?? resultats.difficulte ?? "",
   ).toLowerCase();
 
@@ -736,15 +758,19 @@ function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
       resultats.meteoPassages,
   );
 
+  // Contrat : `resultats.verdict` est un objet `{ valeur, … }`.
   const verdict = enTexte(
-    resultats.verdict ??
-      (resultats.verdict as Record<string, unknown> | undefined)?.niveau ??
+    (resultats.verdict as Record<string, unknown> | undefined)?.valeur ??
+      resultats.verdict ??
       choisi.verdict ??
       "",
   ).toLowerCase();
 
   const explication = texteAgrege(
-    resultats.explication ?? choisi.explication ?? "",
+    resultats.explicationVerdict ??
+      resultats.explication ??
+      choisi.explication ??
+      "",
   ).toLowerCase();
 
   const conseille =
@@ -762,11 +788,14 @@ function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
   const eauBrut =
     resultats.eauL ??
     resultats.eau ??
+    (resultats.quantites as Record<string, unknown> | undefined)?.eauLitres ??
     (resultats.quantites as Record<string, unknown> | undefined)?.eauL ??
     (resultats.quantites as Record<string, unknown> | undefined)?.eau;
   const kcalBrut =
     resultats.nourritureKcal ??
     resultats.nourriture ??
+    (resultats.quantites as Record<string, unknown> | undefined)
+      ?.energieKcal ??
     (resultats.quantites as Record<string, unknown> | undefined)
       ?.nourritureKcal;
 

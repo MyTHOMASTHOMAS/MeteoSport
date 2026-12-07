@@ -850,7 +850,9 @@ function zonesMeteoTroncons(itineraire: unknown): string[] {
       o.previsionPassage !== undefined ||
       (o.zoneId !== undefined &&
         (o.temperatureC !== undefined || o.meteo !== undefined));
-    if (!estTroncon && o.zoneId === undefined) return false;
+    // Une simple référence de zone (identifiant et nom, sans météo) n'est pas
+    // un tronçon avec une météo.
+    if (!estTroncon) return false;
     const z = chaine(o.zoneId) || chaine(o.zone);
     if (z === ID_Z1 || z === ID_Z2) {
       const aMeteo =

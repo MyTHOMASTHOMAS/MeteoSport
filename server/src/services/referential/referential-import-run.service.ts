@@ -112,9 +112,14 @@ export async function lireLotDepuisSource(
     }
     return { brut: JSON.parse(texte) as unknown };
   } catch (err) {
-    const msg =
-      err instanceof Error ? err.message : "Fichier d'import illisible.";
-    return { erreur: compteRenduRefusGlobal(source, msg) };
+    // Le motif nomme le refus en entier (`CASE-REF-18`), détail technique en suffixe.
+    const detail = err instanceof Error ? ` : ${err.message}` : "";
+    return {
+      erreur: compteRenduRefusGlobal(
+        source,
+        `Fichier d'import illisible${detail}`,
+      ),
+    };
   }
 }
 

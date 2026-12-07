@@ -636,6 +636,16 @@ function reglePluiesSignaleeSansValeur(corps: unknown): boolean {
   return !interdit.trouve;
 }
 
+/**
+ * Demande de recommandation conforme au contrat `schemaDemandeRecommandation`
+ * : départ près du spot, créneau de 08h00 à 12h00 le 15/01.
+ */
+const CORPS_RECOMMANDATION = Object.freeze({
+  depart: Object.freeze({ latitude: -21.1, longitude: 55.35, libelle: null }),
+  dureeMinutes: 240,
+  heureDebut: "08:00",
+});
+
 function clarteMauvaiseSansPluie(corps: unknown): boolean {
   const o = commeObjet(corps);
   const blob = JSON.stringify(corps ?? {});
@@ -779,14 +789,7 @@ function catalogueDemandesValides(): Map<string, DemandeRoute> {
   m.set(cleRoute("GET", `/api/meteo/zones/:id/previsions`), u());
   m.set(
     cleRoute("POST", "/api/peche/recommandation"),
-    u(
-      Object.freeze({
-        debutIso: INSTANT_ISO,
-        finIso: `${JOUR_15}T12:00:00.000${FUSEAU}`,
-        position: Object.freeze({ latitude: -21.1, longitude: 55.35 }),
-        rayonKm: 20,
-      }),
-    ),
+    u(CORPS_RECOMMANDATION),
   );
   m.set(cleRoute("GET", `/api/spots/:id`), u());
   m.set(
@@ -937,12 +940,7 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
       {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          debutIso: INSTANT_ISO,
-          finIso: `${JOUR_15}T12:00:00.000${FUSEAU}`,
-          position: { latitude: -21.1, longitude: 55.35 },
-          rayonKm: 20,
-        }),
+        body: JSON.stringify(CORPS_RECOMMANDATION),
       },
     );
     expect(recommandation.statut).toBeLessThan(500);

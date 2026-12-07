@@ -46,13 +46,41 @@ const CHEMIN_FICHIER_IMPORT =
 
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
 
-/** Identifiants — Données CASE. */
-const ID_S1 = "S1";
-const ID_PE_EXTERNE = "PE_EXTERNE";
-const ID_PE_INTERNE = "PE_INTERNE";
+/**
+ * UUID déterministe dérivé d'une clé lisible : les clés du MPD sont des UUID
+ * (identifiants des Données CASE convertis, comme dans les autres CASE-REF).
+ */
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
 
-const ID_J_DEP = "ref24-j-s1-dep";
-const ID_J_ARR = "ref24-j-s1-arr";
+/** Identifiants — Données CASE. */
+const ID_S1 = uuidTest("S1");
+const ID_PE_EXTERNE = uuidTest("PE_EXTERNE");
+const ID_PE_INTERNE = uuidTest("PE_INTERNE");
+
+const ID_J_DEP = uuidTest("ref24-j-s1-dep");
+const ID_J_ARR = uuidTest("ref24-j-s1-arr");
 
 const TRACE_S1 = Object.freeze([
   Object.freeze([55.43, -21.05, 800] as const),
@@ -74,13 +102,16 @@ type PointEauLu = {
   readonly dateMiseAJourSource?: string | Date | null;
   readonly date_mise_a_jour_source?: string | Date | null;
   readonly dateSource?: string | Date | null;
+  /** Nom du champ dans `PointEauStocke` (SRV-TYP-005). */
+  readonly sourceMajLe?: string | Date | null;
 };
 
 function lireDateSource(point: PointEauLu): string | null {
   const brut =
     point.dateMiseAJourSource ??
     point.date_mise_a_jour_source ??
-    point.dateSource;
+    point.dateSource ??
+    point.sourceMajLe;
   if (brut === null || brut === undefined) {
     return null;
   }

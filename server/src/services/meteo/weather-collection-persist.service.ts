@@ -108,13 +108,16 @@ async function persisterMarines(
     "donneesMarines",
   ]);
   if (bruts === null || bruts.length === 0) {
+    // Réponse sans créneaux : ses valeurs directes (houle du spot) valent
+    // pour l'heure de la mise à jour ; absentes, elles restent nulles.
+    const direct = estObjet(reponse.donnees) ? reponse.donnees : {};
     await depot.enregistrerDonneesMarines([
       {
         spotId,
         creneau: tronquerHeurePleine(majLe),
-        houle: null,
-        vent: null,
-        hauteurMaree: null,
+        houle: nombreFini(direct.houleM ?? direct.houle),
+        vent: nombreFini(direct.ventMoyenKmh ?? direct.vent),
+        hauteurMaree: nombreFini(direct.hauteurMerM ?? direct.hauteurMaree),
         source: sourceId,
         majLe,
         natureDate,

@@ -596,7 +596,8 @@ describe("CASE-ADMIN-03 — gestion alertes rattachements et durée", () => {
     ).toBe(true);
 
     // --- AC-4 : DELETE alerte 1 → plus « en cours » ---
-    horloge.fixer(INSTANT_INITIAL_ISO);
+    // Retrait à 10h01, sans revenir en arrière : à 8h00 la seconde alerte
+    // (échéance 10h00) serait de nouveau en cours.
     const reponseRetrait = await clientAdmin.fetch(
       `/api/admin/alertes/${idAlerte1}`,
       {
@@ -610,10 +611,10 @@ describe("CASE-ADMIN-03 — gestion alertes rattachements et durée", () => {
     expect(alerte1ApresRetrait).toBeDefined();
     expect(alerte1ApresRetrait!.retire_le).not.toBeNull();
     expect(new Date(String(alerte1ApresRetrait!.retire_le)).toISOString()).toBe(
-      new Date(INSTANT_INITIAL_ISO).toISOString(),
+      new Date(INSTANT_10H01_ISO).toISOString(),
     );
 
-    expect(await compterAlertesEnCoursEnBase(INSTANT_INITIAL_ISO)).toBe(0);
+    expect(await compterAlertesEnCoursEnBase(INSTANT_10H01_ISO)).toBe(0);
 
     const listeApresRetrait = await listerAlertesAdmin(clientAdmin);
     const idsEnCoursApresRetrait = idsEnCoursDansListe(listeApresRetrait.corps);

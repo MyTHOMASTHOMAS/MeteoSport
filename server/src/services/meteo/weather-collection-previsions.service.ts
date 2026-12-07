@@ -6,6 +6,10 @@
  * @packageDocumentation
  */
 import {
+  instantReunion,
+  jourReunion,
+} from "@meteosport/shared/utils/datetime.utils.js";
+import {
   TYPE_DONNEE_ENSOLEILLEMENT,
   TYPE_DONNEE_PLUIE,
   TYPE_DONNEE_TEMPERATURE,
@@ -103,9 +107,8 @@ export function resoudreCreneauHoraire(
   if (match === null) {
     return null;
   }
-  const d = new Date(majLe.getTime());
-  d.setUTCHours(Number(match[1]), 0, 0, 0);
-  return d;
+  // Heure courte : heure de La Réunion, le jour local de la mise à jour.
+  return instantReunion(jourReunion(majLe), `${match[1]}:00`);
 }
 
 /**
@@ -281,17 +284,7 @@ export async function persisterPrevisionsEtPluies(
     "previsionsHoraires",
   ]);
   if (items === null) {
-    await depot.enregistrerPrevisions([
-      {
-        zoneId,
-        creneau: tronquerHeurePleine(majLe),
-        typeDonnee: TYPE_DONNEE_TEMPERATURE,
-        valeur: 0,
-        source: sourceId,
-        majLe,
-        natureDate,
-      },
-    ]);
+    // Aucune heure reçue : aucune valeur n'est inventée (R-07).
     return;
   }
 

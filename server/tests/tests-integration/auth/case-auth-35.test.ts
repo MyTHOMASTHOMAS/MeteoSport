@@ -314,13 +314,15 @@ function preparerProfilCalcul(
 ): ProfilEffectif {
   return appliquerDefautsProfil(
     gelerProfond({
+      // Colonnes NUMERIC lues en texte par `pg` : converties en nombres comme
+      // le fait le dépôt du profil avant tout calcul.
       profil: {
-        age: stocke.age,
-        poids: stocke.poids,
-        poidsKg: stocke.poids,
-        taille: stocke.taille,
-        tailleCm: stocke.taille,
-        vma: stocke.vma,
+        age: nombre(stocke.age) ?? null,
+        poids: nombre(stocke.poids) ?? null,
+        poidsKg: nombre(stocke.poids) ?? null,
+        taille: nombre(stocke.taille) ?? null,
+        tailleCm: nombre(stocke.taille) ?? null,
+        vma: nombre(stocke.vma) ?? null,
       },
       parametres,
     }) as unknown as Parameters<typeof appliquerDefautsProfil>[0],

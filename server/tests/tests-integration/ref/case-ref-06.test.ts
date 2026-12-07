@@ -91,6 +91,8 @@ type SpotLu = {
     readonly latitude?: number;
     readonly lon?: number;
     readonly longitude?: number;
+    /** Point GeoJSON `[lon, lat, alt]` (`PointZ`, SRV-TYP-005). */
+    readonly coordinates?: readonly number[];
   };
   readonly latitude?: number;
   readonly lat?: number;
@@ -100,13 +102,21 @@ type SpotLu = {
 
 function lireLatitude(spot: SpotLu): number | undefined {
   return (
-    spot.position?.lat ?? spot.position?.latitude ?? spot.lat ?? spot.latitude
+    spot.position?.lat ??
+    spot.position?.latitude ??
+    spot.position?.coordinates?.[1] ??
+    spot.lat ??
+    spot.latitude
   );
 }
 
 function lireLongitude(spot: SpotLu): number | undefined {
   return (
-    spot.position?.lon ?? spot.position?.longitude ?? spot.lon ?? spot.longitude
+    spot.position?.lon ??
+    spot.position?.longitude ??
+    spot.position?.coordinates?.[0] ??
+    spot.lon ??
+    spot.longitude
   );
 }
 

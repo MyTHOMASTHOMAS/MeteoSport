@@ -568,23 +568,42 @@ function infoSentier(
   trajet: Record<string, unknown>,
   sentierId: string,
 ): Record<string, unknown> | null {
-  const listes = [
-    trajet.passages,
+  // Contrat : `sentiers[]` porte l'état (objet imbriqué) et les alertes ;
+  // les tronçons portent la météo et les heures. Vue fusionnée des deux.
+  const trouves: Record<string, unknown>[] = [];
+  for (const liste of [
     trajet.troncons,
+    trajet.passages,
     trajet.sentiers,
     trajet.etatsSentiers,
     trajet.etats,
-  ];
-  for (const liste of listes) {
+  ]) {
     if (!Array.isArray(liste)) continue;
     for (const e of liste) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
       const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
-      if (id === sentierId) return o;
+      if (id === sentierId) {
+        trouves.push(o);
+        break;
+      }
     }
   }
-  return null;
+  if (trouves.length === 0) return null;
+  const vue: Record<string, unknown> = Object.assign({}, ...trouves);
+  const etat = vue.etat;
+  if (etat != null && typeof etat === "object" && !Array.isArray(etat)) {
+    const e = etat as Record<string, unknown>;
+    const miseAJour = e.miseAJour as { date?: string } | null | undefined;
+    vue.etatDetail = e;
+    vue.etat = e.etat;
+    vue.etatAffiche = e.libelle;
+    vue.dateInfoEtat = miseAJour?.date ?? null;
+    vue.estDesactive = e.etat === "ferme" || e.etat === "desactive";
+    vue.alerte ??= e.alerte;
+    vue.message ??= e.message;
+  }
+  return vue;
 }
 
 function lireEtat(info: Record<string, unknown> | null): string {

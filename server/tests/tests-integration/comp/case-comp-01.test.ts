@@ -18,7 +18,10 @@ import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 
@@ -28,6 +31,16 @@ const DATE_EVALUEE = "2026-06-15";
 
 const ZONE_HAUTS_OUEST = "HAUTS-OUEST";
 const ZONE_OUEST_COTIER = "OUEST-COTIER";
+
+/**
+ * Découpage météo du scénario : mêmes emprises que les zones insérées en base
+ * (`preparerReferentielComplet`), pour que l'application situe les sentiers et
+ * les spots dans HAUTS-OUEST et OUEST-COTIER.
+ */
+const DECOUPAGE_METEO_TEST = decoupageRectangles([
+  { identifiant: ZONE_HAUTS_OUEST, emprise: [55.2, -21.4, 55.3, -20.85] },
+  { identifiant: ZONE_OUEST_COTIER, emprise: [55.3, -21.4, 55.85, -20.85] },
+]);
 
 /** Points de départ (Données CASE). */
 const SAINT_PAUL = Object.freeze({
@@ -309,11 +322,17 @@ function texteAgrege(corps: unknown): string {
   return collecterChaines(corps).join("\n");
 }
 
+/**
+ * Cherche un nom ou un identifiant de candidat comme mot entier : « T1 » ne
+ * doit pas être trouvé dans une heure ISO comme `2026-06-15T11:00`.
+ */
 function corpsContientJeton(corps: unknown, jeton: string): boolean {
-  const cible = jeton.toLocaleLowerCase("fr-FR");
-  return collecterChaines(corps).some((chaine) =>
-    chaine.toLocaleLowerCase("fr-FR").includes(cible),
+  const echappe = jeton.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  const motif = new RegExp(
+    `(^|[^\\p{L}\\p{N}_])${echappe}($|[^\\p{L}\\p{N}_])`,
+    "iu",
   );
+  return collecterChaines(corps).some((chaine) => motif.test(chaine));
 }
 
 /**
@@ -597,12 +616,12 @@ async function preparerReferentielComplet(): Promise<void> {
      ) VALUES
        (
          $1, $1, 'secteur_altitude',
-         ST_SetSRID(ST_GeomFromText('MULTIPOLYGON(((55.10 -21.40, 55.30 -21.40, 55.30 -20.60, 55.10 -20.60, 55.10 -21.40)))'), 4326),
+         ST_SetSRID(ST_GeomFromText('MULTIPOLYGON(((55.20 -21.40, 55.30 -21.40, 55.30 -20.85, 55.20 -20.85, 55.20 -21.40)))'), 4326),
          0, 3100
        ),
        (
          $2, $2, 'commune',
-         ST_SetSRID(ST_GeomFromText('MULTIPOLYGON(((55.30 -21.40, 55.90 -21.40, 55.90 -20.60, 55.30 -20.60, 55.30 -21.40)))'), 4326),
+         ST_SetSRID(ST_GeomFromText('MULTIPOLYGON(((55.30 -21.40, 55.85 -21.40, 55.85 -20.85, 55.30 -20.85, 55.30 -21.40)))'), 4326),
          NULL, NULL
        )
      ON CONFLICT (zone_id) DO NOTHING`,
@@ -656,6 +675,15 @@ async function preparerReferentielComplet(): Promise<void> {
     ],
   );
 
+  /**
+   * Chaque sentier est un tronçon de 1 km qui commence à sa distance du départ
+   * (Données CASE : T1 à 6 km, T2 à 12 km, T3 à 40 km, T_NP à 5 km) : aucun
+   * ne passe par Saint-Paul, sinon il serait à 0 km du point de départ.
+   */
+  const FIN_T1 = decalerNord(POS_T1, 1);
+  const FIN_T2 = decalerNord(POS_T2, 1);
+  const FIN_T3 = decalerNord(POS_T3, 1);
+  const FIN_T_NP = decalerNord(POS_T_NP, 1);
   await accesBdd.query(
     `INSERT INTO sentier (
        id, type_activite, cotation, trace,
@@ -663,51 +691,52 @@ async function preparerReferentielComplet(): Promise<void> {
      ) VALUES
        (
          $1, 'sentier', 'moyen',
-         ST_SetSRID(ST_MakeLine(ST_MakePoint($5, $6, 500), ST_MakePoint($7, $8, 600)), 4326),
-         6000.0, 250.0, 100.0
+         ST_SetSRID(ST_MakeLine(ST_MakePoint($5, $6, 600), ST_MakePoint($7, $8, 650)), 4326),
+         1000.0, 50.0, 0.0
        ),
        (
          $2, 'sentier', 'moyen',
-         ST_SetSRID(ST_MakeLine(ST_MakePoint($5, $6, 500), ST_MakePoint($9, $10, 700)), 4326),
-         12000.0, 450.0, 200.0
+         ST_SetSRID(ST_MakeLine(ST_MakePoint($9, $10, 700), ST_MakePoint($11, $12, 750)), 4326),
+         1000.0, 50.0, 0.0
        ),
        (
          $3, 'sentier', 'difficile',
-         ST_SetSRID(ST_MakeLine(ST_MakePoint($5, $6, 500), ST_MakePoint($11, $12, 800)), 4326),
-         40000.0, 1200.0, 800.0
+         ST_SetSRID(ST_MakeLine(ST_MakePoint($13, $14, 800), ST_MakePoint($15, $16, 850)), 4326),
+         1000.0, 50.0, 0.0
        ),
        (
          $4, 'sentier', 'facile',
-         ST_SetSRID(ST_MakeLine(ST_MakePoint($5, $6, 500), ST_MakePoint($13, $14, 550)), 4326),
-         5000.0, 150.0, 50.0
+         ST_SetSRID(ST_MakeLine(ST_MakePoint($17, $18, 550), ST_MakePoint($19, $20, 600)), 4326),
+         1000.0, 50.0, 0.0
        )`,
     [
       ID_T1,
       ID_T2,
       ID_T3,
       ID_T_NP,
-      SAINT_PAUL.longitude,
-      SAINT_PAUL.latitude,
       POS_T1.longitude,
       POS_T1.latitude,
+      FIN_T1.longitude,
+      FIN_T1.latitude,
       POS_T2.longitude,
       POS_T2.latitude,
+      FIN_T2.longitude,
+      FIN_T2.latitude,
       POS_T3.longitude,
       POS_T3.latitude,
+      FIN_T3.longitude,
+      FIN_T3.latitude,
       POS_T_NP.longitude,
       POS_T_NP.latitude,
+      FIN_T_NP.longitude,
+      FIN_T_NP.latitude,
     ],
   );
 
   await accesBdd.query(
     `INSERT INTO jonction_sentier (jonction_id, sentier_id)
-     VALUES
-       ($1, $6), ($2, $6),
-       ($1, $7), ($3, $7),
-       ($1, $8), ($4, $8),
-       ($1, $9), ($5, $9)`,
+     VALUES ($1, $5), ($2, $6), ($3, $7), ($4, $8)`,
     [
-      ID_JONCTION_SP,
       ID_JONCTION_T1,
       ID_JONCTION_T2,
       ID_JONCTION_T3,
@@ -921,6 +950,7 @@ describe("CASE-COMP-01 — score comparatif candidats proches, sources et accès
 
     const dependances = creerDependancesTest({
       horloge,
+      decoupageMeteo: DECOUPAGE_METEO_TEST,
       registreSources: {
         meteo: sourceMeteo,
         marines: sourceMarines,
@@ -1031,8 +1061,10 @@ describe("CASE-COMP-01 — score comparatif candidats proches, sources et accès
     expect(evaluesNorm.sort()).toEqual(
       [NOM_T1, NOM_T2, NOM_SP1, NOM_SP2].sort(),
     );
+    // SP4, à 4 km de Saint-Philippe, est à une soixantaine de kilomètres de
+    // Saint-Paul : lui aussi hors du rayon de 15 km.
     expect(ecartesNorm.sort()).toEqual(
-      [NOM_T3, NOM_T_NP, NOM_SP3, NOM_SP_HORS].sort(),
+      [NOM_T3, NOM_T_NP, NOM_SP3, NOM_SP_HORS, NOM_SP4].sort(),
     );
 
     // Scores (AC-1, AC-3) : trail 100, pêche 75, activité trail

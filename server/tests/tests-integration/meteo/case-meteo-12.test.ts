@@ -648,6 +648,9 @@ function extraireDateMiseAJour(corps: unknown): string | null {
     (o.fraicheur as { dateMiseAJour?: unknown } | undefined)?.dateMiseAJour,
     (o.previsions as { dateMiseAJour?: unknown } | undefined)?.dateMiseAJour,
     (o.dateDonnee as { valeur?: unknown } | undefined)?.valeur,
+    // Contrat partagé : `DateDonnee` ({ date, nature }) de la fraîcheur.
+    (o.fraicheur as { dateDonnee?: { date?: unknown } | null } | undefined)
+      ?.dateDonnee?.date,
   ];
   for (const c of candidats) {
     if (typeof c === "string" && c.length > 0) {
@@ -675,7 +678,9 @@ function temperatureA09hPourJour(
       const heure = enTexte(
         c.heure ?? c.heureLocale ?? c.creneau ?? c.debutIso ?? "",
       );
+      // Contrat : heure locale de La Réunion en nombre (`heureLocale`).
       const est09 =
+        c.heureLocale === 9 ||
         heure.includes("09:00") ||
         heure.includes("09h00") ||
         /T09:00/.test(heure);
@@ -712,12 +717,9 @@ function temperatureA09hPourJour(
   return trouve;
 }
 
-function dateContientHeure(dateIso: string, heureHhMm: string): boolean {
-  return (
-    dateIso.includes(`T${heureHhMm}`) ||
-    dateIso.includes(` ${heureHhMm}`) ||
-    dateIso.includes(`T${heureHhMm.replace(":", "h")}`)
-  );
+/** Même instant, quel que soit le décalage horaire écrit. */
+function memeInstant(a: string, b: string): boolean {
+  return Date.parse(a) === Date.parse(b);
 }
 
 describe("CASE-METEO-12 — prévisions datées itinéraire et spot", () => {
@@ -814,11 +816,13 @@ describe("CASE-METEO-12 — prévisions datées itinéraire et spot", () => {
       const maj = extraireDateMiseAJour(corps);
       expect(maj, `${zoneId} date MAJ présente`).not.toBeNull();
       expect(
-        dateContientHeure(maj!, zoneDef.majIso.slice(11, 16)),
+        memeInstant(maj!, zoneDef.majIso),
         `${zoneId} date producteur (pas réception 07h00)`,
       ).toBe(true);
-      expect(maj!.includes("07:00"), `${zoneId} ≠ réception`).toBe(false);
-      expect(maj!.includes("08:00"), `${zoneId} ≠ horloge`).toBe(false);
+      expect(memeInstant(maj!, RECEPTION_ISO), `${zoneId} ≠ réception`).toBe(
+        false,
+      );
+      expect(memeInstant(maj!, INSTANT_ISO), `${zoneId} ≠ horloge`).toBe(false);
 
       expect(temperatureA09hPourJour(corps, "2027-01-15")).toBe(
         zoneDef.temps09["2027-01-15"],
@@ -870,9 +874,9 @@ describe("CASE-METEO-12 — prévisions datées itinéraire et spot", () => {
 
     const majZ4 = extraireDateMiseAJour(corpsPrevSpot);
     expect(majZ4).not.toBeNull();
-    expect(dateContientHeure(majZ4!, "06:30")).toBe(true);
-    expect(majZ4!.includes("07:00")).toBe(false);
-    expect(majZ4!.includes("08:00")).toBe(false);
+    expect(memeInstant(majZ4!, ZONES.Z4.majIso)).toBe(true);
+    expect(memeInstant(majZ4!, RECEPTION_ISO)).toBe(false);
+    expect(memeInstant(majZ4!, INSTANT_ISO)).toBe(false);
 
     expect(temperatureA09hPourJour(corpsPrevSpot, "2027-01-15")).toBe(28);
     expect(temperatureA09hPourJour(corpsPrevSpot, "2027-01-16")).toBe(29);

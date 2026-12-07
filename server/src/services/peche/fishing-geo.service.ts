@@ -130,7 +130,10 @@ export function resoudreCreneauJourMeme(
 }
 
 /**
- * Résout la zone météo d'un point (découpage puis repli `secteurPluieZoneId`).
+ * Résout la zone météo d'un point par sa position précise (`R-03`,
+ * `SPEC-METEO-02`). Un point hors de toutes les zones n'en a aucune : son
+ * secteur de pluie (`R-10`) n'est jamais repris pour sa météo
+ * (`CASE-METEO-38`) ; il ne sert de repli que sans découpage chargé.
  *
  * @param position - Position.
  * @param secteurPluieZoneId - Secteur pluie zone id.
@@ -155,9 +158,7 @@ export function resoudreZoneSpot(
       },
       zonesMeteo,
     );
-    if (trouve) {
-      return trouve;
-    }
+    return trouve ?? null;
   }
   return secteurPluieZoneId;
 }

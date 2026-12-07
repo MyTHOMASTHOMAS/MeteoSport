@@ -70,6 +70,8 @@ export interface DependancesLectureMeteo {
   >;
   /** Service ou snapshot des paramètres métier. */
   readonly parametres?: SourceParametresLecture;
+  /** Nom des zones du découpage chargé, par identifiant (`R-03`). */
+  readonly nomsZones?: ReadonlyMap<string, string>;
 }
 
 /** Résultat de lecture des vigilances d'une zone avec fraîcheur. */
@@ -145,6 +147,13 @@ export function creerServiceLectureMeteo(
       "creerServiceLectureMeteo : depotMeteo ou accesBdd requis.",
     );
   }
+  // Nom d'abord pris dans le découpage chargé, sinon lu en base.
+  const resoudreNomZone = (zoneId: string): Promise<string> => {
+    const nom = dependances.nomsZones?.get(zoneId);
+    return nom === undefined
+      ? lireNomZone(accesBdd, zoneId)
+      : Promise.resolve(nom);
+  };
   const enPanne = (type: TypeDonneeSource, id: string): Promise<boolean> =>
     depot.estEnPanne?.(type, id) ?? Promise.resolve(false);
 
@@ -153,7 +162,7 @@ export function creerServiceLectureMeteo(
   ): Promise<ResultatPrevisionsZone> => {
     const maintenant = horloge.maintenant();
     const [nomZone, lignes, jeu, panne] = await Promise.all([
-      lireNomZone(accesBdd, zoneId),
+      resoudreNomZone(zoneId),
       depot.lirePrevisions(zoneId),
       lireParametresLecture(parametres, accesBdd, horloge),
       enPanne("previsions", zoneId),
@@ -192,7 +201,7 @@ export function creerServiceLectureMeteo(
   ): Promise<ResultatVigilancesZone> => {
     const maintenant = horloge.maintenant();
     const [nomZone, vigilances, jeu, panne] = await Promise.all([
-      lireNomZone(accesBdd, zoneId),
+      resoudreNomZone(zoneId),
       depot.lireVigilances(zoneId),
       lireParametresLecture(parametres, accesBdd, horloge),
       enPanne("vigilances", zoneId),

@@ -6,7 +6,8 @@
  * tout champ non déclaré (haché du mot de passe, jeton, compteur d'échecs…)
  * est retiré au passage du schéma (`SPEC-AUTH-09` AC-2). Une donnée absente
  * vaut `null`, jamais une valeur par défaut (AC-3). Dates ISO 8601, clés en
- * français lisibles.
+ * français lisibles. Aucun champ hors de la liste de la spec et de l'`ADR-004`
+ * (pas même une métadonnée de format) : `CASE-AUTH-42`.
  *
  * @packageDocumentation
  */
@@ -21,9 +22,6 @@ import {
   schemaHistoriqueConsentement,
   schemaValeursForme,
 } from "./profile.schema.js";
-
-/** Version du format d'export, incrémentée à toute évolution de la liste des champs. */
-export const VERSION_FORMAT_EXPORT = "1" as const;
 
 /** Bloc du consentement : état courant et historique daté des accords et retraits. */
 export const schemaExportConsentement = z
@@ -44,7 +42,6 @@ export const schemaExportConsentement = z
 /** Fichier JSON d'export des données personnelles du compte de la session. */
 export const schemaExportCompte = z
   .object({
-    versionFormat: z.literal(VERSION_FORMAT_EXPORT),
     identifiant: schemaIdentifiantCompte,
     dateInscription: schemaDateHeureIso,
     attestationAge: z.boolean(),

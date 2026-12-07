@@ -131,6 +131,7 @@ export function creerServicePageSpot(
         zoneId,
         maintenant,
         seuils.ageMaxVigilancesH,
+        { id: spot.id, nom: spot.nom },
       ),
       deps.depotMeteo.estEnPanne?.("marines", spot.id) ??
         Promise.resolve(false),

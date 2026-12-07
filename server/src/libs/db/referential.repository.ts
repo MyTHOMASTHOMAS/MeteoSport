@@ -42,6 +42,21 @@ export interface DependancesReferentialRepository {
 /** Partie lecture du port `DepotReferentiel`. */
 export type DepotReferentielLecture = Omit<DepotReferentiel, "ecrireImport">;
 
+/** Forme canonique d'un UUID (clés du MPD). */
+const MOTIF_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+/**
+ * Indique si un identifiant peut désigner une ligne du référentiel : une
+ * référence externe non UUID (`CASE-REF-32`) n'a aucune correspondance.
+ *
+ * @param id - Identifiant reçu.
+ * @returns `true` si l'identifiant a la forme d'un UUID.
+ */
+function estIdentifiantBase(id: string): boolean {
+  return MOTIF_UUID.test(id);
+}
+
 /**
  * Analyse un GeoJSON Point renvoyé par PostGIS.
  *
@@ -224,6 +239,9 @@ export function creerReferentialRepository(
     INNER JOIN activite a ON a.id = s.id`;
 
   const lireSentier = async (id: string): Promise<SentierStocke | null> => {
+    if (!estIdentifiantBase(id)) {
+      return null;
+    }
     const r = await accesBdd.query<{
       id: string;
       nom: string;

@@ -1,7 +1,4 @@
 /**
- * @fileExemption Service comparateur [SRV-SVC-033] à 304 lignes après formatage
- * Prettier pour préserver l'orchestration unitaire trail/pêche et vigilances.
- *
  * [SRV-SVC-033] Service du comparateur du jour même entre les sentiers pilotes
  * proches et les spots de pêche proches (`SPEC-COMP-01`..`03`, `R-12`, `R-19`,
  * `R-07`, `REQ-028`, `REQ-104`, `ADR-008`).
@@ -11,28 +8,24 @@
 import type { CriterePeche } from "@meteosport/shared/constants/fishing.constants.js";
 import type { Activite } from "@meteosport/shared/constants/sport.constants.js";
 import type { DemandeComparateur } from "@meteosport/shared/types/comparator.types.js";
-import type {
-  AlertePrioritaire,
-  EtatVigilances,
-} from "@meteosport/shared/types/weather.types.js";
 
 import {
   comparerActivites,
   type ResultatComparateurDomaine,
 } from "../../domain/comp/index.js";
 import type { ZoneMeteo } from "../../domain/meteo/index.js";
+import type { BaremePeche } from "../../domain/peche/index.js";
 import type { DepotComptes } from "../../types/account-repository.types.js";
 import type { DepotAdministration } from "../../types/admin-repository.types.js";
 import type { Horloge } from "../../types/clock.types.js";
 import type { DepotReferentiel } from "../../types/referential-repository.types.js";
 import type { DepotMeteo } from "../../types/weather-repository.types.js";
 import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
-import { lireSeuilHeures } from "../meteo/weather-read-format.service.js";
 import {
-  construireEtatVigilances,
-  dedoublonnerIndisponibilites,
-  type VigilancesZoneResolvees,
-} from "../peche/fishing-data.service.js";
+  lireParametresLecture,
+  lireSeuilHeures,
+  type SourceParametresLecture,
+} from "../meteo/weather-read-format.service.js";
 import {
   estDansEmpriseReunion,
   estSourceMarineRetiree,
@@ -40,6 +33,14 @@ import {
   resoudreCreneauJourMeme,
   resoudreSeuilsFraicheur,
 } from "../peche/fishing-geo.service.js";
+import {
+  resoudreFormuleComparateur,
+  type TableFormuleComparateur,
+} from "./comparator-formula.service.js";
+import {
+  fusionnerVigilances,
+  indisponibilitesParSecteur,
+} from "./comparator-sectors.service.js";
 import { evaluerSentiersProches } from "./comparator-trail-candidates.service.js";
 import { evaluerSpotsProches } from "./comparator-spot-candidates.service.js";
 
@@ -73,9 +74,18 @@ export interface DependancesServiceComparateur {
   >;
   readonly depotComptes?: Pick<DepotComptes, "lireClassementSports">;
   readonly zonesMeteo?: readonly ZoneMeteo[];
-  readonly parametres?: Readonly<Record<string, unknown>>;
+  /**
+   * Paramètres courants (`ADR-003`) : service relu à chaque comparaison
+   * (`COMP.rayon_proches_km`, `COMP.seuil_equivalence_r12`, âges maximaux) ou
+   * jeu figé.
+   */
+  readonly parametres?: SourceParametresLecture;
   readonly criteresSansSource?: readonly string[];
   readonly catalogueSources?: Readonly<Record<string, unknown>>;
+  /** Table de règles `comparateur` : formule du score (`ADR-008`). */
+  readonly tableComparateur?: Readonly<TableFormuleComparateur>;
+  /** Table de règles `baremePeche` : seuils des critères de pêche. */
+  readonly baremePeche?: Readonly<BaremePeche>;
 }
 
 /** Résultat complet exposé par le service comparateur. */
@@ -107,32 +117,6 @@ export interface ServiceComparateur {
   ) => Promise<ResultatServiceComparateur>;
 }
 
-function fusionnerVigilances(zones: readonly VigilancesZoneResolvees[]): {
-  readonly etat: EtatVigilances;
-  readonly alertePrioritaire: AlertePrioritaire | null;
-  readonly majeure: boolean;
-} {
-  const premiere = zones[0];
-  if (!premiere) {
-    return {
-      etat: {
-        fraicheur: { etat: "indisponible", dateDonnee: null },
-        vigilances: [],
-        message: null,
-      },
-      alertePrioritaire: null,
-      majeure: false,
-    };
-  }
-  const alerteMajeure = zones.find((z) => z.majeure)?.alertePrioritaire ?? null;
-  const zoneRef = zones.find((z) => z.majeure) ?? premiere;
-  return {
-    etat: construireEtatVigilances(zoneRef),
-    alertePrioritaire: alerteMajeure,
-    majeure: alerteMajeure !== null,
-  };
-}
-
 /**
  * Crée le service du comparateur trail / pêche (`SRV-SVC-033`).
  *
@@ -160,8 +144,12 @@ export function creerServiceComparateur(
       demande.heureDebut,
       demande.dureeMinutes,
     );
-    const seuils = resoudreSeuilsFraicheur(deps.parametres);
-    const params = deps.parametres ?? {};
+    const params = await lireParametresLecture(
+      deps.parametres,
+      undefined,
+      deps.horloge,
+    );
+    const seuils = resoudreSeuilsFraicheur(params);
     const rayonProchesKm = lireSeuilHeures(
       params,
       ["COMP.rayon_proches_km"],
@@ -177,6 +165,7 @@ export function creerServiceComparateur(
       deps.criteresSansSource,
     );
     const marineRetiree = estSourceMarineRetiree(deps.catalogueSources);
+    const formule = resoudreFormuleComparateur(deps.tableComparateur);
 
     const [sentiers, parcoursPilotes, spots, classementSports] =
       await Promise.all([
@@ -201,6 +190,7 @@ export function creerServiceComparateur(
         piloteIds,
         depart: demande.depart,
         rayonProchesKm,
+        formule,
         debutDate: creneau.debutDate,
         finDate: creneau.finDate,
         maintenant,
@@ -213,12 +203,14 @@ export function creerServiceComparateur(
         spots,
         depart: demande.depart,
         rayonProchesKm,
+        formule,
         debutDate: creneau.debutDate,
         finDate: creneau.finDate,
         maintenant,
         seuils,
         zonesMeteo: deps.zonesMeteo ?? [],
         marineRetiree,
+        bareme: deps.baremePeche,
         criteresRetires,
         depotMeteo: deps.depotMeteo,
       }),
@@ -229,10 +221,11 @@ export function creerServiceComparateur(
       ...evalSpots.vigilancesZones,
     ]);
     const sportsFavoris = options?.sportsFavoris ?? classementSports ?? null;
-    const indisponibilites = dedoublonnerIndisponibilites([
-      ...evalTrail.indisponibilites,
-      ...evalSpots.indisponibilites,
-    ]);
+    // Messages au niveau du secteur météo, sans spot nommé (SPEC-COMP-01).
+    const indisponibilites = indisponibilitesParSecteur(
+      [...evalTrail.indisponibilites, ...evalSpots.indisponibilites],
+      new Map(evalSpots.candidats.map((c) => [c.id, c.zoneMeteo ?? null])),
+    );
 
     const resDomaine = comparerActivites({
       jour: creneau.jour,
@@ -268,6 +261,7 @@ export function creerServiceComparateur(
       })),
       sportsFavoris,
       seuilEquivalence,
+      seuilFavorablePeche: formule.defavorableSous,
       criteresRetiresSansSource: criteresRetires,
       datesSources: [...evalTrail.datesSources, ...evalSpots.datesSources],
     });

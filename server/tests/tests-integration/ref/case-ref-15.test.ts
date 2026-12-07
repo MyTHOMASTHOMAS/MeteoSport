@@ -135,6 +135,8 @@ type SpotLu = {
     readonly latitude?: number;
     readonly lon?: number;
     readonly longitude?: number;
+    /** Point GeoJSON `[lon, lat, alt]` (`PointZ`, SRV-TYP-005). */
+    readonly coordinates?: readonly number[];
   };
   readonly latitude?: number;
   readonly lat?: number;
@@ -149,6 +151,8 @@ type PointEauLu = {
     readonly latitude?: number;
     readonly lon?: number;
     readonly longitude?: number;
+    /** Point GeoJSON `[lon, lat, alt]` (`PointZ`, SRV-TYP-005). */
+    readonly coordinates?: readonly number[];
   };
   readonly latitude?: number;
   readonly lat?: number;
@@ -169,6 +173,7 @@ function lireLatitude(entite: SpotLu | PointEauLu): number | undefined {
   return (
     entite.position?.lat ??
     entite.position?.latitude ??
+    entite.position?.coordinates?.[1] ??
     entite.lat ??
     entite.latitude
   );
@@ -178,6 +183,7 @@ function lireLongitude(entite: SpotLu | PointEauLu): number | undefined {
   return (
     entite.position?.lon ??
     entite.position?.longitude ??
+    entite.position?.coordinates?.[0] ??
     entite.lon ??
     entite.longitude
   );

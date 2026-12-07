@@ -129,6 +129,11 @@ export const schemaAlertesAffichees = z.array(schemaAlerteAffichee);
 export const schemaEtatSentierAffiche = z.object({
   etat: z.enum(ETATS_SENTIER),
   miseAJour: schemaDateDonnee.nullable(),
+  /**
+   * Libellé indicatif de l'état (`R-02`, `R-07`), par exemple « aucune
+   * information d'état — disponible par défaut » ; absent si non calculé.
+   */
+  libelle: z.string().optional(),
 });
 
 /** Page d'un sentier (`GET /api/sentiers/:id`, `SPEC-TRAIL-08`). */

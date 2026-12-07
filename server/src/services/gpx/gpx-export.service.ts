@@ -188,11 +188,9 @@ export function creerServiceExportGpx(
 
     const params = await chargerParametresGpx(deps.serviceParametres);
     const tousPointsEau = await deps.depotReferentiel.listerPointsEau();
-    const sentierIdsSet = new Set(traceValide.aretes.map((a) => a.sentierId));
     const pointsProches = tousPointsEau.filter((pe) =>
       pointEauProcheDuTrace(
         pe,
-        sentierIdsSet,
         reeval.sentiersStockes,
         params.distanceMaxPointEauM,
       ),

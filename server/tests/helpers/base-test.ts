@@ -152,6 +152,11 @@ const EQUIVALENCES_CATALOGUE: Readonly<
   "age_max.marines": { cle: "METEO.age_max_marines_h", facteur: 1 },
   "age_max.vigilances": { cle: "METEO.age_max_vigilances_min", facteur: 60 },
   "age_max.etat_sentiers": { cle: "METEO.age_max_etat_sentiers_h", facteur: 1 },
+  // Âge maximal des points d'eau en heures → paramètre du catalogue en jours.
+  "age_max.points_eau": {
+    cle: "REF.age_max_source_points_eau_j",
+    facteur: 1 / 24,
+  },
   "vma.defaut_kmh": { cle: "CALC.vma_defaut_kmh", facteur: 1 },
   "comparateur.seuil_equivalence_r12": {
     cle: "COMP.seuil_equivalence_r12",

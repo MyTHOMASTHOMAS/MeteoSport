@@ -21,6 +21,7 @@ import type { CriteresRecherche } from "@meteosport/shared/types/trail-search.ty
 
 import type { ServiceProfil } from "../services/auth/profile.service.js";
 import type { DerniereRechercheSession } from "../services/gpx/track-validation.service.js";
+import { fusionnerRechercheTrajetConseille } from "../services/gpx/track-search-session.service.js";
 import type { ServiceTrajetConseille } from "../services/trail/advised-route.service.js";
 import type { ServiceSuggestionTrace } from "../services/trail/route-suggestion.service.js";
 import type { ServiceRechercheTrail } from "../services/trail/trail-search.service.js";
@@ -257,9 +258,13 @@ export function creerControleurRechercheTrail(
     const itineraire = await serviceTrajetConseille.recommander(corps.data, {
       profil,
     });
+    const precedente: unknown = Reflect.get(req.session, "derniereRecherche");
     await memoriserRechercheEtPurgerTraceValide(
       req,
-      construireDerniereRecherche(corps.data, itineraire, profil),
+      fusionnerRechercheTrajetConseille(
+        precedente as DerniereRechercheSession | undefined,
+        construireDerniereRecherche(corps.data, itineraire, profil),
+      ),
     );
     res.status(200).json(itineraire);
   });

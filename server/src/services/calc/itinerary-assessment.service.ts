@@ -68,6 +68,8 @@ export interface ResultatEvaluationItineraire {
   }>;
   /** Alias direct des passages météo évalués. */
   readonly passages: readonly PassageMeteoEvalue[];
+  /** Âge maximal de l'état des sentiers (h), lu dans les paramètres. */
+  readonly ageMaxEtatSentiersH?: number;
 }
 
 /** Dépendances injectées du service d'évaluation d'itinéraire. */
@@ -179,6 +181,10 @@ export function creerServiceEvaluationItineraire(
         explication,
       }),
       passages,
+      ageMaxEtatSentiersH: nombreParametre(
+        contexte.parametres["METEO.age_max_etat_sentiers_h"] ??
+          contexte.parametres["age_max.etat_sentiers"],
+      ),
     });
   };
 
@@ -229,4 +235,16 @@ function sourcePointsEauDuParcours(
     },
     parametres: Object.freeze({ ...parametres, ageMaxPointsEauJours }),
   };
+}
+
+/**
+ * Nombre fini et positif d'un paramètre, sinon `undefined`.
+ *
+ * @param brut - Valeur lue.
+ * @returns Le nombre, ou `undefined`.
+ */
+function nombreParametre(brut: unknown): number | undefined {
+  return typeof brut === "number" && Number.isFinite(brut) && brut > 0
+    ? brut
+    : undefined;
 }

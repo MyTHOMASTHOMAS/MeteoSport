@@ -413,13 +413,19 @@ function creerSourceVigilances(): SourceVigilances {
       source.dateMaj = dateMaj;
       source.dateReception = dateReception;
     },
-    collecter() {
+    collecter(secteur?: Record<string, unknown>) {
+      // Une collecte par zone : seule la vigilance de la zone demandée, au
+      // format du connecteur (`{ vigilances: [...] }`, SRV-LIB-021).
+      const zoneId = enTexte(secteur?.zoneId ?? secteur?.id ?? "");
+      const payload = source.payloads.get(zoneId);
       return Promise.resolve(
         Object.freeze({
           dateMiseAJour: source.dateMaj,
           dateReception: source.dateReception,
           natureDate: "producteur",
-          donnees: Object.freeze([...source.payloads.values()]),
+          donnees: Object.freeze({
+            vigilances: Object.freeze(payload ? [payload] : []),
+          }),
         }),
       );
     },
@@ -805,7 +811,7 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     }
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
-    if (typeof sid === "string" && /^S\d+$/.test(sid)) ids.push(sid);
+    if (typeof sid === "string" && /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)) ids.push(sid);
     for (const v of Object.values(o)) visiter(v, profondeur + 1);
   };
   visiter(corps, 0);
@@ -858,7 +864,21 @@ function lireVerdict(trajet: Record<string, unknown>): string {
     trajet.verdictNiveau ??
     (trajet.resultats as Record<string, unknown> | undefined)?.verdict ??
     (trajet.assessment as Record<string, unknown> | undefined)?.verdict;
+  // Contrat : `resultats.verdict` est un objet `{ valeur, alertePrioritaire, … }`.
+  if (v != null && typeof v === "object" && "valeur" in v) {
+    return normaliser(enTexte(v.valeur));
+  }
   return normaliser(enTexte(v ?? ""));
+}
+
+/** Verdict du contrat (`resultats.verdict`), ou `null` s'il est absent. */
+function verdictContrat(
+  trajet: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const v = (trajet.resultats as Record<string, unknown> | undefined)?.verdict;
+  return v != null && typeof v === "object"
+    ? (v as Record<string, unknown>)
+    : null;
 }
 
 function estFavorable(trajet: Record<string, unknown>): boolean {
@@ -866,6 +886,10 @@ function estFavorable(trajet: Record<string, unknown>): boolean {
 }
 
 function aAlertePrioritaire(trajet: Record<string, unknown>): boolean {
+  const verdict = verdictContrat(trajet);
+  if (verdict && "alertePrioritaire" in verdict) {
+    return verdict.alertePrioritaire != null;
+  }
   if (
     trajet.alertePrioritaire === true ||
     trajet.alertePrioritaireVigilance === true

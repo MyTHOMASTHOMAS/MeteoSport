@@ -32,7 +32,10 @@ import { creerServiceCollecteMeteo } from "../../../src/services/meteo/weather-c
 import { creerServiceLectureMeteo } from "../../../src/services/meteo/weather-read.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
 import type { AccesBdd } from "../../../src/types/database.types.js";
 import { enTexte } from "../../../../tests/helpers/texte.helper.js";
@@ -417,6 +420,10 @@ async function demarrerServices(): Promise<ContexteServices> {
 
   const dependances = creerDependancesTest({
     horloge,
+    // Seules les zones du découpage courant sont collectées.
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE, emprise: [55.2, -21.2, 55.5, -21.0] },
+    ]),
     registreSources: [source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
