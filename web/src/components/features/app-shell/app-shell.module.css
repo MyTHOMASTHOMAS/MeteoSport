@@ -12,54 +12,69 @@
 .title {
   margin: 0;
   font-size: 1.375rem;
-  color: #0f172a;
+  color: var(--ms-text);
 }
 
 .message {
   margin: 0;
   max-width: 32rem;
   line-height: 1.5;
-  color: #334155;
+  color: var(--ms-text-muted);
 }
 
 .nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-around;
-  align-items: center;
+  position: sticky;
+  bottom: 0;
+  z-index: 1000;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 0.25rem;
   width: 100%;
-  padding: 0.5rem;
-  border-top: 1px solid #e2e8f0;
-  background-color: #ffffff;
+  padding: 0.5rem 0.25rem max(0.5rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--ms-border);
+  background-color: var(--ms-surface);
 }
 
 .navLink {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-  color: #1e293b;
+  min-height: 48px;
+  min-width: 0;
+  padding: 0.25rem 0.125rem;
+  border-radius: 999px;
+  color: var(--ms-text-muted);
+  text-align: center;
   text-decoration: none;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
 .navLinkActive {
-  background-color: #e0f2fe;
-  color: #0369a1;
+  background-color: var(--ms-primary-light);
+  color: var(--ms-primary);
 }
 
 .installWrapper {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--ms-info-border);
+  border-radius: var(--ms-radius-lg);
+  background-color: var(--ms-info);
 }
 
 .installHelp {
   margin: 0;
   font-size: 0.875rem;
-  color: #334155;
+  color: var(--ms-text-muted);
+}
+
+.installActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }

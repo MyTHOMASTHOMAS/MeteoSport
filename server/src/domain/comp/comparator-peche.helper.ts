@@ -9,7 +9,10 @@
  * @packageDocumentation
  */
 
-import type { CriterePeche } from '@meteosport/shared/constants/fishing.constants.js';
+import {
+  LIBELLES_CRITERE_PECHE,
+  type CriterePeche,
+} from '@meteosport/shared/constants/fishing.constants.js';
 import { ACTIVITE_PECHE } from '@meteosport/shared/constants/sport.constants.js';
 import {
   VERDICT_A_RISQUE,
@@ -122,6 +125,11 @@ export function resoudreAlerteComparateur(
   return null;
 }
 
+function nommerCriteres(criteres: readonly string[]): string {
+  const libelles: Readonly<Record<string, string>> = LIBELLES_CRITERE_PECHE;
+  return criteres.map((c) => libelles[c] ?? c).join(', ');
+}
+
 /**
  * Évalue l'activité pêche à partir des spots du référentiel proches.
  *
@@ -187,12 +195,12 @@ export function evaluerActivitePeche(args: {
   }
 
   const justification = [
-    `Score pêche ${meilleur.score}/100 sur ${evaluables.length} spot(s) proche(s).`,
+    `Score pêche ${Math.round(meilleur.score)}/100 sur ${evaluables.length} spot(s) proche(s).`,
     ...(criteresRetires.length > 0
-      ? [`Critère(s) retiré(s) faute de source gratuite : ${criteresRetires.join(', ')}.`]
+      ? [`Critère(s) retiré(s) faute de source gratuite : ${nommerCriteres(criteresRetires)}.`]
       : []),
     ...(criteresNonEvaluables.length > 0
-      ? [`Critère(s) non évaluable(s) : ${criteresNonEvaluables.join(', ')}.`]
+      ? [`Critère(s) non évaluable(s) : ${nommerCriteres(criteresNonEvaluables)}.`]
       : []),
   ];
 

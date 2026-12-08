@@ -135,3 +135,23 @@ export function formaterTempsAffichage(minutes: number): string {
   }
   return `${heures} h ${String(reste).padStart(2, '0')}`;
 }
+
+/**
+ * Mesure affichée : une décimale au plus, virgule décimale.
+ *
+ * @param valeur - Mesure brute.
+ * @returns Le nombre prêt à afficher (`10,8`).
+ */
+export function formaterMesureAffichage(valeur: number): string {
+  return String(Math.round(valeur * 10) / 10).replace('.', ',');
+}
+
+/**
+ * Date calendaire affichée au format français.
+ *
+ * @param jour - Jour calendaire `AAAA-MM-JJ`.
+ * @returns Le jour au format `JJ/MM/AAAA`.
+ */
+export function formaterJourFr(jour: string): string {
+  return jour.split('-').reverse().join('/');
+}

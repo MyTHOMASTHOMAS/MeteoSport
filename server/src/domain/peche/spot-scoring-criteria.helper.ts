@@ -17,9 +17,11 @@ import {
   STATUT_CRITERE_EVALUE,
   STATUT_CRITERE_INDISPONIBLE,
   STATUT_CRITERE_RETIRE,
+  LIBELLES_CRITERE_PECHE,
   type CriterePeche,
 } from '@meteosport/shared/constants/fishing.constants.js';
 import { ETAT_FRAICHEUR_COURANTE } from '@meteosport/shared/constants/weather.constants.js';
+import { formaterMesureAffichage } from '@meteosport/shared/utils/display-rounding.utils.js';
 import type {
   BAREME_PECHE_DEFAUT,
   DonneesSpotPeche,
@@ -39,7 +41,7 @@ function critereRetire(critere: CriterePeche, isEstimation: boolean): Evaluation
     favorable: null,
     valeur: null,
     estimation: isEstimation,
-    explication: `Critère ${critere} retiré du calcul faute de source gratuite.`,
+    explication: `${LIBELLES_CRITERE_PECHE[critere]} : critère retiré du calcul faute de source gratuite.`,
     dateDonnee: null,
     scoreNormalise: null,
   });
@@ -56,7 +58,7 @@ function critereIndisponible(
     favorable: null,
     valeur: null,
     estimation: isEstimation,
-    explication: `Critère ${critere} provisoirement écarté (donnée indisponible ou périmée, SPEC-METEO-06).`,
+    explication: `${LIBELLES_CRITERE_PECHE[critere]} : critère provisoirement écarté, donnée indisponible ou périmée.`,
     dateDonnee,
     scoreNormalise: null,
   });
@@ -83,9 +85,9 @@ function evaluerVent(
       critere: CRITERE_VENT,
       statut: STATUT_CRITERE_EVALUE,
       favorable: true,
-      valeur: `${v} km/h`,
+      valeur: `${formaterMesureAffichage(v)} km/h`,
       estimation: false,
-      explication: `Vent favorable (${v} km/h <= ${maxFav} km/h).`,
+      explication: `Vent favorable (${formaterMesureAffichage(v)} km/h <= ${formaterMesureAffichage(maxFav)} km/h).`,
       dateDonnee: dateMaj,
       scoreNormalise: score,
     });
@@ -95,9 +97,9 @@ function evaluerVent(
     critere: CRITERE_VENT,
     statut: STATUT_CRITERE_EVALUE,
     favorable: false,
-    valeur: `${v} km/h`,
+    valeur: `${formaterMesureAffichage(v)} km/h`,
     estimation: false,
-    explication: `Vent défavorable (${v} km/h > ${maxFav} km/h).`,
+    explication: `Vent défavorable (${formaterMesureAffichage(v)} km/h > ${formaterMesureAffichage(maxFav)} km/h).`,
     dateDonnee: dateMaj,
     scoreNormalise: Number((ratio * 40).toFixed(2)),
   });
@@ -123,11 +125,11 @@ function evaluerHoule(
     critere: CRITERE_HOULE,
     statut: STATUT_CRITERE_EVALUE,
     favorable,
-    valeur: `${h} m`,
+    valeur: `${formaterMesureAffichage(h)} m`,
     estimation: false,
     explication: favorable
-      ? `Houle favorable (${h} m <= ${maxFav} m).`
-      : `Houle défavorable (${h} m > ${maxFav} m).`,
+      ? `Houle favorable (${formaterMesureAffichage(h)} m <= ${formaterMesureAffichage(maxFav)} m).`
+      : `Houle défavorable (${formaterMesureAffichage(h)} m > ${formaterMesureAffichage(maxFav)} m).`,
     dateDonnee: dateMaj,
     scoreNormalise: score,
   });
@@ -214,11 +216,11 @@ function evaluerPluie(
     critere: CRITERE_PLUIE,
     statut: STATUT_CRITERE_EVALUE,
     favorable,
-    valeur: `${p} mm/h`,
+    valeur: `${formaterMesureAffichage(p)} mm/h`,
     estimation: false,
     explication: favorable
-      ? `Pluie favorable (${p} mm/h <= ${maxFav} mm/h).`
-      : `Pluie défavorable (${p} mm/h > ${maxFav} mm/h).`,
+      ? `Pluie favorable (${formaterMesureAffichage(p)} mm/h <= ${formaterMesureAffichage(maxFav)} mm/h).`
+      : `Pluie défavorable (${formaterMesureAffichage(p)} mm/h > ${formaterMesureAffichage(maxFav)} mm/h).`,
     dateDonnee: dateMaj,
     scoreNormalise: score,
   });

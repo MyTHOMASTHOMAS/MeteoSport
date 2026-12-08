@@ -4,10 +4,12 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from 'react';
+import { type JSX, useState } from 'react';
 
 import {
   LABEL_INSTALLER_APP,
+  LABEL_PLUS_TARD,
+  MESSAGE_CONNEXION_REQUISE,
   MESSAGE_AIDE_INSTALLATION_GENERIQUE,
   MESSAGE_AIDE_INSTALLATION_IOS,
 } from '../../../constants/labels.constants.js';
@@ -23,15 +25,17 @@ export interface InstallButtonProps {
 
 /**
  * Affiche le bouton d'installation PWA lorsque le navigateur le permet, ou
- * l'aide adaptée (iOS / générique) sinon.
+ * l'aide adaptée (iOS / générique) sinon. « Plus tard » masque le bandeau sans
+ * rien stocker sur l'appareil (`ECR-TRANS-06`).
  *
  * @param props Propriétés du composant d'installation.
- * @returns Élément d'installation JSX ou `null` si déjà installée.
+ * @returns Élément d'installation JSX ou `null` si déjà installée ou masqué.
  */
 export function InstallButton(props: InstallButtonProps = {}): JSX.Element | null {
   const { isInstallable, isInstallee, isIos, installer } = useInstallPrompt();
+  const [isMasque, setIsMasque] = useState(false);
 
-  if (isInstallee) {
+  if (isInstallee || isMasque) {
     return null;
   }
 
@@ -39,26 +43,34 @@ export function InstallButton(props: InstallButtonProps = {}): JSX.Element | nul
     .filter((value): value is string => Boolean(value))
     .join(' ');
 
-  if (isInstallable) {
-    return (
-      <div className={wrapperClass}>
+  return (
+    <div className={wrapperClass}>
+      {isInstallable ? null : (
+        <p className={styles.installHelp}>
+          {isIos ? MESSAGE_AIDE_INSTALLATION_IOS : MESSAGE_AIDE_INSTALLATION_GENERIQUE}
+        </p>
+      )}
+      <p className={styles.installHelp}>{MESSAGE_CONNEXION_REQUISE}</p>
+      <div className={styles.installActions}>
+        {isInstallable ? (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              void installer();
+            }}
+          >
+            {LABEL_INSTALLER_APP}
+          </Button>
+        ) : null}
         <Button
           variant="secondary"
           onClick={() => {
-            void installer();
+            setIsMasque(true);
           }}
         >
-          {LABEL_INSTALLER_APP}
+          {LABEL_PLUS_TARD}
         </Button>
       </div>
-    );
-  }
-
-  return (
-    <div className={wrapperClass}>
-      <p className={styles.installHelp}>
-        {isIos ? MESSAGE_AIDE_INSTALLATION_IOS : MESSAGE_AIDE_INSTALLATION_GENERIQUE}
-      </p>
     </div>
   );
 }

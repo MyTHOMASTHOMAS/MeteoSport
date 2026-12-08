@@ -13,22 +13,22 @@
   gap: 0.375rem;
   padding: 0.375rem 0.625rem;
   border-radius: 9999px;
-  border: 1px solid var(--ms-border, #cbd5e1);
+  border: 1px solid var(--ms-border);
   font-size: 0.8125rem;
-  color: var(--ms-text-muted, #475569);
-  background-color: var(--ms-surface, #ffffff);
+  color: var(--ms-text-muted);
+  background-color: var(--ms-surface);
 }
 
 .active {
-  border-color: var(--ms-primary, #0f4c5c);
-  background-color: var(--ms-primary, #0f4c5c);
-  color: var(--ms-on-primary, #ffffff);
+  border-color: var(--ms-primary);
+  background-color: var(--ms-primary);
+  color: var(--ms-on-primary);
   font-weight: 700;
 }
 
 .completed {
-  border-color: #16a34a;
-  color: #166534;
+  border-color: var(--ms-success-border);
+  color: var(--ms-success);
 }
 
 .index {

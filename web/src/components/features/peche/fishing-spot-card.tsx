@@ -81,7 +81,9 @@ function renderCritere(critere: EvaluationCritere): JSX.Element {
         <p className={styles.metricsRow}>
           <span>
             {critere.valeur}
-            {critere.estimation && critere.critere !== 'clarte' ? ' (estimation)' : ''}
+            {critere.estimation && !critere.valeur.includes('estim') && critere.critere !== 'clarte'
+              ? ' (estimation)'
+              : ''}
           </span>
         </p>
       ) : null}
@@ -117,7 +119,7 @@ export function FishingSpotCard(props: FishingSpotCardProps): JSX.Element {
         <div className={styles.metricsRow}>
           <span>Distance : {spot.distanceKm.toFixed(1)} km</span>
           {spot.commune ? <span>Commune : {spot.commune}</span> : null}
-          {spot.score !== null ? <span>Score : {spot.score}/100</span> : null}
+          {spot.score !== null ? <span>Score : {Math.round(spot.score)}/100</span> : null}
         </div>
 
         <ActiveAlerts alertes={spot.alertes} />

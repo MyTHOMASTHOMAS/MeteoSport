@@ -71,7 +71,9 @@ function renderEvaluation(evaluation: EvaluationActivite, isRecommandee: boolean
         <div className={styles.metricsRow}>
           {isRecommandee ? <Badge tone="success">Activité recommandée</Badge> : null}
           {evaluation.incomplet ? <Badge tone="warning">Évaluation incomplète</Badge> : null}
-          {evaluation.score !== null ? <span>Score : {evaluation.score}/100</span> : null}
+          {evaluation.score !== null ? (
+            <span>Score : {Math.round(evaluation.score)}/100</span>
+          ) : null}
         </div>
 
         {evaluation.meilleurCandidat ? (

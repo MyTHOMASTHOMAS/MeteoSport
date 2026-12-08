@@ -10,7 +10,7 @@
 .legend {
   font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--ms-text, #0f172a);
+  color: var(--ms-text);
   margin-bottom: 0.25rem;
 }
 
@@ -20,9 +20,9 @@
   gap: 0.625rem;
   min-height: 44px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--ms-border, #cbd5e1);
-  border-radius: 0.5rem;
-  background-color: var(--ms-surface, #ffffff);
+  border: 1px solid var(--ms-outline);
+  border-radius: var(--ms-radius);
+  background-color: var(--ms-surface);
   cursor: pointer;
   box-sizing: border-box;
 }
@@ -32,7 +32,7 @@
   height: 20px;
   min-width: 20px;
   margin-top: 0.125rem;
-  accent-color: var(--ms-primary, #0f4c5c);
+  accent-color: var(--ms-primary);
   cursor: pointer;
 }
 
@@ -45,16 +45,16 @@
 .label {
   font-size: 0.9375rem;
   font-weight: 500;
-  color: var(--ms-text, #0f172a);
+  color: var(--ms-text);
 }
 
 .description {
   font-size: 0.8125rem;
-  color: var(--ms-text-muted, #475569);
+  color: var(--ms-text-muted);
 }
 
 .error {
   margin: 0;
   font-size: 0.875rem;
-  color: var(--ms-danger, #b91c1c);
+  color: var(--ms-danger);
 }

@@ -114,3 +114,10 @@ export const LABELS_CONTRAINTE_BLOQUANTE: Readonly<Record<ContrainteBloquante, s
     distance: 'Distance',
     niveau: 'Niveau',
   });
+
+/** Bouton masquant le bandeau d'installation jusqu'au prochain chargement. */
+export const LABEL_PLUS_TARD = 'Plus tard' as const;
+
+/** Rappel affiché avec l'invite d'installation (`REQ-109`). */
+export const MESSAGE_CONNEXION_REQUISE =
+  "L'application installée nécessite toujours une connexion internet." as const;

@@ -10,40 +10,40 @@
 .label {
   font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--ms-text, #0f172a);
+  color: var(--ms-text);
 }
 
 .input {
-  min-height: 44px;
+  min-height: 48px;
   width: 100%;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--ms-border, #cbd5e1);
-  border-radius: 0.5rem;
-  background-color: var(--ms-surface, #ffffff);
-  color: var(--ms-text, #0f172a);
+  border: 1px solid var(--ms-outline);
+  border-radius: var(--ms-radius);
+  background-color: var(--ms-surface);
+  color: var(--ms-text);
   font-family: inherit;
   font-size: 1rem;
   box-sizing: border-box;
 }
 
 .input:focus-visible {
-  outline: 2px solid var(--ms-focus, #0f4c5c);
+  outline: 2px solid var(--ms-focus);
   outline-offset: 1px;
 }
 
 .inputError {
-  border-color: var(--ms-danger, #b91c1c);
+  border-color: var(--ms-danger);
 }
 
 .hint {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--ms-text-muted, #475569);
+  color: var(--ms-text-muted);
 }
 
 .error {
   margin: 0;
   font-size: 0.875rem;
-  color: var(--ms-danger, #b91c1c);
+  color: var(--ms-danger);
   font-weight: 500;
 }

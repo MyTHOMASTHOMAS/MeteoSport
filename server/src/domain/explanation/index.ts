@@ -19,7 +19,11 @@ export type {
   VigilanceFaits,
 } from './explanation-facts.engine.js';
 
-export { construireFaits, libelleVerdictFrancais } from './explanation-facts.engine.js';
+export {
+  construireFaits,
+  formaterValeurObservee,
+  libelleVerdictFrancais,
+} from './explanation-facts.engine.js';
 
 export {
   appliquerGabarit,

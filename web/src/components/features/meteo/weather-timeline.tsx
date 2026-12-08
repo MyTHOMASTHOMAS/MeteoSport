@@ -70,7 +70,9 @@ function formaterMesure(valeur: number | null, unite: string): string {
   if (valeur === null) {
     return 'Indisponible';
   }
-  return unite ? `${valeur} ${unite}` : String(valeur);
+  // Les secondes d'ensoleillement interpolées arrivent avec des décimales.
+  const affichee = unite === 's' ? Math.round(valeur) : valeur;
+  return unite ? `${affichee} ${unite}` : String(affichee);
 }
 
 function estIndisponible(ligne: PassageMeteoAffiche): boolean {
@@ -134,7 +136,7 @@ function renderLignePassage(ligne: PassageMeteoAffiche, index: number): JSX.Elem
           <span>Pluie : {formaterMesure(ligne.pluieMm, 'mm')}</span>
           <span>Vent : {formaterMesure(ligne.ventMoyenKmh, 'km/h')}</span>
           <span>Rafales : {formaterMesure(ligne.rafalesKmh, 'km/h')}</span>
-          <span>Soleil : {formaterMesure(ligne.ensoleillement, '')}</span>
+          <span>Soleil : {formaterMesure(ligne.ensoleillement, 's')}</span>
         </div>
       )}
 

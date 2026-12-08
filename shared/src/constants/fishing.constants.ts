@@ -36,6 +36,16 @@ export const CRITERES_PECHE = Object.freeze([
 /** Critère de pêche admis. */
 export type CriterePeche = (typeof CRITERES_PECHE)[number];
 
+/** Noms affichés des critères d'évaluation d'un spot. */
+export const LIBELLES_CRITERE_PECHE: Readonly<Record<CriterePeche, string>> = Object.freeze({
+  [CRITERE_VENT]: 'Vent',
+  [CRITERE_HOULE]: 'Houle',
+  [CRITERE_MAREE]: 'Marée',
+  [CRITERE_SOLUNAIRE]: 'Période solunaire',
+  [CRITERE_PLUIE]: 'Pluie',
+  [CRITERE_CLARTE]: "Clarté de l'eau",
+});
+
 /** Marée montante. */
 export const TENDANCE_MAREE_MONTANTE = 'montante' as const;
 

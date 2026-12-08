@@ -23,6 +23,13 @@ export interface SuppliesPanelProps {
   readonly valeursParDefaut?: readonly ValeurParDefaut[];
 }
 
+const LIBELLES_CHAMP: Readonly<Record<ValeurParDefaut['champ'], string>> = {
+  age: "l'âge",
+  poids: 'le poids',
+  taille: 'la taille',
+  vma: 'la VMA',
+};
+
 function formaterEau(litres: number | null): string {
   if (litres === null) {
     return 'Indisponible';
@@ -66,7 +73,7 @@ export function SuppliesPanel(props: SuppliesPanelProps): JSX.Element {
         {hasDefaults ? (
           <AlertBanner tone="info">
             Quantités non personnalisées : valeurs par défaut utilisées pour{' '}
-            {valeursParDefaut.map((v) => v.champ).join(', ')}.
+            {valeursParDefaut.map((v) => LIBELLES_CHAMP[v.champ]).join(', ')}.
           </AlertBanner>
         ) : null}
 

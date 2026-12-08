@@ -9,6 +9,7 @@
  *
  * @packageDocumentation
  */
+import type { ValeurParDefaut } from '@meteosport/shared/types/assessment.types.js';
 import type { ContexteCalcul } from './calculation-context.types.js';
 import type { ResultatQuantites } from './calculation-engines.types.js';
 import {
@@ -110,6 +111,19 @@ function avertissementsProfil(profil: ContexteCalcul['profil']): readonly string
     }
   }
   return messages;
+}
+
+function valeursParDefautProfil(profil: ContexteCalcul['profil']): readonly ValeurParDefaut[] {
+  const champs = (profil ?? {}) as Readonly<Record<string, unknown>>;
+  const defauts = Array.isArray(champs.defautsAppliques) ? champs.defautsAppliques : [];
+  const sorties: ValeurParDefaut[] = [];
+  for (const champ of defauts as readonly ValeurParDefaut['champ'][]) {
+    const valeur = nombreFini(champs[champ]);
+    if (valeur !== undefined) {
+      sorties.push({ champ, valeur });
+    }
+  }
+  return sorties;
 }
 
 function nombreFini(val: unknown): number | undefined {
@@ -238,6 +252,8 @@ export function calculerQuantites(contexte: Readonly<ContexteCalcul>): ResultatQ
     nonEstimable: false,
     estMinimumEau: isMinimumEau,
     deductionPointsEauLitres: 0,
+    zonesSansTemperature: [...zonesSansTemperature],
+    valeursParDefaut: valeursParDefautProfil(contexte.profil),
     avertissements,
     signalements,
     message: messageTemperature,
