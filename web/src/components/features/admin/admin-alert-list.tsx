@@ -7,6 +7,7 @@
 import type { AlerteAdmin } from '@meteosport/shared/types/admin.types.js';
 import { type JSX, useState } from 'react';
 
+import { formaterInstant } from '../../../utils/reunion-datetime.utils.js';
 import { Badge } from '../../ui/badge.js';
 import { Button } from '../../ui/button.js';
 import { Card } from '../../ui/card.js';
@@ -19,6 +20,8 @@ import styles from './admin-features.module.css';
 export interface AdminAlertListProps {
   /** Liste des alertes chargées pour l'administration. */
   readonly alertes: readonly AlerteAdmin[];
+  /** Noms des activités par identifiant. */
+  readonly libelles: ReadonlyMap<string, string>;
   /** Indique si le chargement initial est en cours. */
   readonly isChargement?: boolean;
   /** Indique si une action de suppression est en cours. */
@@ -75,10 +78,17 @@ export function AdminAlertList(props: AdminAlertListProps): JSX.Element {
                 </Badge>
               </div>
               <p className={styles.metaText}>
-                Début : {alerte.debut}
-                {alerte.expireLe ? ` · Échéance : ${alerte.expireLe}` : ' · Sans échéance'}
+                Début : {formaterInstant(alerte.debut)}
+                {alerte.expireLe
+                  ? ` · Échéance : ${formaterInstant(alerte.expireLe)}`
+                  : ' · Sans échéance'}
               </p>
-              <p className={styles.metaText}>Activités rattachées : {alerte.activiteIds.length}</p>
+              <p className={styles.metaText}>
+                Rattachée à :{' '}
+                {alerte.activiteIds
+                  .map((id) => props.libelles.get(id) ?? 'Activité hors référentiel')
+                  .join(', ')}
+              </p>
               <div className={styles.actionsRow}>
                 {props.onModifier ? (
                   <Button

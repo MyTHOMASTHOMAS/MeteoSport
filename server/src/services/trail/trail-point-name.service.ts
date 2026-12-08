@@ -30,16 +30,25 @@ function normaliserLibelle(valeur: string): string {
     .trim();
 }
 
-function decouperExtremitesNom(
-  nomNormalise: string,
+/** Séparateurs d'extrémités rencontrés dans les noms de sentiers. */
+const SEPARATEURS_EXTREMITES = Object.freeze(['→', '->', ' - ']);
+
+/**
+ * Découpe un nom de sentier « A - B » ou « A → B » en ses deux extrémités.
+ *
+ * @param nom - Nom du sentier, tel quel ou normalisé.
+ * @returns Les deux extrémités, ou `null` si le nom n'en porte pas.
+ */
+export function decouperExtremitesNom(
+  nom: string,
 ): { readonly gauche: string; readonly droite: string } | null {
-  const separateur = nomNormalise.includes('→') ? '→' : nomNormalise.includes('->') ? '->' : null;
-  if (separateur === null) {
+  const separateur = SEPARATEURS_EXTREMITES.find((candidat) => nom.includes(candidat));
+  if (separateur === undefined) {
     return null;
   }
-  const index = nomNormalise.indexOf(separateur);
-  const gauche = nomNormalise.slice(0, index).trim();
-  const droite = nomNormalise.slice(index + separateur.length).trim();
+  const index = nom.indexOf(separateur);
+  const gauche = nom.slice(0, index).trim();
+  const droite = nom.slice(index + separateur.length).trim();
   if (gauche.length === 0 || droite.length === 0) {
     return null;
   }
@@ -73,14 +82,11 @@ function choisirExtremite(
     return null;
   }
   const nom = normaliserLibelle(sentier.nom);
-  const extremites = decouperExtremitesNom(nom);
-  if (extremites !== null) {
-    return choisirDepuisExtremites(sentier, extremites, cible, role);
-  }
   if (nom === cible) {
     return role === 'arrivee' ? sentier.jonctionArriveeId : sentier.jonctionDepartId;
   }
-  return null;
+  const extremites = decouperExtremitesNom(nom);
+  return extremites === null ? null : choisirDepuisExtremites(sentier, extremites, cible, role);
 }
 
 /**

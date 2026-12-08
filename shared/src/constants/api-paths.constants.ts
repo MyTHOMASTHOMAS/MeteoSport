@@ -67,6 +67,9 @@ export const API_TRAIL_AJUSTEMENT = '/api/trail/ajustement' as const;
 /** `POST` — trajet conseillé (`SPEC-TRAIL-07`). */
 export const API_TRAIL_TRAJET_CONSEILLE = '/api/trail/trajet-conseille' as const;
 
+/** `GET` — points de départ connus et parcours pilotes (`ECR-TRAIL-01`). */
+export const API_TRAIL_REPERES = '/api/trail/reperes' as const;
+
 /** `GET` — page d'un sentier (`SPEC-TRAIL-08`). */
 export const API_SENTIER = '/api/sentiers/:id' as const;
 
@@ -102,3 +105,6 @@ export const API_ADMIN_PARAMETRES = '/api/admin/parametres' as const;
 
 /** `GET` — réglages publics d'affichage : fonds de carte et mentions (`ADR-006`). */
 export const API_REGLAGES_AFFICHAGE = '/api/reglages-affichage' as const;
+
+/** `GET` — sentiers et spots pour l'administration (`ECR-ADM-02`, `ECR-ADM-04`). */
+export const API_ADMIN_ACTIVITES = '/api/admin/activites' as const;

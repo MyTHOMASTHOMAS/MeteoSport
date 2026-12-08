@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 import { type JSX, useState } from 'react';
-import { Link, useInRouterContext, useNavigate } from 'react-router-dom';
+import { Link, useInRouterContext, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { RouteSuggestionForm } from '../components/features/trail/route-suggestion-form.js';
 import { TrailSearchForm } from '../components/features/trail/trail-search-form.js';
@@ -97,10 +97,12 @@ function TrailSearchPageContenu(
 
 function TrailSearchPageRouteur(props: TrailSearchPageProps): JSX.Element {
   const navigate = useNavigate();
+  const [parametres] = useSearchParams();
 
   return (
     <TrailSearchPageContenu
       {...props}
+      modeSuggestion={props.modeSuggestion || parametres.get('mode') === ONGLET_SUGGESTION}
       onSucces={() => {
         void navigate(ROUTE_TRAIL_RESULTAT);
       }}

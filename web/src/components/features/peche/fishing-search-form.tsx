@@ -5,7 +5,6 @@
  *
  * @packageDocumentation
  */
-import { EMPRISE_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 import type {
   DemandeRecommandation,
   RecommandationPeche,
@@ -17,6 +16,12 @@ import { useFishing } from '../../../hooks/use-fishing.hook.js';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Button } from '../../ui/button.js';
 import { Card } from '../../ui/card.js';
+import {
+  DurationField,
+  LIEU_PAR_DEFAUT,
+  type LieuDepart,
+  PlaceField,
+} from '../../ui/place-field.js';
 import { TextField } from '../../ui/text-field.js';
 import styles from './peche-features.module.css';
 
@@ -28,15 +33,8 @@ export interface FishingSearchFormProps {
   readonly onSucces?: (recommandation: RecommandationPeche) => void;
 }
 
-interface ErreursFormulairePeche {
-  readonly latitude?: string;
-  readonly longitude?: string;
-  readonly dureeMinutes?: string;
-  readonly heureDebut?: string;
-}
-
 const MOTIF_HEURE = /^([01]\d|2[0-3]):([0-5]\d)$/u;
-const DUREE_MAX_MINUTES = 24 * 60;
+const DUREE_PAR_DEFAUT = 180;
 
 function formaterJourAffiche(instant: Readonly<Date>): string {
   const c = versFuseauReunion(instant);
@@ -57,68 +55,6 @@ function normaliserHeure(brute: string): string | null {
   return `${match[1]}:${match[2]}`;
 }
 
-function validerCoordonnee(
-  brute: string,
-  min: number,
-  max: number,
-  nom: string,
-): string | undefined {
-  const valeur = Number(brute.trim().replace(',', '.'));
-  if (brute.trim().length === 0 || !Number.isFinite(valeur)) {
-    return `${nom} invalide.`;
-  }
-  if (valeur < min || valeur > max) {
-    return `${nom} hors de La Réunion.`;
-  }
-  return undefined;
-}
-
-function validerFormulairePeche(saisie: {
-  readonly latitude: string;
-  readonly longitude: string;
-  readonly dureeMinutes: string;
-  readonly heureDebut: string;
-}): ErreursFormulairePeche {
-  const erreurs: {
-    latitude?: string;
-    longitude?: string;
-    dureeMinutes?: string;
-    heureDebut?: string;
-  } = {};
-
-  const errLat = validerCoordonnee(
-    saisie.latitude,
-    EMPRISE_REUNION.sud,
-    EMPRISE_REUNION.nord,
-    'Latitude',
-  );
-  if (errLat) {
-    erreurs.latitude = errLat;
-  }
-
-  const errLon = validerCoordonnee(
-    saisie.longitude,
-    EMPRISE_REUNION.ouest,
-    EMPRISE_REUNION.est,
-    'Longitude',
-  );
-  if (errLon) {
-    erreurs.longitude = errLon;
-  }
-
-  const duree = Number(saisie.dureeMinutes.trim());
-  if (!Number.isInteger(duree) || duree <= 0 || duree > DUREE_MAX_MINUTES) {
-    erreurs.dureeMinutes = 'La durée doit être un entier entre 1 et 1440 minutes.';
-  }
-
-  const heureTrim = saisie.heureDebut.trim();
-  if (heureTrim.length > 0 && normaliserHeure(heureTrim) === null) {
-    erreurs.heureDebut = "Format d'heure attendu : HH:MM.";
-  }
-
-  return erreurs;
-}
-
 /**
  * Formulaire de saisie du créneau sur place et du point de départ pour
  * recommander les spots de pêche du jour même.
@@ -129,39 +65,27 @@ function validerFormulairePeche(saisie: {
 export function FishingSearchForm(props: FishingSearchFormProps): JSX.Element {
   const { demande, isChargement, erreur, recommander } = useFishing();
 
-  const [libelleDepart, setLibelleDepart] = useState(demande?.depart.libelle ?? '');
-  const [latitude, setLatitude] = useState(demande ? String(demande.depart.latitude) : '-21.0097');
-  const [longitude, setLongitude] = useState(
-    demande ? String(demande.depart.longitude) : '55.2697',
-  );
-  const [dureeMinutes, setDureeMinutes] = useState(demande ? String(demande.dureeMinutes) : '180');
+  const [lieu, setLieu] = useState<LieuDepart>(demande?.depart ?? LIEU_PAR_DEFAUT);
+  const [dureeMinutes, setDureeMinutes] = useState(demande?.dureeMinutes ?? DUREE_PAR_DEFAUT);
   const [heureDebut, setHeureDebut] = useState(demande?.heureDebut ?? '');
-  const [erreurs, setErreurs] = useState<ErreursFormulairePeche>({});
+  const [erreurHeure, setErreurHeure] = useState<string>();
 
   const aujourdHui = new Date();
   const libelleJour = formaterJourAffiche(aujourdHui);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    const validation = validerFormulairePeche({
-      latitude,
-      longitude,
-      dureeMinutes,
-      heureDebut,
-    });
-    setErreurs(validation);
-    if (Object.keys(validation).length > 0) {
+    const heure = normaliserHeure(heureDebut);
+    const isHeureInvalide = heureDebut.trim().length > 0 && heure === null;
+    setErreurHeure(isHeureInvalide ? "Format d'heure attendu : HH:MM." : undefined);
+    if (isHeureInvalide) {
       return;
     }
 
     const demandeValide: DemandeRecommandation = {
-      depart: {
-        latitude: Number(latitude.trim().replace(',', '.')),
-        longitude: Number(longitude.trim().replace(',', '.')),
-        libelle: libelleDepart.trim().length > 0 ? libelleDepart.trim() : null,
-      },
-      dureeMinutes: Number(dureeMinutes.trim()),
-      heureDebut: normaliserHeure(heureDebut),
+      depart: lieu,
+      dureeMinutes,
+      heureDebut: heure,
     };
 
     const resultat = await recommander(demandeValide);
@@ -187,56 +111,17 @@ export function FishingSearchForm(props: FishingSearchFormProps): JSX.Element {
 
         {erreur ? <AlertBanner tone="danger">{erreur}</AlertBanner> : null}
 
-        <TextField
-          label="Lieu de départ (facultatif)"
-          name="libelleDepart"
-          value={libelleDepart}
-          onChange={setLibelleDepart}
-          placeholder="Ex. Saint-Gilles-les-Bains"
-        />
+        <PlaceField value={lieu} onChange={setLieu} />
 
         <div className={styles.fieldGrid}>
-          <TextField
-            label="Latitude de départ"
-            name="latitude"
-            type="number"
-            step="0.0001"
-            value={latitude}
-            onChange={setLatitude}
-            error={erreurs.latitude}
-            isRequired
-          />
-          <TextField
-            label="Longitude de départ"
-            name="longitude"
-            type="number"
-            step="0.0001"
-            value={longitude}
-            onChange={setLongitude}
-            error={erreurs.longitude}
-            isRequired
-          />
-        </div>
-
-        <div className={styles.fieldGrid}>
-          <TextField
-            label="Durée sur place (minutes)"
-            name="dureeMinutes"
-            type="number"
-            min={1}
-            max={DUREE_MAX_MINUTES}
-            value={dureeMinutes}
-            onChange={setDureeMinutes}
-            error={erreurs.dureeMinutes}
-            isRequired
-          />
+          <DurationField value={dureeMinutes} onChange={setDureeMinutes} />
           <TextField
             label="Heure de début sur place (HH:MM, facultatif)"
             name="heureDebut"
             type="time"
             value={heureDebut}
             onChange={setHeureDebut}
-            error={erreurs.heureDebut}
+            error={erreurHeure}
             hint="Par défaut : heure courante à La Réunion."
           />
         </div>

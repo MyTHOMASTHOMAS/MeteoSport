@@ -5,10 +5,12 @@
  */
 import type { AlerteAdmin, DemandeAlerte } from '@meteosport/shared/types/admin.types.js';
 import { type JSX, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { AdminAlertForm } from '../components/features/admin/admin-alert-form.js';
 import { AdminAlertList } from '../components/features/admin/admin-alert-list.js';
 import { AlertBanner } from '../components/ui/alert-banner.js';
+import { useAdminActivities } from '../hooks/use-admin-activities.hook.js';
 import { useAdminAlerts } from '../hooks/use-admin-alerts.hook.js';
 import styles from './pages.module.css';
 
@@ -30,6 +32,16 @@ export function AdminAlertsPage(): JSX.Element {
   } = useAdminAlerts();
 
   const [alerteEnEdition, setAlerteEnEdition] = useState<AlerteAdmin | null>(null);
+  const [parametres] = useSearchParams();
+  const demandee = parametres.get('activite');
+  const { activites, erreur: erreurActivites } = useAdminActivities();
+  const choisissables = [
+    ...(activites?.sentiers ?? []).map((s) => ({ id: s.id, libelle: `Sentier ${s.nom}` })),
+    ...(activites?.spots ?? []).map((s) => ({
+      id: s.id,
+      libelle: `Spot ${s.nom}${s.commune ? ` (${s.commune})` : ''}`,
+    })),
+  ];
 
   useEffect(() => {
     void chargerAlertes();
@@ -51,7 +63,11 @@ export function AdminAlertsPage(): JSX.Element {
         </p>
       </header>
       {erreur ? <AlertBanner tone="danger">{erreur}</AlertBanner> : null}
+      {erreurActivites ? <AlertBanner tone="danger">{erreurActivites}</AlertBanner> : null}
       <AdminAlertForm
+        key={alerteEnEdition?.id ?? 'nouvelle'}
+        activites={choisissables}
+        rattachementsInitiaux={demandee ? [demandee] : []}
         alerteInitiale={alerteEnEdition}
         isEnCours={isEnCours}
         erreur={erreur}
@@ -60,6 +76,7 @@ export function AdminAlertsPage(): JSX.Element {
       />
       <AdminAlertList
         alertes={alertes}
+        libelles={new Map(choisissables.map((a) => [a.id, a.libelle]))}
         isChargement={isChargement}
         isEnCours={isEnCours}
         onModifier={setAlerteEnEdition}

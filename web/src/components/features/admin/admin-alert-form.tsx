@@ -7,17 +7,23 @@
 import type { AlerteAdmin, DemandeAlerte } from '@meteosport/shared/types/admin.types.js';
 import { type FormEvent, type JSX, useState } from 'react';
 
+import { depuisSaisieLocale, versSaisieLocale } from '../../../utils/reunion-datetime.utils.js';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Button } from '../../ui/button.js';
 import { Card } from '../../ui/card.js';
-import { CheckboxField } from '../../ui/checkbox-field.js';
+import { RadioGroup, type RadioOption } from '../../ui/radio-group.js';
 import { TextField } from '../../ui/text-field.js';
+import { ActivityPicker, type ActiviteChoisissable } from './activity-picker.js';
 import styles from './admin-features.module.css';
 
 /** Propriétés du composant {@link AdminAlertForm}. */
 export interface AdminAlertFormProps {
   /** Alerte existante à modifier, ou `null`/`undefined` pour une création. */
   readonly alerteInitiale?: AlerteAdmin | null;
+  /** Sentiers et spots proposés au rattachement. */
+  readonly activites: readonly ActiviteChoisissable[];
+  /** Activités déjà rattachées à une nouvelle alerte. */
+  readonly rattachementsInitiaux?: readonly string[];
   /** Indique si la soumission est en cours. */
   readonly isEnCours?: boolean;
   /** Message d'erreur serveur éventuel. */
@@ -28,132 +34,112 @@ export interface AdminAlertFormProps {
   readonly onAnnuler?: () => void;
 }
 
-interface ErreursAlerte {
-  readonly activiteIds?: string;
-  readonly contenu?: string;
-  readonly debut?: string;
-  readonly expireLe?: string;
-}
-
-const MOTIF_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
-const LONGUEUR_MAX_CONTENU = 2000;
-
-function validerDatesAlerte(
-  debut: string,
-  expireLe: string,
-  isSansEcheance: boolean,
-): { readonly debut?: string; readonly expireLe?: string } {
-  const erreurs: { debut?: string; expireLe?: string } = {};
-  const debutTrim = debut.trim();
-  const expireTrim = expireLe.trim();
-
-  const debutMs = debutTrim.length > 0 ? Date.parse(debutTrim) : null;
-  if (debutTrim.length > 0 && Number.isNaN(debutMs)) {
-    erreurs.debut = 'Date de début ISO invalide.';
-  }
-
-  if (!isSansEcheance) {
-    const expireMs = Date.parse(expireTrim);
-    if (expireTrim.length === 0 || Number.isNaN(expireMs)) {
-      erreurs.expireLe = "Date d'échéance ISO invalide.";
-    } else if (debutMs !== null && !Number.isNaN(debutMs) && expireMs <= debutMs) {
-      erreurs.expireLe = "L'échéance doit suivre le début de l'alerte.";
-    }
-  }
-  return erreurs;
-}
-
-function validerFormulaireAlerte(saisie: {
+interface SaisieAlerte {
   readonly activiteIds: readonly string[];
   readonly contenu: string;
   readonly debut: string;
+  readonly duree: string;
   readonly expireLe: string;
-  readonly sansEcheance: boolean;
-}): ErreursAlerte {
-  const erreurs: {
-    activiteIds?: string;
-    contenu?: string;
-    debut?: string;
-    expireLe?: string;
-  } = {};
+}
 
-  if (saisie.activiteIds.length === 0) {
-    erreurs.activiteIds = 'Une alerte est rattachée à au moins une activité.';
-  }
-  if (saisie.contenu.trim().length > LONGUEUR_MAX_CONTENU) {
-    erreurs.contenu = 'Le contenu ne doit pas dépasser 2000 caractères.';
-  }
+interface ErreursAlerte {
+  readonly activiteIds?: string;
+  readonly contenu?: string;
+  readonly duree?: string;
+  readonly expireLe?: string;
+}
 
-  const errDates = validerDatesAlerte(saisie.debut, saisie.expireLe, saisie.sansEcheance);
-  if (errDates.debut) {
-    erreurs.debut = errDates.debut;
-  }
-  if (errDates.expireLe) {
-    erreurs.expireLe = errDates.expireLe;
-  }
+const DUREE_LIMITEE = 'limitee';
+const DUREE_SANS_LIMITE = 'sans_limite';
 
-  return erreurs;
+const OPTIONS_DUREE: readonly RadioOption[] = Object.freeze([
+  { value: DUREE_LIMITEE, label: "Jusqu'au" },
+  { value: DUREE_SANS_LIMITE, label: 'Sans limite' },
+]);
+
+const LONGUEUR_MAX_CONTENU = 2000;
+
+function erreurEcheance(saisie: SaisieAlerte): string | undefined {
+  if (saisie.duree !== DUREE_LIMITEE) {
+    return undefined;
+  }
+  if (saisie.expireLe === '') {
+    return 'Indiquez la date et l’heure de fin.';
+  }
+  return saisie.debut !== '' && saisie.expireLe <= saisie.debut
+    ? "L'échéance doit suivre le début de l'alerte."
+    : undefined;
+}
+
+function validerFormulaireAlerte(saisie: SaisieAlerte): ErreursAlerte {
+  return {
+    activiteIds:
+      saisie.activiteIds.length === 0
+        ? 'Une alerte est rattachée à au moins une activité.'
+        : undefined,
+    contenu:
+      saisie.contenu.trim().length > LONGUEUR_MAX_CONTENU
+        ? 'Le contenu ne doit pas dépasser 2000 caractères.'
+        : undefined,
+    duree: saisie.duree === '' ? 'Choisissez une durée.' : undefined,
+    expireLe: erreurEcheance(saisie),
+  };
+}
+
+function saisiesInitiales(
+  initiale: AlerteAdmin | null,
+  rattachements: readonly string[],
+): SaisieAlerte {
+  if (initiale === null) {
+    return { activiteIds: rattachements, contenu: '', debut: '', duree: '', expireLe: '' };
+  }
+  return {
+    activiteIds: [...initiale.activiteIds],
+    contenu: initiale.contenu,
+    debut: versSaisieLocale(initiale.debut),
+    duree: initiale.expireLe === null ? DUREE_SANS_LIMITE : DUREE_LIMITEE,
+    expireLe: initiale.expireLe === null ? '' : versSaisieLocale(initiale.expireLe),
+  };
+}
+
+function libelleEnvoi(isEnCours: boolean | undefined, isModification: boolean): string {
+  if (isEnCours) {
+    return 'Enregistrement...';
+  }
+  return isModification ? "Mettre à jour l'alerte" : "Créer l'alerte";
 }
 
 /**
  * Formulaire d'administration pour créer ou modifier une alerte rattachée à
- * des sentiers ou spots précis.
+ * des sentiers ou spots précis. Aucune durée n'est présélectionnée.
  *
  * @param props Propriétés du formulaire d'alerte.
  * @returns Élément formulaire JSX.
  */
 export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
   const initiale = props.alerteInitiale ?? null;
-
-  const [activiteIds, setActiviteIds] = useState<readonly string[]>(
-    initiale ? [...initiale.activiteIds] : [],
+  const [saisie, setSaisie] = useState(() =>
+    saisiesInitiales(initiale, props.rattachementsInitiaux ?? []),
   );
-  const [nouvelId, setNouvelId] = useState('');
-  const [erreurId, setErreurId] = useState<string | undefined>(undefined);
-  const [contenu, setContenu] = useState(initiale?.contenu ?? '');
-  const [debut, setDebut] = useState(initiale?.debut ?? '');
-  const [sansEcheance, setSansEcheance] = useState(initiale ? initiale.expireLe === null : true);
-  const [expireLe, setExpireLe] = useState(initiale?.expireLe ?? '');
   const [erreurs, setErreurs] = useState<ErreursAlerte>({});
 
-  function handleAjouterActivite(): void {
-    const idTrim = nouvelId.trim();
-    if (!MOTIF_UUID.test(idTrim)) {
-      setErreurId('Identifiant UUID invalide.');
-      return;
-    }
-    if (activiteIds.includes(idTrim)) {
-      setErreurId('Cette activité est déjà rattachée.');
-      return;
-    }
-    setErreurId(undefined);
-    setActiviteIds((prev) => [...prev, idTrim]);
-    setNouvelId('');
-  }
-
-  function handleRetirerActivite(idCible: string): void {
-    setActiviteIds((prev) => prev.filter((id) => id !== idCible));
+  function modifier(partiel: Partial<SaisieAlerte>): void {
+    setSaisie((precedente) => ({ ...precedente, ...partiel }));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    const validation = validerFormulaireAlerte({
-      activiteIds,
-      contenu,
-      debut,
-      expireLe,
-      sansEcheance,
-    });
+    const validation = validerFormulaireAlerte(saisie);
     setErreurs(validation);
-    if (Object.keys(validation).length > 0) {
+    if (Object.values(validation).some(Boolean)) {
       return;
     }
 
     const corps: DemandeAlerte = {
-      activiteIds: [...activiteIds],
-      expireLe: sansEcheance ? null : new Date(expireLe.trim()).toISOString(),
-      contenu: contenu.trim(),
-      ...(debut.trim().length > 0 ? { debut: new Date(debut.trim()).toISOString() } : {}),
+      activiteIds: [...saisie.activiteIds],
+      expireLe: saisie.duree === DUREE_LIMITEE ? depuisSaisieLocale(saisie.expireLe) : null,
+      contenu: saisie.contenu.trim(),
+      ...(saisie.debut === '' ? {} : { debut: depuisSaisieLocale(saisie.debut) }),
     };
 
     await props.onSoumettre(corps, initiale?.id);
@@ -171,72 +157,42 @@ export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
       >
         {props.erreur ? <AlertBanner tone="danger">{props.erreur}</AlertBanner> : null}
 
-        <div className={styles.inlineAddRow}>
-          <div className={styles.inlineAddField}>
-            <TextField
-              label="Ajouter une activité (UUID)"
-              name="nouvelActiviteId"
-              value={nouvelId}
-              onChange={setNouvelId}
-              error={erreurId ?? erreurs.activiteIds}
-            />
-          </div>
-          <Button type="button" variant="secondary" onClick={handleAjouterActivite}>
-            Ajouter
-          </Button>
-        </div>
-
-        {activiteIds.length > 0 ? (
-          <ul className={styles.chipList}>
-            {activiteIds.map((id) => (
-              <li key={id} className={styles.chip}>
-                <span>{id}</span>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  ariaLabel={`Retirer ${id}`}
-                  onClick={() => {
-                    handleRetirerActivite(id);
-                  }}
-                >
-                  ×
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <ActivityPicker
+          activites={props.activites}
+          selection={saisie.activiteIds}
+          onChange={(activiteIds) => modifier({ activiteIds })}
+          error={erreurs.activiteIds}
+        />
 
         <TextField
           label="Message de l'alerte"
           name="contenu"
-          value={contenu}
-          onChange={setContenu}
+          value={saisie.contenu}
+          onChange={(contenu) => modifier({ contenu })}
           error={erreurs.contenu}
         />
 
         <TextField
-          label="Début (ISO 8601, facultatif)"
-          name="debut"
-          value={debut}
-          onChange={setDebut}
-          placeholder="2026-12-04T08:00:00+04:00"
-          error={erreurs.debut}
+          label="Début (facultatif)"
+          type="datetime-local"
+          value={saisie.debut}
+          onChange={(debut) => modifier({ debut })}
         />
 
-        <CheckboxField
-          label="Sans date d'échéance"
-          name="sansEcheance"
-          isChecked={sansEcheance}
-          onChange={setSansEcheance}
+        <RadioGroup
+          legend="Durée"
+          value={saisie.duree}
+          options={OPTIONS_DUREE}
+          onChange={(duree) => modifier({ duree })}
+          error={erreurs.duree}
         />
 
-        {!sansEcheance ? (
+        {saisie.duree === DUREE_LIMITEE ? (
           <TextField
-            label="Échéance (ISO 8601)"
-            name="expireLe"
-            value={expireLe}
-            onChange={setExpireLe}
-            placeholder="2026-12-05T18:00:00+04:00"
+            label="Fin de l'alerte"
+            type="datetime-local"
+            value={saisie.expireLe}
+            onChange={(expireLe) => modifier({ expireLe })}
             error={erreurs.expireLe}
             isRequired
           />
@@ -244,11 +200,7 @@ export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
 
         <div className={styles.actionsRow}>
           <Button type="submit" isDisabled={props.isEnCours}>
-            {props.isEnCours
-              ? 'Enregistrement...'
-              : initiale
-                ? "Mettre à jour l'alerte"
-                : "Créer l'alerte"}
+            {libelleEnvoi(props.isEnCours, initiale !== null)}
           </Button>
           {props.onAnnuler ? (
             <Button

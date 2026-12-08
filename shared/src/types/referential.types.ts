@@ -13,6 +13,7 @@ import type {
   schemaPageSentier,
   schemaPageSpot,
   schemaPointEau,
+  schemaReperesTrail,
   schemaSpot,
 } from '../schemas/referential.schema.js';
 
@@ -30,6 +31,9 @@ export type AlertesAffichees = z.infer<typeof schemaAlertesAffichees>;
 
 /** État affiché d'un sentier. */
 export type EtatSentierAffiche = z.infer<typeof schemaEtatSentierAffiche>;
+
+/** Repères de saisie trail. */
+export type ReperesTrail = z.infer<typeof schemaReperesTrail>;
 
 /** Page d'un sentier. */
 export type PageSentier = z.infer<typeof schemaPageSentier>;

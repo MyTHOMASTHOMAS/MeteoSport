@@ -15,8 +15,9 @@ import {
   jourReunion,
   versFuseauReunion,
 } from '@meteosport/shared/utils/datetime.utils.js';
-import { type FormEvent, type JSX, useState } from 'react';
+import { type FormEvent, type JSX, useId, useState } from 'react';
 
+import { useTrailLandmarks } from '../../../hooks/use-trail-landmarks.hook.js';
 import { useTrailSearch } from '../../../hooks/use-trail-search.hook.js';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Button } from '../../ui/button.js';
@@ -152,6 +153,8 @@ function saisiesInitiales(criteres: unknown): {
 export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
   const { rechercher, isChargement, erreur, criteres } = useTrailSearch();
   const [initial] = useState(() => saisiesInitiales(criteres));
+  const reperes = useTrailLandmarks();
+  const idPoints = useId();
   const [instantOuverture] = useState<Date>(() => new Date());
   const [depart, setDepart] = useState(initial.depart);
   const [arrivee, setArrivee] = useState(initial.arrivee);
@@ -221,6 +224,8 @@ export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
       <TextField
         label="Départ"
         name="depart"
+        list={idPoints}
+        autoComplete="off"
         value={depart}
         onChange={setDepart}
         isRequired
@@ -230,11 +235,19 @@ export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
       <TextField
         label="Arrivée"
         name="arrivee"
+        list={idPoints}
+        autoComplete="off"
         value={arrivee}
         onChange={setArrivee}
         isRequired
         error={erreurs.arrivee}
       />
+
+      <datalist id={idPoints}>
+        {reperes?.pointsAcces.map((point) => (
+          <option key={point} value={point} />
+        ))}
+      </datalist>
 
       <TextField
         label="Heure de départ"

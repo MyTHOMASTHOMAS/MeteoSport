@@ -6,6 +6,7 @@
  * @packageDocumentation
  */
 import {
+  API_ADMIN_ACTIVITES,
   API_ADMIN_ALERTE,
   API_ADMIN_ALERTES,
   API_ADMIN_PARAMETRES,
@@ -44,6 +45,22 @@ export function creerRoutesAdmin(dependances: DependancesRoutesAdmin): readonly 
   const { controleurAdminSentier, controleurAdminAlerte, controleurAdminParametres } = dependances;
 
   const routes: DefinitionRoute[] = [
+    Object.freeze({
+      methode: 'GET',
+      chemin: API_ADMIN_ACTIVITES,
+      niveauAcces: NIVEAU_ACCES_ADMINISTRATEUR,
+      description: "Liste les sentiers (état, forçage) et les spots pour l'administration.",
+      hasDonneesPersonnelles: false,
+      gestionnaires: Object.freeze([controleurAdminSentier.listerActivites]),
+    }),
+    Object.freeze({
+      methode: 'GET',
+      chemin: API_ADMIN_SENTIER_FORCAGE,
+      niveauAcces: NIVEAU_ACCES_ADMINISTRATEUR,
+      description: "Historique des forçages d'un sentier.",
+      hasDonneesPersonnelles: false,
+      gestionnaires: Object.freeze([controleurAdminSentier.lireHistoriqueForcages]),
+    }),
     Object.freeze({
       methode: 'PUT',
       chemin: API_ADMIN_SENTIER_FORCAGE,

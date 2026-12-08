@@ -23,6 +23,9 @@ export const ROUTE_REINITIALISATION = '/reinitialisation/confirmation' as const;
 /** Chemin des mentions légales (CGU et politique de confidentialité). */
 export const ROUTE_MENTIONS_LEGALES = '/mentions-legales' as const;
 
+/** Chemin de l'accueil Trail (`ECR-TRAIL-01`). */
+export const ROUTE_TRAIL = '/trail' as const;
+
 /** Chemin de l'écran de recherche trail. */
 export const ROUTE_TRAIL_RECHERCHE = '/trail/recherche' as const;
 
