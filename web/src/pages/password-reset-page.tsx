@@ -7,10 +7,10 @@
 import type { JSX } from 'react';
 import { Link, useInRouterContext, useSearchParams } from 'react-router-dom';
 
+import { InvalidResetLink } from '../components/features/auth/invalid-reset-link.js';
 import { PasswordResetForm } from '../components/features/auth/password-reset-form.js';
-import { AlertBanner } from '../components/ui/alert-banner.js';
 import { Card } from '../components/ui/card.js';
-import { ROUTE_CONNEXION, ROUTE_REINITIALISATION_DEMANDE } from '../constants/routes.constants.js';
+import { ROUTE_CONNEXION } from '../constants/routes.constants.js';
 import styles from './pages.module.css';
 
 interface PasswordResetContenuProps {
@@ -26,24 +26,7 @@ function PasswordResetContenu(props: PasswordResetContenuProps): JSX.Element {
         <p className={styles.pageSubtitle}>Définissez un nouveau mot de passe pour votre compte.</p>
       </header>
       <Card>
-        {props.jeton.length > 0 ? (
-          <PasswordResetForm jeton={props.jeton} />
-        ) : (
-          <div className={styles.stack}>
-            <AlertBanner tone="warning">
-              Lien de réinitialisation invalide ou incomplet.
-            </AlertBanner>
-            {props.isDansRouteur ? (
-              <Link to={ROUTE_REINITIALISATION_DEMANDE} className={styles.inlineLink}>
-                Demander un nouveau lien
-              </Link>
-            ) : (
-              <a href={ROUTE_REINITIALISATION_DEMANDE} className={styles.inlineLink}>
-                Demander un nouveau lien
-              </a>
-            )}
-          </div>
-        )}
+        {props.jeton.length > 0 ? <PasswordResetForm jeton={props.jeton} /> : <InvalidResetLink />}
       </Card>
       <div className={styles.actionsRow}>
         {props.isDansRouteur ? (

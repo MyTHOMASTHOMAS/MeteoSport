@@ -224,21 +224,26 @@ export function RouteSuggestionForm(props: RouteSuggestionFormProps): JSX.Elemen
         value={typeSortie}
         onChange={(val) => setTypeSortie(val as TypeSortie)}
       />
-      <TextField
-        label="Dénivelé accepté (m)"
-        name="deniveleAccepte"
-        inputMode="numeric"
-        value={denivele}
-        onChange={setDenivele}
-        error={erreurs.denivele}
-      />
-      <SelectField
-        label="Difficulté maximale"
-        name="difficulteMaximale"
-        options={OPTIONS_DIFFICULTE_SUGGESTION}
-        value={difficulteMaximale}
-        onChange={setDifficulteMaximale}
-      />
+      <details className={styles.details} open={erreurs.denivele ? true : undefined}>
+        <summary>Options (facultatif)</summary>
+        <div className={styles.form}>
+          <TextField
+            label="Dénivelé accepté (m)"
+            name="deniveleAccepte"
+            inputMode="numeric"
+            value={denivele}
+            onChange={setDenivele}
+            error={erreurs.denivele}
+          />
+          <SelectField
+            label="Difficulté maximale"
+            name="difficulteMaximale"
+            options={OPTIONS_DIFFICULTE_SUGGESTION}
+            value={difficulteMaximale}
+            onChange={setDifficulteMaximale}
+          />
+        </div>
+      </details>
       {erreur ? <AlertBanner tone="danger">{erreur}</AlertBanner> : null}
       <div className={styles.actions}>
         <Button type="submit" isDisabled={isChargement}>

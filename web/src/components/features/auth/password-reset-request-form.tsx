@@ -40,6 +40,30 @@ export function PasswordResetRequestForm(props: PasswordResetRequestFormProps = 
     await soumettreDemandeReinitialisation({ identifiant: identifiant.trim() });
   }
 
+  const retour = (
+    <a
+      href={ROUTE_CONNEXION}
+      onClick={(event) => {
+        if (props.onRetourConnexion) {
+          event.preventDefault();
+          props.onRetourConnexion();
+        }
+      }}
+    >
+      Retour à la connexion
+    </a>
+  );
+
+  // La demande est partie : plus rien à saisir.
+  if (messageSucces) {
+    return (
+      <div className={styles.form}>
+        <AlertBanner tone="success">{messageSucces}</AlertBanner>
+        {retour}
+      </div>
+    );
+  }
+
   return (
     <form
       className={styles.form}
@@ -47,7 +71,6 @@ export function PasswordResetRequestForm(props: PasswordResetRequestFormProps = 
         void handleSubmit(event);
       }}
     >
-      {messageSucces ? <AlertBanner tone="success">{messageSucces}</AlertBanner> : null}
       {erreurGenerale ? <AlertBanner tone="danger">{erreurGenerale}</AlertBanner> : null}
       <TextField
         label="Identifiant (e-mail)"
@@ -62,17 +85,7 @@ export function PasswordResetRequestForm(props: PasswordResetRequestFormProps = 
       <Button type="submit" variant="primary" isFullWidth isDisabled={isEnCours}>
         Envoyer le lien de réinitialisation
       </Button>
-      <a
-        href={ROUTE_CONNEXION}
-        onClick={(event) => {
-          if (props.onRetourConnexion) {
-            event.preventDefault();
-            props.onRetourConnexion();
-          }
-        }}
-      >
-        Retour à la connexion
-      </a>
+      {retour}
     </form>
   );
 }
