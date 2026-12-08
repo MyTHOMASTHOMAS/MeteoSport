@@ -15,6 +15,8 @@ import styles from './profile-features.module.css';
 
 /** Propriétés du composant {@link AccountDataActions}. */
 export interface AccountDataActionsProps {
+  /** Compte portant le rôle administrateur : non supprimable ici (`ADR-004`). */
+  readonly isAdministrateur?: boolean;
   /** Rappel optionnel après suppression réussie du compte. */
   readonly onApresSuppression?: () => void;
 }
@@ -68,17 +70,22 @@ export function AccountDataActions(props: AccountDataActionsProps = {}): JSX.Ele
         >
           Exporter mes données (JSON)
         </Button>
-        <Button
-          variant="danger"
-          isDisabled={isSuppressionEnCours}
-          onClick={() => {
-            reinitialiserMessages();
-            setIsModalOuverte(true);
-          }}
-        >
-          Supprimer mon compte
-        </Button>
+        {props.isAdministrateur ? null : (
+          <Button
+            variant="danger"
+            isDisabled={isSuppressionEnCours}
+            onClick={() => {
+              reinitialiserMessages();
+              setIsModalOuverte(true);
+            }}
+          >
+            Supprimer mon compte
+          </Button>
+        )}
       </div>
+      {props.isAdministrateur ? (
+        <p>Ce compte administrateur ne peut pas être supprimé ici ; contactez l&apos;équipe.</p>
+      ) : null}
 
       <Modal
         isOpen={isModalOuverte}
@@ -105,6 +112,15 @@ export function AccountDataActions(props: AccountDataActionsProps = {}): JSX.Ele
           Cette action est irréversible et supprime définitivement votre compte et vos données.
           Saisissez votre mot de passe pour confirmer.
         </p>
+        <Button
+          variant="secondary"
+          isDisabled={isExportEnCours}
+          onClick={() => {
+            void exporterDonnees();
+          }}
+        >
+          Télécharger mes données avant
+        </Button>
         <div className={styles.passwordField}>
           <label className={styles.label} htmlFor={passwordId}>
             Mot de passe

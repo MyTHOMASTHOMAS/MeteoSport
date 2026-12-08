@@ -10,6 +10,7 @@ import { schemaClassementSports } from '@meteosport/shared/schemas/profile.schem
 import type { Activite } from '@meteosport/shared/constants/sport.constants.js';
 import { type FormEvent, type JSX, useId, useState } from 'react';
 
+import { AIDE_LONGUEUR_MOT_DE_PASSE } from '../../../constants/labels.constants.js';
 import { useAuthForms } from '../../../hooks/use-auth-forms.hook.js';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Button } from '../../ui/button.js';
@@ -189,6 +190,9 @@ export function RegistrationForm(props: RegistrationFormProps = {}): JSX.Element
             autoComplete="username"
             isRequired
           />
+          <p className={styles.hint}>
+            Elle sert d&apos;identifiant et ne pourra pas être modifiée.
+          </p>
           <div className={styles.passwordField}>
             <label className={styles.label} htmlFor={passwordId}>
               Mot de passe
@@ -214,9 +218,10 @@ export function RegistrationForm(props: RegistrationFormProps = {}): JSX.Element
               </button>
             </div>
           </div>
+          <p className={styles.hint}>{AIDE_LONGUEUR_MOT_DE_PASSE}</p>
           <div className={styles.actions}>
             <Button variant="primary" onClick={allerEtapeSuivante}>
-              Suivant
+              Continuer
             </Button>
           </div>
         </fieldset>
@@ -241,12 +246,15 @@ export function RegistrationForm(props: RegistrationFormProps = {}): JSX.Element
           >
             Lire les conditions d&apos;utilisation (CGU)
           </button>
+          <AlertBanner tone="info">
+            Aide à la décision indicative, ne remplace pas les bulletins officiels.
+          </AlertBanner>
           <div className={styles.actions}>
             <Button variant="secondary" onClick={() => setEtapeIndex(0)}>
               Précédent
             </Button>
             <Button variant="primary" onClick={allerEtapeSuivante}>
-              Suivant
+              Continuer
             </Button>
           </div>
         </fieldset>
@@ -254,6 +262,10 @@ export function RegistrationForm(props: RegistrationFormProps = {}): JSX.Element
 
       {etapeIndex === 2 ? (
         <fieldset className={styles.stepGroup}>
+          <p>
+            Âge, poids, taille et VMA servent à personnaliser temps de parcours, eau et nourriture.
+            Ils sont facultatifs.
+          </p>
           <RadioGroup
             legend="Consentement aux données de forme physique"
             options={OPTIONS_CONSENTEMENT}
@@ -267,6 +279,7 @@ export function RegistrationForm(props: RegistrationFormProps = {}): JSX.Element
           >
             Lire la politique de confidentialité
           </button>
+          <p className={styles.hint}>Vous pourrez changer d&apos;avis dans votre profil.</p>
           <div className={styles.actions}>
             <Button variant="secondary" onClick={() => setEtapeIndex(1)}>
               Précédent
@@ -280,7 +293,10 @@ export function RegistrationForm(props: RegistrationFormProps = {}): JSX.Element
 
       {etapeIndex === 3 ? (
         <fieldset className={styles.stepGroup}>
-          <p>Classez vos deux sports favoris :</p>
+          <p>
+            Classez vos deux sports. Ce classement départage les deux activités quand leurs scores
+            sont équivalents.
+          </p>
           <div data-testid="registration-sports-ranking">
             <SortableList
               items={sports}

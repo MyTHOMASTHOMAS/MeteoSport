@@ -10,12 +10,15 @@ import { type JSX, useState } from 'react';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Button } from '../../ui/button.js';
 import { CheckboxField } from '../../ui/checkbox-field.js';
+import { Modal } from '../../ui/modal.js';
 import styles from './auth-features.module.css';
 
 /** Propriétés du composant {@link ConsentForm}. */
 export interface ConsentFormProps {
   /** Indique si le consentement est actuellement actif. */
   readonly consentementActif: boolean;
+  /** Jour de l'accord en cours (`JJ/MM/AAAA`), s'il est connu. */
+  readonly dateAccord?: string | null;
   /** Indique si une opération sur le consentement est en cours. */
   readonly isEnCours?: boolean;
   /** Action déclenchée pour accorder le consentement. */
@@ -24,6 +27,60 @@ export interface ConsentFormProps {
   readonly onRetirer: () => Promise<void> | void;
   /** Action optionnelle pour ouvrir la politique de confidentialité. */
   readonly onOuvrirPolitique?: () => void;
+}
+
+/** Consentement actif : sa date et son retrait, toujours confirmé (`ECR-CPT-05`). */
+function ConsentementAccorde(props: ConsentFormProps): JSX.Element {
+  const [isConfirmationOuverte, setIsConfirmationOuverte] = useState(false);
+  const accordeLe = props.dateAccord ? ` accordé le ${props.dateAccord}` : ' actif';
+
+  return (
+    <div className={styles.form}>
+      <AlertBanner tone="success">
+        Consentement{accordeLe} : vos données de forme personnalisent vos calculs.
+      </AlertBanner>
+      <div className={styles.actions}>
+        <Button
+          variant="danger"
+          isDisabled={props.isEnCours ?? false}
+          onClick={() => setIsConfirmationOuverte(true)}
+        >
+          Retirer mon consentement
+        </Button>
+        {props.onOuvrirPolitique ? (
+          <Button variant="secondary" onClick={props.onOuvrirPolitique}>
+            Politique de confidentialité
+          </Button>
+        ) : null}
+      </div>
+      <Modal
+        isOpen={isConfirmationOuverte}
+        title="Retirer votre consentement ?"
+        onClose={() => setIsConfirmationOuverte(false)}
+        footer={
+          <div className={styles.actions}>
+            <Button variant="secondary" onClick={() => setIsConfirmationOuverte(false)}>
+              Annuler
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setIsConfirmationOuverte(false);
+                void props.onRetirer();
+              }}
+            >
+              Retirer
+            </Button>
+          </div>
+        }
+      >
+        <p>
+          Votre âge, poids, taille et VMA seront effacés. Les calculs utiliseront les valeurs par
+          défaut. Votre compte et votre classement sont conservés.
+        </p>
+      </Modal>
+    </div>
+  );
 }
 
 /**
@@ -37,29 +94,7 @@ export function ConsentForm(props: ConsentFormProps): JSX.Element {
   const [isAccordCoche, setIsAccordCoche] = useState(false);
 
   if (props.consentementActif) {
-    return (
-      <div className={styles.form}>
-        <AlertBanner tone="success">
-          Consentement actif : vos données de forme personnalisent vos calculs.
-        </AlertBanner>
-        <div className={styles.actions}>
-          <Button
-            variant="danger"
-            isDisabled={props.isEnCours ?? false}
-            onClick={() => {
-              void props.onRetirer();
-            }}
-          >
-            Retirer mon consentement
-          </Button>
-          {props.onOuvrirPolitique ? (
-            <Button variant="secondary" onClick={props.onOuvrirPolitique}>
-              Politique de confidentialité
-            </Button>
-          ) : null}
-        </div>
-      </div>
-    );
+    return <ConsentementAccorde {...props} />;
   }
 
   return (

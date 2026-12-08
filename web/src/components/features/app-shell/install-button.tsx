@@ -15,18 +15,22 @@ import {
 } from '../../../constants/labels.constants.js';
 import { useInstallPrompt } from '../../../hooks/use-install-prompt.hook.js';
 import { Button } from '../../ui/button.js';
+import { Card } from '../../ui/card.js';
 import styles from './app-shell.module.css';
 
 /** Propriétés du composant {@link InstallButton}. */
 export interface InstallButtonProps {
   /** Classe CSS additionnelle optionnelle. */
   readonly className?: string;
+  /** Entrée repliée du profil, sans « Plus tard » (`ECR-CPT-05`). */
+  readonly isEntreeProfil?: boolean;
 }
 
 /**
  * Affiche le bouton d'installation PWA lorsque le navigateur le permet, ou
  * l'aide adaptée (iOS / générique) sinon. « Plus tard » masque le bandeau sans
- * rien stocker sur l'appareil (`ECR-TRANS-06`).
+ * rien stocker sur l'appareil (`ECR-TRANS-06`). Dans le profil, l'aide reste
+ * accessible à la demande.
  *
  * @param props Propriétés du composant d'installation.
  * @returns Élément d'installation JSX ou `null` si déjà installée ou masqué.
@@ -43,7 +47,7 @@ export function InstallButton(props: InstallButtonProps = {}): JSX.Element | nul
     .filter((value): value is string => Boolean(value))
     .join(' ');
 
-  return (
+  const contenu = (
     <div className={wrapperClass}>
       {isInstallable ? null : (
         <p className={styles.installHelp}>
@@ -62,15 +66,29 @@ export function InstallButton(props: InstallButtonProps = {}): JSX.Element | nul
             {LABEL_INSTALLER_APP}
           </Button>
         ) : null}
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setIsMasque(true);
-          }}
-        >
-          {LABEL_PLUS_TARD}
-        </Button>
+        {props.isEntreeProfil ? null : (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setIsMasque(true);
+            }}
+          >
+            {LABEL_PLUS_TARD}
+          </Button>
+        )}
       </div>
     </div>
+  );
+
+  if (!props.isEntreeProfil) {
+    return contenu;
+  }
+  return (
+    <Card title="Application">
+      <details>
+        <summary>{LABEL_INSTALLER_APP}</summary>
+        {contenu}
+      </details>
+    </Card>
   );
 }

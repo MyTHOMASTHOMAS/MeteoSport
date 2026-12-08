@@ -8,9 +8,11 @@
  */
 import { ROLE_ADMINISTRATEUR } from '@meteosport/shared/constants/role.constants.js';
 import type { Consentement, Profil } from '@meteosport/shared/types/profile.types.js';
+import { versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
 import { type JSX, useEffect, useState } from 'react';
 import { useInRouterContext, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
+import { InstallButton } from '../components/features/app-shell/install-button.js';
 import { ConsentForm } from '../components/features/auth/consent-form.js';
 import {
   LegalDocuments,
@@ -79,6 +81,14 @@ function normaliserProfil(profil: Profil | null, isConsentementActif: boolean): 
       ? profil.classementSports
       : ['trail', 'peche'],
   };
+}
+
+/** Jour (Réunion) du dernier accord enregistré, `JJ/MM/AAAA`. */
+function jourDernierAccord(consentement: Consentement | null): string | null {
+  const accord = consentement?.historique?.filter((e) => e.type === 'accord').at(-1);
+  if (!accord) return null;
+  const c = versFuseauReunion(new Date(accord.date));
+  return `${String(c.jour).padStart(2, '0')}/${String(c.mois).padStart(2, '0')}/${c.annee}`;
 }
 
 interface ProfilePageContenuProps {
@@ -157,6 +167,7 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
       <Card title="Consentement">
         <ConsentForm
           consentementActif={consentementActif}
+          dateAccord={jourDernierAccord(consentement)}
           isEnCours={isEnregistrement}
           onAccorder={async () => {
             await accorderConsentement({ consentement: true });
@@ -177,6 +188,9 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
           }}
         />
       </Card>
+      <Card title="Mot de passe">
+        <PasswordChangeForm repliable />
+      </Card>
       <Card title="Documents légaux">
         <div className={styles.stack}>
           <div className={styles.actionsRow}>
@@ -196,6 +210,15 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
           ) : null}
         </div>
       </Card>
+      <Card title="Mes données">
+        <AccountDataActions
+          isAdministrateur={isAdmin}
+          onApresSuppression={() => {
+            props.onNaviguer?.(ROUTE_CONNEXION);
+          }}
+        />
+      </Card>
+      <InstallButton isEntreeProfil />
       {isAdmin ? (
         <Card title="Administration">
           <a
@@ -212,29 +235,16 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
           </a>
         </Card>
       ) : null}
-      <Card title="Mot de passe">
-        <PasswordChangeForm repliable />
-      </Card>
-
-      <Card title="Session et données personnelles">
-        <div className={styles.stack}>
-          <div className={styles.actionsRow}>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void deconnecter();
-              }}
-            >
-              Se déconnecter
-            </Button>
-          </div>
-          <AccountDataActions
-            onApresSuppression={() => {
-              props.onNaviguer?.(ROUTE_CONNEXION);
-            }}
-          />
-        </div>
-      </Card>
+      <div className={styles.actionsRow}>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void deconnecter();
+          }}
+        >
+          Se déconnecter
+        </Button>
+      </div>
     </section>
   );
 }

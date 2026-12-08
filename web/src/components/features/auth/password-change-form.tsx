@@ -6,6 +6,7 @@
  */
 import { type FormEvent, type JSX, useId, useState } from 'react';
 
+import { AIDE_LONGUEUR_MOT_DE_PASSE } from '../../../constants/labels.constants.js';
 import { useAccountData } from '../../../hooks/use-account-data.hook.js';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Button } from '../../ui/button.js';
@@ -132,6 +133,7 @@ function FormulaireMotDePasse(props: { readonly onSucces?: () => void }): JSX.El
           </button>
         </div>
       </div>
+      <p className={styles.hint}>{AIDE_LONGUEUR_MOT_DE_PASSE}</p>
       <Button type="submit" variant="secondary" isDisabled={isChangementEnCours}>
         Changer le mot de passe
       </Button>

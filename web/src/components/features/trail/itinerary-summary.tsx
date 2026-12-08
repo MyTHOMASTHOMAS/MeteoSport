@@ -57,7 +57,9 @@ export function ItinerarySummary(props: ItinerarySummaryProps): JSX.Element | nu
 
   const estPartiel =
     resume.sentiersSansCotation.length > 0 && resume.difficulte.toLowerCase() !== 'non renseignée';
-  const troncons = props.trajet?.troncons ?? [];
+  // L'écran qui masque les sentiers affiche les passages sur leurs cartes d'état.
+  const troncons = props.isListeSentiersMasquee ? [] : (props.trajet?.troncons ?? []);
+  const nomsSentiers = new Map(resume.sentiers.map((sentier) => [sentier.id, sentier.nom]));
 
   return (
     <Card title="Résumé de l'itinéraire">
@@ -132,8 +134,8 @@ export function ItinerarySummary(props: ItinerarySummaryProps): JSX.Element | nu
                   key={`${troncon.ordre}-${troncon.sentierId}-${troncon.sens}`}
                   className={styles.metaText}
                 >
-                  Tronçon {troncon.ordre + 1} ({troncon.sens}) —{' '}
-                  {formaterDistanceKm(troncon.longueurM, 2)}
+                  Tronçon {troncon.ordre + 1} : {nomsSentiers.get(troncon.sentierId)} (
+                  {troncon.sens}) — {formaterDistanceKm(troncon.longueurM, 2)}
                   {troncon.dureeMinutes !== null
                     ? ` · ${Math.round(troncon.dureeMinutes)} min`
                     : ''}

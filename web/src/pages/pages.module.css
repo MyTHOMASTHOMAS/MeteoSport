@@ -62,3 +62,11 @@
   font-size: var(--font-size-lg, 1.125rem);
   font-weight: 600;
 }
+
+.details > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}

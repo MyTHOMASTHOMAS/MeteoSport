@@ -30,6 +30,8 @@ export interface AdvisedRouteCardProps {
   readonly erreur?: string | null;
   /** Action optionnelle pour solliciter un trajet conseillé. */
   readonly onDemander?: () => void;
+  /** Ouvre le détail ailleurs (onglet) au lieu de le déplier dans la carte. */
+  readonly onVoirDetail?: () => void;
 }
 
 function tonDepuisVerdict(ton: 'succes' | 'danger' | 'avertissement'): BadgeTone {
@@ -42,8 +44,18 @@ function tonDepuisVerdict(ton: 'succes' | 'danger' | 'avertissement'): BadgeTone
   return 'warning';
 }
 
-/** Avertissement « dernier recours » d'un trajet conseillé jugé à risque. */
-function AvertissementARisque(props: { readonly trajet: Trajet }): JSX.Element {
+/**
+ * Avertissement « dernier recours » d'un trajet conseillé jugé à risque.
+ *
+ * @param props Trajet conseillé.
+ * @returns Avertissement, ou `null` si le verdict n'est pas « à risque ».
+ */
+export function AvertissementConseilleARisque(props: {
+  readonly trajet: Trajet;
+}): JSX.Element | null {
+  if (normaliserVerdict(props.trajet.resultats?.verdict)?.valeur !== VERDICT_A_RISQUE) {
+    return null;
+  }
   return (
     <div data-testid="avertissement-trajet-conseille">
       <AlertBanner tone="warning">
@@ -62,16 +74,20 @@ function AvertissementARisque(props: { readonly trajet: Trajet }): JSX.Element {
 function DetailConseille(props: {
   readonly trajet: Trajet;
   readonly libelleVerdict: string | null;
-  readonly isARisque: boolean;
+  readonly onVoirDetail?: () => void;
 }): JSX.Element {
   const [isOuvert, setIsOuvert] = useState(false);
-  const avertissement = props.isARisque ? <AvertissementARisque trajet={props.trajet} /> : null;
+  const avertissement = <AvertissementConseilleARisque trajet={props.trajet} />;
   if (!isOuvert) {
     return (
       <>
         {avertissement}
         <div className={styles.actions}>
-          <Button type="button" variant="secondary" onClick={() => setIsOuvert(true)}>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={props.onVoirDetail ?? (() => setIsOuvert(true))}
+          >
             Voir le détail du trajet conseillé
           </Button>
         </div>
@@ -203,7 +219,7 @@ export function AdvisedRouteCard(props: AdvisedRouteCardProps): JSX.Element | nu
           <DetailConseille
             trajet={trajet}
             libelleVerdict={presentation?.libelle ?? null}
-            isARisque={verdict?.valeur === VERDICT_A_RISQUE}
+            onVoirDetail={props.onVoirDetail}
           />
         ) : null}
 
