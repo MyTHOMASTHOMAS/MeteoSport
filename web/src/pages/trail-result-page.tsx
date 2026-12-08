@@ -28,6 +28,7 @@ import {
   AvertissementConseilleARisque,
 } from '../components/features/trail/advised-route-card.js';
 import { BlockingConstraintsPanel } from '../components/features/trail/blocking-constraints-panel.js';
+import { FullScreenMap } from '../components/features/trail/full-screen-map.js';
 import { ItinerarySummary } from '../components/features/trail/itinerary-summary.js';
 import { TrailMap } from '../components/features/trail/trail-map.js';
 import { TrailStatusList } from '../components/features/trail/trail-status-list.js';
@@ -113,16 +114,46 @@ function LienNavigation(props: {
   );
 }
 
+/** Carte de l'itinéraire et son bouton plein écran (`ECR-TRAIL-04`). */
+function BlocCarte(props: {
+  readonly trajet: Trajet;
+  readonly choisi: Trajet;
+  readonly conseille: Trajet | null;
+}): JSX.Element {
+  const [isPleinEcran, setPleinEcran] = useState(false);
+  const pointsEau = props.trajet.resultats?.pointsEau;
+  return (
+    <>
+      <TrailMap
+        trajet={props.trajet}
+        pointsEau={pointsEau ? versPointsEauCarte(pointsEau.points) : []}
+      />
+      <Button type="button" variant="secondary" onClick={() => setPleinEcran(true)}>
+        Plein écran
+      </Button>
+      {isPleinEcran ? (
+        <FullScreenMap
+          choisi={props.choisi}
+          conseille={props.conseille}
+          pointsEau={pointsEau}
+          onClose={() => setPleinEcran(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
 /** @complexityExemption Assemblage des sections détaillées du trajet (carte, verdict, sentiers, météo) */
 function BlocTrajet(props: {
   readonly trajet: Trajet;
   readonly trajetConseille?: Trajet | null;
+  /** Trajet choisi, quand le bloc détaille le trajet conseillé. */
+  readonly trajetChoisi?: Trajet;
   readonly isAjustement?: boolean;
   readonly onAjuster?: (remplaceId: string, remplacantId: string) => void;
 }): JSX.Element {
   const { trajet } = props;
   const resultats = trajet.resultats;
-  const pointsEauCarte = resultats?.pointsEau ? versPointsEauCarte(resultats.pointsEau.points) : [];
   const verdict = normaliserVerdict(
     resultats?.verdict ?? (trajet as { verdict?: unknown }).verdict,
   );
@@ -131,7 +162,11 @@ function BlocTrajet(props: {
   return (
     <>
       {Array.isArray(trajet.troncons) && trajet.troncons.length > 0 ? (
-        <TrailMap trajet={trajet} pointsEau={pointsEauCarte} />
+        <BlocCarte
+          trajet={trajet}
+          choisi={props.trajetChoisi ?? trajet}
+          conseille={props.trajetChoisi ? trajet : (props.trajetConseille ?? null)}
+        />
       ) : null}
 
       {verdict ? <VerdictCard verdict={verdict} /> : null}
@@ -249,6 +284,7 @@ function VueTrajetChoisi(props: {
 /** Onglet du trajet conseillé : mêmes blocs, sans ajustement (`CASE-TRAIL-72`). */
 function VueTrajetConseille(props: {
   readonly trajet: Trajet;
+  readonly trajetChoisi: Trajet;
   readonly instant?: string;
   readonly onRetour: () => void;
 }): JSX.Element {
@@ -259,7 +295,7 @@ function VueTrajetConseille(props: {
       data-testid="detail-trajet-conseille"
     >
       <AvertissementConseilleARisque trajet={props.trajet} />
-      <BlocTrajet trajet={props.trajet} />
+      <BlocTrajet trajet={props.trajet} trajetChoisi={props.trajetChoisi} />
       <BlocPreparation
         trajet={props.trajet}
         passagesMeteo={construirePassagesMeteo(props.trajet, null)}
@@ -326,6 +362,7 @@ function EcranTrajet(props: {
               content: (
                 <VueTrajetConseille
                   trajet={conseille}
+                  trajetChoisi={props.trajet}
                   instant={props.instant}
                   onRetour={() => setOnglet('choisi')}
                 />
