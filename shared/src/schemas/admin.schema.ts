@@ -66,6 +66,34 @@ export const schemaForcage = z.object({
   auteurId: schemaUuid.nullable(),
 });
 
+/** Historique des forçages d'un sentier (`GET /api/admin/sentiers/:id/forcage`). */
+export const schemaListeForcages = z.object({
+  forcages: z.array(schemaForcage),
+});
+
+/** Sentiers et spots présentés à l'administration (`GET /api/admin/activites`). */
+export const schemaActivitesAdmin = z.object({
+  sentiers: z.array(
+    z.object({
+      id: schemaUuid,
+      nom: z.string().min(1),
+      cotation: z.string(),
+      panelPilote: z.boolean(),
+      etatRecu: z
+        .object({
+          etat: z.enum(ETATS_SENTIER_SIGNALABLES),
+          source: z.string(),
+          majLe: schemaDateHeureIso,
+        })
+        .nullable(),
+      forcage: schemaForcage.nullable(),
+    }),
+  ),
+  spots: z.array(
+    z.object({ id: schemaUuid, nom: z.string().min(1), commune: z.string().nullable() }),
+  ),
+});
+
 /** Activités précises rattachées à une alerte, choisies une par une (`R-11`). */
 const schemaActivitesRattachees = z
   .array(schemaUuid, {

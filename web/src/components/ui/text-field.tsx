@@ -15,13 +15,16 @@ export interface TextFieldProps {
   readonly onChange: (value: string) => void;
   readonly id?: string;
   readonly name?: string;
-  readonly type?: 'text' | 'email' | 'password' | 'number' | 'time' | 'date' | 'search';
+  readonly type?:
+    'text' | 'email' | 'password' | 'number' | 'time' | 'date' | 'datetime-local' | 'search';
   readonly placeholder?: string;
   readonly hint?: string;
   readonly error?: string;
   readonly isRequired?: boolean;
   readonly isDisabled?: boolean;
   readonly autoComplete?: string;
+  /** Identifiant d'une liste de suggestions (`datalist`). */
+  readonly list?: string;
   readonly min?: string | number;
   readonly max?: string | number;
   readonly step?: string | number;
@@ -66,6 +69,7 @@ export function TextField(props: TextFieldProps): JSX.Element {
         required={props.isRequired ?? false}
         disabled={props.isDisabled ?? false}
         autoComplete={props.autoComplete}
+        list={props.list}
         min={props.min}
         max={props.max}
         step={props.step}

@@ -12,6 +12,7 @@ import { useCallback, useState } from 'react';
 
 import { comparerActivites } from '../api/comparator.api.js';
 import { LABEL_HORS_CONNEXION, LABEL_RECONNECTER } from '../constants/labels.constants.js';
+import { fishingSearchStore } from '../stores/fishing-search.store.js';
 import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
 
 /** Interface publique retournée par `useComparator`. */
@@ -59,6 +60,8 @@ export function useComparator(): EtatHookComparateur {
       setIsChargement(true);
       setErreur(null);
       setDerniereDemande(demande);
+      // Départ et temps repris par la recherche pêche (`ECR-TRANS-01`).
+      fishingSearchStore.mettreAJour({ demande, recommandation: null });
       try {
         const reponse = await comparerActivites(demande);
         if (reponse.ok) {

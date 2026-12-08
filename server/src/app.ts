@@ -55,6 +55,7 @@ import {
   monterRegistreRoutes,
   type DependancesRegistreRoutes,
 } from './routes/route-registry.routes.js';
+import { creerServiceVueActivites } from './services/admin/activity-overview.service.js';
 import { creerServiceAlertes } from './services/admin/alert.service.js';
 import { creerServiceForcageSentier } from './services/admin/trail-forcing.service.js';
 import { creerServiceExportCompte } from './services/auth/account-export.service.js';
@@ -426,6 +427,12 @@ function construireControleurs(
     }),
     controleurAdminSentier: creerControleurAdminSentier({
       serviceForcageSentier,
+      serviceVueActivites: creerServiceVueActivites({
+        horloge,
+        depotReferentiel,
+        depotAdministration: depotForcage,
+        depotMeteo,
+      }),
     }),
     controleurAdminAlerte: creerControleurAdminAlerte({ serviceAlertes }),
     controleurAdminParametres: creerControleurAdminParametres({

@@ -5,6 +5,7 @@
  * @packageDocumentation
  */
 import {
+  API_ADMIN_ACTIVITES,
   API_ADMIN_ALERTE,
   API_ADMIN_ALERTES,
   API_ADMIN_PARAMETRES,
@@ -12,19 +13,23 @@ import {
   PARAM_ID,
 } from '@meteosport/shared/constants/api-paths.constants.js';
 import {
+  schemaActivitesAdmin,
   schemaAlerteAdmin,
   schemaForcage,
   schemaListeAlertesAdmin,
+  schemaListeForcages,
   schemaListeParametres,
   schemaParametre,
 } from '@meteosport/shared/schemas/admin.schema.js';
 import type {
+  ActivitesAdmin,
   AlerteAdmin,
   DemandeAlerte,
   DemandeForcage,
   DemandeModificationParametre,
   Forcage,
   ListeAlertesAdmin,
+  ListeForcages,
   ListeParametres,
   Parametre,
 } from '@meteosport/shared/types/admin.types.js';
@@ -180,4 +185,24 @@ export function modifierParametreAdmin(
     corps,
     schema: schemaParametre,
   });
+}
+
+/**
+ * Liste les sentiers (état, forçage) et les spots (`GET /api/admin/activites`).
+ *
+ * @returns Activités du référentiel.
+ */
+export function listerActivitesAdmin(): Promise<ResultatHttp<ActivitesAdmin>> {
+  return requeteJson({ chemin: API_ADMIN_ACTIVITES, methode: 'GET', schema: schemaActivitesAdmin });
+}
+
+/**
+ * Lit l'historique des forçages d'un sentier (`GET /api/admin/sentiers/:id/forcage`).
+ *
+ * @param sentierId - Identifiant du sentier.
+ * @returns Forçages du plus récent au plus ancien.
+ */
+export function lireHistoriqueForcages(sentierId: string): Promise<ResultatHttp<ListeForcages>> {
+  const chemin = API_ADMIN_SENTIER_FORCAGE.replace(`:${PARAM_ID}`, encodeURIComponent(sentierId));
+  return requeteJson({ chemin, methode: 'GET', schema: schemaListeForcages });
 }

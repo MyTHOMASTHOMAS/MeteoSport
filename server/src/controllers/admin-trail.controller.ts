@@ -9,6 +9,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import { schemaUuid } from '@meteosport/shared/schemas/common.schema.js';
 
+import type { ServiceVueActivites } from '../services/admin/activity-overview.service.js';
 import type { ServiceForcageSentier } from '../services/admin/trail-forcing.service.js';
 import { ErreurNonAuthentifie, ErreurRequeteInvalide } from '../utils/app-error.utils.js';
 
@@ -19,6 +20,8 @@ export interface DependancesControleurAdminSentier {
     ServiceForcageSentier,
     'forcerEtatSentier' | 'retirerForcageSentier'
   >;
+  /** Vue en lecture des sentiers, des spots et de l'historique. */
+  readonly serviceVueActivites: ServiceVueActivites;
 }
 
 /** Gestionnaires Express exposés par le contrôleur de forçage des sentiers. */
@@ -27,6 +30,10 @@ export interface ControleurAdminSentier {
   readonly forcerEtatSentier: RequestHandler;
   /** `DELETE /api/admin/sentiers/:id/forcage` — lève le forçage en cours. */
   readonly retirerForcageSentier: RequestHandler;
+  /** `GET /api/admin/activites` — sentiers et spots. */
+  readonly listerActivites: RequestHandler;
+  /** `GET /api/admin/sentiers/:id/forcage` — historique des forçages. */
+  readonly lireHistoriqueForcages: RequestHandler;
 }
 
 /**
@@ -86,7 +93,7 @@ function envelopperAsync(
 export function creerControleurAdminSentier(
   dependances: DependancesControleurAdminSentier,
 ): ControleurAdminSentier {
-  const { serviceForcageSentier } = dependances;
+  const { serviceForcageSentier, serviceVueActivites } = dependances;
 
   const forcerEtatSentier = envelopperAsync(async (req, res) => {
     const auteurId = exigerCompteIdSession(req);
@@ -105,8 +112,18 @@ export function creerControleurAdminSentier(
     res.status(200).json(resultat);
   });
 
+  const listerActivites = envelopperAsync(async (_req, res) => {
+    res.status(200).json(await serviceVueActivites.lireActivites());
+  });
+
+  const lireHistoriqueForcages = envelopperAsync(async (req, res) => {
+    res.status(200).json(await serviceVueActivites.lireHistorique(extraireSentierId(req)));
+  });
+
   return Object.freeze({
     forcerEtatSentier,
     retirerForcageSentier,
+    listerActivites,
+    lireHistoriqueForcages,
   });
 }

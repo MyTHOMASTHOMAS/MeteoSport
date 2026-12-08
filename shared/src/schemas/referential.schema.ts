@@ -142,6 +142,20 @@ export const schemaPageSentier = z.object({
   alertes: schemaAlertesAffichees,
 });
 
+/** Repères de saisie trail (`GET /api/trail/reperes`, `ECR-TRAIL-01`). */
+export const schemaReperesTrail = z.object({
+  pointsAcces: z.array(schemaNom),
+  parcoursPilotes: z.array(
+    z.object({
+      id: schemaIdentifiantReferentiel,
+      nom: schemaNom,
+      cotation: z.string().nullable(),
+      depart: schemaNom.nullable(),
+      arrivee: schemaNom.nullable(),
+    }),
+  ),
+});
+
 /**
  * Page d'un spot de pêche (`GET /api/spots/:id`) : le spot, ses alertes en
  * cours et, pour un spot du littoral concerné, l'invitation réglementaire.

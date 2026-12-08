@@ -6,7 +6,7 @@
  * @packageDocumentation
  */
 import { NATURE_DATE_PRODUCTEUR } from '@meteosport/shared/constants/weather.constants.js';
-import type { PageSentier } from '@meteosport/shared/types/referential.types.js';
+import type { PageSentier, ReperesTrail } from '@meteosport/shared/types/referential.types.js';
 
 import { evaluerEtatSentier } from '../../domain/trail/index.js';
 import type { DepotAdministration } from '../../types/admin-repository.types.js';
@@ -15,11 +15,15 @@ import type { DepotReferentiel } from '../../types/referential-repository.types.
 import type { DepotMeteo } from '../../types/weather-repository.types.js';
 import { ErreurIntrouvable } from '../../utils/app-error.utils.js';
 import type { ServiceAlertes } from '../admin/alert.service.js';
+import { decouperExtremitesNom } from './trail-point-name.service.js';
 
 /** Dépendances injectées du service de page d'un sentier (`SRV-SVC-030`). */
 export interface DependancesServicePageSentier {
   readonly horloge: Horloge;
-  readonly depotReferentiel: Pick<DepotReferentiel, 'lireSentier' | 'listerPointsEau'>;
+  readonly depotReferentiel: Pick<
+    DepotReferentiel,
+    'lireSentier' | 'listerPointsEau' | 'listerSentiers' | 'listerParcoursPilotes'
+  >;
   readonly depotAdministration: Pick<DepotAdministration, 'listerForcagesSentier'>;
   readonly depotMeteo: Pick<DepotMeteo, 'lireEtatsSentier'>;
   readonly serviceAlertes: Pick<ServiceAlertes, 'listerAlertesEnCoursActivite'>;
@@ -28,6 +32,37 @@ export interface DependancesServicePageSentier {
 /** API publique du service de page d'un sentier. */
 export interface ServicePageSentier {
   readonly obtenirPageSentier: (sentierId: string) => Promise<PageSentier>;
+  /** Points de départ et d'arrivée connus et parcours pilotes (`ECR-TRAIL-01`). */
+  readonly obtenirReperes: () => Promise<ReperesTrail>;
+}
+
+type SentierNomme = Readonly<{ id: string; nom: string; cotationOfficielle: string }>;
+
+function extremites(nom: string): { readonly depart: string; readonly arrivee: string } {
+  const decoupe = decouperExtremitesNom(nom);
+  return decoupe === null
+    ? { depart: nom, arrivee: nom }
+    : { depart: decoupe.gauche, arrivee: decoupe.droite };
+}
+
+function decrireParcours(
+  parcours: Readonly<{ id: string; nom: string; sentierIds: readonly string[] }>,
+  sentiers: ReadonlyMap<string, SentierNomme>,
+): ReperesTrail['parcoursPilotes'][number] {
+  const suite = parcours.sentierIds.flatMap((id) => sentiers.get(id) ?? []);
+  const cotations = [...new Set(suite.map((s) => s.cotationOfficielle))];
+  const premier = suite[0];
+  const dernier = suite.at(-1);
+  const depart = premier ? extremites(premier.nom).depart : null;
+  const arrivee = dernier ? extremites(dernier.nom).arrivee : null;
+  return {
+    id: parcours.id,
+    nom: parcours.nom,
+    cotation: cotations.length > 0 ? cotations.join(', ') : null,
+    depart,
+    // Un sentier au nom unique ne désigne pas deux points distincts.
+    arrivee: arrivee === depart ? null : arrivee,
+  };
 }
 
 /**
@@ -121,5 +156,21 @@ export function creerServicePageSentier(
     };
   };
 
-  return Object.freeze({ obtenirPageSentier });
+  const obtenirReperes = async (): Promise<ReperesTrail> => {
+    const [sentiers, parcours] = await Promise.all([
+      deps.depotReferentiel.listerSentiers(),
+      deps.depotReferentiel.listerParcoursPilotes(),
+    ]);
+    const points = sentiers.flatMap((s) => {
+      const { depart, arrivee } = extremites(s.nom);
+      return [depart, arrivee];
+    });
+    const parId = new Map(sentiers.map((s) => [s.id, s]));
+    return {
+      pointsAcces: [...new Set(points)].sort((a, b) => a.localeCompare(b, 'fr')),
+      parcoursPilotes: parcours.map((p) => decrireParcours(p, parId)),
+    };
+  };
+
+  return Object.freeze({ obtenirPageSentier, obtenirReperes });
 }

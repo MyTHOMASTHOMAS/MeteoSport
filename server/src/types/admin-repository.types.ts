@@ -89,6 +89,8 @@ export interface DepotAdministration {
   readonly poserForcage: (forcage: ForcageStocke) => Promise<void>;
   /** Lève les forçages non levés d'un sentier ; renvoie le nombre levé. */
   readonly leverForcagesSentier: (sentierId: string, retireLe: Date) => Promise<number>;
+  /** Liste tous les forçages d'un sentier, levés compris, du plus récent au plus ancien. */
+  readonly listerHistoriqueForcages: (sentierId: string) => Promise<readonly ForcageStocke[]>;
   /** Liste les forçages non levés d'un sentier, triés par date de pose. */
   readonly listerForcagesSentier: (sentierId: string) => Promise<readonly ForcageStocke[]>;
   /** Lit le dernier forçage non levé d'un sentier, ou `null` s'il n'en existe aucun. */

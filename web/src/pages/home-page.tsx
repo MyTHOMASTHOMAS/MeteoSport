@@ -5,8 +5,6 @@
  *
  * @packageDocumentation
  */
-import { EMPRISE_REUNION } from '@meteosport/shared/constants/territory.constants.js';
-import type { DemandeComparateur } from '@meteosport/shared/types/comparator.types.js';
 import { jourReunion } from '@meteosport/shared/utils/datetime.utils.js';
 import { formaterJourFr } from '@meteosport/shared/utils/display-rounding.utils.js';
 import { type FormEvent, type JSX, useState } from 'react';
@@ -16,72 +14,27 @@ import { AlertBanner } from '../components/ui/alert-banner.js';
 import { Button } from '../components/ui/button.js';
 import { Card } from '../components/ui/card.js';
 import { Loader } from '../components/ui/loader.js';
+import {
+  DurationField,
+  LIEU_PAR_DEFAUT,
+  type LieuDepart,
+  PlaceField,
+} from '../components/ui/place-field.js';
 import { TextField } from '../components/ui/text-field.js';
 import { useComparator } from '../hooks/use-comparator.hook.js';
 import styles from './pages.module.css';
 
-interface ErreursFormulaireComparateur {
-  readonly latitude?: string;
-  readonly longitude?: string;
-  readonly dureeMinutes?: string;
-  readonly heureDebut?: string;
-}
-
 const MOTIF_HEURE = /^([01]\d|2[0-3]):([0-5]\d)$/u;
-const DUREE_MAX_MINUTES = 24 * 60;
+const DUREE_PAR_DEFAUT = 120;
 
-/** @complexityExemption Validation conjointe des champs latitude, longitude, durée et heure de début */
-function validerFormulaire(
-  latitudeBrute: string,
-  longitudeBrute: string,
-  dureeBrute: string,
-  heureBrute: string,
-): {
-  readonly erreurs: ErreursFormulaireComparateur;
-  readonly demande: DemandeComparateur | null;
-} {
-  const erreurs: Record<string, string> = {};
-  const lat = Number(latitudeBrute.replace(',', '.'));
-  const lon = Number(longitudeBrute.replace(',', '.'));
-  const duree = Number(dureeBrute);
-
-  if (!Number.isFinite(lat) || lat < EMPRISE_REUNION.sud || lat > EMPRISE_REUNION.nord) {
-    erreurs.latitude = 'Latitude hors de La Réunion.';
+/** Heure de début saisie : `null` si vide, `undefined` si mal formée. */
+function lireHeure(brute: string): string | null | undefined {
+  const propre = brute.trim().replace('h', ':');
+  if (propre.length === 0) {
+    return null;
   }
-  if (!Number.isFinite(lon) || lon < EMPRISE_REUNION.ouest || lon > EMPRISE_REUNION.est) {
-    erreurs.longitude = 'Longitude hors de La Réunion.';
-  }
-  if (!Number.isInteger(duree) || duree <= 0 || duree > DUREE_MAX_MINUTES) {
-    erreurs.dureeMinutes = 'Durée entière entre 1 et 1440 minutes.';
-  }
-
-  const heurePropre = heureBrute.trim().replace('h', ':');
-  let heureDebut: string | null = null;
-  if (heurePropre.length > 0) {
-    const match = MOTIF_HEURE.exec(heurePropre);
-    if (!match) {
-      erreurs.heureDebut = "Format d'heure invalide (HH:MM).";
-    } else {
-      heureDebut = `${match[1]}:${match[2]}`;
-    }
-  }
-
-  if (Object.keys(erreurs).length > 0) {
-    return { erreurs, demande: null };
-  }
-
-  return {
-    erreurs: {},
-    demande: {
-      depart: {
-        latitude: lat,
-        longitude: lon,
-        libelle: null,
-      },
-      dureeMinutes: duree,
-      heureDebut,
-    },
-  };
+  const match = MOTIF_HEURE.exec(propre);
+  return match ? `${match[1]}:${match[2]}` : undefined;
 }
 
 /**
@@ -91,22 +44,21 @@ function validerFormulaire(
  */
 export function HomePage(): JSX.Element {
   const { resultat, isChargement, erreur, comparer } = useComparator();
-  const [latitude, setLatitude] = useState('-21.1151');
-  const [longitude, setLongitude] = useState('55.5364');
-  const [dureeMinutes, setDureeMinutes] = useState('120');
+  const [lieu, setLieu] = useState<LieuDepart>(LIEU_PAR_DEFAUT);
+  const [dureeMinutes, setDureeMinutes] = useState(DUREE_PAR_DEFAUT);
   const [heureDebut, setHeureDebut] = useState('');
-  const [erreurs, setErreurs] = useState<ErreursFormulaireComparateur>({});
+  const [erreurHeure, setErreurHeure] = useState<string>();
 
   const jourCourant = jourReunion(new Date());
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const validation = validerFormulaire(latitude, longitude, dureeMinutes, heureDebut);
-    setErreurs(validation.erreurs);
-    if (!validation.demande) {
+    const heure = lireHeure(heureDebut);
+    setErreurHeure(heure === undefined ? "Format d'heure invalide (HH:MM)." : undefined);
+    if (heure === undefined) {
       return;
     }
-    void comparer(validation.demande);
+    void comparer({ depart: lieu, dureeMinutes, heureDebut: heure });
   }
 
   return (
@@ -121,41 +73,15 @@ export function HomePage(): JSX.Element {
 
       <Card title="Paramètres de la sortie du jour">
         <form className={styles.stack} onSubmit={handleSubmit} noValidate>
-          <TextField
-            label="Latitude de départ"
-            type="number"
-            step="0.0001"
-            value={latitude}
-            onChange={setLatitude}
-            error={erreurs.latitude}
-            isRequired
-          />
-          <TextField
-            label="Longitude de départ"
-            type="number"
-            step="0.0001"
-            value={longitude}
-            onChange={setLongitude}
-            error={erreurs.longitude}
-            isRequired
-          />
-          <TextField
-            label="Temps disponible (minutes)"
-            type="number"
-            min={1}
-            max={DUREE_MAX_MINUTES}
-            value={dureeMinutes}
-            onChange={setDureeMinutes}
-            error={erreurs.dureeMinutes}
-            isRequired
-          />
+          <PlaceField value={lieu} onChange={setLieu} />
+          <DurationField value={dureeMinutes} onChange={setDureeMinutes} />
           <TextField
             label="Heure de début (optionnelle, HH:MM)"
             type="text"
             placeholder="08:00"
             value={heureDebut}
             onChange={setHeureDebut}
-            error={erreurs.heureDebut}
+            error={erreurHeure}
           />
           <div className={styles.actionsRow}>
             <Button type="submit" isDisabled={isChargement}>

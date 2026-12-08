@@ -22,6 +22,7 @@ import {
   ROUTE_SENTIER,
   ROUTE_SPOT,
   ROUTE_TRAIL_CONSEILLE,
+  ROUTE_TRAIL,
   ROUTE_TRAIL_RECHERCHE,
   ROUTE_TRAIL_RESULTAT,
 } from '../constants/routes.constants.js';
@@ -44,6 +45,7 @@ import { PasswordResetRequestPage } from '../pages/password-reset-request-page.j
 import { ProfilePage } from '../pages/profile-page.js';
 import { RegistrationPage } from '../pages/registration-page.js';
 import { SpotPage } from '../pages/spot-page.js';
+import { TrailHomePage } from '../pages/trail-home-page.js';
 import { TrailPage } from '../pages/trail-page.js';
 import { TrailResultPage } from '../pages/trail-result-page.js';
 import { TrailSearchPage } from '../pages/trail-search-page.js';
@@ -76,6 +78,7 @@ export function construireRoutesApplication(): RouteObject[] {
           element: <MainLayout />,
           children: [
             { path: ROUTE_ACCUEIL, element: <HomePage /> },
+            { path: ROUTE_TRAIL, element: <TrailHomePage /> },
             { path: ROUTE_TRAIL_RECHERCHE, element: <TrailSearchPage /> },
             { path: ROUTE_TRAIL_RESULTAT, element: <TrailResultPage /> },
             { path: ROUTE_TRAIL_CONSEILLE, element: <AdvisedRoutePage /> },

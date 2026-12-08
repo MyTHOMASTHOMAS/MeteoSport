@@ -15,13 +15,15 @@ import { ErreurRequeteInvalide } from '../utils/app-error.utils.js';
 /** Dépendances injectées du contrôleur de la page d'un sentier (`SRV-CTL-005`). */
 export interface DependancesControleurPageSentier {
   /** Service d'assemblage de la page d'un sentier. */
-  readonly servicePageSentier: Pick<ServicePageSentier, 'obtenirPageSentier'>;
+  readonly servicePageSentier: Pick<ServicePageSentier, 'obtenirPageSentier' | 'obtenirReperes'>;
 }
 
 /** Gestionnaires Express exposés par le contrôleur de la page d'un sentier. */
 export interface ControleurPageSentier {
   /** `GET /api/sentiers/:id` — lecture de la fiche d'un sentier. */
   readonly lirePageSentier: RequestHandler;
+  /** `GET /api/trail/reperes` — points connus et parcours pilotes. */
+  readonly lireReperes: RequestHandler;
 }
 
 /**
@@ -60,7 +62,12 @@ export function creerControleurPageSentier(
     res.status(200).json(page);
   });
 
+  const lireReperes = envelopperAsync(async (_req, res) => {
+    res.status(200).json(await servicePageSentier.obtenirReperes());
+  });
+
   return Object.freeze({
     lirePageSentier,
+    lireReperes,
   });
 }

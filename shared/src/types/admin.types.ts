@@ -8,6 +8,7 @@
 import type { z } from 'zod';
 
 import type {
+  schemaActivitesAdmin,
   schemaAlerteAdmin,
   schemaDemandeAlerte,
   schemaDemandeForcage,
@@ -15,6 +16,7 @@ import type {
   schemaDomaineParametre,
   schemaForcage,
   schemaListeAlertesAdmin,
+  schemaListeForcages,
   schemaListeParametres,
   schemaParametre,
 } from '../schemas/admin.schema.js';
@@ -45,3 +47,9 @@ export type ListeParametres = z.infer<typeof schemaListeParametres>;
 
 /** Demande de modification motivée d'un paramètre. */
 export type DemandeModificationParametre = z.infer<typeof schemaDemandeModificationParametre>;
+
+/** Sentiers et spots présentés à l'administration. */
+export type ActivitesAdmin = z.infer<typeof schemaActivitesAdmin>;
+
+/** Historique des forçages d'un sentier. */
+export type ListeForcages = z.infer<typeof schemaListeForcages>;

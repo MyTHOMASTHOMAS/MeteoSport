@@ -10,6 +10,7 @@ import {
   API_SENTIER,
   API_TRAIL_AJUSTEMENT,
   API_TRAIL_RECHERCHE,
+  API_TRAIL_REPERES,
   API_TRAIL_SUGGESTION,
   API_TRAIL_TRAJET_CONSEILLE,
 } from '@meteosport/shared/constants/api-paths.constants.js';
@@ -103,6 +104,14 @@ export function creerRoutesTrail(dependances: DependancesRoutesTrail): readonly 
       description: "Page détaillée d'un sentier.",
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([controleurPageSentier.lirePageSentier]),
+    }),
+    Object.freeze({
+      methode: 'GET',
+      chemin: API_TRAIL_REPERES,
+      niveauAcces: NIVEAU_ACCES_UTILISATEUR,
+      description: 'Points de départ connus et parcours pilotes.',
+      hasDonneesPersonnelles: false,
+      gestionnaires: Object.freeze([controleurPageSentier.lireReperes]),
     }),
   ]);
 }

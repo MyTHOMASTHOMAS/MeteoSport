@@ -10,24 +10,24 @@ import {
   ETAT_SENTIER_OUVERT,
   type EtatSentierSignalable,
 } from '@meteosport/shared/constants/trail.constants.js';
-import type { DemandeForcage, Forcage } from '@meteosport/shared/types/admin.types.js';
+import type { Forcage } from '@meteosport/shared/types/admin.types.js';
 import { type FormEvent, type JSX, useState } from 'react';
 
 import { useAdminTrailStatus } from '../../../hooks/use-admin-trail-status.hook.js';
+import { depuisSaisieLocale } from '../../../utils/reunion-datetime.utils.js';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Button } from '../../ui/button.js';
 import { Card } from '../../ui/card.js';
-import { CheckboxField } from '../../ui/checkbox-field.js';
 import { RadioGroup, type RadioOption } from '../../ui/radio-group.js';
 import { TextField } from '../../ui/text-field.js';
 import styles from './admin-features.module.css';
 
 /** Propriétés du composant {@link TrailStatusForm}. */
 export interface TrailStatusFormProps {
-  /** Identifiant du sentier pré-sélectionné (facultatif). */
-  readonly sentierId?: string;
-  /** Nom du sentier affiché à titre indicatif (facultatif). */
-  readonly nomSentier?: string;
+  /** Identifiant du sentier choisi dans la liste. */
+  readonly sentierId: string;
+  /** Un forçage est en vigueur et peut être levé. */
+  readonly isForce: boolean;
   /** Callback déclenché après un forçage réussi. */
   readonly onSucces?: (forcage: Forcage) => void;
   /** Callback déclenché après la levée du forçage. */
@@ -35,62 +35,66 @@ export interface TrailStatusFormProps {
 }
 
 interface ErreursForcage {
-  readonly sentierId?: string;
+  readonly etat?: string;
+  readonly duree?: string;
   readonly motif?: string;
   readonly expireLe?: string;
 }
 
 const OPTIONS_ETAT: readonly RadioOption[] = Object.freeze([
-  { value: ETAT_SENTIER_FERME, label: 'Fermé' },
   { value: ETAT_SENTIER_OUVERT, label: 'Ouvert' },
+  { value: ETAT_SENTIER_FERME, label: 'Fermé' },
 ]);
 
-const MOTIF_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const DUREE_LIMITEE = 'limitee';
+const DUREE_SANS_LIMITE = 'sans_limite';
+
+const OPTIONS_DUREE: readonly RadioOption[] = Object.freeze([
+  { value: DUREE_LIMITEE, label: "Jusqu'au" },
+  { value: DUREE_SANS_LIMITE, label: 'Sans limite' },
+]);
+
 const LONGUEUR_MAX_MOTIF = 500;
 
+function erreurMotif(motif: string): string | undefined {
+  if (motif.trim().length === 0) {
+    return 'Le motif est obligatoire.';
+  }
+  return motif.trim().length > LONGUEUR_MAX_MOTIF
+    ? 'Le motif ne doit pas dépasser 500 caractères.'
+    : undefined;
+}
+
 function validerForcage(saisie: {
-  readonly sentierId: string;
-  readonly permanent: boolean;
+  readonly etat: string;
+  readonly duree: string;
   readonly expireLe: string;
   readonly motif: string;
 }): ErreursForcage {
-  const erreurs: { sentierId?: string; motif?: string; expireLe?: string } = {};
-  if (!MOTIF_UUID.test(saisie.sentierId.trim())) {
-    erreurs.sentierId = 'Identifiant UUID du sentier invalide.';
-  }
-  const motifTrim = saisie.motif.trim();
-  if (motifTrim.length === 0) {
-    erreurs.motif = 'Le motif est obligatoire.';
-  } else if (motifTrim.length > LONGUEUR_MAX_MOTIF) {
-    erreurs.motif = 'Le motif ne doit pas dépasser 500 caractères.';
-  }
-  if (!saisie.permanent) {
-    const parsed = Date.parse(saisie.expireLe.trim());
-    if (saisie.expireLe.trim().length === 0 || Number.isNaN(parsed)) {
-      erreurs.expireLe = "Date d'échéance ISO invalide.";
-    }
-  }
-  return erreurs;
-}
-
-function normaliserIsoDate(brute: string): string {
-  const parsed = new Date(brute.trim());
-  return parsed.toISOString();
+  return {
+    etat: saisie.etat === '' ? 'Choisissez le nouvel état.' : undefined,
+    duree: saisie.duree === '' ? 'Choisissez une durée.' : undefined,
+    expireLe:
+      saisie.duree === DUREE_LIMITEE && saisie.expireLe === ''
+        ? 'Indiquez la date et l’heure de fin.'
+        : undefined,
+    motif: erreurMotif(saisie.motif),
+  };
 }
 
 /**
- * Formulaire permettant à un administrateur de forcer (temporairement ou de
- * façon permanente) ou de rétablir l'état d'un sentier avec motif obligatoire.
+ * Formulaire permettant à un administrateur de forcer (temporairement ou sans
+ * limite) ou de rétablir l'état d'un sentier avec motif obligatoire. Aucun
+ * état ni aucune durée n'est présélectionné.
  *
  * @param props Propriétés du formulaire de forçage.
  * @returns Élément formulaire JSX.
  */
 export function TrailStatusForm(props: TrailStatusFormProps): JSX.Element {
-  const { isEnCours, dernierForcage, erreur, forcerSentier, leverForcage } = useAdminTrailStatus();
+  const { isEnCours, erreur, forcerSentier, leverForcage } = useAdminTrailStatus();
 
-  const [sentierId, setSentierId] = useState(props.sentierId ?? '');
-  const [etat, setEtat] = useState<EtatSentierSignalable>(ETAT_SENTIER_FERME);
-  const [permanent, setPermanent] = useState(true);
+  const [etat, setEtat] = useState('');
+  const [duree, setDuree] = useState('');
   const [expireLe, setExpireLe] = useState('');
   const [motif, setMotif] = useState('');
   const [erreurs, setErreurs] = useState<ErreursForcage>({});
@@ -99,49 +103,35 @@ export function TrailStatusForm(props: TrailStatusFormProps): JSX.Element {
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setMessageConfirmation(null);
-    const validation = validerForcage({
-      sentierId,
-      permanent,
-      expireLe,
-      motif,
-    });
+    const validation = validerForcage({ etat, duree, expireLe, motif });
     setErreurs(validation);
-    if (Object.keys(validation).length > 0) {
+    if (Object.values(validation).some(Boolean)) {
       return;
     }
 
-    const corps: DemandeForcage = {
-      etat,
-      expireLe: permanent ? null : normaliserIsoDate(expireLe),
+    const resultat = await forcerSentier(props.sentierId, {
+      etat: etat as EtatSentierSignalable,
+      expireLe: duree === DUREE_LIMITEE ? depuisSaisieLocale(expireLe) : null,
       motif: motif.trim(),
-    };
-    const resultat = await forcerSentier(sentierId.trim(), corps);
+    });
     if (resultat.ok) {
-      setMessageConfirmation(`État forcé enregistré (${resultat.donnees.etat}).`);
+      setMessageConfirmation('État forcé enregistré.');
       props.onSucces?.(resultat.donnees);
     }
   }
 
   async function handleLeverForcage(): Promise<void> {
     setMessageConfirmation(null);
-    if (!MOTIF_UUID.test(sentierId.trim())) {
-      setErreurs({ sentierId: 'Identifiant UUID du sentier invalide.' });
-      return;
-    }
     setErreurs({});
-    const resultat = await leverForcage(sentierId.trim());
+    const resultat = await leverForcage(props.sentierId);
     if (resultat.ok) {
       setMessageConfirmation('Le forçage du sentier a été levé.');
-      props.onRetrait?.(sentierId.trim());
+      props.onRetrait?.(props.sentierId);
     }
   }
 
   return (
-    <Card
-      title={
-        props.nomSentier ? `Forçage d'état : ${props.nomSentier}` : "Forçage de l'état d'un sentier"
-      }
-    >
+    <Card title="Forcer l'état">
       <form
         className={styles.form}
         onSubmit={(event) => {
@@ -155,43 +145,28 @@ export function TrailStatusForm(props: TrailStatusFormProps): JSX.Element {
           <AlertBanner tone="success">{messageConfirmation}</AlertBanner>
         ) : null}
 
-        {!props.sentierId ? (
-          <TextField
-            label="Identifiant UUID du sentier"
-            name="sentierId"
-            value={sentierId}
-            onChange={setSentierId}
-            error={erreurs.sentierId}
-            isRequired
-          />
-        ) : null}
-
         <RadioGroup
-          legend="État forcé"
-          name="etatForcage"
+          legend="Nouvel état"
           value={etat}
           options={OPTIONS_ETAT}
-          onChange={(valeur) => {
-            if (valeur === ETAT_SENTIER_FERME || valeur === ETAT_SENTIER_OUVERT) {
-              setEtat(valeur);
-            }
-          }}
+          onChange={setEtat}
+          error={erreurs.etat}
         />
 
-        <CheckboxField
-          label="Forçage permanent (sans date d'échéance)"
-          name="forcagePermanent"
-          isChecked={permanent}
-          onChange={setPermanent}
+        <RadioGroup
+          legend="Durée"
+          value={duree}
+          options={OPTIONS_DUREE}
+          onChange={setDuree}
+          error={erreurs.duree}
         />
 
-        {!permanent ? (
+        {duree === DUREE_LIMITEE ? (
           <TextField
-            label="Échéance du forçage (ISO 8601)"
-            name="expireLe"
+            label="Fin du forçage"
+            type="datetime-local"
             value={expireLe}
             onChange={setExpireLe}
-            placeholder="2026-12-31T18:00:00+04:00"
             error={erreurs.expireLe}
             isRequired
           />
@@ -206,26 +181,26 @@ export function TrailStatusForm(props: TrailStatusFormProps): JSX.Element {
           isRequired
         />
 
-        {dernierForcage ? (
-          <p className={styles.metaText}>
-            Dernier forçage : {dernierForcage.etat} (posé le {dernierForcage.poseLe})
-          </p>
-        ) : null}
+        <p className={styles.metaText}>
+          Un forçage « ouvert » ne lève pas une désactivation par une règle de sécurité.
+        </p>
 
         <div className={styles.actionsRow}>
           <Button type="submit" isDisabled={isEnCours}>
             {isEnCours ? 'Enregistrement...' : "Forcer l'état"}
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            isDisabled={isEnCours}
-            onClick={() => {
-              void handleLeverForcage();
-            }}
-          >
-            Lever le forçage
-          </Button>
+          {props.isForce ? (
+            <Button
+              type="button"
+              variant="secondary"
+              isDisabled={isEnCours}
+              onClick={() => {
+                void handleLeverForcage();
+              }}
+            >
+              Lever le forçage
+            </Button>
+          ) : null}
         </div>
       </form>
     </Card>

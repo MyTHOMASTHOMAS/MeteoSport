@@ -11,7 +11,7 @@ import {
   ROUTE_ACCUEIL,
   ROUTE_PECHE,
   ROUTE_PROFIL,
-  ROUTE_TRAIL_RECHERCHE,
+  ROUTE_TRAIL,
 } from '../../../constants/routes.constants.js';
 import styles from './app-shell.module.css';
 
@@ -31,7 +31,7 @@ interface EntreeNavigation {
 
 const ENTREES_NAVIGATION: readonly EntreeNavigation[] = Object.freeze([
   Object.freeze({ to: ROUTE_ACCUEIL, label: "Aujourd'hui", end: true }),
-  Object.freeze({ to: ROUTE_TRAIL_RECHERCHE, label: 'Trail' }),
+  Object.freeze({ to: ROUTE_TRAIL, label: 'Trail' }),
   Object.freeze({ to: ROUTE_PECHE, label: 'Pêche' }),
   Object.freeze({ to: ROUTE_PROFIL, label: 'Compte', nomAccessible: 'Compte et profil' }),
 ]);

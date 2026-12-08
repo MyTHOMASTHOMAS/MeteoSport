@@ -8,6 +8,7 @@ import {
   API_SENTIER,
   API_TRAIL_AJUSTEMENT,
   API_TRAIL_RECHERCHE,
+  API_TRAIL_REPERES,
   API_TRAIL_SUGGESTION,
   API_TRAIL_TRAJET_CONSEILLE,
   PARAM_ID,
@@ -16,9 +17,12 @@ import {
   schemaItineraire,
   schemaReponseItineraire,
 } from '@meteosport/shared/schemas/itinerary.schema.js';
-import { schemaPageSentier } from '@meteosport/shared/schemas/referential.schema.js';
+import {
+  schemaPageSentier,
+  schemaReperesTrail,
+} from '@meteosport/shared/schemas/referential.schema.js';
 import type { ReponseItineraire } from '@meteosport/shared/types/itinerary.types.js';
-import type { PageSentier } from '@meteosport/shared/types/referential.types.js';
+import type { PageSentier, ReperesTrail } from '@meteosport/shared/types/referential.types.js';
 import { z } from 'zod';
 
 import { requeteJson } from '../services/api-client.service.js';
@@ -103,4 +107,13 @@ export function lirePageSentier(sentierId: string): Promise<ResultatHttp<PageSen
     methode: 'GET',
     schema: schemaPageSentier as z.ZodType<PageSentier>,
   });
+}
+
+/**
+ * Lit les points de départ connus et les parcours pilotes (`GET /api/trail/reperes`).
+ *
+ * @returns Repères de saisie trail.
+ */
+export function lireReperesTrail(): Promise<ResultatHttp<ReperesTrail>> {
+  return requeteJson({ chemin: API_TRAIL_REPERES, methode: 'GET', schema: schemaReperesTrail });
 }
