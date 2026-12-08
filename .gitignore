@@ -15,3 +15,7 @@ test-results/
 # Rendus PlantUML (seules les sources .puml sont versionnées)
 *.svg
 .local/
+# Sorties d'outils locaux : Playwright MCP, graphify, exports de session
+.playwright-mcp/
+graphify-out/
+/20??-??-??-??????-*.txt
