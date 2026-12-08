@@ -12,7 +12,9 @@ import type {
   ResultatComparateur,
 } from '@meteosport/shared/types/comparator.types.js';
 import type { JSX } from 'react';
+import { Link } from 'react-router-dom';
 
+import { ROUTE_PECHE, ROUTE_TRAIL_RECHERCHE } from '../../../constants/routes.constants.js';
 import { libelleVerdict, tonVerdict } from '../../../utils/verdict-display.utils.js';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Badge, type BadgeTone } from '../../ui/badge.js';
@@ -104,6 +106,25 @@ function renderEvaluation(evaluation: EvaluationActivite, isRecommandee: boolean
   );
 }
 
+const SORTIES: Readonly<Record<Activite, { route: string; libelle: string }>> = {
+  trail: { route: ROUTE_TRAIL_RECHERCHE, libelle: 'Préparer une sortie trail' },
+  peche: { route: ROUTE_PECHE, libelle: 'Voir les spots' },
+};
+
+function renderSorties(recommandee: Activite): JSX.Element {
+  const autre: Activite = recommandee === 'trail' ? 'peche' : 'trail';
+  return (
+    <div className={styles.exits}>
+      <Link to={SORTIES[recommandee].route} className={styles.primaryExit}>
+        {SORTIES[recommandee].libelle}
+      </Link>
+      <Link to={SORTIES[autre].route} className={styles.secondaryExit}>
+        {SORTIES[autre].libelle} quand même
+      </Link>
+    </div>
+  );
+}
+
 /**
  * Affiche le résultat du comparateur trail / pêche pour le créneau demandé.
  *
@@ -142,6 +163,10 @@ export function ComparatorResult(props: ComparatorResultProps): JSX.Element {
         {renderEvaluation(resultat.trail, activiteRecommandee === resultat.trail.activite)}
         {renderEvaluation(resultat.peche, activiteRecommandee === resultat.peche.activite)}
       </div>
+
+      {!resultat.aucuneSortieRecommandee && activiteRecommandee
+        ? renderSorties(activiteRecommandee)
+        : null}
 
       {resultat.indisponibilites.length > 0 ? (
         <FreshnessNotice indisponibilites={resultat.indisponibilites} />
