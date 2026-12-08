@@ -20,6 +20,42 @@ const CHEMIN_ZONES_GEOJSON = path.resolve(
   DOSSIER_COURANT,
   "../../../server/data/weather-zones.geojson",
 );
+const CHEMIN_SENTIERS_DEMO = path.resolve(
+  DOSSIER_COURANT,
+  "sentiers-demo.data.json",
+);
+
+interface JonctionDemo {
+  readonly id: string;
+  readonly lon: number;
+  readonly lat: number;
+  readonly alt: number;
+}
+
+interface SentierDemo {
+  readonly id: string;
+  readonly parcoursId: string;
+  readonly parcoursNom: string;
+  readonly nom: string;
+  readonly cotation: string;
+  readonly longueur: number;
+  readonly denivelePositif: number;
+  readonly deniveleNegatif: number;
+  readonly jonctionDepart: string;
+  readonly jonctionArrivee: string;
+  readonly wkt: string;
+}
+
+interface SentiersDemoData {
+  readonly jonctions: readonly JonctionDemo[];
+  readonly sentiers: readonly SentierDemo[];
+}
+
+const DONNEES_SENTIERS_DEMO = JSON.parse(
+  fs.readFileSync(CHEMIN_SENTIERS_DEMO, "utf8"),
+) as SentiersDemoData;
+const JONCTIONS_DEMO = DONNEES_SENTIERS_DEMO.jonctions;
+const SENTIERS_DEMO = DONNEES_SENTIERS_DEMO.sentiers;
 
 interface ZoneFeature {
   readonly properties: {
@@ -31,87 +67,6 @@ interface ZoneFeature {
   };
   readonly geometry: unknown;
 }
-
-const JONCTIONS_DEMO = [
-  {
-    id: "10000000-0000-4000-8000-000000000001",
-    lon: 55.335,
-    lat: -20.926,
-    alt: 50,
-  },
-  {
-    id: "10000000-0000-4000-8000-000000000002",
-    lon: 55.41,
-    lat: -21.05,
-    alt: 950,
-  },
-  {
-    id: "10000000-0000-4000-8000-000000000003",
-    lon: 55.435,
-    lat: -20.95,
-    alt: 820,
-  },
-  {
-    id: "10000000-0000-4000-8000-000000000004",
-    lon: 55.456,
-    lat: -20.995,
-    alt: 2276,
-  },
-  {
-    id: "10000000-0000-4000-8000-000000000005",
-    lon: 55.475,
-    lat: -21.135,
-    alt: 1380,
-  },
-  {
-    id: "10000000-0000-4000-8000-000000000006",
-    lon: 55.479,
-    lat: -21.098,
-    alt: 3070,
-  },
-] as const;
-
-const SENTIERS_DEMO = [
-  {
-    id: "20000000-0000-4000-8000-000000000001",
-    parcoursId: "30000000-0000-4000-8000-000000000001",
-    parcoursNom: "La Possession → Mafate",
-    nom: "La Possession → Mafate",
-    cotation: "moyen",
-    longueur: 12500,
-    denivelePositif: 1100,
-    deniveleNegatif: 200,
-    jonctionDepart: "10000000-0000-4000-8000-000000000001",
-    jonctionArrivee: "10000000-0000-4000-8000-000000000002",
-    wkt: "LINESTRINGZ(55.335 -20.926 50, 55.372 -20.988 500, 55.410 -21.050 950)",
-  },
-  {
-    id: "20000000-0000-4000-8000-000000000002",
-    parcoursId: "30000000-0000-4000-8000-000000000002",
-    parcoursNom: "Roche Écrite",
-    nom: "Le Brûlé → Roche Écrite",
-    cotation: "moyen",
-    longueur: 11000,
-    denivelePositif: 1456,
-    deniveleNegatif: 0,
-    jonctionDepart: "10000000-0000-4000-8000-000000000003",
-    jonctionArrivee: "10000000-0000-4000-8000-000000000004",
-    wkt: "LINESTRINGZ(55.435 -20.950 820, 55.445 -20.972 1550, 55.456 -20.995 2276)",
-  },
-  {
-    id: "20000000-0000-4000-8000-000000000003",
-    parcoursId: "30000000-0000-4000-8000-000000000003",
-    parcoursNom: "Piton des Neiges",
-    nom: "Cilaos → Piton des Neiges",
-    cotation: "difficile",
-    longueur: 13500,
-    denivelePositif: 1690,
-    deniveleNegatif: 0,
-    jonctionDepart: "10000000-0000-4000-8000-000000000005",
-    jonctionArrivee: "10000000-0000-4000-8000-000000000006",
-    wkt: "LINESTRINGZ(55.475 -21.135 1380, 55.477 -21.116 2200, 55.479 -21.098 3070)",
-  },
-] as const;
 
 const SPOTS_DEMO = [
   {
@@ -303,7 +258,7 @@ export async function assurerReferentielsEtMeteoDemo(): Promise<void> {
       await client.query(
         `INSERT INTO point_jonction (id, position)
          VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326))
-         ON CONFLICT (id) DO NOTHING`,
+         ON CONFLICT (id) DO UPDATE SET position = EXCLUDED.position`,
         [j.id, j.lon, j.lat, j.alt],
       );
     }
