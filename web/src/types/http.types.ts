@@ -13,6 +13,8 @@ export type EchecHttp =
       readonly type: 'refus';
       readonly statut: number;
       readonly message: string;
+      /** Corps JSON du refus, à valider par l'appelant avant usage. */
+      readonly donnees?: unknown;
     }
   | {
       readonly ok: false;

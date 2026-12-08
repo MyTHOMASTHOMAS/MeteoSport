@@ -14,6 +14,7 @@ import {
   ROUTE_TRAIL,
 } from '../../../constants/routes.constants.js';
 import styles from './app-shell.module.css';
+import { NavigationIcon, type NomIconeNavigation } from './navigation-icon.js';
 
 /** Propriétés du composant {@link MainNavigation}. */
 export interface MainNavigationProps {
@@ -24,16 +25,22 @@ export interface MainNavigationProps {
 interface EntreeNavigation {
   readonly to: string;
   readonly label: string;
+  readonly icone: NomIconeNavigation;
   readonly end?: boolean;
   /** Nom accessible, s'il précise le libellé visible. */
   readonly nomAccessible?: string;
 }
 
 const ENTREES_NAVIGATION: readonly EntreeNavigation[] = Object.freeze([
-  Object.freeze({ to: ROUTE_ACCUEIL, label: "Aujourd'hui", end: true }),
-  Object.freeze({ to: ROUTE_TRAIL, label: 'Trail' }),
-  Object.freeze({ to: ROUTE_PECHE, label: 'Pêche' }),
-  Object.freeze({ to: ROUTE_PROFIL, label: 'Compte', nomAccessible: 'Compte et profil' }),
+  Object.freeze({ to: ROUTE_ACCUEIL, label: "Aujourd'hui", icone: 'accueil', end: true }),
+  Object.freeze({ to: ROUTE_TRAIL, label: 'Trail', icone: 'trail' }),
+  Object.freeze({ to: ROUTE_PECHE, label: 'Pêche', icone: 'peche' }),
+  Object.freeze({
+    to: ROUTE_PROFIL,
+    label: 'Compte',
+    icone: 'compte',
+    nomAccessible: 'Compte et profil',
+  }),
 ]);
 
 /**
@@ -57,6 +64,7 @@ export function MainNavigation(props: MainNavigationProps = {}): JSX.Element {
               .join(' ')
           }
         >
+          <NavigationIcon nom={entree.icone} />
           {entree.label}
         </NavLink>
       ))}

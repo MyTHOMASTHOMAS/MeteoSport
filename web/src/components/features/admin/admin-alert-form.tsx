@@ -7,6 +7,13 @@
 import type { AlerteAdmin, DemandeAlerte } from '@meteosport/shared/types/admin.types.js';
 import { type FormEvent, type JSX, useState } from 'react';
 
+import {
+  composerContenu,
+  decomposerContenu,
+  INVITATION_REGLEMENTATION,
+  MODELES_ALERTE,
+  preremplirTexte,
+} from '../../../utils/alert-model.utils.js';
 import { depuisSaisieLocale, versSaisieLocale } from '../../../utils/reunion-datetime.utils.js';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Button } from '../../ui/button.js';
@@ -37,6 +44,7 @@ export interface AdminAlertFormProps {
 interface SaisieAlerte {
   readonly activiteIds: readonly string[];
   readonly contenu: string;
+  readonly modele: string;
   readonly debut: string;
   readonly duree: string;
   readonly expireLe: string;
@@ -78,7 +86,7 @@ function validerFormulaireAlerte(saisie: SaisieAlerte): ErreursAlerte {
         ? 'Une alerte est rattachée à au moins une activité.'
         : undefined,
     contenu:
-      saisie.contenu.trim().length > LONGUEUR_MAX_CONTENU
+      composerContenu(saisie.contenu, saisie.modele).length > LONGUEUR_MAX_CONTENU
         ? 'Le contenu ne doit pas dépasser 2000 caractères.'
         : undefined,
     duree: saisie.duree === '' ? 'Choisissez une durée.' : undefined,
@@ -91,11 +99,20 @@ function saisiesInitiales(
   rattachements: readonly string[],
 ): SaisieAlerte {
   if (initiale === null) {
-    return { activiteIds: rattachements, contenu: '', debut: '', duree: '', expireLe: '' };
+    return {
+      activiteIds: rattachements,
+      contenu: '',
+      modele: 'libre',
+      debut: '',
+      duree: '',
+      expireLe: '',
+    };
   }
+  const { modele, texte } = decomposerContenu(initiale.contenu);
   return {
     activiteIds: [...initiale.activiteIds],
-    contenu: initiale.contenu,
+    contenu: texte,
+    modele,
     debut: versSaisieLocale(initiale.debut),
     duree: initiale.expireLe === null ? DUREE_SANS_LIMITE : DUREE_LIMITEE,
     expireLe: initiale.expireLe === null ? '' : versSaisieLocale(initiale.expireLe),
@@ -138,7 +155,7 @@ export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
     const corps: DemandeAlerte = {
       activiteIds: [...saisie.activiteIds],
       expireLe: saisie.duree === DUREE_LIMITEE ? depuisSaisieLocale(saisie.expireLe) : null,
-      contenu: saisie.contenu.trim(),
+      contenu: composerContenu(saisie.contenu, saisie.modele),
       ...(saisie.debut === '' ? {} : { debut: depuisSaisieLocale(saisie.debut) }),
     };
 
@@ -164,6 +181,15 @@ export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
           error={erreurs.activiteIds}
         />
 
+        <RadioGroup
+          legend="Modèle"
+          value={saisie.modele}
+          options={MODELES_ALERTE}
+          onChange={(modele) =>
+            modifier({ modele, contenu: preremplirTexte(saisie.contenu, modele) })
+          }
+        />
+
         <TextField
           label="Message de l'alerte"
           name="contenu"
@@ -171,6 +197,9 @@ export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
           onChange={(contenu) => modifier({ contenu })}
           error={erreurs.contenu}
         />
+        {saisie.modele === 'libre' ? null : (
+          <AlertBanner tone="info">Ajouté au message : {INVITATION_REGLEMENTATION}</AlertBanner>
+        )}
 
         <TextField
           label="Début (facultatif)"

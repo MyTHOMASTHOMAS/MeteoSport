@@ -164,6 +164,7 @@ async function traiterEchecCommun(
     type: 'refus',
     statut: resultat.statut,
     message: messageErreur ?? LABEL_ERREUR_INATTENDUE,
+    donnees: donneesErreur,
   };
 }
 

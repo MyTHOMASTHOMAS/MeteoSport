@@ -7,6 +7,7 @@
 import type { AlerteAdmin } from '@meteosport/shared/types/admin.types.js';
 import { type JSX, useState } from 'react';
 
+import { estAlerteTerminee } from '../../../utils/alert-state.utils.js';
 import { formaterInstant } from '../../../utils/reunion-datetime.utils.js';
 import { Badge } from '../../ui/badge.js';
 import { Button } from '../../ui/button.js';
@@ -22,6 +23,8 @@ export interface AdminAlertListProps {
   readonly alertes: readonly AlerteAdmin[];
   /** Noms des activités par identifiant. */
   readonly libelles: ReadonlyMap<string, string>;
+  /** Titre affiché quand aucune alerte n'est à montrer. */
+  readonly titreVide?: string;
   /** Indique si le chargement initial est en cours. */
   readonly isChargement?: boolean;
   /** Indique si une action de suppression est en cours. */
@@ -30,6 +33,13 @@ export interface AdminAlertListProps {
   readonly onModifier?: (alerte: AlerteAdmin) => void;
   /** Callback déclenché pour retirer une alerte confirmée. */
   readonly onRetirer: (alerteId: string) => Promise<void> | void;
+}
+
+function libelleEtat(isRetiree: boolean, isTerminee: boolean): string {
+  if (isRetiree) {
+    return 'Retirée';
+  }
+  return isTerminee ? 'Échue' : 'Active';
 }
 
 /**
@@ -49,8 +59,8 @@ export function AdminAlertList(props: AdminAlertListProps): JSX.Element {
   if (props.alertes.length === 0) {
     return (
       <EmptyState
-        title="Aucune alerte enregistrée"
-        message="Aucune alerte d'administration n'est actuellement configurée."
+        title={props.titreVide ?? 'Aucune alerte enregistrée'}
+        message="Aucune alerte ne correspond à cet affichage."
       />
     );
   }
@@ -69,12 +79,13 @@ export function AdminAlertList(props: AdminAlertListProps): JSX.Element {
       <ul className={styles.list} data-testid="admin-alert-list">
         {props.alertes.map((alerte) => {
           const estRetiree = alerte.retireLe !== null;
+          const estTerminee = estAlerteTerminee(alerte, new Date());
           return (
             <li key={alerte.id} className={styles.itemCard}>
               <div className={styles.headerRow}>
                 <span className={styles.itemTitle}>{alerte.contenu || '(Sans message)'}</span>
-                <Badge tone={estRetiree ? 'neutral' : 'warning'}>
-                  {estRetiree ? 'Retirée' : 'Active'}
+                <Badge tone={estTerminee ? 'neutral' : 'warning'}>
+                  {libelleEtat(estRetiree, estTerminee)}
                 </Badge>
               </div>
               <p className={styles.metaText}>

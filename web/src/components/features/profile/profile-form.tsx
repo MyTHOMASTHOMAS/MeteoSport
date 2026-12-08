@@ -96,6 +96,17 @@ function parserNombreSaisi(
   return { ok: true, valeur: nombre };
 }
 
+/** Plage acceptée du champ, et rappel que la VMA peut rester vide. */
+function aideChamp(profil: Profil | null, meta: (typeof CHAMPS_META)[number]): string | undefined {
+  const plage = profil?.plages?.[meta.cle];
+  const bornes = plage ? `De ${plage.basse} à ${plage.haute} ${meta.unite}` : null;
+  const vma =
+    meta.cle === 'vma'
+      ? 'Vous ne connaissez pas votre VMA ? Laissez vide : les temps seront indicatifs.'
+      : null;
+  return [bornes, vma].filter(Boolean).join('. ') || undefined;
+}
+
 /** Valeur enregistrée d'une donnée de forme, au format français. */
 function ValeurEnregistree(props: { readonly valeur: number | null }): JSX.Element | null {
   if (props.valeur === null) return null;
@@ -196,6 +207,8 @@ export function ProfileForm(props: ProfileFormProps = {}): JSX.Element {
                   label={meta.label}
                   name={meta.cle}
                   type="text"
+                  inputMode={meta.isEntier ? 'numeric' : 'decimal'}
+                  hint={aideChamp(profil, meta)}
                   value={saisies[meta.cle]}
                   isDisabled={isEnCours}
                   onChange={(valeur) => setSaisies((prev) => ({ ...prev, [meta.cle]: valeur }))}

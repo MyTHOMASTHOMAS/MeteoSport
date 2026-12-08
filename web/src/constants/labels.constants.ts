@@ -28,6 +28,10 @@ export const LABEL_RECONNECTER = 'Reconnectez-vous pour continuer.' as const;
 /** Libellé du bouton de nouvelle tentative de connexion (`CASE-METEO-31`). */
 export const LABEL_REESSAYER = 'Réessayer' as const;
 
+/** Rappel affiché hors connexion (`ECR-TRANS-05`). */
+export const MESSAGE_SUIVRE_GPX =
+  'Sur le sentier, suivez le fichier .gpx de votre montre ou de votre GPS.' as const;
+
 /** Titre affiché lorsque le serveur backend est injoignable (`502` / `504` / délai). */
 export const LABEL_SERVICE_INDISPONIBLE = 'Service indisponible' as const;
 

@@ -9,6 +9,7 @@ import type { JSX, ReactNode } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 
 import { ROUTE_CONNEXION, ROUTE_MENTIONS_LEGALES } from '../constants/routes.constants.js';
+import { BrandMark } from '../components/ui/brand-mark.js';
 import styles from './layouts.module.css';
 
 /** Propriétés du composant {@link PublicLayout}. */
@@ -28,6 +29,7 @@ export function PublicLayout(props: PublicLayoutProps = {}): JSX.Element {
     <div className={styles.shell}>
       <header className={styles.header}>
         <Link to={ROUTE_CONNEXION} className={styles.brand}>
+          <BrandMark />
           MeteoSport
         </Link>
       </header>

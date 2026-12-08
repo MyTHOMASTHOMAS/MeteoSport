@@ -149,7 +149,7 @@ const CHAMPS_FORME: readonly CleChampForme[] = Object.freeze(['age', 'poids', 't
  * @param profilForme - Valeurs stockées ou `null`.
  * @param isConsentementActif - État courant du consentement.
  * @param classementSports - Classement stocké.
- * @returns Le profil conforme à `schemaProfil`.
+ * @returns Le profil conforme à `schemaProfil`, sans les plages acceptées.
  */
 function assemblerProfil(
   profilForme: ProfilFormeStocke | null,
@@ -192,7 +192,10 @@ export function creerServiceProfil(dependances: DependancesServiceProfil): Servi
       depotComptes.lireConsentements(compteId),
     ]);
     const consentementActif = hasConsentementActif(consentements);
-    return assemblerProfil(profilForme, consentementActif, classementSports);
+    return Object.freeze({
+      ...assemblerProfil(profilForme, consentementActif, classementSports),
+      plages,
+    });
   };
 
   const modifierProfil = async (compteId: string, demande: unknown): Promise<Profil> => {

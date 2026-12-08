@@ -7,8 +7,8 @@ import type { AlerteAdmin, DemandeAlerte } from '@meteosport/shared/types/admin.
 import { type JSX, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import { AdminAlertFilteredList } from '../components/features/admin/admin-alert-filtered-list.js';
 import { AdminAlertForm } from '../components/features/admin/admin-alert-form.js';
-import { AdminAlertList } from '../components/features/admin/admin-alert-list.js';
 import { AlertBanner } from '../components/ui/alert-banner.js';
 import { useAdminActivities } from '../hooks/use-admin-activities.hook.js';
 import { useAdminAlerts } from '../hooks/use-admin-alerts.hook.js';
@@ -74,7 +74,9 @@ export function AdminAlertsPage(): JSX.Element {
         onSoumettre={handleSoumettre}
         onAnnuler={() => setAlerteEnEdition(null)}
       />
-      <AdminAlertList
+      <AdminAlertFilteredList
+        sentierIds={new Set((activites?.sentiers ?? []).map((s) => s.id))}
+        spotIds={new Set((activites?.spots ?? []).map((s) => s.id))}
         alertes={alertes}
         libelles={new Map(choisissables.map((a) => [a.id, a.libelle]))}
         isChargement={isChargement}

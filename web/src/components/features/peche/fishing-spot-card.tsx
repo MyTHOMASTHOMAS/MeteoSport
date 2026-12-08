@@ -60,10 +60,11 @@ export function FishingSpotCard(props: FishingSpotCardProps): JSX.Element {
           </AlertBanner>
         ) : null}
 
+        {spot.rang === 1 ? <p className={styles.itemTitle}>Meilleures conditions</p> : null}
+
         <div className={styles.metricsRow}>
           <span>Distance : {spot.distanceKm.toFixed(1)} km</span>
           {spot.commune ? <span>Commune : {spot.commune}</span> : null}
-          {spot.score !== null ? <span>Score : {Math.round(spot.score)}/100</span> : null}
         </div>
 
         <ActiveAlerts alertes={spot.alertes} />

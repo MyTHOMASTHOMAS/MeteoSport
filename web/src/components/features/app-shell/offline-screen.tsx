@@ -9,6 +9,7 @@ import type { JSX } from 'react';
 import {
   LABEL_HORS_CONNEXION,
   LABEL_RECONNECTER,
+  MESSAGE_SUIVRE_GPX,
   LABEL_REESSAYER,
   MESSAGE_HORS_CONNEXION,
 } from '../../../constants/labels.constants.js';
@@ -49,6 +50,7 @@ export function OfflineScreen(props: OfflineScreenProps = {}): JSX.Element {
       </h1>
       <p className={styles.message}>{MESSAGE_HORS_CONNEXION}</p>
       <p className={styles.message}>{LABEL_RECONNECTER}</p>
+      <p className={styles.message}>{MESSAGE_SUIVRE_GPX}</p>
       <Button variant="primary" isDisabled={enCours} onClick={handleRetry}>
         {LABEL_REESSAYER}
       </Button>
