@@ -4,9 +4,9 @@
  *
  * @packageDocumentation
  */
-import { type ChangeEvent, type JSX, useId } from "react";
+import { type ChangeEvent, type JSX, useId } from 'react';
 
-import styles from "./text-field.module.css";
+import styles from './text-field.module.css';
 
 /** Propriétés du composant {@link TextField}. */
 export interface TextFieldProps {
@@ -15,8 +15,7 @@ export interface TextFieldProps {
   readonly onChange: (value: string) => void;
   readonly id?: string;
   readonly name?: string;
-  readonly type?:
-    "text" | "email" | "password" | "number" | "time" | "date" | "search";
+  readonly type?: 'text' | 'email' | 'password' | 'number' | 'time' | 'date' | 'search';
   readonly placeholder?: string;
   readonly hint?: string;
   readonly error?: string;
@@ -27,7 +26,7 @@ export interface TextFieldProps {
   readonly max?: string | number;
   readonly step?: string | number;
   /** Clavier virtuel suggéré (ex. `numeric` pour un champ texte numérique). */
-  readonly inputMode?: "text" | "numeric" | "decimal";
+  readonly inputMode?: 'text' | 'numeric' | 'decimal';
 }
 
 /**
@@ -42,12 +41,9 @@ export function TextField(props: TextFieldProps): JSX.Element {
   const errorId = `${inputId}-error`;
   const hintId = `${inputId}-hint`;
   const hasError = Boolean(props.error);
-  const describedBy = [
-    props.hint ? hintId : undefined,
-    hasError ? errorId : undefined,
-  ]
+  const describedBy = [props.hint ? hintId : undefined, hasError ? errorId : undefined]
     .filter((item): item is string => Boolean(item))
-    .join(" ");
+    .join(' ');
 
   function handleChange(event: ChangeEvent<HTMLInputElement>): void {
     props.onChange(event.target.value);
@@ -61,10 +57,10 @@ export function TextField(props: TextFieldProps): JSX.Element {
       <input
         id={inputId}
         name={props.name}
-        type={props.type ?? "text"}
+        type={props.type ?? 'text'}
         className={[styles.input, hasError ? styles.inputError : undefined]
           .filter((value): value is string => Boolean(value))
-          .join(" ")}
+          .join(' ')}
         value={props.value}
         placeholder={props.placeholder}
         required={props.isRequired ?? false}

@@ -6,12 +6,12 @@
  *
  * @packageDocumentation
  */
-import path from "node:path";
+import path from 'node:path';
 
-import migrate from "node-pg-migrate";
+import migrate from 'node-pg-migrate';
 
 /** Sens d'exécution des migrations. */
-export type SensMigration = "up" | "down";
+export type SensMigration = 'up' | 'down';
 
 /** Options d'exécution des migrations. */
 export interface OptionsMigration {
@@ -32,24 +32,22 @@ export interface OptionsMigration {
  * @returns La liste des noms de migrations appliquées ou annulées.
  * @throws {Error} Si l'URL ou le dossier est vide, ou si l'outil échoue.
  */
-export async function executerMigrations(
-  options: OptionsMigration,
-): Promise<readonly string[]> {
+export async function executerMigrations(options: OptionsMigration): Promise<readonly string[]> {
   if (options.urlConnexion.trim().length === 0) {
-    throw new Error("URL de connexion PostgreSQL manquante.");
+    throw new Error('URL de connexion PostgreSQL manquante.');
   }
   if (options.dossierMigrations.trim().length === 0) {
-    throw new Error("Dossier des migrations manquant.");
+    throw new Error('Dossier des migrations manquant.');
   }
 
-  const sens: SensMigration = options.sens ?? "up";
+  const sens: SensMigration = options.sens ?? 'up';
   const dossier = path.resolve(options.dossierMigrations);
 
   const migrations = await migrate({
     databaseUrl: options.urlConnexion,
     dir: dossier,
     direction: sens,
-    migrationsTable: "pgmigrations",
+    migrationsTable: 'pgmigrations',
     count: options.nombre,
     checkOrder: true,
     singleTransaction: true,
@@ -64,14 +62,14 @@ export async function executerMigrations(
 
   return Object.freeze(
     migrations.map((entree) => {
-      if (typeof entree === "string") {
+      if (typeof entree === 'string') {
         return entree;
       }
       if (
         entree !== null &&
-        typeof entree === "object" &&
-        "name" in entree &&
-        typeof (entree as { name: unknown }).name === "string"
+        typeof entree === 'object' &&
+        'name' in entree &&
+        typeof (entree as { name: unknown }).name === 'string'
       ) {
         return (entree as { name: string }).name;
       }

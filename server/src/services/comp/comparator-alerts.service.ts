@@ -6,23 +6,22 @@
  *
  * @packageDocumentation
  */
-import { TEXTE_INVITATION_REGLEMENTATION_LOCALE } from "@meteosport/shared/schemas/referential.schema.js";
-import type { IndisponibiliteSecteur } from "@meteosport/shared/types/weather.types.js";
-import type { AlerteAffichee } from "@meteosport/shared/types/referential.types.js";
+import { TEXTE_INVITATION_REGLEMENTATION_LOCALE } from '@meteosport/shared/schemas/referential.schema.js';
+import type { IndisponibiliteSecteur } from '@meteosport/shared/types/weather.types.js';
+import type { AlerteAffichee } from '@meteosport/shared/types/referential.types.js';
 
-import type { ServiceAlertes } from "../admin/alert.service.js";
-import type { VigilancesFusionnees } from "./comparator-sectors.service.js";
+import type { ServiceAlertes } from '../admin/alert.service.js';
+import type { VigilancesFusionnees } from './comparator-sectors.service.js';
 
 /** Résultat de propagation des alertes pour la réponse comparateur. */
 export interface AlertesComparateurResolues {
   readonly alertes: readonly AlerteAffichee[];
-  readonly invitationReglementationLocale:
-    typeof TEXTE_INVITATION_REGLEMENTATION_LOCALE | null;
+  readonly invitationReglementationLocale: typeof TEXTE_INVITATION_REGLEMENTATION_LOCALE | null;
 }
 
 function collecterAlertesIds(
   ids: readonly string[],
-  carte: Awaited<ReturnType<ServiceAlertes["listerAlertesEnCoursActivites"]>>,
+  carte: Awaited<ReturnType<ServiceAlertes['listerAlertesEnCoursActivites']>>,
   parId: Map<string, AlerteAffichee>,
 ): boolean {
   let hasInvitation = false;
@@ -31,8 +30,7 @@ function collecterAlertesIds(
     if (!res) {
       continue;
     }
-    hasInvitation ||=
-      res.alertes.length > 0 || res.invitationReglementationLocale !== null;
+    hasInvitation ||= res.alertes.length > 0 || res.invitationReglementationLocale !== null;
     for (const a of res.alertes) {
       parId.set(a.id, a);
     }
@@ -48,10 +46,7 @@ function collecterAlertesIds(
  * @returns Alertes uniques triées et éventuelle invitation littorale.
  */
 export async function resoudreAlertesComparateur(args: {
-  readonly serviceAlertes?: Pick<
-    ServiceAlertes,
-    "listerAlertesEnCoursActivites"
-  >;
+  readonly serviceAlertes?: Pick<ServiceAlertes, 'listerAlertesEnCoursActivites'>;
   readonly sentierIds: readonly string[];
   readonly spotIds: readonly string[];
 }): Promise<AlertesComparateurResolues> {
@@ -63,8 +58,7 @@ export async function resoudreAlertesComparateur(args: {
     return { alertes: [], invitationReglementationLocale: null };
   }
 
-  const carte =
-    await args.serviceAlertes.listerAlertesEnCoursActivites(tousIds);
+  const carte = await args.serviceAlertes.listerAlertesEnCoursActivites(tousIds);
   const parId = new Map<string, AlerteAffichee>();
   collecterAlertesIds(args.sentierIds, carte, parId);
   const aInvitationLittorale = collecterAlertesIds(args.spotIds, carte, parId);

@@ -6,10 +6,10 @@
  *
  * @packageDocumentation
  */
-import type { TraceValide } from "@meteosport/shared/types/gpx.types.js";
-import type { ReponseItineraire } from "@meteosport/shared/types/itinerary.types.js";
+import type { TraceValide } from '@meteosport/shared/types/gpx.types.js';
+import type { ReponseItineraire } from '@meteosport/shared/types/itinerary.types.js';
 
-import { creerMagasin } from "./create-store.store.js";
+import { creerMagasin } from './create-store.store.js';
 
 /** État du magasin de recherche trail. */
 export interface EtatMagasinTrail {
@@ -38,9 +38,7 @@ export interface MagasinRechercheTrail {
   /** Abonne un écouteur aux changements d'état. */
   readonly subscribe: (ecouteur: () => void) => () => void;
   /** Enregistre les critères saisis et annule toute validation GPX antérieure. */
-  readonly definirCriteres: (
-    criteres: Readonly<Record<string, unknown>> | null,
-  ) => void;
+  readonly definirCriteres: (criteres: Readonly<Record<string, unknown>> | null) => void;
   /** Enregistre le résultat d'itinéraire reçu, remet l'index à 0 et annule le tracé validé. */
   readonly definirResultat: {
     (resultat: ReponseItineraire | null): void;
@@ -65,9 +63,7 @@ const magasin = creerMagasin<EtatMagasinTrail>(ETAT_INITIAL_TRAIL);
 export const trailSearchStore: MagasinRechercheTrail = Object.freeze({
   getSnapshot: magasin.getSnapshot,
   subscribe: magasin.subscribe,
-  definirCriteres: (
-    criteres: Readonly<Record<string, unknown>> | null,
-  ): void => {
+  definirCriteres: (criteres: Readonly<Record<string, unknown>> | null): void => {
     magasin.mettreAJour((courant) =>
       Object.freeze({
         ...courant,
@@ -105,10 +101,8 @@ export const trailSearchStore: MagasinRechercheTrail = Object.freeze({
   },
   mettreAJour: (partiel: Partial<EtatMagasinTrail>): void => {
     const doitInvaliderTrace =
-      !("traceValide" in partiel) &&
-      ("criteres" in partiel ||
-        "resultat" in partiel ||
-        "trajetChoisiIndex" in partiel);
+      !('traceValide' in partiel) &&
+      ('criteres' in partiel || 'resultat' in partiel || 'trajetChoisiIndex' in partiel);
     magasin.mettreAJour((courant) =>
       Object.freeze({
         ...courant,

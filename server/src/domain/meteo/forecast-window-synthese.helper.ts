@@ -5,10 +5,7 @@
  *
  * @packageDocumentation
  */
-import type {
-  CreneauAffiche,
-  SyntheseAffichee,
-} from "./forecast-window-creneau.helper.js";
+import type { CreneauAffiche, SyntheseAffichee } from './forecast-window-creneau.helper.js';
 
 /**
  * Agrège la synthèse d'un jour sur les créneaux affichés (`P-8`).
@@ -16,9 +13,7 @@ import type {
  * @param heures - Créneaux du jour (déjà filtrés des heures passées).
  * @returns Synthèse figée ; agrégat `null` si aucune valeur.
  */
-export function synthetiserJour(
-  heures: readonly CreneauAffiche[],
-): SyntheseAffichee {
+export function synthetiserJour(heures: readonly CreneauAffiche[]): SyntheseAffichee {
   const disponibles = heures.filter((h) => h.disponible);
   const temperatures = mesuresPresentes(disponibles.map((h) => h.temperatureC));
   const pluies = mesuresPresentes(disponibles.map((h) => h.pluieMm));
@@ -39,12 +34,11 @@ export function synthetiserJour(
   const premiere = heures[0]?.heureLocale ?? null;
   return Object.freeze({
     premiereHeure: premiere,
-    temperatureMinC: extreme(temperatures, "min"),
-    temperatureMaxC: extreme(temperatures, "max"),
-    pluieTotaleMm:
-      pluies.length === 0 ? null : pluies.reduce((a, b) => a + b, 0),
-    ventMoyenMaxKmh: extreme(vents, "max"),
-    rafalesMaxKmh: extreme(rafales, "max"),
+    temperatureMinC: extreme(temperatures, 'min'),
+    temperatureMaxC: extreme(temperatures, 'max'),
+    pluieTotaleMm: pluies.length === 0 ? null : pluies.reduce((a, b) => a + b, 0),
+    ventMoyenMaxKmh: extreme(vents, 'max'),
+    rafalesMaxKmh: extreme(rafales, 'max'),
     partielle,
   });
 }
@@ -55,9 +49,7 @@ export function synthetiserJour(
  * @param valeurs - Mesures ou `null`.
  * @returns Nombres présents.
  */
-function mesuresPresentes(
-  valeurs: readonly (number | null)[],
-): readonly number[] {
+function mesuresPresentes(valeurs: readonly (number | null)[]): readonly number[] {
   return valeurs.filter((v): v is number => v !== null);
 }
 
@@ -68,12 +60,9 @@ function mesuresPresentes(
  * @param sens - `min` ou `max`.
  * @returns Extrême, ou `null`.
  */
-function extreme(
-  valeurs: readonly number[],
-  sens: "min" | "max",
-): number | null {
+function extreme(valeurs: readonly number[], sens: 'min' | 'max'): number | null {
   if (valeurs.length === 0) {
     return null;
   }
-  return sens === "min" ? Math.min(...valeurs) : Math.max(...valeurs);
+  return sens === 'min' ? Math.min(...valeurs) : Math.max(...valeurs);
 }

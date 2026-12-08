@@ -7,63 +7,57 @@
  *
  * @packageDocumentation
  */
-import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
+import { FUSEAU_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 import {
   HORIZON_PREVISIONS_JOURS,
   MOTIF_METEO_HORS_ZONE,
   SECTEUR_HORS_ZONE,
   TYPE_DONNEE_PLUIE,
-} from "@meteosport/shared/constants/weather.constants.js";
-import { TEXTE_INVITATION_REGLEMENTATION_LOCALE } from "@meteosport/shared/schemas/referential.schema.js";
-import type {
-  PageSpotComplete,
-  PrevisionsSpot,
-} from "@meteosport/shared/types/fishing.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import { TEXTE_INVITATION_REGLEMENTATION_LOCALE } from '@meteosport/shared/schemas/referential.schema.js';
+import type { PageSpotComplete, PrevisionsSpot } from '@meteosport/shared/types/fishing.types.js';
 import type {
   IndisponibiliteSecteur,
   PrevisionsZone,
-} from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/types/weather.types.js';
 
 import {
   formulerMessageIndisponibilite,
   preparerPrevisions,
   type ZoneMeteo,
-} from "../../domain/meteo/index.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { DepotReferentiel } from "../../types/referential-repository.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import { ErreurIntrouvable } from "../../utils/app-error.utils.js";
-import type { ServiceAlertes } from "../admin/alert.service.js";
-import { grouperPrevisionsParCreneau } from "../meteo/weather-read-format.service.js";
-import {
-  construireEtatVigilances,
-  lireVigilancesSecteur,
-} from "./fishing-data.service.js";
+} from '../../domain/meteo/index.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { DepotReferentiel } from '../../types/referential-repository.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import { ErreurIntrouvable } from '../../utils/app-error.utils.js';
+import type { ServiceAlertes } from '../admin/alert.service.js';
+import { grouperPrevisionsParCreneau } from '../meteo/weather-read-format.service.js';
+import { construireEtatVigilances, lireVigilancesSecteur } from './fishing-data.service.js';
 import {
   estDansEmpriseReunion,
   estSourceMarineRetiree,
   resoudreSeuilsFraicheur,
   resoudreZoneSpot,
-} from "./fishing-geo.service.js";
+} from './fishing-geo.service.js';
 import {
   lireParametresLecture,
   natureDerniereMaj,
   type SourceParametresLecture,
-} from "../meteo/weather-read-format.service.js";
+} from '../meteo/weather-read-format.service.js';
 import {
   construireDonneesMarinesSpot,
   mapperPrevisionsZoneSpot,
-} from "./spot-page-format.service.js";
+} from './spot-page-format.service.js';
 
 /** Dépendances injectées du service de page d'un spot (`SRV-SVC-032`). */
 export interface DependancesServicePageSpot {
   readonly horloge: Horloge;
-  readonly depotReferentiel: Pick<DepotReferentiel, "lireSpot">;
+  readonly depotReferentiel: Pick<DepotReferentiel, 'lireSpot'>;
   readonly depotMeteo: Pick<
     DepotMeteo,
-    "lirePrevisions" | "lireDonneesMarines" | "lireVigilances" | "estEnPanne"
+    'lirePrevisions' | 'lireDonneesMarines' | 'lireVigilances' | 'estEnPanne'
   >;
-  readonly serviceAlertes: Pick<ServiceAlertes, "listerAlertesEnCoursActivite">;
+  readonly serviceAlertes: Pick<ServiceAlertes, 'listerAlertesEnCoursActivite'>;
   readonly zonesMeteo?: readonly ZoneMeteo[];
   /** Paramètres courants : service S0 (relus à chaque page) ou jeu figé. */
   readonly parametres?: SourceParametresLecture;
@@ -84,20 +78,15 @@ export interface ServicePageSpot {
  * @param deps - Horloge, dépôts, zones et service d'alertes injectés.
  * @returns L'API `ServicePageSpot`.
  */
-export function creerServicePageSpot(
-  deps: Readonly<DependancesServicePageSpot>,
-): ServicePageSpot {
+export function creerServicePageSpot(deps: Readonly<DependancesServicePageSpot>): ServicePageSpot {
   const obtenirPageSpot = async (spotId: string): Promise<PageSpotComplete> => {
     const maintenant = deps.horloge.maintenant();
     const spot = await deps.depotReferentiel.lireSpot(spotId);
     if (
       !spot ||
-      !estDansEmpriseReunion(
-        spot.position.coordinates[0],
-        spot.position.coordinates[1],
-      )
+      !estDansEmpriseReunion(spot.position.coordinates[0], spot.position.coordinates[1])
     ) {
-      throw new ErreurIntrouvable("Spot introuvable.");
+      throw new ErreurIntrouvable('Spot introuvable.');
     }
 
     const seuils = resoudreSeuilsFraicheur(
@@ -117,29 +106,21 @@ export function creerServicePageSpot(
       ? (deps.zonesMeteo?.find((z) => z.identifiant === zoneId)?.nom ?? zoneId)
       : null;
 
-    const [
-      alertesRes,
-      previsionsBrutes,
-      marinesBrutes,
-      vigilancesZone,
-      marinesEnPanne,
-    ] = await Promise.all([
-      deps.serviceAlertes.listerAlertesEnCoursActivite(spot.id),
-      zoneId ? deps.depotMeteo.lirePrevisions(zoneId) : Promise.resolve([]),
-      marineRetiree
-        ? Promise.resolve([])
-        : deps.depotMeteo.lireDonneesMarines(spot.id),
-      lireVigilancesSecteur({
-        depotMeteo: deps.depotMeteo,
-        zoneId,
-        nomZone,
-        maintenant,
-        ageMaxVigilancesH: seuils.ageMaxVigilancesH,
-        spot: { id: spot.id, nom: spot.nom },
-      }),
-      deps.depotMeteo.estEnPanne?.("marines", spot.id) ??
-        Promise.resolve(false),
-    ]);
+    const [alertesRes, previsionsBrutes, marinesBrutes, vigilancesZone, marinesEnPanne] =
+      await Promise.all([
+        deps.serviceAlertes.listerAlertesEnCoursActivite(spot.id),
+        zoneId ? deps.depotMeteo.lirePrevisions(zoneId) : Promise.resolve([]),
+        marineRetiree ? Promise.resolve([]) : deps.depotMeteo.lireDonneesMarines(spot.id),
+        lireVigilancesSecteur({
+          depotMeteo: deps.depotMeteo,
+          zoneId,
+          nomZone,
+          maintenant,
+          ageMaxVigilancesH: seuils.ageMaxVigilancesH,
+          spot: { id: spot.id, nom: spot.nom },
+        }),
+        deps.depotMeteo.estEnPanne?.('marines', spot.id) ?? Promise.resolve(false),
+      ]);
 
     let meteo: PrevisionsZone | null = null;
     let indisponibiliteMeteo: IndisponibiliteSecteur | null = null;
@@ -161,8 +142,7 @@ export function creerServicePageSpot(
         derniereDonnee: null,
       };
     } else {
-      const { heures, derniereMaj } =
-        grouperPrevisionsParCreneau(previsionsBrutes);
+      const { heures, derniereMaj } = grouperPrevisionsParCreneau(previsionsBrutes);
       const resPrep = preparerPrevisions({
         zoneId,
         nomZone: nomZone ?? zoneId,
@@ -214,9 +194,7 @@ export function creerServicePageSpot(
       dateMiseAJourMeteo: meteo?.fraicheur.dateDonnee?.date ?? null,
       dateMiseAJourMarines: marines.fraicheur.dateDonnee?.date ?? null,
       dateMiseAJourVigilances:
-        vigilancesZone.dateMiseAJour ??
-        vigilancesZone.fraicheur.dateDonnee?.date ??
-        null,
+        vigilancesZone.dateMiseAJour ?? vigilancesZone.fraicheur.dateDonnee?.date ?? null,
     };
   };
 

@@ -5,36 +5,33 @@
  *
  * @packageDocumentation
  */
-import type { CriterePeche } from "@meteosport/shared/constants/fishing.constants.js";
+import type { CriterePeche } from '@meteosport/shared/constants/fishing.constants.js';
 import {
   VERDICT_A_RISQUE,
   VERDICT_DEFAVORABLE,
   VERDICT_FAVORABLE,
   type NiveauVerdict,
-} from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
 import {
   TYPE_DONNEE_HOULE,
   TYPE_DONNEE_PLUIE,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { IndisponibiliteSecteur } from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { IndisponibiliteSecteur } from '@meteosport/shared/types/weather.types.js';
 
-import type { CandidatSpotComparateur } from "../../domain/comp/index.js";
-import type { ZoneMeteo } from "../../domain/meteo/index.js";
-import { classerSpots, type BaremePeche } from "../../domain/peche/index.js";
-import type { SpotStocke } from "../../types/referential-repository.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import type { VigilancesZoneResolvees } from "../peche/fishing-data.service.js";
+import type { CandidatSpotComparateur } from '../../domain/comp/index.js';
+import type { ZoneMeteo } from '../../domain/meteo/index.js';
+import { classerSpots, type BaremePeche } from '../../domain/peche/index.js';
+import type { SpotStocke } from '../../types/referential-repository.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import type { VigilancesZoneResolvees } from '../peche/fishing-data.service.js';
 import {
   calculerDistanceKm,
   estDansEmpriseReunion,
   type SeuilsFraicheurPeche,
-} from "../peche/fishing-geo.service.js";
-import { preparerSpotPourClassement } from "../peche/fishing-recommendation-prep.service.js";
-import {
-  scoreCandidat,
-  type FormuleScoreComparateur,
-} from "./comparator-formula.service.js";
-import type { CandidatsEvalues } from "./comparator-trail-candidates.service.js";
+} from '../peche/fishing-geo.service.js';
+import { preparerSpotPourClassement } from '../peche/fishing-recommendation-prep.service.js';
+import { scoreCandidat, type FormuleScoreComparateur } from './comparator-formula.service.js';
+import type { CandidatsEvalues } from './comparator-trail-candidates.service.js';
 
 /**
  * Sélectionne et évalue les spots de pêche proches du point de départ.
@@ -63,10 +60,7 @@ export async function evaluerSpotsProches(args: {
   readonly bareme?: Readonly<BaremePeche>;
   readonly depotMeteo: Pick<
     DepotMeteo,
-    | "lirePrevisions"
-    | "lireVigilances"
-    | "lireDonneesMarines"
-    | "lireHistoriquePluies"
+    'lirePrevisions' | 'lireVigilances' | 'lireDonneesMarines' | 'lireHistoriquePluies'
   >;
 }): Promise<CandidatsEvalues<CandidatSpotComparateur>> {
   const candidats: CandidatSpotComparateur[] = [];
@@ -107,19 +101,16 @@ export async function evaluerSpotsProches(args: {
 
     vigilancesZones.push(prep.vigilancesZone);
     indisponibilites.push(...prep.indisponibilites);
-    datesSources.push({ source: "meteo", dateMiseAJour: prep.dateMeteo });
-    datesSources.push({ source: "marine", dateMiseAJour: prep.dateMarines });
+    datesSources.push({ source: 'meteo', dateMiseAJour: prep.dateMeteo });
+    datesSources.push({ source: 'marine', dateMiseAJour: prep.dateMarines });
     datesSources.push({
-      source: "vigilance",
+      source: 'vigilance',
       dateMiseAJour: prep.vigilancesZone.fraicheur.dateDonnee?.date ?? null,
     });
 
-    const meteoIndispo = prep.indisponibilites.some(
-      (i) => i.typeDonnee === TYPE_DONNEE_PLUIE,
-    );
+    const meteoIndispo = prep.indisponibilites.some((i) => i.typeDonnee === TYPE_DONNEE_PLUIE);
     const marinesIndispo =
-      args.marineRetiree ||
-      prep.indisponibilites.some((i) => i.typeDonnee === TYPE_DONNEE_HOULE);
+      args.marineRetiree || prep.indisponibilites.some((i) => i.typeDonnee === TYPE_DONNEE_HOULE);
 
     if (meteoIndispo && marinesIndispo) {
       candidats.push({
@@ -132,10 +123,8 @@ export async function evaluerSpotsProches(args: {
         verdict: null,
         incomplet: true,
         criteresRetires: args.criteresRetires,
-        criteresNonEvaluables: ["meteo", "houle"],
-        justification: [
-          "Conditions météo et marines indisponibles pour évaluer la pêche.",
-        ],
+        criteresNonEvaluables: ['meteo', 'houle'],
+        justification: ['Conditions météo et marines indisponibles pour évaluer la pêche.'],
       });
       continue;
     }
@@ -153,9 +142,7 @@ export async function evaluerSpotsProches(args: {
 
     const nbDef = spotClasse.criteresDefavorables.length;
     const score = scoreCandidat(args.formule, nbDef);
-    const nonEvaluables = spotClasse.criteresProvisoirementEcartes.map((c) =>
-      String(c),
-    );
+    const nonEvaluables = spotClasse.criteresProvisoirementEcartes.map((c) => String(c));
     const verdict: NiveauVerdict = prep.vigilancesZone.majeure
       ? VERDICT_A_RISQUE
       : score < args.formule.defavorableSous
@@ -177,7 +164,7 @@ export async function evaluerSpotsProches(args: {
       criteresNonEvaluables: nonEvaluables,
       justification: [
         nbDef === 0
-          ? "Conditions météo et marines favorables pour la pêche."
+          ? 'Conditions météo et marines favorables pour la pêche.'
           : `${nbDef} critère(s) défavorable(s) pour la pêche.`,
       ],
     });

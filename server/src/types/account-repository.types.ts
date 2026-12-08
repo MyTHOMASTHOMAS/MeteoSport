@@ -9,8 +9,8 @@
  *
  * @packageDocumentation
  */
-import type { RoleCompte } from "@meteosport/shared/constants/role.constants.js";
-import type { Activite } from "@meteosport/shared/constants/sport.constants.js";
+import type { RoleCompte } from '@meteosport/shared/constants/role.constants.js';
+import type { Activite } from '@meteosport/shared/constants/sport.constants.js';
 
 /** Compte lu en base, avec ses rôles (jamais renvoyé tel quel au client). */
 export interface CompteStocke {
@@ -67,7 +67,7 @@ export interface NouveauCompte {
 }
 
 /** Issue de la création d'un compte. */
-export type IssueCreationCompte = "cree" | "email_deja_utilise";
+export type IssueCreationCompte = 'cree' | 'email_deja_utilise';
 
 /** Valeurs du profil de forme (table `profil_forme`). */
 export interface ProfilFormeStocke {
@@ -120,42 +120,24 @@ export interface DepotComptes {
   /** Remet le compteur d'échecs à zéro et lève le blocage. */
   readonly reinitialiserEchecsConnexion: (compteId: string) => Promise<void>;
   /** Remplace le haché du mot de passe. */
-  readonly modifierEmpreinteMotDePasse: (
-    compteId: string,
-    empreinte: string,
-  ) => Promise<void>;
+  readonly modifierEmpreinteMotDePasse: (compteId: string, empreinte: string) => Promise<void>;
   /** Ajoute un rôle ; renvoie `false` si le compte n'existe pas. */
-  readonly ajouterRole: (
-    compteId: string,
-    role: RoleCompte,
-  ) => Promise<boolean>;
+  readonly ajouterRole: (compteId: string, role: RoleCompte) => Promise<boolean>;
   /** Retire un rôle ; renvoie `false` si le compte n'existe pas. */
-  readonly retirerRole: (
-    compteId: string,
-    role: RoleCompte,
-  ) => Promise<boolean>;
+  readonly retirerRole: (compteId: string, role: RoleCompte) => Promise<boolean>;
   /** Lit le profil de forme, `null` s'il n'existe pas. */
-  readonly lireProfilForme: (
-    compteId: string,
-  ) => Promise<ProfilFormeStocke | null>;
+  readonly lireProfilForme: (compteId: string) => Promise<ProfilFormeStocke | null>;
   /** Crée ou remplace le profil de forme. */
-  readonly enregistrerProfilForme: (
-    compteId: string,
-    profil: ProfilFormeStocke,
-  ) => Promise<void>;
+  readonly enregistrerProfilForme: (compteId: string, profil: ProfilFormeStocke) => Promise<void>;
   /** Lit le classement des sports, du rang 1 au rang 2. */
-  readonly lireClassementSports: (
-    compteId: string,
-  ) => Promise<readonly Activite[]>;
+  readonly lireClassementSports: (compteId: string) => Promise<readonly Activite[]>;
   /** Remplace le classement des sports (rang = position + 1). */
   readonly enregistrerClassementSports: (
     compteId: string,
     classement: readonly Activite[],
   ) => Promise<void>;
   /** Lit l'historique des consentements, trié par date de recueil. */
-  readonly lireConsentements: (
-    compteId: string,
-  ) => Promise<readonly ConsentementStocke[]>;
+  readonly lireConsentements: (compteId: string) => Promise<readonly ConsentementStocke[]>;
   /** Enregistre un nouveau consentement en cours. */
   readonly recueillirConsentement: (
     compteId: string,
@@ -165,14 +147,9 @@ export interface DepotComptes {
    * Clôt le consentement en cours et supprime le profil de forme dans la même
    * transaction ; renvoie `false` s'il n'y avait aucun consentement en cours.
    */
-  readonly retirerConsentement: (
-    compteId: string,
-    retireLe: Date,
-  ) => Promise<boolean>;
+  readonly retirerConsentement: (compteId: string, retireLe: Date) => Promise<boolean>;
   /** Remplace le jeton de réinitialisation du compte (un seul par compte). */
-  readonly remplacerJetonReinitialisation: (
-    jeton: JetonReinitialisationStocke,
-  ) => Promise<void>;
+  readonly remplacerJetonReinitialisation: (jeton: JetonReinitialisationStocke) => Promise<void>;
   /** Lit un jeton par empreinte, `null` s'il n'existe pas. */
   readonly lireJetonParEmpreinte: (
     empreinte: string,
@@ -180,10 +157,7 @@ export interface DepotComptes {
   /** Supprime le jeton de réinitialisation du compte. */
   readonly supprimerJetonReinitialisation: (compteId: string) => Promise<void>;
   /** Supprime les sessions du compte, sauf celle indiquée éventuellement. */
-  readonly supprimerSessionsCompte: (
-    compteId: string,
-    sidConserve?: string,
-  ) => Promise<void>;
+  readonly supprimerSessionsCompte: (compteId: string, sidConserve?: string) => Promise<void>;
   /**
    * Supprime le compte et ses données en cascade, ainsi que ses sessions, dans
    * une même transaction ; renvoie `false` si le compte n'existait pas.

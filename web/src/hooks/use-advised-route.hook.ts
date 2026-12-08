@@ -8,17 +8,14 @@ import type {
   Itineraire,
   ReponseItineraire,
   Trajet,
-} from "@meteosport/shared/types/itinerary.types.js";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/itinerary.types.js';
+import { useCallback, useState } from 'react';
 
-import { obtenirTrajetConseille } from "../api/trail.api.js";
-import {
-  LABEL_HORS_CONNEXION,
-  LABEL_RECONNECTER,
-} from "../constants/labels.constants.js";
-import { trailSearchStore } from "../stores/trail-search.store.js";
-import type { EchecHttp, ResultatHttp } from "../types/http.types.js";
-import { useStore } from "./use-store.hook.js";
+import { obtenirTrajetConseille } from '../api/trail.api.js';
+import { LABEL_HORS_CONNEXION, LABEL_RECONNECTER } from '../constants/labels.constants.js';
+import { trailSearchStore } from '../stores/trail-search.store.js';
+import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
+import { useStore } from './use-store.hook.js';
 
 /** Interface publique retournée par `useAdvisedRoute`. */
 export interface EtatHookTrajetConseille {
@@ -45,7 +42,7 @@ export interface EtatHookTrajetConseille {
  * @returns Message utilisateur.
  */
 function messageEchecTrajetConseille(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
+  if (echec.type === 'hors_connexion') {
     return `${LABEL_HORS_CONNEXION}. ${LABEL_RECONNECTER}`;
   }
   return echec.message;
@@ -62,9 +59,7 @@ export function useAdvisedRoute(): EtatHookTrajetConseille {
   const [erreur, setErreur] = useState<string | null>(null);
 
   const demanderTrajetConseille = useCallback(
-    async (
-      corps?: Readonly<Record<string, unknown>>,
-    ): Promise<ResultatHttp<ReponseItineraire>> => {
+    async (corps?: Readonly<Record<string, unknown>>): Promise<ResultatHttp<ReponseItineraire>> => {
       setIsChargement(true);
       setErreur(null);
       const chargeUtile = corps ?? etatMagasin.criteres ?? {};

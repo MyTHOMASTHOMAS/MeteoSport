@@ -7,12 +7,12 @@
  *
  * @packageDocumentation
  */
-import { type JSX, useState } from "react";
+import { type JSX, useState } from 'react';
 
-import { Button } from "../../ui/button.js";
-import { SelectField, type SelectOption } from "../../ui/select-field.js";
-import { TextField } from "../../ui/text-field.js";
-import styles from "./trail-features.module.css";
+import { Button } from '../../ui/button.js';
+import { SelectField, type SelectOption } from '../../ui/select-field.js';
+import { TextField } from '../../ui/text-field.js';
+import styles from './trail-features.module.css';
 
 /** Propriétés du composant {@link RouteAdjustForm}. */
 export interface RouteAdjustFormProps {
@@ -23,10 +23,7 @@ export interface RouteAdjustFormProps {
   /** Indique si un ajustement est en cours. */
   readonly isAjustement?: boolean;
   /** Envoie la demande d'ajustement. */
-  readonly onAjuster: (
-    sentierRemplaceId: string,
-    sentierRemplacantId: string,
-  ) => void;
+  readonly onAjuster: (sentierRemplaceId: string, sentierRemplacantId: string) => void;
 }
 
 /**
@@ -37,11 +34,10 @@ export interface RouteAdjustFormProps {
  */
 export function RouteAdjustForm(props: RouteAdjustFormProps): JSX.Element {
   const [isOuvert, setIsOuvert] = useState(false);
-  const [sentierRemplaceId, setSentierRemplaceId] = useState("");
-  const [sentierRemplacantId, setSentierRemplacantId] = useState("");
+  const [sentierRemplaceId, setSentierRemplaceId] = useState('');
+  const [sentierRemplacantId, setSentierRemplacantId] = useState('');
   const remplacant = sentierRemplacantId.trim();
-  const isIncomplet =
-    !sentierRemplaceId || !remplacant || sentierRemplaceId === remplacant;
+  const isIncomplet = !sentierRemplaceId || !remplacant || sentierRemplaceId === remplacant;
 
   const alternatifs = props.sentiersAlternatifs ?? [];
   const boutonAjuster = (
@@ -93,18 +89,10 @@ export function RouteAdjustForm(props: RouteAdjustFormProps): JSX.Element {
           />
         )}
         <div className={styles.actions}>
-          <Button
-            type="submit"
-            variant="primary"
-            isDisabled={props.isAjustement || isIncomplet}
-          >
+          <Button type="submit" variant="primary" isDisabled={props.isAjustement || isIncomplet}>
             Appliquer l'ajustement
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setIsOuvert(false)}
-          >
+          <Button type="button" variant="secondary" onClick={() => setIsOuvert(false)}>
             Annuler
           </Button>
         </div>

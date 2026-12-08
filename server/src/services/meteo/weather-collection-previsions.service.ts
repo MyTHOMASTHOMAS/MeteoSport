@@ -5,10 +5,7 @@
  *
  * @packageDocumentation
  */
-import {
-  instantReunion,
-  jourReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
+import { instantReunion, jourReunion } from '@meteosport/shared/utils/datetime.utils.js';
 import {
   TYPE_DONNEE_ENSOLEILLEMENT,
   TYPE_DONNEE_PLUIE,
@@ -16,14 +13,14 @@ import {
   TYPE_DONNEE_TEMPERATURE,
   TYPE_DONNEE_VENT,
   type NatureDate,
-} from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
 
 import type {
   DepotMeteo,
   PrevisionHoraireStockee,
   RelevePluieStocke,
-} from "../../types/weather-repository.types.js";
-import type { ReponseSourceDatee } from "../../types/weather-source.types.js";
+} from '../../types/weather-repository.types.js';
+import type { ReponseSourceDatee } from '../../types/weather-source.types.js';
 
 /** Nombre de millisecondes dans une heure. */
 const MS_PAR_HEURE = 3_600_000;
@@ -34,12 +31,8 @@ const MS_PAR_HEURE = 3_600_000;
  * @param valeur - Valeur candidate.
  * @returns `true` si c'est un dictionnaire exploitable.
  */
-export function estObjet(
-  valeur: unknown,
-): valeur is Readonly<Record<string, unknown>> {
-  return (
-    valeur !== null && typeof valeur === "object" && !Array.isArray(valeur)
-  );
+export function estObjet(valeur: unknown): valeur is Readonly<Record<string, unknown>> {
+  return valeur !== null && typeof valeur === 'object' && !Array.isArray(valeur);
 }
 
 /**
@@ -62,11 +55,11 @@ export function parserDateCollecte(brut: unknown): Date | null {
   if (brut instanceof Date) {
     return Number.isNaN(brut.getTime()) ? null : brut;
   }
-  if (typeof brut === "string" && brut.length > 0) {
+  if (typeof brut === 'string' && brut.length > 0) {
     const date = new Date(brut);
     return Number.isNaN(date.getTime()) ? null : date;
   }
-  if (typeof brut === "number" && Number.isFinite(brut)) {
+  if (typeof brut === 'number' && Number.isFinite(brut)) {
     const date = new Date(brut);
     return Number.isNaN(date.getTime()) ? null : date;
   }
@@ -80,7 +73,7 @@ export function parserDateCollecte(brut: unknown): Date | null {
  * @returns Nombre fini ou `null`.
  */
 export function nombreFini(brut: unknown): number | null {
-  return typeof brut === "number" && Number.isFinite(brut) ? brut : null;
+  return typeof brut === 'number' && Number.isFinite(brut) ? brut : null;
 }
 
 /**
@@ -94,13 +87,11 @@ export function resoudreCreneauHoraire(
   item: Readonly<Record<string, unknown>>,
   majLe: Readonly<Date>,
 ): Date | null {
-  const iso = parserDateCollecte(
-    item.creneauUtc ?? item.debutIso ?? item.creneau,
-  );
+  const iso = parserDateCollecte(item.creneauUtc ?? item.debutIso ?? item.creneau);
   if (iso !== null) {
     return tronquerHeurePleine(iso);
   }
-  const heure = typeof item.heure === "string" ? item.heure : null;
+  const heure = typeof item.heure === 'string' ? item.heure : null;
   if (heure === null) {
     return null;
   }
@@ -212,12 +203,8 @@ function accumulerCreneauPrevision(
     return;
   }
   const temp = nombreFini(item.temperatureC ?? item.temperature);
-  const pluie = nombreFini(
-    item.pluieMm ?? item.pluieMmH ?? item.precipitationMmH ?? item.pluie,
-  );
-  const vent = nombreFini(
-    item.ventMoyenKmh ?? item.ventKmh ?? item.ventKmH ?? item.vent,
-  );
+  const pluie = nombreFini(item.pluieMm ?? item.pluieMmH ?? item.precipitationMmH ?? item.pluie);
+  const vent = nombreFini(item.ventMoyenKmh ?? item.ventKmh ?? item.ventKmH ?? item.vent);
   const rafales = nombreFini(item.rafalesKmh ?? item.rafales);
   const ensol = nombreFini(item.ensoleillementS ?? item.ensoleillement);
 
@@ -274,10 +261,7 @@ export async function persisterPrevisionsEtPluies(
   options: Readonly<OptionsPersistancePrevisions>,
 ): Promise<void> {
   const { depot, sourceId, zoneId, reponse, majLe, natureDate } = options;
-  const items = extraireTableauObjets(reponse.donnees, [
-    "creneaux",
-    "previsionsHoraires",
-  ]);
+  const items = extraireTableauObjets(reponse.donnees, ['creneaux', 'previsionsHoraires']);
   if (items === null) {
     // Aucune heure reçue : aucune valeur n'est inventée (R-07).
     return;

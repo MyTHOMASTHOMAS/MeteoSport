@@ -8,10 +8,7 @@
  *
  * @packageDocumentation
  */
-import {
-  TERMES_LATITUDE_LUNE,
-  TERMES_LONGITUDE_LUNE,
-} from "./solunar-moon-terms.constants.js";
+import { TERMES_LATITUDE_LUNE, TERMES_LONGITUDE_LUNE } from './solunar-moon-terms.constants.js';
 
 /** Point géographique pour les calculs locaux. */
 export interface PointLatLon {
@@ -88,8 +85,7 @@ export function longitudeSoleil(jd: number): number {
   );
   const anomalieMoyenneRad = enRadians(anomalieMoyenne);
   const equationCentre =
-    (1.914602 - 0.004817 * siecles - 0.000014 * siecles * siecles) *
-      Math.sin(anomalieMoyenneRad) +
+    (1.914602 - 0.004817 * siecles - 0.000014 * siecles * siecles) * Math.sin(anomalieMoyenneRad) +
     (0.019993 - 0.000101 * siecles) * Math.sin(2 * anomalieMoyenneRad) +
     0.000289 * Math.sin(3 * anomalieMoyenneRad);
   return normaliserDegres(longitudeMoyenne + equationCentre);
@@ -161,10 +157,7 @@ export function positionLuneEcliptique(jd: number): {
   let sigmaL = 0;
   for (const [d, m, mp, f, amp] of TERMES_LONGITUDE_LUNE) {
     const arg = enRadians(
-      d * elongationMoyenne +
-        m * anomalieMoyenne +
-        mp * anomalieMoyenneLune +
-        f * argumentLatitude,
+      d * elongationMoyenne + m * anomalieMoyenne + mp * anomalieMoyenneLune + f * argumentLatitude,
     );
     const facteur = m !== 0 ? excentricite : 1;
     sigmaL += amp * facteur * Math.sin(arg);
@@ -172,10 +165,7 @@ export function positionLuneEcliptique(jd: number): {
   let sigmaB = 0;
   for (const [d, m, mp, f, amp] of TERMES_LATITUDE_LUNE) {
     const arg = enRadians(
-      d * elongationMoyenne +
-        m * anomalieMoyenne +
-        mp * anomalieMoyenneLune +
-        f * argumentLatitude,
+      d * elongationMoyenne + m * anomalieMoyenne + mp * anomalieMoyenneLune + f * argumentLatitude,
     );
     const facteur = m !== 0 ? excentricite : 1;
     sigmaB += amp * facteur * Math.sin(arg);
@@ -205,9 +195,7 @@ export function ecliptiqueVersHorizontal(
   const eps = enRadians(obliquiteMoyenne(jd));
   const lon = enRadians(lonEcl);
   const lat = enRadians(latEcl);
-  const sinDec =
-    Math.sin(lat) * Math.cos(eps) +
-    Math.cos(lat) * Math.sin(eps) * Math.sin(lon);
+  const sinDec = Math.sin(lat) * Math.cos(eps) + Math.cos(lat) * Math.sin(eps) * Math.sin(lon);
   const dec = Math.asin(sinDec);
   const y = Math.sin(lon) * Math.cos(eps) - Math.tan(lat) * Math.sin(eps);
   const x = Math.cos(lon);
@@ -224,13 +212,10 @@ export function ecliptiqueVersHorizontal(
   const lst = enRadians(normaliserDegres(gmst + point.longitude));
   const ha = lst - ra;
   const phi = enRadians(point.latitude);
-  const sinAlt =
-    Math.sin(phi) * Math.sin(dec) +
-    Math.cos(phi) * Math.cos(dec) * Math.cos(ha);
+  const sinAlt = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(ha);
   const altitude = Math.asin(Math.min(1, Math.max(-1, sinAlt)));
   const cosAz =
-    (Math.sin(dec) - Math.sin(phi) * Math.sin(altitude)) /
-    (Math.cos(phi) * Math.cos(altitude));
+    (Math.sin(dec) - Math.sin(phi) * Math.sin(altitude)) / (Math.cos(phi) * Math.cos(altitude));
   const sinAz = (-Math.cos(dec) * Math.sin(ha)) / Math.cos(altitude);
   let az = Math.atan2(sinAz, Math.min(1, Math.max(-1, cosAz)));
   if (az < 0) {
@@ -268,11 +253,7 @@ export function parametresSoleil(jd: number): {
     enDegres(
       y * Math.sin(2 * enRadians(longitudeMoyenne)) -
         2 * 0.0167 * Math.sin(anomalieMoyenneRad) +
-        4 *
-          0.0167 *
-          y *
-          Math.sin(anomalieMoyenneRad) *
-          Math.cos(2 * enRadians(longitudeMoyenne)) -
+        4 * 0.0167 * y * Math.sin(anomalieMoyenneRad) * Math.cos(2 * enRadians(longitudeMoyenne)) -
         0.5 * y * y * Math.sin(4 * enRadians(longitudeMoyenne)) -
         1.25 * 0.0167 * 0.0167 * Math.sin(2 * anomalieMoyenneRad),
     );

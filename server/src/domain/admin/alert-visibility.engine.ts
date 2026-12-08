@@ -11,8 +11,8 @@
  *
  * @packageDocumentation
  */
-import { TEXTE_INVITATION_REGLEMENTATION_LOCALE } from "@meteosport/shared/schemas/referential.schema.js";
-import type { AlerteAffichee } from "@meteosport/shared/types/referential.types.js";
+import { TEXTE_INVITATION_REGLEMENTATION_LOCALE } from '@meteosport/shared/schemas/referential.schema.js';
+import type { AlerteAffichee } from '@meteosport/shared/types/referential.types.js';
 
 /** Alerte candidate telle que lue en dépôt ou construite par un service. */
 export interface AlerteCandidat {
@@ -44,8 +44,7 @@ export interface EntreeAlertesActives {
 }
 
 /** Texte canonique d'invitation réglementaire du littoral (`REQ-027`). */
-export type TexteInvitationLittoral =
-  typeof TEXTE_INVITATION_REGLEMENTATION_LOCALE;
+export type TexteInvitationLittoral = typeof TEXTE_INVITATION_REGLEMENTATION_LOCALE;
 
 /**
  * Indique si une alerte est encore « en cours » à l'instant donné
@@ -60,10 +59,10 @@ export function estAlerteEnCours(
   alerte: Readonly<AlerteCandidat>,
   instant: Readonly<Date> | string,
 ): boolean {
-  if (alerte === null || typeof alerte !== "object") {
-    throw new RangeError("alerte : objet attendu");
+  if (alerte === null || typeof alerte !== 'object') {
+    throw new RangeError('alerte : objet attendu');
   }
-  const msMaintenant = horodatageMs(instant, "instant");
+  const msMaintenant = horodatageMs(instant, 'instant');
   return estIntervalleEnCours(alerte, msMaintenant);
 }
 
@@ -76,17 +75,15 @@ export function estAlerteEnCours(
  * @returns Les alertes affichables figées, éventuellement vide.
  * @throws {RangeError} Si l'entrée, l'instant ou une borne est invalide.
  */
-export function alertesActives(
-  entree: Readonly<EntreeAlertesActives>,
-): readonly AlerteAffichee[] {
-  if (entree === null || typeof entree !== "object") {
-    throw new RangeError("entree : objet attendu");
+export function alertesActives(entree: Readonly<EntreeAlertesActives>): readonly AlerteAffichee[] {
+  if (entree === null || typeof entree !== 'object') {
+    throw new RangeError('entree : objet attendu');
   }
   if (!Array.isArray(entree.alertes)) {
-    throw new RangeError("alertes : tableau attendu");
+    throw new RangeError('alertes : tableau attendu');
   }
   const candidates: readonly Readonly<AlerteCandidat>[] = entree.alertes;
-  const msMaintenant = horodatageMs(entree.instant, "instant");
+  const msMaintenant = horodatageMs(entree.instant, 'instant');
   const activiteId = entree.activiteId;
   const retenues: AlerteAffichee[] = [];
   for (const alerte of candidates) {
@@ -113,14 +110,14 @@ export function alertesActives(
  * @throws {RangeError} Si la liste est absente.
  */
 export function invitationReglementationLocale(
-  alertes: readonly Readonly<Pick<AlerteAffichee, "contenu">>[],
+  alertes: readonly Readonly<Pick<AlerteAffichee, 'contenu'>>[],
 ): TexteInvitationLittoral | null {
   if (!Array.isArray(alertes)) {
-    throw new RangeError("alertes : tableau attendu");
+    throw new RangeError('alertes : tableau attendu');
   }
-  const liste: readonly Readonly<Pick<AlerteAffichee, "contenu">>[] = alertes;
+  const liste: readonly Readonly<Pick<AlerteAffichee, 'contenu'>>[] = alertes;
   for (const alerte of liste) {
-    if (alerte === null || typeof alerte !== "object") {
+    if (alerte === null || typeof alerte !== 'object') {
       continue;
     }
     if (estContenuLittoral(alerte.contenu)) {
@@ -160,21 +157,21 @@ function estActiviteConcernee(
  * @throws {RangeError} Si une borne fournie est invalide.
  */
 function estIntervalleEnCours(
-  bornes: Readonly<Pick<AlerteCandidat, "debut" | "expireLe" | "retireLe">>,
+  bornes: Readonly<Pick<AlerteCandidat, 'debut' | 'expireLe' | 'retireLe'>>,
   msMaintenant: number,
 ): boolean {
   if (bornes.retireLe !== null && bornes.retireLe !== undefined) {
-    horodatageMs(bornes.retireLe, "retireLe");
+    horodatageMs(bornes.retireLe, 'retireLe');
     return false;
   }
-  const msDebut = horodatageMs(bornes.debut, "debut");
+  const msDebut = horodatageMs(bornes.debut, 'debut');
   if (msDebut > msMaintenant) {
     return false;
   }
   if (bornes.expireLe === null || bornes.expireLe === undefined) {
     return true;
   }
-  const msExpire = horodatageMs(bornes.expireLe, "expireLe");
+  const msExpire = horodatageMs(bornes.expireLe, 'expireLe');
   return msExpire > msMaintenant;
 }
 
@@ -186,11 +183,11 @@ function estIntervalleEnCours(
  * @throws {RangeError} Si `debut` est invalide.
  */
 function versAlerteAffichee(alerte: Readonly<AlerteCandidat>): AlerteAffichee {
-  const debut = enIso(alerte.debut, "debut");
+  const debut = enIso(alerte.debut, 'debut');
   const expireLe =
     alerte.expireLe === null || alerte.expireLe === undefined
       ? null
-      : enIso(alerte.expireLe, "expireLe");
+      : enIso(alerte.expireLe, 'expireLe');
   return {
     id: alerte.id,
     contenu: alerte.contenu,
@@ -206,10 +203,7 @@ function versAlerteAffichee(alerte: Readonly<AlerteCandidat>): AlerteAffichee {
  * @param b - Seconde alerte.
  * @returns Comparaison lexicographique.
  */
-function comparerAlertesAffichees(
-  a: AlerteAffichee,
-  b: AlerteAffichee,
-): number {
+function comparerAlertesAffichees(a: AlerteAffichee, b: AlerteAffichee): number {
   if (a.debut < b.debut) {
     return -1;
   }
@@ -232,20 +226,20 @@ function comparerAlertesAffichees(
  * @returns `true` si le contenu signale Réserve marine ou risque requin.
  */
 function estContenuLittoral(contenu: string): boolean {
-  if (typeof contenu !== "string" || contenu.trim() === "") {
+  if (typeof contenu !== 'string' || contenu.trim() === '') {
     return false;
   }
   const normalise = contenu
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
-  if (normalise.includes("reserve naturelle marine")) {
+  if (normalise.includes('reserve naturelle marine')) {
     return true;
   }
-  if (normalise.includes("risque requin")) {
+  if (normalise.includes('risque requin')) {
     return true;
   }
-  return normalise.includes("reglementation locale");
+  return normalise.includes('reglementation locale');
 }
 
 /**
@@ -264,7 +258,7 @@ function enIso(valeur: Readonly<Date> | string, nom: string): string {
     }
     return valeur.toISOString();
   }
-  if (typeof valeur !== "string" || valeur.trim() === "") {
+  if (typeof valeur !== 'string' || valeur.trim() === '') {
     throw new RangeError(`${nom} : date attendue`);
   }
   const ms = Date.parse(valeur);
@@ -290,7 +284,7 @@ function horodatageMs(valeur: Readonly<Date> | string, nom: string): number {
     }
     return ms;
   }
-  if (typeof valeur !== "string" || valeur.trim() === "") {
+  if (typeof valeur !== 'string' || valeur.trim() === '') {
     throw new RangeError(`${nom} : date attendue`);
   }
   const ms = Date.parse(valeur);

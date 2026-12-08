@@ -5,20 +5,17 @@
  *
  * @packageDocumentation
  */
-import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
-import type { JSX } from "react";
+import type { Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type { JSX } from 'react';
 
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Badge } from "../../ui/badge.js";
-import { Card } from "../../ui/card.js";
-import type { SelectOption } from "../../ui/select-field.js";
-import { formaterDistanceKm } from "../../../utils/distance-format.utils.js";
-import {
-  formaterHeurePassage,
-  normaliserResume,
-} from "./itinerary-summary.helper.js";
-import { RouteAdjustForm } from "./route-adjust-form.js";
-import styles from "./trail-features.module.css";
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Badge } from '../../ui/badge.js';
+import { Card } from '../../ui/card.js';
+import type { SelectOption } from '../../ui/select-field.js';
+import { formaterDistanceKm } from '../../../utils/distance-format.utils.js';
+import { formaterHeurePassage, normaliserResume } from './itinerary-summary.helper.js';
+import { RouteAdjustForm } from './route-adjust-form.js';
+import styles from './trail-features.module.css';
 
 /** Propriétés du composant {@link ItinerarySummary}. */
 export interface ItinerarySummaryProps {
@@ -35,10 +32,7 @@ export interface ItinerarySummaryProps {
   /** Passages explicites éventuels. */
   readonly passages?: readonly Readonly<Record<string, unknown>>[];
   /** Action optionnelle d'ajustement d'un sentier. */
-  readonly onAjuster?: (
-    sentierRemplaceId: string,
-    sentierRemplacantId: string,
-  ) => void;
+  readonly onAjuster?: (sentierRemplaceId: string, sentierRemplacantId: string) => void;
   /** Indique si un ajustement est en cours. */
   readonly isAjustement?: boolean;
   /** Masque la liste des sentiers quand l'écran l'affiche déjà avec leur état. */
@@ -54,9 +48,7 @@ export interface ItinerarySummaryProps {
  * @param props Propriétés du résumé.
  * @returns Élément résumé JSX, ou `null` si aucun trajet.
  */
-export function ItinerarySummary(
-  props: ItinerarySummaryProps,
-): JSX.Element | null {
+export function ItinerarySummary(props: ItinerarySummaryProps): JSX.Element | null {
   const resume = normaliserResume(props);
 
   if (resume === null) {
@@ -64,8 +56,7 @@ export function ItinerarySummary(
   }
 
   const estPartiel =
-    resume.sentiersSansCotation.length > 0 &&
-    resume.difficulte.toLowerCase() !== "non renseignée";
+    resume.sentiersSansCotation.length > 0 && resume.difficulte.toLowerCase() !== 'non renseignée';
   const troncons = props.trajet?.troncons ?? [];
 
   return (
@@ -75,33 +66,25 @@ export function ItinerarySummary(
           {resume.longueurM !== null ? (
             <div className={styles.summaryStat}>
               <span className={styles.summaryLabel}>Distance totale</span>
-              <span className={styles.summaryValue}>
-                {formaterDistanceKm(resume.longueurM)}
-              </span>
+              <span className={styles.summaryValue}>{formaterDistanceKm(resume.longueurM)}</span>
             </div>
           ) : null}
           {resume.denivelePositifM !== null ? (
             <div className={styles.summaryStat}>
               <span className={styles.summaryLabel}>Dénivelé positif</span>
-              <span className={styles.summaryValue}>
-                +{Math.round(resume.denivelePositifM)} m
-              </span>
+              <span className={styles.summaryValue}>+{Math.round(resume.denivelePositifM)} m</span>
             </div>
           ) : null}
           {resume.deniveleNegatifM !== null ? (
             <div className={styles.summaryStat}>
               <span className={styles.summaryLabel}>Dénivelé négatif</span>
-              <span className={styles.summaryValue}>
-                -{Math.round(resume.deniveleNegatifM)} m
-              </span>
+              <span className={styles.summaryValue}>-{Math.round(resume.deniveleNegatifM)} m</span>
             </div>
           ) : null}
           {resume.dureeMin !== null ? (
             <div className={styles.summaryStat}>
               <span className={styles.summaryLabel}>Temps estimé</span>
-              <span className={styles.summaryValue}>
-                {Math.round(resume.dureeMin)} min
-              </span>
+              <span className={styles.summaryValue}>{Math.round(resume.dureeMin)} min</span>
             </div>
           ) : null}
         </div>
@@ -111,16 +94,11 @@ export function ItinerarySummary(
           data-testid="difficulte-parcours"
           aria-label="Difficulté du parcours"
         >
-          <p className={styles.itemTitle}>
-            Difficulté du parcours : {resume.difficulte}
-          </p>
-          {resume.mentionDedduite ? (
-            <p className={styles.metaText}>{resume.texteMention}</p>
-          ) : null}
+          <p className={styles.itemTitle}>Difficulté du parcours : {resume.difficulte}</p>
+          {resume.mentionDedduite ? <p className={styles.metaText}>{resume.texteMention}</p> : null}
           {estPartiel ? (
             <AlertBanner tone="warning">
-              Calcul partiel : cotation manquante pour{" "}
-              {resume.sentiersSansCotation.join(", ")}.
+              Calcul partiel : cotation manquante pour {resume.sentiersSansCotation.join(', ')}.
             </AlertBanner>
           ) : null}
         </section>
@@ -136,8 +114,8 @@ export function ItinerarySummary(
               >
                 <div className={styles.itemHeader}>
                   <span className={styles.itemTitle}>{sentier.nom}</span>
-                  <Badge tone={sentier.cotation ? "neutral" : "warning"}>
-                    {sentier.cotation ?? "cotation non renseignée"}
+                  <Badge tone={sentier.cotation ? 'neutral' : 'warning'}>
+                    {sentier.cotation ?? 'cotation non renseignée'}
                   </Badge>
                 </div>
               </li>
@@ -154,12 +132,12 @@ export function ItinerarySummary(
                   key={`${troncon.ordre}-${troncon.sentierId}-${troncon.sens}`}
                   className={styles.metaText}
                 >
-                  Tronçon {troncon.ordre + 1} ({troncon.sens}) —{" "}
+                  Tronçon {troncon.ordre + 1} ({troncon.sens}) —{' '}
                   {formaterDistanceKm(troncon.longueurM, 2)}
                   {troncon.dureeMinutes !== null
                     ? ` · ${Math.round(troncon.dureeMinutes)} min`
-                    : ""}
-                  {heure ? ` · passage à ${heure}` : ""}
+                    : ''}
+                  {heure ? ` · passage à ${heure}` : ''}
                 </li>
               );
             })}

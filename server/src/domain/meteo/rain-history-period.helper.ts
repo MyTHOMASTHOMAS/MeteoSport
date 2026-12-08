@@ -5,8 +5,8 @@
  *
  * @packageDocumentation
  */
-import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
-import { ajouterDuree } from "@meteosport/shared/utils/datetime.utils.js";
+import { FUSEAU_REUNION } from '@meteosport/shared/constants/territory.constants.js';
+import { ajouterDuree } from '@meteosport/shared/utils/datetime.utils.js';
 
 /** Millisecondes dans une heure. */
 const MS_PAR_HEURE = 3_600_000;
@@ -63,10 +63,8 @@ export interface SommePeriode {
  * @param valeur - Instant candidat.
  * @returns Horodatage ms, ou `null` si invalide.
  */
-export function parserMs(
-  valeur: string | Date | null | undefined,
-): number | null {
-  if (valeur === null || valeur === undefined || valeur === "") {
+export function parserMs(valeur: string | Date | null | undefined): number | null {
+  if (valeur === null || valeur === undefined || valeur === '') {
     return null;
   }
   const date = valeur instanceof Date ? valeur : new Date(String(valeur));
@@ -82,10 +80,7 @@ export function parserMs(
  * @param ageMaxHeures - Âge maximal paramétré.
  * @returns `true` si la mise à jour est assez récente pour ce créneau.
  */
-export function estHeureValable(
-  releve: Readonly<ReleveNormalise>,
-  ageMaxHeures: number,
-): boolean {
+export function estHeureValable(releve: Readonly<ReleveNormalise>, ageMaxHeures: number): boolean {
   if (!releve.aValeurPluie || releve.majMs === null) {
     return false;
   }
@@ -99,9 +94,7 @@ export function estHeureValable(
  * @param periode - Période calculée, si connue.
  * @returns Résultat figé indisponible.
  */
-export function cumulIndisponible(
-  periode: PeriodeIso | null,
-): ResultatCumulLocal {
+export function cumulIndisponible(periode: PeriodeIso | null): ResultatCumulLocal {
   return Object.freeze({
     disponible: false as const,
     cumulMm: null,
@@ -116,28 +109,24 @@ export function cumulIndisponible(
  * @returns Instant de référence en millisecondes.
  * @throws {RangeError} Si un scalaire est invalide.
  */
-export function validerScalairesCumul(
-  contexte: Readonly<ScalairesCumul>,
-): number {
+export function validerScalairesCumul(contexte: Readonly<ScalairesCumul>): number {
   const instantMs = parserMs(contexte.instantIso);
   if (instantMs === null) {
-    throw new RangeError("instantIso : date valide attendue");
+    throw new RangeError('instantIso : date valide attendue');
   }
   if (
-    typeof contexte.dureeHeures !== "number" ||
+    typeof contexte.dureeHeures !== 'number' ||
     !Number.isInteger(contexte.dureeHeures) ||
     contexte.dureeHeures <= 0
   ) {
-    throw new RangeError(
-      "dureeHeures : entier d'heures strictement positif attendu",
-    );
+    throw new RangeError("dureeHeures : entier d'heures strictement positif attendu");
   }
   if (
-    typeof contexte.ageMaxHeures !== "number" ||
+    typeof contexte.ageMaxHeures !== 'number' ||
     !Number.isFinite(contexte.ageMaxHeures) ||
     contexte.ageMaxHeures < 0
   ) {
-    throw new RangeError("ageMaxHeures : âge maximal fini attendu");
+    throw new RangeError('ageMaxHeures : âge maximal fini attendu');
   }
   if (contexte.fuseau !== FUSEAU_REUNION) {
     throw new RangeError(`fuseau : ${FUSEAU_REUNION} attendu`);
@@ -153,8 +142,7 @@ export function validerScalairesCumul(
  */
 export function zoneHorsDecoupage(contexte: Readonly<ScalairesCumul>): boolean {
   return (
-    contexte.zonesDecoupage !== undefined &&
-    !contexte.zonesDecoupage.includes(contexte.zoneId)
+    contexte.zonesDecoupage !== undefined && !contexte.zonesDecoupage.includes(contexte.zoneId)
   );
 }
 
@@ -165,9 +153,7 @@ export function zoneHorsDecoupage(contexte: Readonly<ScalairesCumul>): boolean {
  * @param params - Bornes, index horaire, âge max et période.
  * @returns Cumul disponible ou indisponible.
  */
-export function sommerHeuresPeriode(
-  params: Readonly<SommePeriode>,
-): ResultatCumulLocal {
+export function sommerHeuresPeriode(params: Readonly<SommePeriode>): ResultatCumulLocal {
   let cumul = 0;
   let curseur: Date = new Date(params.debut.getTime());
   while (curseur.getTime() < params.fin.getTime()) {

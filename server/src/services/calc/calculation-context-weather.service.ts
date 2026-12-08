@@ -6,13 +6,13 @@
  *
  * @packageDocumentation
  */
-import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
+import { FUSEAU_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 import {
   ETAT_FRAICHEUR_COURANTE,
   VIGILANCE_ORANGE,
   VIGILANCE_ROUGE,
-} from "@meteosport/shared/constants/weather.constants.js";
-import { versFuseauReunion } from "@meteosport/shared/utils/datetime.utils.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import { versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
 import {
   calculerCumulPluies,
@@ -21,18 +21,18 @@ import {
   type PaquetZonePassage,
   type ResultatCumulPluies,
   type ResultatFraicheur,
-} from "../../domain/meteo/index.js";
+} from '../../domain/meteo/index.js';
 import type {
   DepotMeteo,
   EtatSentierRecuStocke,
   PrevisionHoraireStockee,
   VigilanceStockee,
-} from "../../types/weather-repository.types.js";
+} from '../../types/weather-repository.types.js';
 import {
   datesFraicheur,
   etatDeFraicheur,
   grouperPrevisionsParCreneau,
-} from "../meteo/weather-read-format.service.js";
+} from '../meteo/weather-read-format.service.js';
 
 const DEFAUT_HORIZON_PREVISION_J = 3;
 const MS_PAR_HEURE = 3_600_000;
@@ -65,9 +65,7 @@ export interface EtatVigilanceZoneContexte {
 export interface DonneesMeteoContexte {
   readonly previsionsParZone: Readonly<Record<string, PaquetZoneContexte>>;
   readonly vigilances: readonly VigilanceStockee[];
-  readonly vigilancesParZone?: Readonly<
-    Record<string, EtatVigilanceZoneContexte>
-  >;
+  readonly vigilancesParZone?: Readonly<Record<string, EtatVigilanceZoneContexte>>;
   readonly cumulPluieParZone: Readonly<Record<string, ResultatCumulPluies>>;
   readonly etatsSentiersMeteo: readonly EtatSentierRecuStocke[];
 }
@@ -85,7 +83,7 @@ export function resoudreCoucherSoleilIso(
 ): string | undefined {
   try {
     const c = versFuseauReunion(instant);
-    const jour = `${String(c.annee).padStart(4, "0")}-${String(c.mois).padStart(2, "0")}-${String(c.jour).padStart(2, "0")}`;
+    const jour = `${String(c.annee).padStart(4, '0')}-${String(c.mois).padStart(2, '0')}-${String(c.jour).padStart(2, '0')}`;
     return calculerLeverCoucherSoleil(jour, point).coucher.toISOString();
   } catch {
     return undefined;
@@ -137,10 +135,8 @@ function marquerVigilance(
   maintenant: Readonly<Date>,
 ): VigilanceStockee & { readonly majeure: boolean; readonly commune: string } {
   const t = maintenant.getTime();
-  const enCours =
-    v.debut.getTime() <= t && (v.fin === null || v.fin.getTime() >= t);
-  const niveauMajeur =
-    v.niveau === VIGILANCE_ORANGE || v.niveau === VIGILANCE_ROUGE;
+  const enCours = v.debut.getTime() <= t && (v.fin === null || v.fin.getTime() >= t);
+  const niveauMajeur = v.niveau === VIGILANCE_ORANGE || v.niveau === VIGILANCE_ROUGE;
   return { ...v, majeure: enCours && niveauMajeur, commune: v.zoneId };
 }
 
@@ -156,12 +152,9 @@ export async function chargerDonneesMeteoContexte(
   depotMeteo:
     | (Pick<
         DepotMeteo,
-        | "lirePrevisions"
-        | "lireVigilances"
-        | "lireEtatsSentier"
-        | "lireHistoriquePluies"
+        'lirePrevisions' | 'lireVigilances' | 'lireEtatsSentier' | 'lireHistoriquePluies'
       > &
-        Partial<Pick<DepotMeteo, "estEnPanne" | "estPlafondAtteint">>)
+        Partial<Pick<DepotMeteo, 'estEnPanne' | 'estPlafondAtteint'>>)
     | undefined,
   entree: Readonly<{
     readonly zoneIds: readonly string[];
@@ -183,12 +176,11 @@ export async function chargerDonneesMeteoContexte(
       etatsSentiersMeteo: Object.freeze([]),
     });
   }
-  const { zoneIds, sentierIds, maintenant, ageMaxPrevisionsH, fenetrePluieH } =
-    entree;
+  const { zoneIds, sentierIds, maintenant, ageMaxPrevisionsH, fenetrePluieH } = entree;
   const ageMaxVigH = entree.ageMaxVigilancesH ?? 1;
   // Un départ déjà passé garde la prévision de ses heures, même périmée, pour
   // en donner la date de mise à jour (SPEC-METEO-04, CASE-METEO-32).
-  const departMs = Date.parse(entree.heureDepart ?? "");
+  const departMs = Date.parse(entree.heureDepart ?? '');
   const depuisPrev = new Date(
     Math.min(
       maintenant.getTime() - ageMaxPrevisionsH * MS_PAR_HEURE,
@@ -197,11 +189,8 @@ export async function chargerDonneesMeteoContexte(
         : Number.POSITIVE_INFINITY,
     ),
   );
-  const jusquaPrev = new Date(
-    maintenant.getTime() + DEFAUT_HORIZON_PREVISION_J * MS_PAR_JOUR,
-  );
-  const heureCouranteMs =
-    Math.floor(maintenant.getTime() / MS_PAR_HEURE) * MS_PAR_HEURE;
+  const jusquaPrev = new Date(maintenant.getTime() + DEFAUT_HORIZON_PREVISION_J * MS_PAR_JOUR);
+  const heureCouranteMs = Math.floor(maintenant.getTime() / MS_PAR_HEURE) * MS_PAR_HEURE;
   const depuisPluie = new Date(heureCouranteMs - fenetrePluieH * MS_PAR_HEURE);
 
   const previsionsParZone: Record<string, PaquetZoneContexte> = {};
@@ -214,16 +203,11 @@ export async function chargerDonneesMeteoContexte(
       depuis: depuisPrev,
       jusqua: jusquaPrev,
     });
-    previsionsParZone[zoneId] = construirePaquetZone(
-      zoneId,
-      lignesPrev,
-      ageMaxPrevisionsH,
-    );
+    previsionsParZone[zoneId] = construirePaquetZone(zoneId, lignesPrev, ageMaxPrevisionsH);
     const [vigs, enPanneVig, plafondVig] = await Promise.all([
       depotMeteo.lireVigilances(zoneId),
-      depotMeteo.estEnPanne?.("vigilances", zoneId) ?? Promise.resolve(false),
-      depotMeteo.estPlafondAtteint?.("vigilances", zoneId) ??
-        Promise.resolve(false),
+      depotMeteo.estEnPanne?.('vigilances', zoneId) ?? Promise.resolve(false),
+      depotMeteo.estPlafondAtteint?.('vigilances', zoneId) ?? Promise.resolve(false),
     ]);
     const datesVig = datesFraicheur(vigs);
     const fraicheurVig = evaluerFraicheur({
@@ -232,13 +216,10 @@ export async function chargerDonneesMeteoContexte(
       ageMaxHeures: ageMaxVigH,
     });
     const fraiche = etatDeFraicheur(fraicheurVig) === ETAT_FRAICHEUR_COURANTE;
-    const marquees = fraiche
-      ? vigs.map((v) => marquerVigilance(v, maintenant))
-      : [];
+    const marquees = fraiche ? vigs.map((v) => marquerVigilance(v, maintenant)) : [];
     vigilances.push(...marquees);
     const majeureZone = marquees.some((m) => m.majeure);
-    const dateBrute =
-      datesVig.dateMiseAJourSource ?? datesVig.dateReception ?? null;
+    const dateBrute = datesVig.dateMiseAJourSource ?? datesVig.dateReception ?? null;
     vigilancesParZone[zoneId] = Object.freeze({
       zoneId,
       fraicheur: fraicheurVig,

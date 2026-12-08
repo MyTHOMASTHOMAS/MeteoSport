@@ -15,25 +15,20 @@ import {
   TYPE_TRAJET_CHOISI,
   type TypeSortie,
   type TypeTrajet,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
-import type { PointAltitude } from "../geo/index.js";
+import type { PointAltitude } from '../geo/index.js';
 
-import type {
-  PassageTrajet,
-  Point3d,
-  TrajetChoisi,
-  TraverseeArete,
-} from "./trail-graph.types.js";
+import type { PassageTrajet, Point3d, TrajetChoisi, TraverseeArete } from './trail-graph.types.js';
 
 /** Échelle de cotation par défaut utilisée si aucune n'est injectée. */
 export const ECHELLE_COTATION_DEFAUT: readonly string[] = Object.freeze([
-  "tres_facile",
-  "facile",
-  "moyen",
-  "difficile",
-  "tres_difficile",
-  "expert",
+  'tres_facile',
+  'facile',
+  'moyen',
+  'difficile',
+  'tres_difficile',
+  'expert',
 ]);
 
 /**
@@ -72,10 +67,7 @@ function normaliserCotation(valeur: string): string {
  * @param b - B.
  * @returns Valeur de type `boolean`.
  */
-export function pointsEgaux3d(
-  a: Readonly<Point3d>,
-  b: Readonly<Point3d>,
-): boolean {
+export function pointsEgaux3d(a: Readonly<Point3d>, b: Readonly<Point3d>): boolean {
   return a.lon === b.lon && a.lat === b.lat && a.alt === b.alt;
 }
 
@@ -86,10 +78,7 @@ export function pointsEgaux3d(
  * @param isAllerRetour - Aller retour.
  * @returns Valeur de type `boolean`.
  */
-export function estSortieAllerRetour(
-  typeSortie?: TypeSortie,
-  isAllerRetour?: boolean,
-): boolean {
+export function estSortieAllerRetour(typeSortie?: TypeSortie, isAllerRetour?: boolean): boolean {
   return isAllerRetour === true || typeSortie === TYPE_SORTIE_ALLER_RETOUR;
 }
 
@@ -109,20 +98,18 @@ export function respecteDifficulte(
   if (
     difficulteMaximale === null ||
     difficulteMaximale === undefined ||
-    difficulteMaximale.trim() === ""
+    difficulteMaximale.trim() === ''
   ) {
     return true;
   }
-  if (cotation === null || cotation === undefined || cotation.trim() === "") {
+  if (cotation === null || cotation === undefined || cotation.trim() === '') {
     return true;
   }
   const normEchelle = echelle.map(normaliserCotation);
   const idxMax = normEchelle.indexOf(normaliserCotation(difficulteMaximale));
   const idxSentier = normEchelle.indexOf(normaliserCotation(cotation));
   if (idxMax === -1 || idxSentier === -1) {
-    return (
-      normaliserCotation(cotation) === normaliserCotation(difficulteMaximale)
-    );
+    return normaliserCotation(cotation) === normaliserCotation(difficulteMaximale);
   }
   return idxSentier <= idxMax;
 }
@@ -159,10 +146,7 @@ function creerPassageInitial(
   idsPanel?: ReadonlySet<string>,
 ): PassageTrajet {
   const { arete } = traversee;
-  const dansPanel =
-    idsPanel !== undefined
-      ? idsPanel.has(arete.sentierId)
-      : arete.dansPanelPilote;
+  const dansPanel = idsPanel !== undefined ? idsPanel.has(arete.sentierId) : arete.dansPanelPilote;
   return Object.freeze({
     sentierId: arete.sentierId,
     nomSentier: arete.nomSentier,
@@ -174,9 +158,7 @@ function creerPassageInitial(
     deniveleNegatifM: traversee.deniveleNegatifM,
     cotation: arete.cotation,
     dansPanelPilote: dansPanel,
-    geometrie: Object.freeze(
-      traversee.geometrie.map((p) => Object.freeze({ ...p })),
-    ),
+    geometrie: Object.freeze(traversee.geometrie.map((p) => Object.freeze({ ...p }))),
   });
 }
 
@@ -271,10 +253,7 @@ export function assemblerTrajetDepuisPassages(
   params: Readonly<ParamsAssemblageTrajet>,
 ): TrajetChoisi {
   const tousPassages = params.allerRetour
-    ? Object.freeze([
-        ...params.passagesAller,
-        ...inverserPassagesPourRetour(params.passagesAller),
-      ])
+    ? Object.freeze([...params.passagesAller, ...inverserPassagesPourRetour(params.passagesAller)])
     : params.passagesAller;
   let longueurM = 0;
   let denivelePositifM = 0;
@@ -290,9 +269,7 @@ export function assemblerTrajetDepuisPassages(
     type: params.type ?? TYPE_TRAJET_CHOISI,
     departId: params.departId,
     arriveeId: params.arriveeId,
-    typeSortie: params.allerRetour
-      ? TYPE_SORTIE_ALLER_RETOUR
-      : TYPE_SORTIE_ALLER_SIMPLE,
+    typeSortie: params.allerRetour ? TYPE_SORTIE_ALLER_RETOUR : TYPE_SORTIE_ALLER_SIMPLE,
     allerRetour: params.allerRetour,
     passages: tousPassages,
     longueurM: sansBruitFlottant(longueurM),
@@ -317,10 +294,7 @@ export function construireTrajetDepuisTraversees(params: {
   readonly type?: TypeTrajet;
   readonly idsPanelPilote?: readonly string[];
 }): TrajetChoisi {
-  const idsPanel =
-    params.idsPanelPilote !== undefined
-      ? new Set(params.idsPanelPilote)
-      : undefined;
+  const idsPanel = params.idsPanelPilote !== undefined ? new Set(params.idsPanelPilote) : undefined;
   return assemblerTrajetDepuisPassages({
     departId: params.departId,
     arriveeId: params.arriveeId,

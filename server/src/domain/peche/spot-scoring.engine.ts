@@ -13,17 +13,17 @@ import {
   STATUT_CRITERE_EVALUE,
   STATUT_CRITERE_INDISPONIBLE,
   type CriterePeche,
-} from "@meteosport/shared/constants/fishing.constants.js";
-import { evaluerCriteresSpot } from "./spot-scoring-criteria.helper.js";
-import { evaluerVigilanceSpot } from "./spot-scoring-vigilance.helper.js";
+} from '@meteosport/shared/constants/fishing.constants.js';
+import { evaluerCriteresSpot } from './spot-scoring-criteria.helper.js';
+import { evaluerVigilanceSpot } from './spot-scoring-vigilance.helper.js';
 import {
   BAREME_PECHE_DEFAUT,
   type AlertePrioritaireSpot,
   type BaremePeche,
   type EvaluationCritereSpot,
   type SpotPecheEntree,
-} from "./spot-scoring.types.js";
-import type { ResultatClariteEau } from "./water-clarity.engine.js";
+} from './spot-scoring.types.js';
+import type { ResultatClariteEau } from './water-clarity.engine.js';
 
 export type {
   AlertePrioritaireSpot,
@@ -32,7 +32,7 @@ export type {
   EvaluationCritereSpot,
   SpotPecheEntree,
   VigilanceSpotEntree,
-} from "./spot-scoring.types.js";
+} from './spot-scoring.types.js';
 
 /** Contexte d'entrée complet pour le classement des spots de pêche. */
 export interface ContextePeche {
@@ -57,7 +57,7 @@ export interface SpotClasse {
   readonly zoneMeteo: string | null;
   readonly score: number | null;
   readonly favorable: boolean;
-  readonly verdict: "favorable" | "defavorable";
+  readonly verdict: 'favorable' | 'defavorable';
   readonly criteres: readonly EvaluationCritereSpot[];
   readonly criteresExplicatifs: readonly EvaluationCritereSpot[];
   readonly criteresDefavorables: readonly CriterePeche[];
@@ -112,28 +112,23 @@ function normaliserCriteresSansSource(
 }
 
 function resoudreDistanceKm(spot: Readonly<SpotPecheEntree>): number {
-  if (typeof spot.distanceKm === "number" && Number.isFinite(spot.distanceKm)) {
+  if (typeof spot.distanceKm === 'number' && Number.isFinite(spot.distanceKm)) {
     return Math.max(0, spot.distanceKm);
   }
-  if (typeof spot.distanceM === "number" && Number.isFinite(spot.distanceM)) {
+  if (typeof spot.distanceM === 'number' && Number.isFinite(spot.distanceM)) {
     return Math.max(0, spot.distanceM / 1000);
   }
   return 0;
 }
 
-function resoudreHeureReference(
-  contexte: Readonly<ContextePeche>,
-): string | null {
-  if (
-    typeof contexte.heureReference === "string" &&
-    contexte.heureReference.length > 0
-  ) {
+function resoudreHeureReference(contexte: Readonly<ContextePeche>): string | null {
+  if (typeof contexte.heureReference === 'string' && contexte.heureReference.length > 0) {
     return contexte.heureReference;
   }
   if (contexte.now instanceof Date) {
     return contexte.now.toISOString();
   }
-  if (typeof contexte.now === "string" && contexte.now.length > 0) {
+  if (typeof contexte.now === 'string' && contexte.now.length > 0) {
     return contexte.now;
   }
   return null;
@@ -144,16 +139,11 @@ function evaluerUnSpot(
   bareme: typeof BAREME_PECHE_DEFAUT,
   retires: ReadonlySet<CriterePeche>,
   heureReference: string | null,
-): Omit<SpotClasse, "rang"> {
-  const identifiant = spot.identifiant ?? spot.id ?? "";
+): Omit<SpotClasse, 'rang'> {
+  const identifiant = spot.identifiant ?? spot.id ?? '';
   const nom = spot.nom?.trim() || identifiant;
   const distanceKm = resoudreDistanceKm(spot);
-  const { criteres, clarite } = evaluerCriteresSpot(
-    spot,
-    bareme,
-    retires,
-    heureReference,
-  );
+  const { criteres, clarite } = evaluerCriteresSpot(spot, bareme, retires, heureReference);
   const vigilance = evaluerVigilanceSpot(spot);
 
   const evalues = criteres.filter((c) => c.statut === STATUT_CRITERE_EVALUE);
@@ -161,9 +151,7 @@ function evaluerUnSpot(
     evalues.filter((c) => c.favorable === false).map((c) => c.critere),
   );
   const ecartes = Object.freeze(
-    criteres
-      .filter((c) => c.statut === STATUT_CRITERE_INDISPONIBLE)
-      .map((c) => c.critere),
+    criteres.filter((c) => c.statut === STATUT_CRITERE_INDISPONIBLE).map((c) => c.critere),
   );
 
   let score: number | null = null;
@@ -175,9 +163,7 @@ function evaluerUnSpot(
   }
 
   const favorable =
-    !vigilance.alertePrioritaireR19 &&
-    evalues.length > 0 &&
-    defavorables.length === 0;
+    !vigilance.alertePrioritaireR19 && evalues.length > 0 && defavorables.length === 0;
 
   return {
     identifiant,
@@ -186,7 +172,7 @@ function evaluerUnSpot(
     zoneMeteo: spot.zoneMeteo ?? null,
     score,
     favorable,
-    verdict: favorable ? "favorable" : "defavorable",
+    verdict: favorable ? 'favorable' : 'defavorable',
     criteres,
     criteresExplicatifs: criteres,
     criteresDefavorables: defavorables,
@@ -197,10 +183,7 @@ function evaluerUnSpot(
   };
 }
 
-function comparerSpots(
-  a: Omit<SpotClasse, "rang">,
-  b: Omit<SpotClasse, "rang">,
-): number {
+function comparerSpots(a: Omit<SpotClasse, 'rang'>, b: Omit<SpotClasse, 'rang'>): number {
   if (a.favorable !== b.favorable) {
     return a.favorable ? -1 : 1;
   }
@@ -212,7 +195,7 @@ function comparerSpots(
   if (a.distanceKm !== b.distanceKm) {
     return a.distanceKm - b.distanceKm;
   }
-  return a.identifiant.localeCompare(b.identifiant, "fr");
+  return a.identifiant.localeCompare(b.identifiant, 'fr');
 }
 
 /**
@@ -223,13 +206,11 @@ function comparerSpots(
  * @param contexte - Spots candidats, barème injecté, critères sans source et horloge.
  * @returns Classement déterministe et messages explicites associés.
  */
-export function classerSpots(
-  contexte: Readonly<ContextePeche>,
-): ResultatClassementSpots {
+export function classerSpots(contexte: Readonly<ContextePeche>): ResultatClassementSpots {
   const retires = normaliserCriteresSansSource(contexte.criteresSansSource);
   if (retires.length >= CRITERES_PECHE.length) {
     const msg =
-      "Aucune recommandation qualifiée : tous les critères météo et marins sont retirés faute de source gratuite.";
+      'Aucune recommandation qualifiée : tous les critères météo et marins sont retirés faute de source gratuite.';
     return Object.freeze({
       recommandationQualifiee: false,
       aucunSpotFavorable: true,
@@ -254,12 +235,11 @@ export function classerSpots(
     evalues.map((spot, index) => Object.freeze({ ...spot, rang: index + 1 })),
   );
 
-  const aucunSpotFavorable =
-    classement.length === 0 || classement.every((s) => !s.favorable);
+  const aucunSpotFavorable = classement.length === 0 || classement.every((s) => !s.favorable);
 
   const message =
     classement.length === 0
-      ? "Aucun spot de pêche disponible dans le référentiel à La Réunion."
+      ? 'Aucun spot de pêche disponible dans le référentiel à La Réunion.'
       : aucunSpotFavorable
         ? "Aucun spot n'est favorable sur le créneau demandé ; classement informatif avec les critères défavorables."
         : null;

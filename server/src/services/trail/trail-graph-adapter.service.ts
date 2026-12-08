@@ -5,8 +5,8 @@
  *
  * @packageDocumentation
  */
-import type { PointRecherche } from "@meteosport/shared/types/trail-search.types.js";
-import { distanceGeodesique } from "@meteosport/shared/utils/geo-distance.utils.js";
+import type { PointRecherche } from '@meteosport/shared/types/trail-search.types.js';
+import { distanceGeodesique } from '@meteosport/shared/utils/geo-distance.utils.js';
 
 import {
   construireGraphe,
@@ -16,20 +16,20 @@ import {
   type Point3d,
   type PointRattache,
   type SentierReferentiel,
-} from "../../domain/trail/index.js";
+} from '../../domain/trail/index.js';
 import type {
   DepotReferentiel,
   JonctionStockee,
   ParcoursPiloteStocke,
   SentierStocke,
-} from "../../types/referential-repository.types.js";
+} from '../../types/referential-repository.types.js';
 
-import { ordonnerJonctionsSurTrace } from "./trail-graph-junction-order.service.js";
+import { ordonnerJonctionsSurTrace } from './trail-graph-junction-order.service.js';
 import {
   construirePointResolu,
   resoudrePointNommeSurGraphe,
   type RolePointRecherche,
-} from "./trail-point-name.service.js";
+} from './trail-point-name.service.js';
 
 /** Distance maximale par défaut (m) pour rattacher un point saisi au graphe. */
 export const DISTANCE_RATTACHEMENT_DEFAUT_M = 2000;
@@ -53,11 +53,7 @@ export interface PointResoluGraphe {
 }
 
 function convertirGeometrie(sentier: SentierStocke): readonly Point3d[] {
-  const coords = sentier.trace.coordinates as readonly (readonly [
-    number,
-    number,
-    number,
-  ])[];
+  const coords = sentier.trace.coordinates as readonly (readonly [number, number, number])[];
   return coords.map(([lon, lat, alt]) => ({
     lon,
     lat,
@@ -66,10 +62,7 @@ function convertirGeometrie(sentier: SentierStocke): readonly Point3d[] {
 }
 
 function distanceEntrePoints(a: Point3d, b: Point3d): number {
-  return distanceGeodesique(
-    { lat: a.lat, lon: a.lon },
-    { lat: b.lat, lon: b.lon },
-  );
+  return distanceGeodesique({ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon });
 }
 
 function choisirJonctionPlusProche(
@@ -144,7 +137,7 @@ function resoudreExtremitesSentier(
 export async function chargerGrapheTrail(
   depotReferentiel: Pick<
     DepotReferentiel,
-    "listerSentiers" | "listerJonctions" | "listerParcoursPilotes"
+    'listerSentiers' | 'listerJonctions' | 'listerParcoursPilotes'
   >,
 ): Promise<ReferentielTrailCharge> {
   const [sentiers, jonctions, parcoursPilotes] = await Promise.all([
@@ -226,7 +219,7 @@ export function resoudrePointSurGraphe(
   distanceMaxM: number = DISTANCE_RATTACHEMENT_DEFAUT_M,
   role?: RolePointRecherche,
 ): PointResoluGraphe {
-  if (point.type === "reference") {
+  if (point.type === 'reference') {
     const noeud = graphe.noeuds.get(point.id);
     if (noeud) {
       return construirePointResolu(noeud.id, null, {
@@ -238,18 +231,12 @@ export function resoudrePointSurGraphe(
     const sentier = graphe.sentiers.get(point.id);
     if (sentier) {
       const n = graphe.noeuds.get(sentier.jonctionDepartId);
-      const coord = n
-        ? { lon: n.lon, lat: n.lat, alt: n.alt }
-        : (sentier.geometrie[0] ?? null);
+      const coord = n ? { lon: n.lon, lat: n.lat, alt: n.alt } : (sentier.geometrie[0] ?? null);
       return construirePointResolu(sentier.jonctionDepartId, sentier.id, coord);
     }
     const parNom = resoudrePointNommeSurGraphe(graphe, point.id, role);
     if (parNom !== null) {
-      return construirePointResolu(
-        parNom.noeudId,
-        parNom.sentierId,
-        parNom.coordonnees,
-      );
+      return construirePointResolu(parNom.noeudId, parNom.sentierId, parNom.coordonnees);
     }
     return {
       horsReferentiel: true,

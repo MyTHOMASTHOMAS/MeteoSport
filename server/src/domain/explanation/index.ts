@@ -17,12 +17,9 @@ export type {
   FaitsExplication,
   SentierEviteFaits,
   VigilanceFaits,
-} from "./explanation-facts.engine.js";
+} from './explanation-facts.engine.js';
 
-export {
-  construireFaits,
-  libelleVerdictFrancais,
-} from "./explanation-facts.engine.js";
+export { construireFaits, libelleVerdictFrancais } from './explanation-facts.engine.js';
 
 export {
   appliquerGabarit,
@@ -43,15 +40,12 @@ export {
   GABARIT_VERDICT_INCOMPLET,
   GABARIT_VIGILANCE,
   MOTIF_AUCUNE_ALTERNATIVE_DEFAUT,
-} from "./explanation-templates.constants.js";
+} from './explanation-templates.constants.js';
 
-export {
-  rediger,
-  type ResultatRedaction,
-} from "./explanation-writer.engine.js";
+export { rediger, type ResultatRedaction } from './explanation-writer.engine.js';
 
 export {
   controler,
   MIN_CHARS_FIDELITE,
   type ResultatControleFidelite,
-} from "./fidelity-check.engine.js";
+} from './fidelity-check.engine.js';

@@ -7,37 +7,34 @@
  *
  * @packageDocumentation
  */
-import type { PointAltitude } from "../../domain/geo/index.js";
+import type { PointAltitude } from '../../domain/geo/index.js';
 import {
   decouperAreteParZones,
   type Point3D,
   type TronconParZone,
   type ZoneMeteo,
-} from "../../domain/meteo/index.js";
+} from '../../domain/meteo/index.js';
 import {
   rattacherDonneesExternes,
   type ElementReferentielRattache,
   type InformationEtatExterne,
   type ResultatRattachementExterne,
-} from "../../domain/referential/index.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
+} from '../../domain/referential/index.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
 import type {
   DepotReferentiel,
   JonctionStockee,
   ParcoursPiloteStocke,
   SentierStocke,
-} from "../../types/referential-repository.types.js";
+} from '../../types/referential-repository.types.js';
 
 /** Dépendances injectées du service de graphe des sentiers. */
 export interface DependancesServiceGrapheSentiers {
   /** Dépôt de lecture des référentiels. */
   readonly depotReferentiel: Pick<
     DepotReferentiel,
-    | "listerSentiers"
-    | "listerJonctions"
-    | "listerSpots"
-    | "listerParcoursPilotes"
+    'listerSentiers' | 'listerJonctions' | 'listerSpots' | 'listerParcoursPilotes'
   >;
   /** Horloge unique. */
   readonly horloge: Horloge;
@@ -115,11 +112,7 @@ export interface ServiceGrapheSentiers {
 
 /** Convertit un sentier stocké en point d'entrée de découpage zonal. */
 function sentierVersPoints3D(sentier: SentierStocke): readonly Point3D[] {
-  const coords = sentier.trace.coordinates as readonly (readonly [
-    number,
-    number,
-    number,
-  ])[];
+  const coords = sentier.trace.coordinates as readonly (readonly [number, number, number])[];
   return coords.map(([longitude, latitude, altitude]) => ({
     longitude,
     latitude,
@@ -217,11 +210,9 @@ function infoCorrespondASentier(
       return true;
     }
   }
-  if (typeof info.externalRef === "string") {
+  if (typeof info.externalRef === 'string') {
     const ref = info.externalRef;
-    return elements.some(
-      (e) => e.id === ref || (e.aliases ?? []).includes(ref),
-    );
+    return elements.some((e) => e.id === ref || (e.aliases ?? []).includes(ref));
   }
   return false;
 }
@@ -256,13 +247,10 @@ export function creerServiceGrapheSentiers(
       informationsEtat: infos,
       instant,
     });
-    const sourceId = entree.sourceId ?? "source-externe";
+    const sourceId = entree.sourceId ?? 'source-externe';
     for (const info of infos) {
       if (!infoCorrespondASentier(info, elements)) {
-        const ref =
-          info.externalRef ??
-          info.sentierIds?.join(",") ??
-          "reference-inconnue";
+        const ref = info.externalRef ?? info.sentierIds?.join(',') ?? 'reference-inconnue';
         dependances.journaliseur?.warn(
           { sourceId, reference: ref },
           `Information externe sans correspondance : ${sourceId} (${ref}).`,

@@ -11,7 +11,7 @@ import {
   collecterDoublons,
   collecterPairesAlias,
   indexerJonctions,
-} from "./import-check-batch.helper.js";
+} from './import-check-batch.helper.js';
 import {
   collecterIdsPanel,
   controlerAliasFichier,
@@ -19,13 +19,13 @@ import {
   lireSentierIdsParcours,
   motifAliasConflitBase,
   motifParcoursSentierAbsent,
-} from "./import-check-coherence.helper.js";
+} from './import-check-coherence.helper.js';
 import {
   controlerUnPointEau,
   controlerUnSentier,
   controlerUnSpot,
-} from "./import-check-elements.helper.js";
-import { motifJonctionSentierInvalide } from "./import-check-jonction.helper.js";
+} from './import-check-elements.helper.js';
+import { motifJonctionSentierInvalide } from './import-check-jonction.helper.js';
 import {
   IDS_PARCOURS_PANEL_PILOTE,
   MOTIF_PANEL_PILOTE_FERME,
@@ -41,7 +41,7 @@ import {
   type SentierAdmisImport,
   type SentierImportBrut,
   type SpotImportBrut,
-} from "./import-check.types.js";
+} from './import-check.types.js';
 
 export type {
   AliasEnBase,
@@ -59,7 +59,7 @@ export type {
   SentierAdmisImport,
   SentierImportBrut,
   SpotImportBrut,
-} from "./import-check.types.js";
+} from './import-check.types.js';
 
 export {
   IDS_PARCOURS_PANEL_PILOTE,
@@ -70,9 +70,9 @@ export {
   MOTIF_DOUBLON,
   MOTIF_HORS_REUNION,
   MOTIF_PANEL_PILOTE_FERME,
-} from "./import-check.types.js";
+} from './import-check.types.js';
 
-export { calculerMetriquesTrace } from "./import-check-geometry.helper.js";
+export { calculerMetriquesTrace } from './import-check-geometry.helper.js';
 
 /**
  * Contrôle l'ensemble des alias (intérieurs au fichier puis contre la base).
@@ -94,11 +94,7 @@ function controlerTousAlias(
     if (ctrlAlias.ambigus.has(paire.alias)) {
       continue;
     }
-    const conflit = motifAliasConflitBase(
-      paire.alias,
-      paire.elementId,
-      aliasEnBase,
-    );
+    const conflit = motifAliasConflitBase(paire.alias, paire.elementId, aliasEnBase);
     if (conflit !== null) {
       aliasRefuses.push(conflit);
     }
@@ -126,19 +122,19 @@ function controlerLotSentiers(
   idsDupliques: ReadonlySet<string>,
 ): {
   readonly admis: SentierAdmisImport[];
-  readonly traces: Map<string, NonNullable<SentierImportBrut["trace"]>>;
+  readonly traces: Map<string, NonNullable<SentierImportBrut['trace']>>;
   readonly refuses: readonly DetailRefusImport[];
 } {
   const refuses: DetailRefusImport[] = [];
   const jonctionsParId = indexerJonctions(entree.jonctions ?? []);
   const admis: SentierAdmisImport[] = [];
-  const traces = new Map<string, NonNullable<SentierImportBrut["trace"]>>();
+  const traces = new Map<string, NonNullable<SentierImportBrut['trace']>>();
   for (const sentier of entree.sentiers ?? []) {
-    if (typeof sentier.id === "string" && idsDupliques.has(sentier.id)) {
+    if (typeof sentier.id === 'string' && idsDupliques.has(sentier.id)) {
       continue;
     }
     const resultat = controlerUnSentier(sentier, idsPanel, entree.zonesActives);
-    if ("refus" in resultat) {
+    if ('refus' in resultat) {
       refuses.push(resultat.refus);
       continue;
     }
@@ -177,11 +173,11 @@ function controlerLotSpots(
   const refuses: DetailRefusImport[] = [];
   const spotsAdmis: SpotImportBrut[] = [];
   for (const spot of spots) {
-    if (typeof spot.id === "string" && idsDupliques.has(spot.id)) {
+    if (typeof spot.id === 'string' && idsDupliques.has(spot.id)) {
       continue;
     }
     const resultat = controlerUnSpot(spot);
-    if ("refus" in resultat) {
+    if ('refus' in resultat) {
       refuses.push(resultat.refus);
       continue;
     }
@@ -202,25 +198,18 @@ function controlerLotPointsEau(
   pointsEau: readonly PointEauImportBrut[],
   idsDupliques: ReadonlySet<string>,
   options: {
-    readonly traces: ReadonlyMap<
-      string,
-      NonNullable<SentierImportBrut["trace"]>
-    >;
+    readonly traces: ReadonlyMap<string, NonNullable<SentierImportBrut['trace']>>;
     readonly distanceMax: number | undefined;
   },
 ): LotControle<PointEauImportBrut> {
   const refuses: DetailRefusImport[] = [];
   const pointsEauAdmis: PointEauImportBrut[] = [];
   for (const point of pointsEau) {
-    if (typeof point.id === "string" && idsDupliques.has(point.id)) {
+    if (typeof point.id === 'string' && idsDupliques.has(point.id)) {
       continue;
     }
-    const resultat = controlerUnPointEau(
-      point,
-      options.traces,
-      options.distanceMax,
-    );
-    if ("refus" in resultat) {
+    const resultat = controlerUnPointEau(point, options.traces, options.distanceMax);
+    if ('refus' in resultat) {
       refuses.push(resultat.refus);
       continue;
     }
@@ -235,9 +224,7 @@ function controlerLotPointsEau(
  * @param entree - Lot et paramètres injectés.
  * @returns Éléments admis et refus motivés (les valides ne sont pas bloqués).
  */
-export function controlerImport(
-  entree: Readonly<EntreeControleImport>,
-): ResultatControleImport {
+export function controlerImport(entree: Readonly<EntreeControleImport>): ResultatControleImport {
   const sentiers = entree.sentiers ?? [];
   const spots = entree.spots ?? [];
   const pointsEau = entree.pointsEau ?? [];
@@ -245,55 +232,34 @@ export function controlerImport(
   const refuses: DetailRefusImport[] = [];
 
   const dupSentiers = collecterDoublons(
-    sentiers
-      .map((s) => s.id)
-      .filter((id): id is string => typeof id === "string"),
-    "sentier",
+    sentiers.map((s) => s.id).filter((id): id is string => typeof id === 'string'),
+    'sentier',
   );
   const dupSpots = collecterDoublons(
-    spots.map((s) => s.id).filter((id): id is string => typeof id === "string"),
-    "spot",
+    spots.map((s) => s.id).filter((id): id is string => typeof id === 'string'),
+    'spot',
   );
   const dupPointsEau = collecterDoublons(
-    pointsEau
-      .map((p) => p.id)
-      .filter((id): id is string => typeof id === "string"),
-    "point_eau",
+    pointsEau.map((p) => p.id).filter((id): id is string => typeof id === 'string'),
+    'point_eau',
   );
-  refuses.push(
-    ...dupSentiers.refuses,
-    ...dupSpots.refuses,
-    ...dupPointsEau.refuses,
-  );
+  refuses.push(...dupSentiers.refuses, ...dupSpots.refuses, ...dupPointsEau.refuses);
 
   const idsPanel = collecterIdsPanel(sentiers, parcours);
-  const aliasRefuses = controlerTousAlias(
-    sentiers,
-    spots,
-    entree.aliasEnBase ?? [],
-  );
-  const lotSentiers = controlerLotSentiers(
-    entree,
-    idsPanel,
-    dupSentiers.idsDupliques,
-  );
+  const aliasRefuses = controlerTousAlias(sentiers, spots, entree.aliasEnBase ?? []);
+  const lotSentiers = controlerLotSentiers(entree, idsPanel, dupSentiers.idsDupliques);
   const { admis, traces } = lotSentiers;
   const lotSpots = controlerLotSpots(spots, dupSpots.idsDupliques);
   // Tracés en base d'abord, ceux du fichier les remplacent (mise à jour).
-  const tracesConnues = new Map<
-    string,
-    NonNullable<SentierImportBrut["trace"]>
-  >([...(entree.tracesExistantes ?? new Map()), ...traces]);
-  const lotPointsEau = controlerLotPointsEau(
-    pointsEau,
-    dupPointsEau.idsDupliques,
-    { traces: tracesConnues, distanceMax: entree.distanceMaxPointEauMetres },
-  );
-  refuses.push(
-    ...lotSentiers.refuses,
-    ...lotSpots.refuses,
-    ...lotPointsEau.refuses,
-  );
+  const tracesConnues = new Map<string, NonNullable<SentierImportBrut['trace']>>([
+    ...(entree.tracesExistantes ?? new Map()),
+    ...traces,
+  ]);
+  const lotPointsEau = controlerLotPointsEau(pointsEau, dupPointsEau.idsDupliques, {
+    traces: tracesConnues,
+    distanceMax: entree.distanceMaxPointEauMetres,
+  });
+  refuses.push(...lotSentiers.refuses, ...lotSpots.refuses, ...lotPointsEau.refuses);
   const spotsAdmis = lotSpots.admis;
   const pointsEauAdmis = lotPointsEau.admis;
 
@@ -340,12 +306,12 @@ export function controlerPanelPilote(
   const refuses: DetailRefusImport[] = [];
   for (const parcours of panel) {
     const id = parcours.id;
-    if (typeof id !== "string" || !estIdParcoursPanel(id)) {
+    if (typeof id !== 'string' || !estIdParcoursPanel(id)) {
       refuses.push(
         Object.freeze({
-          id: typeof id === "string" ? id : "parcours",
+          id: typeof id === 'string' ? id : 'parcours',
           motif: MOTIF_PANEL_PILOTE_FERME,
-          type: "parcours",
+          type: 'parcours',
         }),
       );
       continue;

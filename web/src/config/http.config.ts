@@ -13,7 +13,7 @@ import {
   API_SANTE,
   API_SESSION,
   PREFIXE_API,
-} from "@meteosport/shared/constants/api-paths.constants.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
 
 /** Préfixe relatif des routes API proxyfiées par Nginx ou Vite. */
 export const PREFIXE_API_CLIENT = PREFIXE_API;
@@ -22,9 +22,7 @@ export const PREFIXE_API_CLIENT = PREFIXE_API;
 export const DELAI_MAX_REQUETE_MS = 15_000;
 
 /** Codes HTTP traités comme « service indisponible » (`502` / `504` Nginx, `ADR-006`). */
-export const STATUTS_SERVICE_INDISPONIBLE: readonly number[] = Object.freeze([
-  502, 504,
-]);
+export const STATUTS_SERVICE_INDISPONIBLE: readonly number[] = Object.freeze([502, 504]);
 
 /** Chemin de la sonde légère de santé utilisée au démarrage et à la reprise réseau. */
 export const CHEMIN_SONDE_SANTE = API_SANTE;

@@ -12,22 +12,22 @@ import {
   API_AUTH_REINITIALISATION,
   API_AUTH_REINITIALISATION_CONFIRMATION,
   API_SESSION,
-} from "@meteosport/shared/constants/api-paths.constants.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
 import {
   NIVEAU_ACCES_PUBLIC,
   NIVEAU_ACCES_UTILISATEUR,
-} from "@meteosport/shared/constants/role.constants.js";
+} from '@meteosport/shared/constants/role.constants.js';
 import {
   creerSchemaConfirmationReinitialisation,
   creerSchemaInscription,
   schemaConnexion,
   schemaDemandeReinitialisation,
-} from "@meteosport/shared/schemas/auth.schema.js";
-import type { ReglesMotDePasse } from "@meteosport/shared/types/auth.types.js";
+} from '@meteosport/shared/schemas/auth.schema.js';
+import type { ReglesMotDePasse } from '@meteosport/shared/types/auth.types.js';
 
-import type { ControleurAuth } from "../controllers/auth.controller.js";
-import { creerMiddlewareValidation } from "../middlewares/request-validation.middleware.js";
-import type { DefinitionRoute } from "../types/http.types.js";
+import type { ControleurAuth } from '../controllers/auth.controller.js';
+import { creerMiddlewareValidation } from '../middlewares/request-validation.middleware.js';
+import type { DefinitionRoute } from '../types/http.types.js';
 
 /** Dépendances injectées pour construire les routes d'authentification. */
 export interface DependancesRoutesAuth {
@@ -44,9 +44,7 @@ export interface DependancesRoutesAuth {
  * @param dependances - Contrôleur auth et règles de mot de passe éventuelles.
  * @returns Liste figée des définitions de routes.
  */
-export function creerRoutesAuth(
-  dependances: DependancesRoutesAuth,
-): readonly DefinitionRoute[] {
+export function creerRoutesAuth(dependances: DependancesRoutesAuth): readonly DefinitionRoute[] {
   const { controleurAuth, reglesMotDePasse } = dependances;
 
   const gestionnairesInscription =
@@ -71,15 +69,15 @@ export function creerRoutesAuth(
 
   return Object.freeze([
     Object.freeze({
-      methode: "GET",
+      methode: 'GET',
       chemin: API_SESSION,
       niveauAcces: NIVEAU_ACCES_PUBLIC,
-      description: "État de la session courante et rôles (200 même anonyme).",
+      description: 'État de la session courante et rôles (200 même anonyme).',
       hasDonneesPersonnelles: true,
       gestionnaires: Object.freeze([controleurAuth.lireSession]),
     }),
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_AUTH_INSCRIPTION,
       niveauAcces: NIVEAU_ACCES_PUBLIC,
       description: "Inscription d'un nouveau compte et ouverture de session.",
@@ -87,10 +85,10 @@ export function creerRoutesAuth(
       gestionnaires: Object.freeze(gestionnairesInscription),
     }),
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_AUTH_CONNEXION,
       niveauAcces: NIVEAU_ACCES_PUBLIC,
-      description: "Connexion par identifiant et mot de passe.",
+      description: 'Connexion par identifiant et mot de passe.',
       hasDonneesPersonnelles: true,
       gestionnaires: Object.freeze([
         creerMiddlewareValidation({ corps: schemaConnexion }),
@@ -98,19 +96,18 @@ export function creerRoutesAuth(
       ]),
     }),
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_AUTH_DECONNEXION,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Déconnexion, destruction de session et Clear-Site-Data.",
+      description: 'Déconnexion, destruction de session et Clear-Site-Data.',
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([controleurAuth.deconnecter]),
     }),
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_AUTH_REINITIALISATION,
       niveauAcces: NIVEAU_ACCES_PUBLIC,
-      description:
-        "Demande de lien de réinitialisation (réponse identique sans fuite).",
+      description: 'Demande de lien de réinitialisation (réponse identique sans fuite).',
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([
         creerMiddlewareValidation({ corps: schemaDemandeReinitialisation }),
@@ -118,11 +115,10 @@ export function creerRoutesAuth(
       ]),
     }),
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_AUTH_REINITIALISATION_CONFIRMATION,
       niveauAcces: NIVEAU_ACCES_PUBLIC,
-      description:
-        "Confirmation de réinitialisation du mot de passe par jeton.",
+      description: 'Confirmation de réinitialisation du mot de passe par jeton.',
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze(gestionnairesConfirmationReinit),
     }),

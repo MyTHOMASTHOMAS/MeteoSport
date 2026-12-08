@@ -3,22 +3,18 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
-import {
-  useInRouterContext,
-  useNavigate,
-  useSearchParams,
-} from "react-router-dom";
+import type { JSX } from 'react';
+import { useInRouterContext, useNavigate, useSearchParams } from 'react-router-dom';
 
-import { LoginForm } from "../components/features/auth/login-form.js";
-import { Card } from "../components/ui/card.js";
+import { LoginForm } from '../components/features/auth/login-form.js';
+import { Card } from '../components/ui/card.js';
 import {
   PARAM_MOTIF_REDIRECTION,
   ROUTE_ACCUEIL,
   ROUTE_INSCRIPTION,
   ROUTE_REINITIALISATION_DEMANDE,
-} from "../constants/routes.constants.js";
-import styles from "./pages.module.css";
+} from '../constants/routes.constants.js';
+import styles from './pages.module.css';
 
 interface LoginPageContenuProps {
   readonly motifRedirection: string | null;
@@ -32,9 +28,7 @@ function LoginPageContenu(props: LoginPageContenuProps): JSX.Element {
     <section className={styles.page} aria-label="Connexion">
       <header className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Connexion</h1>
-        <p className={styles.pageSubtitle}>
-          Accédez à vos prévisions trail, pêche et comparateur.
-        </p>
+        <p className={styles.pageSubtitle}>Accédez à vos prévisions trail, pêche et comparateur.</p>
       </header>
       <Card>
         <LoginForm

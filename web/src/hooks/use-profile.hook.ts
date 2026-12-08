@@ -11,8 +11,8 @@ import type {
   DemandeConsentement,
   Profil,
   ValeursForme,
-} from "@meteosport/shared/types/profile.types.js";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/profile.types.js';
+import { useCallback, useState } from 'react';
 
 import {
   lireConsentement,
@@ -21,10 +21,10 @@ import {
   modifierConsentement,
   modifierProfil,
   retirerConsentement,
-} from "../api/me.api.js";
-import { profileStore } from "../stores/profile.store.js";
-import type { EchecHttp, ResultatHttp } from "../types/http.types.js";
-import { useStore } from "./use-store.hook.js";
+} from '../api/me.api.js';
+import { profileStore } from '../stores/profile.store.js';
+import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
+import { useStore } from './use-store.hook.js';
 
 /** Interface publique retournée par `useProfile`. */
 export interface EtatHookProfil {
@@ -45,9 +45,7 @@ export interface EtatHookProfil {
   /** Charge le consentement et son historique depuis `/api/moi/consentement`. */
   readonly chargerConsentement: () => Promise<ResultatHttp<Consentement>>;
   /** Enregistre les données de forme physique du profil. */
-  readonly enregistrerProfil: (
-    corps: Partial<ValeursForme>,
-  ) => Promise<ResultatHttp<Profil>>;
+  readonly enregistrerProfil: (corps: Partial<ValeursForme>) => Promise<ResultatHttp<Profil>>;
   /** Met à jour le classement ordonné des sports favoris. */
   readonly enregistrerClassement: (
     corps: DemandeClassement,
@@ -69,8 +67,8 @@ export interface EtatHookProfil {
  * @returns Message lisible.
  */
 function messageEchecProfil(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
-    return "Connexion réseau indisponible.";
+  if (echec.type === 'hors_connexion') {
+    return 'Connexion réseau indisponible.';
   }
   return echec.message;
 }
@@ -102,9 +100,7 @@ export function useProfile(): EtatHookProfil {
     }
   }, []);
 
-  const chargerConsentement = useCallback(async (): Promise<
-    ResultatHttp<Consentement>
-  > => {
+  const chargerConsentement = useCallback(async (): Promise<ResultatHttp<Consentement>> => {
     setIsChargement(true);
     setErreur(null);
     try {
@@ -142,17 +138,13 @@ export function useProfile(): EtatHookProfil {
   const enregistrerClassement = useCallback(
     async (
       corps: DemandeClassement,
-    ): Promise<
-      ResultatHttp<{ readonly classementSports: ClassementSports }>
-    > => {
+    ): Promise<ResultatHttp<{ readonly classementSports: ClassementSports }>> => {
       setIsEnregistrement(true);
       setErreur(null);
       try {
         const resultat = await modifierClassementSports(corps);
         if (resultat.ok) {
-          profileStore.definirClassementSports(
-            resultat.donnees.classementSports,
-          );
+          profileStore.definirClassementSports(resultat.donnees.classementSports);
           return resultat;
         }
         setErreur(messageEchecProfil(resultat));
@@ -183,9 +175,7 @@ export function useProfile(): EtatHookProfil {
     [],
   );
 
-  const revoquerConsentement = useCallback(async (): Promise<
-    ResultatHttp<Consentement>
-  > => {
+  const revoquerConsentement = useCallback(async (): Promise<ResultatHttp<Consentement>> => {
     setIsEnregistrement(true);
     setErreur(null);
     try {

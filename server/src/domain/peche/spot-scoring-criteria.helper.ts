@@ -18,29 +18,21 @@ import {
   STATUT_CRITERE_INDISPONIBLE,
   STATUT_CRITERE_RETIRE,
   type CriterePeche,
-} from "@meteosport/shared/constants/fishing.constants.js";
-import { ETAT_FRAICHEUR_COURANTE } from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/fishing.constants.js';
+import { ETAT_FRAICHEUR_COURANTE } from '@meteosport/shared/constants/weather.constants.js';
 import type {
   BAREME_PECHE_DEFAUT,
   DonneesSpotPeche,
   EvaluationCritereSpot,
   SpotPecheEntree,
-} from "./spot-scoring.types.js";
-import {
-  estimerClariteEau,
-  type ResultatClariteEau,
-} from "./water-clarity.engine.js";
+} from './spot-scoring.types.js';
+import { estimerClariteEau, type ResultatClariteEau } from './water-clarity.engine.js';
 
 function estSourceFraiche(etat: string | null | undefined): boolean {
-  return (
-    etat === undefined || etat === null || etat === ETAT_FRAICHEUR_COURANTE
-  );
+  return etat === undefined || etat === null || etat === ETAT_FRAICHEUR_COURANTE;
 }
 
-function critereRetire(
-  critere: CriterePeche,
-  isEstimation: boolean,
-): EvaluationCritereSpot {
+function critereRetire(critere: CriterePeche, isEstimation: boolean): EvaluationCritereSpot {
   return Object.freeze({
     critere,
     statut: STATUT_CRITERE_RETIRE,
@@ -77,7 +69,7 @@ function evaluerVent(
   const dateMaj = donnees.dateMiseAJourVent ?? null;
   if (
     !estSourceFraiche(donnees.ventEtat) ||
-    typeof donnees.ventKmH !== "number" ||
+    typeof donnees.ventKmH !== 'number' ||
     !Number.isFinite(donnees.ventKmH)
   ) {
     return critereIndisponible(CRITERE_VENT, dateMaj, false);
@@ -98,8 +90,7 @@ function evaluerVent(
       scoreNormalise: score,
     });
   }
-  const ratio =
-    v >= minDef ? 0 : 1 - (v - maxFav) / Math.max(1, minDef - maxFav);
+  const ratio = v >= minDef ? 0 : 1 - (v - maxFav) / Math.max(1, minDef - maxFav);
   return Object.freeze({
     critere: CRITERE_VENT,
     statut: STATUT_CRITERE_EVALUE,
@@ -119,7 +110,7 @@ function evaluerHoule(
   const dateMaj = donnees.dateMiseAJourHoule ?? null;
   if (
     !estSourceFraiche(donnees.houleEtat) ||
-    typeof donnees.houleM !== "number" ||
+    typeof donnees.houleM !== 'number' ||
     !Number.isFinite(donnees.houleM)
   ) {
     return critereIndisponible(CRITERE_HOULE, dateMaj, false);
@@ -127,9 +118,7 @@ function evaluerHoule(
   const h = donnees.houleM;
   const maxFav = bareme.houle.favorableMaxM;
   const favorable = h <= maxFav;
-  const score = favorable
-    ? Number((100 - (h / Math.max(0.1, maxFav)) * 20).toFixed(2))
-    : 0;
+  const score = favorable ? Number((100 - (h / Math.max(0.1, maxFav)) * 20).toFixed(2)) : 0;
   return Object.freeze({
     critere: CRITERE_HOULE,
     statut: STATUT_CRITERE_EVALUE,
@@ -151,14 +140,14 @@ function evaluerMaree(
   const dateMaj = donnees.dateMiseAJourMaree ?? null;
   if (
     !estSourceFraiche(donnees.mareeEtat) ||
-    typeof donnees.mareeTendance !== "string" ||
-    donnees.mareeTendance.trim() === ""
+    typeof donnees.mareeTendance !== 'string' ||
+    donnees.mareeTendance.trim() === ''
   ) {
     return critereIndisponible(CRITERE_MAREE, dateMaj, true);
   }
   const tendance = donnees.mareeTendance.trim();
   const favorable = bareme.maree.tendancesFavorables.includes(tendance);
-  const score = favorable ? 100 : tendance === "etale" ? 50 : 0;
+  const score = favorable ? 100 : tendance === 'etale' ? 50 : 0;
   return Object.freeze({
     critere: CRITERE_MAREE,
     statut: STATUT_CRITERE_EVALUE,
@@ -180,7 +169,7 @@ function evaluerSolunaire(
   const dateMaj = donnees.dateMiseAJourSolunaire ?? null;
   if (
     !estSourceFraiche(donnees.solunaireEtat) ||
-    typeof donnees.solunaireCoefficient !== "number" ||
+    typeof donnees.solunaireCoefficient !== 'number' ||
     !Number.isFinite(donnees.solunaireCoefficient)
   ) {
     return critereIndisponible(CRITERE_SOLUNAIRE, dateMaj, true);
@@ -212,7 +201,7 @@ function evaluerPluie(
   const dateMaj = donnees.dateMiseAJourPluie ?? null;
   if (
     !estSourceFraiche(donnees.pluieEtat) ||
-    typeof donnees.pluieMmH !== "number" ||
+    typeof donnees.pluieMmH !== 'number' ||
     !Number.isFinite(donnees.pluieMmH)
   ) {
     return critereIndisponible(CRITERE_PLUIE, dateMaj, false);
@@ -220,9 +209,7 @@ function evaluerPluie(
   const p = donnees.pluieMmH;
   const maxFav = bareme.pluie.favorableMaxMmH;
   const favorable = p <= maxFav;
-  const score = favorable
-    ? Number((100 - (p / Math.max(0.1, maxFav)) * 20).toFixed(2))
-    : 0;
+  const score = favorable ? Number((100 - (p / Math.max(0.1, maxFav)) * 20).toFixed(2)) : 0;
   return Object.freeze({
     critere: CRITERE_PLUIE,
     statut: STATUT_CRITERE_EVALUE,
@@ -282,15 +269,11 @@ export function evaluerCriteresSpot(
         });
 
   const criteres: readonly EvaluationCritereSpot[] = Object.freeze([
-    retires.has(CRITERE_VENT)
-      ? critereRetire(CRITERE_VENT, false)
-      : evaluerVent(donnees, bareme),
+    retires.has(CRITERE_VENT) ? critereRetire(CRITERE_VENT, false) : evaluerVent(donnees, bareme),
     retires.has(CRITERE_HOULE)
       ? critereRetire(CRITERE_HOULE, false)
       : evaluerHoule(donnees, bareme),
-    retires.has(CRITERE_MAREE)
-      ? critereRetire(CRITERE_MAREE, true)
-      : evaluerMaree(donnees, bareme),
+    retires.has(CRITERE_MAREE) ? critereRetire(CRITERE_MAREE, true) : evaluerMaree(donnees, bareme),
     retires.has(CRITERE_SOLUNAIRE)
       ? critereRetire(CRITERE_SOLUNAIRE, true)
       : evaluerSolunaire(donnees, bareme),

@@ -9,16 +9,16 @@
  * @packageDocumentation
  */
 
-import type { CriterePeche } from "@meteosport/shared/constants/fishing.constants.js";
-import type { Activite } from "@meteosport/shared/constants/sport.constants.js";
-import type { NiveauVerdict } from "@meteosport/shared/constants/verdict.constants.js";
+import type { CriterePeche } from '@meteosport/shared/constants/fishing.constants.js';
+import type { Activite } from '@meteosport/shared/constants/sport.constants.js';
+import type { NiveauVerdict } from '@meteosport/shared/constants/verdict.constants.js';
 import type {
   EtatFraicheur,
   MotifIndisponibiliteMeteo,
   NiveauVigilance,
   TypeDonneeExterne,
   TypeSecteur,
-} from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
 
 /** Fraîcheur d'une donnée externe. */
 export interface FraicheurComparateur {

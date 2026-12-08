@@ -7,12 +7,12 @@
  *
  * @packageDocumentation
  */
-import type { RoleCompte } from "@meteosport/shared/constants/role.constants.js";
-import type { EtatSession } from "@meteosport/shared/types/auth.types.js";
+import type { RoleCompte } from '@meteosport/shared/constants/role.constants.js';
+import type { EtatSession } from '@meteosport/shared/types/auth.types.js';
 
-import type { DepotComptes } from "../../types/account-repository.types.js";
-import type { CompteAuthentifie } from "../../types/http.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
+import type { DepotComptes } from '../../types/account-repository.types.js';
+import type { CompteAuthentifie } from '../../types/http.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
 
 /** Compte relu en base pour le contexte de requête et l'état de session. */
 export interface CompteSessionRelu extends CompteAuthentifie {
@@ -25,7 +25,7 @@ export interface CompteSessionRelu extends CompteAuthentifie {
 /** Dépendances injectées du service de relecture du compte de session. */
 export interface DependancesServiceCompteSession {
   /** Dépôt des comptes (lecture par identifiant). */
-  readonly depotComptes: Pick<DepotComptes, "lireCompteParId">;
+  readonly depotComptes: Pick<DepotComptes, 'lireCompteParId'>;
   /** Journaliseur structuré optionnel. */
   readonly journaliseur?: Journaliseur;
 }
@@ -39,9 +39,7 @@ export interface ServiceCompteSession {
    * @param compteId - Identifiant du compte lu dans le cookie de session.
    * @returns Le compte relu (`id`, `identifiant`, `roles`) ou `null`.
    */
-  readonly relireCompte: (
-    compteId: string | undefined | null,
-  ) => Promise<CompteSessionRelu | null>;
+  readonly relireCompte: (compteId: string | undefined | null) => Promise<CompteSessionRelu | null>;
 
   /**
    * Construit l'état de session public (`GET /api/session`) à partir d'un
@@ -50,9 +48,7 @@ export interface ServiceCompteSession {
    * @param compte - Compte relu ou `null` si session absente ou invalide.
    * @returns L'état de session conforme à `schemaEtatSession`.
    */
-  readonly construireEtatSession: (
-    compte: CompteSessionRelu | null,
-  ) => EtatSession;
+  readonly construireEtatSession: (compte: CompteSessionRelu | null) => EtatSession;
 }
 
 /** Etat de session anonyme figé. */
@@ -60,7 +56,7 @@ export interface ServiceCompteSession {
 const ETAT_SESSION_ABSENTE: EtatSession = Object.freeze({
   connecte: false,
   identifiant: null,
-  roles: Object.freeze([] as EtatSession["roles"]) as EtatSession["roles"],
+  roles: Object.freeze([] as EtatSession['roles']) as EtatSession['roles'],
 });
 
 /**
@@ -77,16 +73,13 @@ export function creerServiceCompteSession(
   const relireCompte = async (
     compteId: string | undefined | null,
   ): Promise<CompteSessionRelu | null> => {
-    if (typeof compteId !== "string" || compteId.length === 0) {
+    if (typeof compteId !== 'string' || compteId.length === 0) {
       return null;
     }
 
     const compte = await depotComptes.lireCompteParId(compteId);
     if (compte === null) {
-      journaliseur?.info(
-        { compteId },
-        "Compte absent en base : session invalidée.",
-      );
+      journaliseur?.info({ compteId }, 'Compte absent en base : session invalidée.');
       return null;
     }
 
@@ -97,9 +90,7 @@ export function creerServiceCompteSession(
     });
   };
 
-  const construireEtatSession = (
-    compte: CompteSessionRelu | null,
-  ): EtatSession => {
+  const construireEtatSession = (compte: CompteSessionRelu | null): EtatSession => {
     if (compte === null) {
       return ETAT_SESSION_ABSENTE;
     }

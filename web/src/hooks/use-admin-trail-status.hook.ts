@@ -4,18 +4,15 @@
  *
  * @packageDocumentation
  */
-import type {
-  DemandeForcage,
-  Forcage,
-} from "@meteosport/shared/types/admin.types.js";
-import { useCallback, useState } from "react";
+import type { DemandeForcage, Forcage } from '@meteosport/shared/types/admin.types.js';
+import { useCallback, useState } from 'react';
 
 import {
   forcerEtatSentier,
   type ReponseRetraitForcage,
   retirerForcageSentier,
-} from "../api/admin.api.js";
-import type { EchecHttp, ResultatHttp } from "../types/http.types.js";
+} from '../api/admin.api.js';
+import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
 
 /** Interface publique retournée par `useAdminTrailStatus`. */
 export interface EtatHookForcageSentier {
@@ -31,9 +28,7 @@ export interface EtatHookForcageSentier {
     corps: DemandeForcage,
   ) => Promise<ResultatHttp<Forcage>>;
   /** Lève le forçage en cours sur le sentier ciblé. */
-  readonly leverForcage: (
-    sentierId: string,
-  ) => Promise<ResultatHttp<ReponseRetraitForcage>>;
+  readonly leverForcage: (sentierId: string) => Promise<ResultatHttp<ReponseRetraitForcage>>;
 }
 
 /**
@@ -43,8 +38,8 @@ export interface EtatHookForcageSentier {
  * @returns Message utilisateur.
  */
 function messageEchecForcage(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
-    return "Connexion réseau indisponible.";
+  if (echec.type === 'hors_connexion') {
+    return 'Connexion réseau indisponible.';
   }
   return echec.message;
 }
@@ -60,10 +55,7 @@ export function useAdminTrailStatus(): EtatHookForcageSentier {
   const [erreur, setErreur] = useState<string | null>(null);
 
   const forcerSentier = useCallback(
-    async (
-      sentierId: string,
-      corps: DemandeForcage,
-    ): Promise<ResultatHttp<Forcage>> => {
+    async (sentierId: string, corps: DemandeForcage): Promise<ResultatHttp<Forcage>> => {
       setIsEnCours(true);
       setErreur(null);
       try {

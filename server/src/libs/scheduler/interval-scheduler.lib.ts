@@ -10,7 +10,7 @@ import type {
   Planificateur,
   ProgrammationTache,
   TachePeriodique,
-} from "../../types/scheduler.types.js";
+} from '../../types/scheduler.types.js';
 
 /** État interne d'une tâche programmée. */
 type EtatTache = {
@@ -61,10 +61,7 @@ function couper(etat: EtatTache): void {
  * @param taches - Registre des tâches actives.
  * @param programmation - Programmation à installer.
  */
-function installer(
-  taches: Map<string, EtatTache>,
-  programmation: ProgrammationTache,
-): void {
+function installer(taches: Map<string, EtatTache>, programmation: ProgrammationTache): void {
   const etat: EtatTache = {
     nom: programmation.nom,
     tache: programmation.tache,
@@ -91,12 +88,9 @@ export function creerPlanificateurIntervalle(): Planificateur {
   const taches = new Map<string, EtatTache>();
 
   const programmer = (programmation: ProgrammationTache): void => {
-    if (
-      !Number.isFinite(programmation.intervalleMs) ||
-      programmation.intervalleMs <= 0
-    ) {
+    if (!Number.isFinite(programmation.intervalleMs) || programmation.intervalleMs <= 0) {
       throw new RangeError(
-        "Intervalle de tâche invalide : nombre de millisecondes strictement positif attendu.",
+        'Intervalle de tâche invalide : nombre de millisecondes strictement positif attendu.',
       );
     }
     const existante = taches.get(programmation.nom);

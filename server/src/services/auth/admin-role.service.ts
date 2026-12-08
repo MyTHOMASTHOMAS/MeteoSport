@@ -9,16 +9,16 @@
 import {
   ROLE_ADMINISTRATEUR,
   type RoleCompte,
-} from "@meteosport/shared/constants/role.constants.js";
-import { schemaIdentifiantCompte } from "@meteosport/shared/schemas/auth.schema.js";
+} from '@meteosport/shared/constants/role.constants.js';
+import { schemaIdentifiantCompte } from '@meteosport/shared/schemas/auth.schema.js';
 
-import type { DepotComptes } from "../../types/account-repository.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
+import type { DepotComptes } from '../../types/account-repository.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
 import {
   ErreurIntrouvable,
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
-} from "../../utils/app-error.utils.js";
+} from '../../utils/app-error.utils.js';
 
 /** Résultat d'une attribution ou d'un retrait du rôle `administrateur`. */
 export interface ResultatModificationRoleAdmin {
@@ -35,10 +35,7 @@ export interface ResultatModificationRoleAdmin {
 /** Dépendances injectées du service de gestion du rôle administrateur. */
 export interface DependancesServiceRoleAdmin {
   /** Dépôt des comptes (lecture par courriel, ajout et retrait de rôle). */
-  readonly depotComptes: Pick<
-    DepotComptes,
-    "lireCompteParEmail" | "ajouterRole" | "retirerRole"
-  >;
+  readonly depotComptes: Pick<DepotComptes, 'lireCompteParEmail' | 'ajouterRole' | 'retirerRole'>;
   /** Journaliseur structuré optionnel. */
   readonly journaliseur?: Journaliseur;
 }
@@ -82,7 +79,7 @@ export interface ServiceRoleAdmin {
  * @throws {ErreurIntrouvable} Si le compte n'existe pas (`404`).
  */
 async function chargerCompteCible(
-  depotComptes: Pick<DepotComptes, "lireCompteParEmail">,
+  depotComptes: Pick<DepotComptes, 'lireCompteParEmail'>,
   identifiant: string,
 ) {
   const analyse = schemaIdentifiantCompte.safeParse(identifiant);
@@ -93,9 +90,7 @@ async function chargerCompteCible(
 
   const compte = await depotComptes.lireCompteParEmail(analyse.data);
   if (compte === null) {
-    throw new ErreurIntrouvable(
-      "Aucun compte ne correspond à cet identifiant.",
-    );
+    throw new ErreurIntrouvable('Aucun compte ne correspond à cet identifiant.');
   }
   return compte;
 }
@@ -106,9 +101,7 @@ async function chargerCompteCible(
  * @param dependances - Dépôt des comptes et journaliseur injectés.
  * @returns L'instance figée du service.
  */
-export function creerServiceRoleAdmin(
-  dependances: DependancesServiceRoleAdmin,
-): ServiceRoleAdmin {
+export function creerServiceRoleAdmin(dependances: DependancesServiceRoleAdmin): ServiceRoleAdmin {
   const { depotComptes, journaliseur } = dependances;
 
   const ajouterRoleAdministrateur = async (
@@ -125,7 +118,7 @@ export function creerServiceRoleAdmin(
     }
 
     await depotComptes.ajouterRole(compte.id, ROLE_ADMINISTRATEUR);
-    journaliseur?.info({ compteId: compte.id }, "Rôle administrateur ajouté.");
+    journaliseur?.info({ compteId: compte.id }, 'Rôle administrateur ajouté.');
     return Object.freeze({
       compteId: compte.id,
       identifiant: compte.email,
@@ -148,13 +141,11 @@ export function creerServiceRoleAdmin(
     }
 
     await depotComptes.retirerRole(compte.id, ROLE_ADMINISTRATEUR);
-    journaliseur?.info({ compteId: compte.id }, "Rôle administrateur retiré.");
+    journaliseur?.info({ compteId: compte.id }, 'Rôle administrateur retiré.');
     return Object.freeze({
       compteId: compte.id,
       identifiant: compte.email,
-      roles: Object.freeze(
-        compte.roles.filter((role) => role !== ROLE_ADMINISTRATEUR),
-      ),
+      roles: Object.freeze(compte.roles.filter((role) => role !== ROLE_ADMINISTRATEUR)),
       modifie: true,
     });
   };

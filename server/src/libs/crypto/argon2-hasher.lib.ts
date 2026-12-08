@@ -7,15 +7,11 @@
  *
  * @packageDocumentation
  */
-import {
-  argon2id,
-  hash as hasherArgon2,
-  verify as verifierArgon2,
-} from "argon2";
+import { argon2id, hash as hasherArgon2, verify as verifierArgon2 } from 'argon2';
 
-import type { HacheurMotDePasse } from "../../types/password-hasher.types.js";
+import type { HacheurMotDePasse } from '../../types/password-hasher.types.js';
 
-import { creerGenerateurJeton } from "./random-token.lib.js";
+import { creerGenerateurJeton } from './random-token.lib.js';
 
 /** Paramètres Argon2id injectés (ex. OWASP : 19 456 Kio, 2 itérations, p=1). */
 export interface ParametresArgon2id {
@@ -40,10 +36,7 @@ export interface HacheurArgon2 {
   /** Hache un mot de passe en clair (Argon2id, sel aléatoire). */
   readonly hacher: (motDePasse: string) => Promise<string>;
   /** Vérifie un mot de passe en clair contre un haché. */
-  readonly verifier: (
-    empreinte: string,
-    motDePasse: string,
-  ) => Promise<boolean>;
+  readonly verifier: (empreinte: string, motDePasse: string) => Promise<boolean>;
   /**
    * Exécute une vérification Argon2id contre un haché factice interne
    * (identifiant inconnu) pour égaliser le temps de réponse, puis renvoie
@@ -53,7 +46,7 @@ export interface HacheurArgon2 {
 }
 
 /** Mot de passe source du haché factice (jamais un mot de passe utilisateur). */
-const SOURCE_HACHE_FACTICE = "\0meteosport-identifiant-inconnu\0";
+const SOURCE_HACHE_FACTICE = '\0meteosport-identifiant-inconnu\0';
 
 /**
  * Valide les paramètres Argon2id.
@@ -72,7 +65,7 @@ function assertParametresArgon2(parametres: ParametresArgon2id): void {
     parallelism <= 0
   ) {
     throw new RangeError(
-      "Paramètres Argon2id invalides : memoryCost, timeCost et parallelism doivent être des entiers strictement positifs.",
+      'Paramètres Argon2id invalides : memoryCost, timeCost et parallelism doivent être des entiers strictement positifs.',
     );
   }
 }
@@ -84,9 +77,7 @@ function assertParametresArgon2(parametres: ParametresArgon2id): void {
  * @returns Le hacheur figé, avec `verifierFactice`.
  * @throws {RangeError} Si les paramètres sont invalides.
  */
-export function creerHacheurArgon2(
-  parametres: ParametresArgon2id,
-): HacheurArgon2 {
+export function creerHacheurArgon2(parametres: ParametresArgon2id): HacheurArgon2 {
   assertParametresArgon2(parametres);
   const optionsHash = {
     type: argon2id,
@@ -105,8 +96,7 @@ export function creerHacheurArgon2(
   }
 
   return Object.freeze({
-    hacher: (motDePasse: string): Promise<string> =>
-      hasherArgon2(motDePasse, optionsHash),
+    hacher: (motDePasse: string): Promise<string> => hasherArgon2(motDePasse, optionsHash),
     verifier: (empreinte: string, motDePasse: string): Promise<boolean> =>
       verifierArgon2(empreinte, motDePasse),
     verifierFactice: async (motDePasse: string): Promise<boolean> => {
@@ -119,8 +109,7 @@ export function creerHacheurArgon2(
 }
 
 /** Port `HacheurMotDePasse` enrichi de la parade anti-énumération. */
-export type HacheurMotDePasseComplet = HacheurMotDePasse &
-  Pick<HacheurArgon2, "verifierFactice">;
+export type HacheurMotDePasseComplet = HacheurMotDePasse & Pick<HacheurArgon2, 'verifierFactice'>;
 
 /**
  * Crée le port complet `HacheurMotDePasse` (Argon2id + jetons SHA-256),

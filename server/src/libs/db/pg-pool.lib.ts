@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-import { Pool, type PoolClient, type QueryResultRow } from "pg";
+import { Pool, type PoolClient, type QueryResultRow } from 'pg';
 
 import type {
   AccesBdd,
@@ -15,7 +15,7 @@ import type {
   ResultatRequete,
   TravailTransactionnel,
   ValeursSql,
-} from "../../types/database.types.js";
+} from '../../types/database.types.js';
 
 /** Options de création du pool (chaîne reçue déjà validée par `config/`). */
 export interface OptionsAccesBdd {
@@ -65,7 +65,7 @@ function adapterExecuteur(cible: CibleRequete): ExecuteurRequetes {
  */
 export function creerAccesBdd(options: OptionsAccesBdd): AccesBdd {
   if (options.urlConnexion.trim().length === 0) {
-    throw new Error("URL de connexion PostgreSQL manquante.");
+    throw new Error('URL de connexion PostgreSQL manquante.');
   }
 
   const pool = new Pool({
@@ -75,18 +75,16 @@ export function creerAccesBdd(options: OptionsAccesBdd): AccesBdd {
 
   const executeur = adapterExecuteur(pool);
 
-  const transaction = async <T>(
-    travail: TravailTransactionnel<T>,
-  ): Promise<T> => {
+  const transaction = async <T>(travail: TravailTransactionnel<T>): Promise<T> => {
     const client: PoolClient = await pool.connect();
     try {
-      await client.query("BEGIN");
+      await client.query('BEGIN');
       const valeur = await travail(adapterExecuteur(client));
-      await client.query("COMMIT");
+      await client.query('COMMIT');
       return valeur;
     } catch (cause) {
       try {
-        await client.query("ROLLBACK");
+        await client.query('ROLLBACK');
       } catch {
         // La transaction est déjà annulée ou le client est hors service.
       }

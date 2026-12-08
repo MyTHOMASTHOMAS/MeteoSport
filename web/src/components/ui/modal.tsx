@@ -3,9 +3,9 @@
  *
  * @packageDocumentation
  */
-import { type JSX, type ReactNode, useEffect, useId } from "react";
+import { type JSX, type ReactNode, useEffect, useId } from 'react';
 
-import styles from "./modal.module.css";
+import styles from './modal.module.css';
 
 /** Propriétés du composant {@link Modal}. */
 export interface ModalProps {
@@ -32,13 +32,13 @@ export function Modal(props: ModalProps): JSX.Element | null {
       return undefined;
     }
     function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         onClose();
       }
     }
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
 
@@ -55,12 +55,7 @@ export function Modal(props: ModalProps): JSX.Element | null {
         }
       }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className={styles.dialog}
-      >
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={styles.dialog}>
         <header className={styles.header}>
           <h2 id={titleId} className={styles.title}>
             {props.title}
@@ -68,16 +63,14 @@ export function Modal(props: ModalProps): JSX.Element | null {
           <button
             type="button"
             className={styles.closeButton}
-            aria-label={props.closeLabel ?? "Fermer"}
+            aria-label={props.closeLabel ?? 'Fermer'}
             onClick={onClose}
           >
             ×
           </button>
         </header>
         <div>{props.children}</div>
-        {props.footer ? (
-          <footer className={styles.footer}>{props.footer}</footer>
-        ) : null}
+        {props.footer ? <footer className={styles.footer}>{props.footer}</footer> : null}
       </div>
     </div>
   );

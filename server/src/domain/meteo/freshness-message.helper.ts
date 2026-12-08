@@ -18,7 +18,7 @@ import {
   type MotifIndisponibiliteMeteo,
   type TypeDonneeExterne,
   type TypeSecteur,
-} from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
 
 /** Secteur nommé pour un message d'indisponibilité (`SPEC-METEO-06`). */
 export interface SecteurMessage {
@@ -35,7 +35,7 @@ export interface SecteurMessage {
 /** Entrée de rédaction d'un message d'indisponibilité. */
 export interface EntreeMessageIndisponibilite {
   /** Type de donnée externe concerné. */
-  readonly typeDonnee: TypeDonneeExterne | "points_eau" | "previsions";
+  readonly typeDonnee: TypeDonneeExterne | 'points_eau' | 'previsions';
   /** Secteur nommé selon la nomenclature. */
   readonly secteur: Readonly<SecteurMessage>;
   /** Motif d'indisponibilité. */
@@ -48,25 +48,23 @@ export interface EntreeMessageIndisponibilite {
  * @param typeDonnee - Type externe ou alias métier.
  * @returns Libellé français.
  */
-function libelleTypeDonnee(
-  typeDonnee: EntreeMessageIndisponibilite["typeDonnee"],
-): string {
-  if (typeDonnee === "previsions" || typeDonnee === "pluie") {
-    return "prévisions";
+function libelleTypeDonnee(typeDonnee: EntreeMessageIndisponibilite['typeDonnee']): string {
+  if (typeDonnee === 'previsions' || typeDonnee === 'pluie') {
+    return 'prévisions';
   }
   if (typeDonnee === TYPE_DONNEE_VIGILANCE) {
-    return "vigilances";
+    return 'vigilances';
   }
   if (typeDonnee === TYPE_DONNEE_HOULE || typeDonnee === TYPE_DONNEE_MAREE) {
-    return "données marines";
+    return 'données marines';
   }
   if (typeDonnee === TYPE_DONNEE_ETAT_SENTIER) {
-    return "état";
+    return 'état';
   }
-  if (typeDonnee === "points_eau") {
+  if (typeDonnee === 'points_eau') {
     return "points d'eau";
   }
-  return "données";
+  return 'données';
 }
 
 /**
@@ -77,13 +75,13 @@ function libelleTypeDonnee(
  */
 function joindreNoms(noms: readonly string[]): string {
   if (noms.length === 0) {
-    return "";
+    return '';
   }
   if (noms.length === 1) {
-    return noms[0] ?? "";
+    return noms[0] ?? '';
   }
-  const derniers = noms[noms.length - 1] ?? "";
-  const tete = noms.slice(0, -1).join(", ");
+  const derniers = noms[noms.length - 1] ?? '';
+  const tete = noms.slice(0, -1).join(', ');
   return `${tete} et ${derniers}`;
 }
 
@@ -93,14 +91,12 @@ function joindreNoms(noms: readonly string[]): string {
  * @param secteur - Secteur nommé.
  * @returns Noms non vides.
  */
-function nomsSecteurEtDependants(
-  secteur: Readonly<SecteurMessage>,
-): readonly string[] {
+function nomsSecteurEtDependants(secteur: Readonly<SecteurMessage>): readonly string[] {
   const vus = new Set<string>();
   const noms: string[] = [];
   for (const candidat of [secteur.nom, ...(secteur.dependants ?? [])]) {
     const nom = candidat.trim();
-    if (nom === "" || vus.has(nom)) {
+    if (nom === '' || vus.has(nom)) {
       continue;
     }
     vus.add(nom);
@@ -118,7 +114,7 @@ function nomsSecteurEtDependants(
  * @returns Fragment verbal « ne sont pas disponibles ».
  */
 function causeIndisponibilite(_motif: MotifIndisponibiliteMeteo): string {
-  return "ne sont pas disponibles";
+  return 'ne sont pas disponibles';
 }
 
 /**
@@ -128,10 +124,7 @@ function causeIndisponibilite(_motif: MotifIndisponibiliteMeteo): string {
  * @param secteur - Secteur nommé (éventuellement multi-sentiers).
  * @returns Message lisible.
  */
-function messageSentierOuParcours(
-  typeLibelle: string,
-  secteur: Readonly<SecteurMessage>,
-): string {
+function messageSentierOuParcours(typeLibelle: string, secteur: Readonly<SecteurMessage>): string {
   const noms = nomsSecteurEtDependants(secteur);
   if (noms.length > 1) {
     return `Les ${typeLibelle} ne sont pas disponibles pour ${joindreNoms(noms)}.`;
@@ -153,7 +146,7 @@ function messageZone(
   motif: MotifIndisponibiliteMeteo,
 ): string {
   const dependants = joindreNoms(secteur.dependants ?? []);
-  const suite = dependants !== "" ? ` (${dependants})` : "";
+  const suite = dependants !== '' ? ` (${dependants})` : '';
   return `Les ${typeLibelle} ${causeIndisponibilite(motif)} pour la zone « ${secteur.nom} »${suite}.`;
 }
 
@@ -170,18 +163,12 @@ export function formulerMessageIndisponibilite(
   const typeLibelle = libelleTypeDonnee(entree.typeDonnee);
   const secteur = entree.secteur;
   const portion =
-    typeof secteur.portion === "string" && secteur.portion.trim() !== ""
+    typeof secteur.portion === 'string' && secteur.portion.trim() !== ''
       ? secteur.portion.trim()
       : null;
 
-  if (
-    secteur.type === SECTEUR_HORS_ZONE ||
-    entree.motif === MOTIF_METEO_HORS_ZONE
-  ) {
-    const cible =
-      portion !== null
-        ? `« ${secteur.nom} » et ${portion}`
-        : `« ${secteur.nom} »`;
+  if (secteur.type === SECTEUR_HORS_ZONE || entree.motif === MOTIF_METEO_HORS_ZONE) {
+    const cible = portion !== null ? `« ${secteur.nom} » et ${portion}` : `« ${secteur.nom} »`;
     return `La météo n'est pas disponible pour ${cible}, hors des zones météo couvertes.`;
   }
   if (secteur.type === SECTEUR_SPOT) {
@@ -207,7 +194,7 @@ export function formulerMessageIndisponibilite(
  * @returns Message lisible.
  */
 export function formulerMessagePanne(
-  typeDonnee: EntreeMessageIndisponibilite["typeDonnee"],
+  typeDonnee: EntreeMessageIndisponibilite['typeDonnee'],
   secteur: Readonly<SecteurMessage>,
 ): string {
   if (typeDonnee === TYPE_DONNEE_ETAT_SENTIER) {

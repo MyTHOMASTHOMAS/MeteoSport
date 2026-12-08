@@ -3,10 +3,10 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
+import type { JSX } from 'react';
 
-import { LABEL_CHARGEMENT } from "../../constants/labels.constants.js";
-import styles from "./loader.module.css";
+import { LABEL_CHARGEMENT } from '../../constants/labels.constants.js';
+import styles from './loader.module.css';
 
 /** Propriétés du composant {@link Loader}. */
 export interface LoaderProps {

@@ -14,9 +14,9 @@ import {
   ETAT_FRAICHEUR_INDISPONIBLE,
   ETAT_FRAICHEUR_PERIMEE,
   type EtatFraicheur,
-} from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
 
-import { normaliserPosition } from "./import-check-geometry.helper.js";
+import { normaliserPosition } from './import-check-geometry.helper.js';
 import type {
   DonneeMarineExterne,
   ElementReferentielRattache,
@@ -25,7 +25,7 @@ import type {
   RattachementEtatSentier,
   RattachementMarineSpot,
   ResultatRattachementExterne,
-} from "./external-attach.types.js";
+} from './external-attach.types.js';
 
 export type {
   DonneeMarineExterne,
@@ -35,7 +35,7 @@ export type {
   RattachementEtatSentier,
   RattachementMarineSpot,
   ResultatRattachementExterne,
-} from "./external-attach.types.js";
+} from './external-attach.types.js';
 
 /**
  * Résout un élément par identifiant interne ou alias (jamais par nom).
@@ -68,21 +68,16 @@ function evaluerFraicheurMarine(
   ageMaxHeures: number,
   instant: string | Readonly<Date>,
 ): EtatFraicheur {
-  if (dateMaj === null || dateMaj === "") {
+  if (dateMaj === null || dateMaj === '') {
     return ETAT_FRAICHEUR_INDISPONIBLE;
   }
   const dateSource = new Date(dateMaj);
   const maintenant = instant instanceof Date ? instant : new Date(instant);
-  if (
-    Number.isNaN(dateSource.getTime()) ||
-    Number.isNaN(maintenant.getTime())
-  ) {
+  if (Number.isNaN(dateSource.getTime()) || Number.isNaN(maintenant.getTime())) {
     return ETAT_FRAICHEUR_INDISPONIBLE;
   }
   const ageMs = maintenant.getTime() - dateSource.getTime();
-  return ageMs <= ageMaxHeures * 3_600_000
-    ? ETAT_FRAICHEUR_COURANTE
-    : ETAT_FRAICHEUR_PERIMEE;
+  return ageMs <= ageMaxHeures * 3_600_000 ? ETAT_FRAICHEUR_COURANTE : ETAT_FRAICHEUR_PERIMEE;
 }
 
 /**
@@ -93,8 +88,8 @@ function evaluerFraicheurMarine(
  * @returns `true` si lat/lon coïncident.
  */
 function positionsEgales(
-  a: ElementReferentielRattache["position"],
-  b: ElementReferentielRattache["position"],
+  a: ElementReferentielRattache['position'],
+  b: ElementReferentielRattache['position'],
 ): boolean {
   const na = normaliserPosition(a);
   const nb = normaliserPosition(b);
@@ -145,14 +140,14 @@ function rattacherEtats(
         cibles.add(sid);
       }
     }
-    if (typeof info.externalRef === "string") {
+    if (typeof info.externalRef === 'string') {
       const resolu = resoudreParIdOuAlias(sentiers, info.externalRef);
       if (resolu !== undefined) {
         cibles.add(resolu.id);
       }
     }
-    const etat = typeof info.etat === "string" ? info.etat : null;
-    const date = typeof info.date === "string" ? info.date : null;
+    const etat = typeof info.etat === 'string' ? info.etat : null;
+    const date = typeof info.date === 'string' ? info.date : null;
     for (const sid of cibles) {
       parId.set(
         sid,
@@ -191,9 +186,7 @@ function rattacherMarines(
     spots.map((spot) => {
       const parId = donnees.find((d) => d.spotId === spot.id);
       const parPos = donnees.find(
-        (d) =>
-          d.cleRattachement === "position" &&
-          positionsEgales(d.position, spot.position),
+        (d) => d.cleRattachement === 'position' && positionsEgales(d.position, spot.position),
       );
       const donnee = parId ?? parPos;
       if (donnee === undefined) {
@@ -210,15 +203,13 @@ function rattacherMarines(
           etat,
         });
       }
-      const dateMaj =
-        typeof donnee.dateMiseAJour === "string" ? donnee.dateMiseAJour : null;
+      const dateMaj = typeof donnee.dateMiseAJour === 'string' ? donnee.dateMiseAJour : null;
       const etat =
-        instant !== undefined && typeof ageMaxHeures === "number"
+        instant !== undefined && typeof ageMaxHeures === 'number'
           ? evaluerFraicheurMarine(dateMaj, ageMaxHeures, instant)
           : ETAT_FRAICHEUR_COURANTE;
       const courante = etat === ETAT_FRAICHEUR_COURANTE;
-      const houle =
-        courante && typeof donnee.houleM === "number" ? donnee.houleM : null;
+      const houle = courante && typeof donnee.houleM === 'number' ? donnee.houleM : null;
       return Object.freeze({
         spotId: spot.id,
         id: spot.id,
@@ -247,7 +238,7 @@ export function rattacherDonneesExternes(
   const sentiers = entree.sentiers ?? entree.elements ?? [];
   const spots = entree.spots ?? [];
   const modeMarine =
-    entree.typeDonnee === "marine" ||
+    entree.typeDonnee === 'marine' ||
     (entree.donneesMarines !== undefined && entree.donneesMarines.length > 0);
 
   if (modeMarine) {
@@ -256,15 +247,8 @@ export function rattacherDonneesExternes(
       entree.donneesMarines ??
       (entree.lotInformations as readonly DonneeMarineExterne[] | undefined) ??
       [];
-    const marines = rattacherMarines(
-      cibles,
-      donnees,
-      entree.instant,
-      entree.ageMaxHeures,
-    );
-    const parSpotId = Object.freeze(
-      Object.fromEntries(marines.map((m) => [m.spotId, m])),
-    );
+    const marines = rattacherMarines(cibles, donnees, entree.instant, entree.ageMaxHeures);
+    const parSpotId = Object.freeze(Object.fromEntries(marines.map((m) => [m.spotId, m])));
     return Object.freeze({
       rattachements: marines,
       resultats: marines,
@@ -280,9 +264,7 @@ export function rattacherDonneesExternes(
     (entree.lotInformations as readonly InformationEtatExterne[] | undefined) ??
     [];
   const etats = rattacherEtats(sentiers, infos);
-  const parSentierId = Object.freeze(
-    Object.fromEntries(etats.map((e) => [e.sentierId, e])),
-  );
+  const parSentierId = Object.freeze(Object.fromEntries(etats.map((e) => [e.sentierId, e])));
   return Object.freeze({
     rattachements: etats,
     resultats: etats,

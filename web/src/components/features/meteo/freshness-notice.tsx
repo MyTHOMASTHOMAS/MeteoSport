@@ -4,25 +4,25 @@
  *
  * @packageDocumentation
  */
-import type { Fraicheur } from "@meteosport/shared/types/common.types.js";
-import type { IndisponibiliteSecteur } from "@meteosport/shared/types/weather.types.js";
-import type { JSX } from "react";
+import type { Fraicheur } from '@meteosport/shared/types/common.types.js';
+import type { IndisponibiliteSecteur } from '@meteosport/shared/types/weather.types.js';
+import type { JSX } from 'react';
 
 import {
   formaterDateDonnee,
   presenterFraicheur,
   presenterIndisponibilite,
-} from "../../../utils/freshness-display.utils.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Card } from "../../ui/card.js";
-import styles from "./meteo-features.module.css";
+} from '../../../utils/freshness-display.utils.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Card } from '../../ui/card.js';
+import styles from './meteo-features.module.css';
 
 /** Information de fraîcheur générique rattachée à un élément nommé. */
 export interface InfoFraicheurSecteur {
   readonly element: string;
   readonly dateMiseAJour?: string | null;
   readonly dateReception?: string | null;
-  readonly typeHorodatage?: "mise_a_jour" | "reception" | null;
+  readonly typeHorodatage?: 'mise_a_jour' | 'reception' | null;
   readonly panne?: boolean;
   readonly indisponible?: boolean;
   readonly messagePanne?: string | null;
@@ -41,19 +41,16 @@ export interface FreshnessNoticeProps {
   readonly nomElement?: string;
 }
 
-function formaterDateIsoSimple(
-  iso: string,
-  nature: "producteur" | "reception",
-): string {
+function formaterDateIsoSimple(iso: string, nature: 'producteur' | 'reception'): string {
   return formaterDateDonnee({ date: iso, nature }) ?? iso;
 }
 
 function construireDateInfo(info: InfoFraicheurSecteur): string | null {
   if (info.dateMiseAJour) {
-    return formaterDateIsoSimple(info.dateMiseAJour, "producteur");
+    return formaterDateIsoSimple(info.dateMiseAJour, 'producteur');
   }
   if (info.dateReception) {
-    return formaterDateIsoSimple(info.dateReception, "reception");
+    return formaterDateIsoSimple(info.dateReception, 'reception');
   }
   return null;
 }
@@ -65,9 +62,7 @@ function construireDateInfo(info: InfoFraicheurSecteur): string | null {
  * @param props Propriétés de fraîcheur et d'indisponibilité.
  * @returns Élément JSX ou `null` si aucune information n'est fournie.
  */
-export function FreshnessNotice(
-  props: FreshnessNoticeProps,
-): JSX.Element | null {
+export function FreshnessNotice(props: FreshnessNoticeProps): JSX.Element | null {
   const infos = props.infos ?? [];
   const indisponibilites = props.indisponibilites ?? [];
   const hasGlobal = Boolean(props.fraicheur);
@@ -76,9 +71,7 @@ export function FreshnessNotice(
     return null;
   }
 
-  const globalPres = props.fraicheur
-    ? presenterFraicheur(props.fraicheur)
-    : null;
+  const globalPres = props.fraicheur ? presenterFraicheur(props.fraicheur) : null;
 
   return (
     <Card title="Fraîcheur et disponibilité des données">
@@ -86,7 +79,7 @@ export function FreshnessNotice(
         {globalPres ? (
           <div className={styles.itemCard} data-testid="freshness-global">
             <p className={styles.itemTitle}>
-              {props.nomElement ? `${props.nomElement} — ` : ""}
+              {props.nomElement ? `${props.nomElement} — ` : ''}
               {globalPres.libelleEtat}
             </p>
             {globalPres.dateFormatee ? (
@@ -125,16 +118,12 @@ export function FreshnessNotice(
               data-testid={`freshness-info-${index}`}
             >
               <p className={styles.itemTitle}>{info.element}</p>
-              {dateTexte ? (
-                <p className={styles.metaText}>{dateTexte}</p>
-              ) : null}
+              {dateTexte ? <p className={styles.metaText}>{dateTexte}</p> : null}
               {hasAlerte && info.messagePanne ? (
                 <AlertBanner tone="warning">{info.messagePanne}</AlertBanner>
               ) : null}
               {hasAlerte && info.messageIndisponible ? (
-                <AlertBanner tone="warning">
-                  {info.messageIndisponible}
-                </AlertBanner>
+                <AlertBanner tone="warning">{info.messageIndisponible}</AlertBanner>
               ) : null}
             </div>
           );

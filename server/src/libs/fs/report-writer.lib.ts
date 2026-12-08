@@ -7,16 +7,13 @@
  *
  * @packageDocumentation
  */
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 
-import type {
-  ContenuRapport,
-  LecteurDonneesDemarrage,
-} from "../../types/file-store.types.js";
+import type { ContenuRapport, LecteurDonneesDemarrage } from '../../types/file-store.types.js';
 
 /** Partie « rapports » du port `LecteurDonneesDemarrage`. */
-export type EcrivainRapports = Pick<LecteurDonneesDemarrage, "ecrireRapport">;
+export type EcrivainRapports = Pick<LecteurDonneesDemarrage, 'ecrireRapport'>;
 
 /**
  * Sérialise le contenu d'un rapport : texte brut conservé, autre valeur en
@@ -26,7 +23,7 @@ export type EcrivainRapports = Pick<LecteurDonneesDemarrage, "ecrireRapport">;
  * @returns Le corps du fichier.
  */
 function serialiserRapport(contenu: ContenuRapport): string {
-  if (typeof contenu === "string") {
+  if (typeof contenu === 'string') {
     return contenu;
   }
   return `${JSON.stringify(contenu, null, 2)}\n`;
@@ -40,16 +37,12 @@ function serialiserRapport(contenu: ContenuRapport): string {
  * @returns Une promesse résolue lorsque l'écriture est terminée.
  * @throws {Error} Si le dossier ou le fichier ne peut pas être créé.
  */
-export async function ecrireRapport(
-  chemin: string,
-  contenu: ContenuRapport,
-): Promise<void> {
+export async function ecrireRapport(chemin: string, contenu: ContenuRapport): Promise<void> {
   try {
     await mkdir(dirname(chemin), { recursive: true });
-    await writeFile(chemin, serialiserRapport(contenu), "utf8");
+    await writeFile(chemin, serialiserRapport(contenu), 'utf8');
   } catch (cause) {
-    const detail =
-      cause instanceof Error ? cause.message : "écriture impossible";
+    const detail = cause instanceof Error ? cause.message : 'écriture impossible';
     throw new Error(`Rapport non écrit : ${chemin} (${detail})`, { cause });
   }
 }

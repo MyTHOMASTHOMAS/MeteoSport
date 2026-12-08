@@ -11,9 +11,9 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { ETATS_SENTIER } from "../constants/trail.constants.js";
+import { ETATS_SENTIER } from '../constants/trail.constants.js';
 import {
   schemaDateDonnee,
   schemaDateHeureIso,
@@ -21,7 +21,7 @@ import {
   schemaLigneZ,
   schemaPositionReunion,
   schemaUuid,
-} from "./common.schema.js";
+} from './common.schema.js';
 
 /** Longueur maximale d'un nom d'activité ou de point d'eau (MPD `VARCHAR(200)`). */
 const LONGUEUR_MAX_NOM = 200;
@@ -40,20 +40,14 @@ const schemaNom = z.string().trim().min(1).max(LONGUEUR_MAX_NOM);
  * par les pages des spots du littoral concernés (`REQ-027`, contrainte 10).
  */
 export const TEXTE_INVITATION_REGLEMENTATION_LOCALE =
-  "Avant toute activité, vérifiez sur place la réglementation locale (Réserve naturelle marine, risque requin)." as const;
+  'Avant toute activité, vérifiez sur place la réglementation locale (Réserve naturelle marine, risque requin).' as const;
 
 /** Spot de pêche : identifiant, nom, position précise et commune facultative (`SPEC-REF-02`). */
 export const schemaSpot = z.object({
   id: schemaIdentifiantReferentiel,
   nom: schemaNom,
   position: schemaPositionReunion,
-  commune: z
-    .string()
-    .trim()
-    .min(1)
-    .max(LONGUEUR_MAX_COMMUNE)
-    .nullable()
-    .default(null),
+  commune: z.string().trim().min(1).max(LONGUEUR_MAX_COMMUNE).nullable().default(null),
 });
 
 /**
@@ -72,7 +66,7 @@ export const schemaPointEau = z.object({
     .union([z.string().date(), z.string().datetime({ offset: true })], {
       errorMap: () => ({
         message:
-          "Date de mise à jour de la source invalide : AAAA-MM-JJ ou date ISO 8601 avec fuseau attendue.",
+          'Date de mise à jour de la source invalide : AAAA-MM-JJ ou date ISO 8601 avec fuseau attendue.',
       }),
     })
     .nullable()
@@ -87,10 +81,8 @@ export const schemaPointEau = z.object({
 });
 
 /** Point d'eau canonique gelé en profondeur. */
-type PointEauGele = Readonly<
-  Omit<z.infer<typeof schemaPointEau>, "position" | "sentierIds">
-> & {
-  readonly position: Readonly<z.infer<typeof schemaPointEau>["position"]>;
+type PointEauGele = Readonly<Omit<z.infer<typeof schemaPointEau>, 'position' | 'sentierIds'>> & {
+  readonly position: Readonly<z.infer<typeof schemaPointEau>['position']>;
   readonly sentierIds: readonly string[];
 };
 
@@ -157,7 +149,5 @@ export const schemaPageSentier = z.object({
  */
 export const schemaPageSpot = schemaSpot.extend({
   alertes: schemaAlertesAffichees,
-  invitationReglementationLocale: z
-    .literal(TEXTE_INVITATION_REGLEMENTATION_LOCALE)
-    .nullable(),
+  invitationReglementationLocale: z.literal(TEXTE_INVITATION_REGLEMENTATION_LOCALE).nullable(),
 });

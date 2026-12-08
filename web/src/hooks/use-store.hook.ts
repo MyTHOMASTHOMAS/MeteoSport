@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from 'react';
 
 /** Contrat minimal d'un magasin lisible par `useSyncExternalStore`. */
 export interface SourceMagasin<T> {
@@ -21,9 +21,5 @@ export interface SourceMagasin<T> {
  * @returns Instantané courant de l'état du magasin.
  */
 export function useStore<T>(magasin: SourceMagasin<T>): T {
-  return useSyncExternalStore(
-    magasin.subscribe,
-    magasin.getSnapshot,
-    magasin.getSnapshot,
-  );
+  return useSyncExternalStore(magasin.subscribe, magasin.getSnapshot, magasin.getSnapshot);
 }

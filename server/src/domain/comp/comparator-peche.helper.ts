@@ -9,15 +9,15 @@
  * @packageDocumentation
  */
 
-import type { CriterePeche } from "@meteosport/shared/constants/fishing.constants.js";
-import { ACTIVITE_PECHE } from "@meteosport/shared/constants/sport.constants.js";
+import type { CriterePeche } from '@meteosport/shared/constants/fishing.constants.js';
+import { ACTIVITE_PECHE } from '@meteosport/shared/constants/sport.constants.js';
 import {
   VERDICT_A_RISQUE,
   VERDICT_DEFAVORABLE,
   VERDICT_FAVORABLE,
   type NiveauVerdict,
-} from "@meteosport/shared/constants/verdict.constants.js";
-import { ETAT_FRAICHEUR_COURANTE } from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
+import { ETAT_FRAICHEUR_COURANTE } from '@meteosport/shared/constants/weather.constants.js';
 import {
   calculerScoreCandidat,
   comparerCandidats,
@@ -26,7 +26,7 @@ import {
   trierCriteresUniques,
   trierTextesUniques,
   type CandidatScore,
-} from "./comparator-trail.helper.js";
+} from './comparator-trail.helper.js';
 import type {
   AlertePrioritaireComparateur,
   CandidatSpotComparateur,
@@ -34,7 +34,7 @@ import type {
   EtatVigilancesComparateur,
   EvaluationActiviteComparateur,
   IndisponibiliteSecteurComparateur,
-} from "./comparator.types.js";
+} from './comparator.types.js';
 
 /**
  * Trie les indisponibilités de façon déterministe par secteur puis donnée.
@@ -106,12 +106,12 @@ export function resoudreAlerteComparateur(
   }
   if (entree.vigilanceMajeure === true) {
     return Object.freeze({
-      message: "Vigilance officielle majeure active sur le secteur.",
+      message: 'Vigilance officielle majeure active sur le secteur.',
       vigilances: Object.freeze([
         Object.freeze({
           zoneId: null,
           commune: null,
-          niveau: "orange",
+          niveau: 'orange',
           phenomene: null,
           majeure: true,
           dateDonnee: `${jour}T00:00:00.000+04:00`,
@@ -142,11 +142,7 @@ export function evaluerActivitePeche(args: {
         id: s.id,
         nom: s.nom ?? s.id,
         distanceKm: resoudreDistanceKm(s.distanceKm, s.distanceM),
-        score: calculerScoreCandidat(
-          s.score,
-          verdict,
-          s.nbCriteresDefavorables,
-        ),
+        score: calculerScoreCandidat(s.score, verdict, s.nbCriteresDefavorables),
         verdict,
         incomplet: s.incomplet === true,
         critereDefavorableEtabli: s.critereDefavorableEtabli === true,
@@ -168,7 +164,7 @@ export function evaluerActivitePeche(args: {
   if (!meilleur) {
     return creerEvaluationNonEvaluable({
       activite: ACTIVITE_PECHE,
-      motif: "Évaluation pêche impossible : aucune source exploitable.",
+      motif: 'Évaluation pêche impossible : aucune source exploitable.',
       criteresRetires,
       criteresNonEvaluables,
     });
@@ -193,12 +189,10 @@ export function evaluerActivitePeche(args: {
   const justification = [
     `Score pêche ${meilleur.score}/100 sur ${evaluables.length} spot(s) proche(s).`,
     ...(criteresRetires.length > 0
-      ? [
-          `Critère(s) retiré(s) faute de source gratuite : ${criteresRetires.join(", ")}.`,
-        ]
+      ? [`Critère(s) retiré(s) faute de source gratuite : ${criteresRetires.join(', ')}.`]
       : []),
     ...(criteresNonEvaluables.length > 0
-      ? [`Critère(s) non évaluable(s) : ${criteresNonEvaluables.join(", ")}.`]
+      ? [`Critère(s) non évaluable(s) : ${criteresNonEvaluables.join(', ')}.`]
       : []),
   ];
 

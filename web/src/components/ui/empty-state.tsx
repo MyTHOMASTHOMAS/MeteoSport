@@ -3,9 +3,9 @@
  *
  * @packageDocumentation
  */
-import type { JSX, ReactNode } from "react";
+import type { JSX, ReactNode } from 'react';
 
-import styles from "./empty-state.module.css";
+import styles from './empty-state.module.css';
 
 /** Propriétés du composant {@link EmptyState}. */
 export interface EmptyStateProps {
@@ -25,9 +25,7 @@ export function EmptyState(props: EmptyStateProps): JSX.Element {
     <div className={styles.container}>
       <p className={styles.title}>{props.title}</p>
       {props.message ? <p className={styles.message}>{props.message}</p> : null}
-      {props.action ? (
-        <div className={styles.action}>{props.action}</div>
-      ) : null}
+      {props.action ? <div className={styles.action}>{props.action}</div> : null}
     </div>
   );
 }

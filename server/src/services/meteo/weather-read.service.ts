@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
+import { FUSEAU_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 import {
   ETAT_FRAICHEUR_COURANTE,
   SECTEUR_SENTIER,
@@ -16,7 +16,7 @@ import {
   TYPE_DONNEE_ETAT_SENTIER,
   TYPE_DONNEE_HOULE,
   TYPE_DONNEE_VIGILANCE,
-} from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
 
 import {
   calculerCumulPluies,
@@ -25,17 +25,17 @@ import {
   type ResultatCumulPluies,
   type ResultatFraicheur,
   type ResultatPrevisionsZone,
-} from "../../domain/meteo/index.js";
-import { creerDepotCacheMeteo } from "../../libs/db/weather-cache.repository.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { TypeDonneeSource } from "../../types/weather-source.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
+} from '../../domain/meteo/index.js';
+import { creerDepotCacheMeteo } from '../../libs/db/weather-cache.repository.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { TypeDonneeSource } from '../../types/weather-source.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
 import type {
   CreneauMarinStocke,
   DepotMeteo,
   EtatSentierRecuStocke,
   VigilanceStockee,
-} from "../../types/weather-repository.types.js";
+} from '../../types/weather-repository.types.js';
 
 import {
   etatDeFraicheur,
@@ -48,8 +48,8 @@ import {
   natureDerniereMaj,
   messageSelonFraicheur,
   type SourceParametresLecture,
-} from "./weather-read-format.service.js";
-import { formaterIsoReunion } from "../../utils/reunion-datetime.utils.js";
+} from './weather-read-format.service.js';
+import { formaterIsoReunion } from '../../utils/reunion-datetime.utils.js';
 
 function isoReunionOpt(iso: string | null): string | null {
   if (iso === null) {
@@ -75,7 +75,7 @@ function fraicheurReunion(f: ResultatFraicheur): ResultatFraicheur {
   });
 }
 
-export type { SourceParametresLecture } from "./weather-read-format.service.js";
+export type { SourceParametresLecture } from './weather-read-format.service.js';
 
 /** Dépendances injectées du service de lecture météo. */
 export interface DependancesLectureMeteo {
@@ -86,12 +86,12 @@ export interface DependancesLectureMeteo {
   /** Dépôt météo optionnel (construit depuis `accesBdd` si absent). */
   readonly depotMeteo?: Pick<
     DepotMeteo,
-    | "lirePrevisions"
-    | "lireVigilances"
-    | "lireDonneesMarines"
-    | "lireEtatsSentier"
-    | "lireHistoriquePluies"
-    | "estEnPanne"
+    | 'lirePrevisions'
+    | 'lireVigilances'
+    | 'lireDonneesMarines'
+    | 'lireEtatsSentier'
+    | 'lireHistoriquePluies'
+    | 'estEnPanne'
   >;
   /** Service ou snapshot des paramètres métier. */
   readonly parametres?: SourceParametresLecture;
@@ -128,16 +128,10 @@ export interface ResultatEtatSentierMeteo {
 
 /** API publique du service de lecture météo. */
 export interface ServiceLectureMeteo {
-  readonly lirePrevisionsZone: (
-    zoneId: string,
-  ) => Promise<ResultatPrevisionsZone>;
-  readonly preparerVueHoraire: (
-    zoneId: string,
-  ) => Promise<ResultatPrevisionsZone>;
+  readonly lirePrevisionsZone: (zoneId: string) => Promise<ResultatPrevisionsZone>;
+  readonly preparerVueHoraire: (zoneId: string) => Promise<ResultatPrevisionsZone>;
   readonly lirePrevisions: (zoneId: string) => Promise<ResultatPrevisionsZone>;
-  readonly lireVigilancesZone: (
-    zoneId: string,
-  ) => Promise<ResultatVigilancesZone>;
+  readonly lireVigilancesZone: (zoneId: string) => Promise<ResultatVigilancesZone>;
   readonly lireDonneesMarinesSpot: (
     spotId: string,
     nomSpot?: string,
@@ -168,33 +162,27 @@ export function creerServiceLectureMeteo(
     dependances.depotMeteo ??
     (accesBdd !== undefined ? creerDepotCacheMeteo({ accesBdd }) : undefined);
   if (depot === undefined) {
-    throw new Error(
-      "creerServiceLectureMeteo : depotMeteo ou accesBdd requis.",
-    );
+    throw new Error('creerServiceLectureMeteo : depotMeteo ou accesBdd requis.');
   }
   // Nom d'abord pris dans le découpage chargé, sinon lu en base.
   const resoudreNomZone = (zoneId: string): Promise<string> => {
     const nom = dependances.nomsZones?.get(zoneId);
-    return nom === undefined
-      ? lireNomZone(accesBdd, zoneId)
-      : Promise.resolve(nom);
+    return nom === undefined ? lireNomZone(accesBdd, zoneId) : Promise.resolve(nom);
   };
   const enPanne = (type: TypeDonneeSource, id: string): Promise<boolean> =>
     depot.estEnPanne?.(type, id) ?? Promise.resolve(false);
 
-  const lirePrevisionsZone = async (
-    zoneId: string,
-  ): Promise<ResultatPrevisionsZone> => {
+  const lirePrevisionsZone = async (zoneId: string): Promise<ResultatPrevisionsZone> => {
     const maintenant = horloge.maintenant();
     const [nomZone, lignes, jeu, panne] = await Promise.all([
       resoudreNomZone(zoneId),
       depot.lirePrevisions(zoneId),
       lireParametresLecture(parametres, accesBdd, horloge),
-      enPanne("previsions", zoneId),
+      enPanne('previsions', zoneId),
     ]);
     const ageMaxHeures = lireSeuilHeures(
       jeu,
-      ["METEO.age_max_previsions_h", "age_max.previsions"],
+      ['METEO.age_max_previsions_h', 'age_max.previsions'],
       6,
     );
     const { heures, derniereMaj } = grouperPrevisionsParCreneau(lignes);
@@ -211,9 +199,9 @@ export function creerServiceLectureMeteo(
     const etat = etatDeFraicheur(resultat.fraicheur);
     const secteur = { type: SECTEUR_ZONE, nom: nomZone } as const;
     const message = ajouterMessagePanne(
-      messageSelonFraicheur(etat, "previsions", secteur),
+      messageSelonFraicheur(etat, 'previsions', secteur),
       panne,
-      "previsions",
+      'previsions',
       secteur,
     );
     const fraicheur = fraicheurReunion(resultat.fraicheur);
@@ -226,20 +214,17 @@ export function creerServiceLectureMeteo(
     });
   };
 
-  const lireVigilancesZone = async (
-    zoneId: string,
-  ): Promise<ResultatVigilancesZone> => {
+  const lireVigilancesZone = async (zoneId: string): Promise<ResultatVigilancesZone> => {
     const maintenant = horloge.maintenant();
     const [nomZone, vigilances, jeu, panne] = await Promise.all([
       resoudreNomZone(zoneId),
       depot.lireVigilances(zoneId),
       lireParametresLecture(parametres, accesBdd, horloge),
-      enPanne("vigilances", zoneId),
+      enPanne('vigilances', zoneId),
     ]);
-    const ageMin = lireSeuilHeures(jeu, ["METEO.age_max_vigilances_min"], 0);
-    const ageHeuresDirect = lireSeuilHeures(jeu, ["age_max.vigilances"], 0);
-    const ageMaxHeures =
-      ageMin > 0 ? ageMin / 60 : ageHeuresDirect > 0 ? ageHeuresDirect : 1;
+    const ageMin = lireSeuilHeures(jeu, ['METEO.age_max_vigilances_min'], 0);
+    const ageHeuresDirect = lireSeuilHeures(jeu, ['age_max.vigilances'], 0);
+    const ageMaxHeures = ageMin > 0 ? ageMin / 60 : ageHeuresDirect > 0 ? ageHeuresDirect : 1;
     const fraicheur = fraicheurReunion(
       evaluerFraicheur({
         ...datesFraicheur(vigilances),
@@ -252,8 +237,7 @@ export function creerServiceLectureMeteo(
       zoneId,
       nomZone,
       fraicheur,
-      vigilances:
-        etat === ETAT_FRAICHEUR_COURANTE ? vigilances : Object.freeze([]),
+      vigilances: etat === ETAT_FRAICHEUR_COURANTE ? vigilances : Object.freeze([]),
       message: ajouterMessagePanne(
         messageSelonFraicheur(etat, TYPE_DONNEE_VIGILANCE, {
           type: SECTEUR_ZONE,
@@ -274,13 +258,9 @@ export function creerServiceLectureMeteo(
     const [creneaux, jeu, panne] = await Promise.all([
       depot.lireDonneesMarines(spotId),
       lireParametresLecture(parametres, accesBdd, horloge),
-      enPanne("marines", spotId),
+      enPanne('marines', spotId),
     ]);
-    const ageMaxHeures = lireSeuilHeures(
-      jeu,
-      ["METEO.age_max_marines_h", "age_max.marines"],
-      6,
-    );
+    const ageMaxHeures = lireSeuilHeures(jeu, ['METEO.age_max_marines_h', 'age_max.marines'], 6);
     const nom = nomSpot ?? spotId;
     const fraicheur = fraicheurReunion(
       evaluerFraicheur({
@@ -318,13 +298,12 @@ export function creerServiceLectureMeteo(
     ]);
     const ageMaxHeures = lireSeuilHeures(
       jeu,
-      ["METEO.age_max_etat_sentiers_h", "age_max.etat_sentiers"],
+      ['METEO.age_max_etat_sentiers_h', 'age_max.etat_sentiers'],
       24,
     );
     const nom = nomSentier ?? sentierId;
     const plusRecent = etats.reduce<EtatSentierRecuStocke | null>(
-      (acc, cur) =>
-        acc === null || cur.majLe.getTime() > acc.majLe.getTime() ? cur : acc,
+      (acc, cur) => (acc === null || cur.majLe.getTime() > acc.majLe.getTime() ? cur : acc),
       null,
     );
     const fraicheur = fraicheurReunion(
@@ -339,11 +318,10 @@ export function creerServiceLectureMeteo(
       nomSentier: nom,
       fraicheur,
       etat: plusRecent,
-      message: messageSelonFraicheur(
-        etatDeFraicheur(fraicheur),
-        TYPE_DONNEE_ETAT_SENTIER,
-        { type: SECTEUR_SENTIER, nom },
-      ),
+      message: messageSelonFraicheur(etatDeFraicheur(fraicheur), TYPE_DONNEE_ETAT_SENTIER, {
+        type: SECTEUR_SENTIER,
+        nom,
+      }),
     });
   };
 
@@ -359,7 +337,7 @@ export function creerServiceLectureMeteo(
     ]);
     const ageMaxHeures = lireSeuilHeures(
       jeu,
-      ["METEO.age_max_previsions_h", "age_max.previsions"],
+      ['METEO.age_max_previsions_h', 'age_max.previsions'],
       6,
     );
     return calculerCumulPluies({

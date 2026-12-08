@@ -14,14 +14,14 @@ export {
   type DenivelesTrace,
   type PointAltitude,
   type SensParcoursTrace,
-} from "./line-geometry.helper.js";
+} from './line-geometry.helper.js';
 
 export {
   abscisseCurviligneSurLigne,
   distancePointLigne,
   projeterPointSurLigne,
   type ProjectionSurLigne,
-} from "./projection.helper.js";
+} from './projection.helper.js';
 
 export {
   decouperLigneParEmprise,
@@ -30,4 +30,4 @@ export {
   type Emprise2d,
   type PolygoneEmprise,
   type SegmentDecoupeEmprise,
-} from "./polygon.helper.js";
+} from './polygon.helper.js';

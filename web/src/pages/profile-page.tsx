@@ -6,40 +6,32 @@
  *
  * @packageDocumentation
  */
-import { ROLE_ADMINISTRATEUR } from "@meteosport/shared/constants/role.constants.js";
-import type {
-  Consentement,
-  Profil,
-} from "@meteosport/shared/types/profile.types.js";
-import { type JSX, useEffect, useState } from "react";
-import {
-  useInRouterContext,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from "react-router-dom";
+import { ROLE_ADMINISTRATEUR } from '@meteosport/shared/constants/role.constants.js';
+import type { Consentement, Profil } from '@meteosport/shared/types/profile.types.js';
+import { type JSX, useEffect, useState } from 'react';
+import { useInRouterContext, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
-import { ConsentForm } from "../components/features/auth/consent-form.js";
+import { ConsentForm } from '../components/features/auth/consent-form.js';
 import {
   LegalDocuments,
   type TypeDocumentLegal,
-} from "../components/features/auth/legal-documents.js";
-import { PasswordChangeForm } from "../components/features/auth/password-change-form.js";
-import { AccountDataActions } from "../components/features/profile/account-data-actions.js";
-import { FavoriteSportsRanking } from "../components/features/profile/favorite-sports-ranking.js";
-import { ProfileForm } from "../components/features/profile/profile-form.js";
-import { AlertBanner } from "../components/ui/alert-banner.js";
-import { Button } from "../components/ui/button.js";
-import { Card } from "../components/ui/card.js";
+} from '../components/features/auth/legal-documents.js';
+import { PasswordChangeForm } from '../components/features/auth/password-change-form.js';
+import { AccountDataActions } from '../components/features/profile/account-data-actions.js';
+import { FavoriteSportsRanking } from '../components/features/profile/favorite-sports-ranking.js';
+import { ProfileForm } from '../components/features/profile/profile-form.js';
+import { AlertBanner } from '../components/ui/alert-banner.js';
+import { Button } from '../components/ui/button.js';
+import { Card } from '../components/ui/card.js';
 import {
   PARAM_BIENVENUE,
   ROUTE_ACCUEIL,
   ROUTE_ADMIN_SENTIERS,
   ROUTE_CONNEXION,
-} from "../constants/routes.constants.js";
-import { useProfile } from "../hooks/use-profile.hook.js";
-import { useSession } from "../hooks/use-session.hook.js";
-import styles from "./pages.module.css";
+} from '../constants/routes.constants.js';
+import { useProfile } from '../hooks/use-profile.hook.js';
+import { useSession } from '../hooks/use-session.hook.js';
+import styles from './pages.module.css';
 
 interface ObjetConsentementPartiel {
   readonly accorde?: boolean;
@@ -51,11 +43,11 @@ function lireBooleenConsentement(
   valeur: unknown,
   cle: keyof ObjetConsentementPartiel,
 ): boolean | null {
-  if (typeof valeur !== "object" || valeur === null) {
+  if (typeof valeur !== 'object' || valeur === null) {
     return null;
   }
   const brut = (valeur as ObjetConsentementPartiel)[cle];
-  return typeof brut === "boolean" ? brut : null;
+  return typeof brut === 'boolean' ? brut : null;
 }
 
 function lireConsentementActif(
@@ -64,20 +56,17 @@ function lireConsentementActif(
   isModeBienvenue: boolean,
 ): boolean {
   const depuisConsentement =
-    lireBooleenConsentement(consentement, "accorde") ??
-    lireBooleenConsentement(consentement, "consentement");
+    lireBooleenConsentement(consentement, 'accorde') ??
+    lireBooleenConsentement(consentement, 'consentement');
   if (depuisConsentement !== null) return depuisConsentement;
   const depuisProfil =
-    lireBooleenConsentement(profil, "consentementActif") ??
-    lireBooleenConsentement(profil, "consentement");
+    lireBooleenConsentement(profil, 'consentementActif') ??
+    lireBooleenConsentement(profil, 'consentement');
   if (depuisProfil !== null) return depuisProfil;
   return isModeBienvenue;
 }
 
-function normaliserProfil(
-  profil: Profil | null,
-  isConsentementActif: boolean,
-): Profil | null {
+function normaliserProfil(profil: Profil | null, isConsentementActif: boolean): Profil | null {
   if (!profil) return null;
   return {
     age: profil.age ?? null,
@@ -85,12 +74,10 @@ function normaliserProfil(
     taille: profil.taille ?? null,
     vma: profil.vma ?? null,
     consentementActif: isConsentementActif,
-    defautsAppliques: Array.isArray(profil.defautsAppliques)
-      ? profil.defautsAppliques
-      : [],
+    defautsAppliques: Array.isArray(profil.defautsAppliques) ? profil.defautsAppliques : [],
     classementSports: Array.isArray(profil.classementSports)
       ? profil.classementSports
-      : ["trail", "peche"],
+      : ['trail', 'peche'],
   };
 }
 
@@ -117,8 +104,7 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
     quitterModeBienvenue,
   } = useProfile();
 
-  const [documentLegalOuvert, setDocumentLegalOuvert] =
-    useState<TypeDocumentLegal | null>(null);
+  const [documentLegalOuvert, setDocumentLegalOuvert] = useState<TypeDocumentLegal | null>(null);
 
   useEffect(() => {
     if (!session.connecte) {
@@ -126,19 +112,10 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
     }
     void chargerProfil();
     void chargerConsentement();
-  }, [
-    session.connecte,
-    props.cleNavigation,
-    chargerProfil,
-    chargerConsentement,
-  ]);
+  }, [session.connecte, props.cleNavigation, chargerProfil, chargerConsentement]);
 
   const modeBienvenue = modeBienvenueStore || props.modeBienvenueUrl;
-  const consentementActif = lireConsentementActif(
-    consentement,
-    profil,
-    modeBienvenue,
-  );
+  const consentementActif = lireConsentementActif(consentement, profil, modeBienvenue);
   const profilNormalise = normaliserProfil(profil, consentementActif);
   const isAdmin = session.roles.includes(ROLE_ADMINISTRATEUR);
 
@@ -151,19 +128,17 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
     <section className={styles.page} aria-label="Profil et compte">
       <header className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>
-          {modeBienvenue ? "Bienvenue sur MeteoSport" : "Mon profil"}
+          {modeBienvenue ? 'Bienvenue sur MeteoSport' : 'Mon profil'}
         </h1>
         <p className={styles.pageSubtitle}>
-          Gérez vos données facultatives de forme, vos sports favoris et votre
-          compte.
+          Gérez vos données facultatives de forme, vos sports favoris et votre compte.
         </p>
       </header>
 
       {erreur ? <AlertBanner tone="danger">{erreur}</AlertBanner> : null}
       {modeBienvenue && !consentementActif ? (
         <AlertBanner tone="info">
-          Consentement refusé : les valeurs par défaut seront utilisées pour vos
-          calculs.
+          Consentement refusé : les valeurs par défaut seront utilisées pour vos calculs.
         </AlertBanner>
       ) : null}
       <Card title="Profil physique (facultatif)">
@@ -195,7 +170,7 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
       </Card>
       <Card title="Sports favoris">
         <FavoriteSportsRanking
-          classement={profilNormalise?.classementSports ?? ["trail", "peche"]}
+          classement={profilNormalise?.classementSports ?? ['trail', 'peche']}
           isEnCours={isEnregistrement}
           onEnregistrer={async (classementSports) => {
             await enregistrerClassement({ classementSports });
@@ -205,16 +180,10 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
       <Card title="Documents légaux">
         <div className={styles.stack}>
           <div className={styles.actionsRow}>
-            <Button
-              variant="secondary"
-              onClick={() => setDocumentLegalOuvert("cgu")}
-            >
+            <Button variant="secondary" onClick={() => setDocumentLegalOuvert('cgu')}>
               Conditions d&apos;utilisation (CGU)
             </Button>
-            <Button
-              variant="secondary"
-              onClick={() => setDocumentLegalOuvert("politique")}
-            >
+            <Button variant="secondary" onClick={() => setDocumentLegalOuvert('politique')}>
               Politique de confidentialité
             </Button>
           </div>
@@ -275,7 +244,7 @@ function ProfilePageRouteur(): JSX.Element {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const paramBienvenue = searchParams.get(PARAM_BIENVENUE);
-  const modeBienvenueUrl = paramBienvenue === "1" || paramBienvenue === "true";
+  const modeBienvenueUrl = paramBienvenue === '1' || paramBienvenue === 'true';
 
   return (
     <ProfilePageContenu

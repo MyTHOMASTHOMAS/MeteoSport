@@ -4,25 +4,25 @@
  *
  * @packageDocumentation
  */
-import { schemaDemandeReinitialisation } from "@meteosport/shared/schemas/auth.schema.js";
+import { schemaDemandeReinitialisation } from '@meteosport/shared/schemas/auth.schema.js';
 import type {
   ConfirmationReinitialisation,
   DemandeInscription,
   DemandeReinitialisation,
   SessionOuverte,
-} from "@meteosport/shared/types/auth.types.js";
-import type { CorpsMessage } from "@meteosport/shared/types/common.types.js";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/auth.types.js';
+import type { CorpsMessage } from '@meteosport/shared/types/common.types.js';
+import { useCallback, useState } from 'react';
 
 import {
   confirmerReinitialisationMotDePasse,
   demanderReinitialisationMotDePasse,
   inscrireCompte,
-} from "../api/auth.api.js";
-import { profileStore } from "../stores/profile.store.js";
-import { sessionStore } from "../stores/session.store.js";
-import type { EchecHttp, ResultatHttp } from "../types/http.types.js";
-import { validerAvecSchema } from "../utils/form-errors.utils.js";
+} from '../api/auth.api.js';
+import { profileStore } from '../stores/profile.store.js';
+import { sessionStore } from '../stores/session.store.js';
+import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
+import { validerAvecSchema } from '../utils/form-errors.utils.js';
 
 /** Interface publique retournée par `useAuthForms`. */
 export interface EtatHookAuthForms {
@@ -57,8 +57,8 @@ export interface EtatHookAuthForms {
  * @returns Message utilisateur.
  */
 function messageDepuisEchec(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
-    return "Connexion réseau indisponible.";
+  if (echec.type === 'hors_connexion') {
+    return 'Connexion réseau indisponible.';
   }
   return echec.message;
 }
@@ -71,9 +71,7 @@ function messageDepuisEchec(echec: EchecHttp): string {
 export function useAuthForms(): EtatHookAuthForms {
   const [isEnCours, setIsEnCours] = useState(false);
   const [erreurGenerale, setErreurGenerale] = useState<string | null>(null);
-  const [erreursChamps, setErreursChamps] = useState<
-    Readonly<Record<string, string>>
-  >({});
+  const [erreursChamps, setErreursChamps] = useState<Readonly<Record<string, string>>>({});
   const [messageSucces, setMessageSucces] = useState<string | null>(null);
 
   const reinitialiserMessages = useCallback((): void => {
@@ -83,9 +81,7 @@ export function useAuthForms(): EtatHookAuthForms {
   }, []);
 
   const soumettreInscription = useCallback(
-    async (
-      corps: DemandeInscription,
-    ): Promise<ResultatHttp<SessionOuverte> | null> => {
+    async (corps: DemandeInscription): Promise<ResultatHttp<SessionOuverte> | null> => {
       reinitialiserMessages();
       setIsEnCours(true);
       try {
@@ -110,23 +106,16 @@ export function useAuthForms(): EtatHookAuthForms {
   );
 
   const soumettreDemandeReinitialisation = useCallback(
-    async (
-      corps: DemandeReinitialisation,
-    ): Promise<ResultatHttp<CorpsMessage> | null> => {
+    async (corps: DemandeReinitialisation): Promise<ResultatHttp<CorpsMessage> | null> => {
       reinitialiserMessages();
-      const validation = validerAvecSchema(
-        schemaDemandeReinitialisation,
-        corps,
-      );
+      const validation = validerAvecSchema(schemaDemandeReinitialisation, corps);
       if (!validation.succes) {
         setErreursChamps(validation.erreurs);
         return null;
       }
       setIsEnCours(true);
       try {
-        const resultat = await demanderReinitialisationMotDePasse(
-          validation.donnees,
-        );
+        const resultat = await demanderReinitialisationMotDePasse(validation.donnees);
         if (resultat.ok) {
           setMessageSucces(resultat.donnees.message);
           return resultat;
@@ -141,9 +130,7 @@ export function useAuthForms(): EtatHookAuthForms {
   );
 
   const soumettreConfirmationReinitialisation = useCallback(
-    async (
-      corps: ConfirmationReinitialisation,
-    ): Promise<ResultatHttp<CorpsMessage> | null> => {
+    async (corps: ConfirmationReinitialisation): Promise<ResultatHttp<CorpsMessage> | null> => {
       reinitialiserMessages();
       setIsEnCours(true);
       try {

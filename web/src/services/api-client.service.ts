@@ -7,37 +7,30 @@
  *
  * @packageDocumentation
  */
-import { schemaCorpsErreur } from "@meteosport/shared/schemas/common.schema.js";
-import type { z } from "zod";
+import { schemaCorpsErreur } from '@meteosport/shared/schemas/common.schema.js';
+import type { z } from 'zod';
 
-import {
-  ROUTES_API_SANS_PURGE_401,
-  STATUTS_SERVICE_INDISPONIBLE,
-} from "../config/http.config.js";
+import { ROUTES_API_SANS_PURGE_401, STATUTS_SERVICE_INDISPONIBLE } from '../config/http.config.js';
 import {
   LABEL_ERREUR_INATTENDUE,
   LABEL_SESSION_EXPIREE,
   MESSAGE_SERVICE_INDISPONIBLE,
-} from "../constants/labels.constants.js";
-import { MOTIF_SESSION_EXPIREE } from "../constants/routes.constants.js";
+} from '../constants/labels.constants.js';
+import { MOTIF_SESSION_EXPIREE } from '../constants/routes.constants.js';
 import {
   executerRequeteTransport,
   type MethodeHttp,
   type ResultatTransportHttp,
-} from "../libs/http/fetch-transport.lib.js";
-import { purgerDonneesLocales } from "../libs/storage/local-data-purge.lib.js";
-import type {
-  EchecHttp,
-  ResultatFichierHttp,
-  ResultatHttp,
-} from "../types/http.types.js";
-import { obtenirConfigWeb } from "./config.service.js";
+} from '../libs/http/fetch-transport.lib.js';
+import { purgerDonneesLocales } from '../libs/storage/local-data-purge.lib.js';
+import type { EchecHttp, ResultatFichierHttp, ResultatHttp } from '../types/http.types.js';
+import { obtenirConfigWeb } from './config.service.js';
 import {
   enregistrerActionReessai,
   signalerEnLigne,
   signalerHorsConnexion,
   signalerServiceIndisponible,
-} from "./connectivity.service.js";
+} from './connectivity.service.js';
 
 /** Paramètres d'un appel JSON typé via Zod. */
 export interface OptionsRequeteJson<T> {
@@ -68,7 +61,7 @@ export interface OptionsTelechargementFichier {
  * @returns Chemin nu normalisé.
  */
 function extraireCheminSansQuery(chemin: string): string {
-  const indexQuery = chemin.indexOf("?");
+  const indexQuery = chemin.indexOf('?');
   return indexQuery >= 0 ? chemin.slice(0, indexQuery) : chemin;
 }
 
@@ -91,10 +84,10 @@ function extraireMessageErreur(donnees: unknown): string | null {
  */
 function construireUrlApi(chemin: string): string {
   const config = obtenirConfigWeb();
-  if (chemin.startsWith("/api")) {
+  if (chemin.startsWith('/api')) {
     return `${config.apiPrefixe}${chemin.slice(4)}`;
   }
-  return chemin.startsWith("/")
+  return chemin.startsWith('/')
     ? `${config.apiPrefixe}${chemin}`
     : `${config.apiPrefixe}/${chemin}`;
 }
@@ -112,18 +105,18 @@ async function traiterEchecCommun(
   resultat: ResultatTransportHttp,
   relancer: () => Promise<unknown>,
 ): Promise<EchecHttp | null> {
-  if (resultat.type === "erreur_reseau") {
+  if (resultat.type === 'erreur_reseau') {
     enregistrerActionReessai(relancer);
     signalerHorsConnexion();
-    return { ok: false, type: "hors_connexion" };
+    return { ok: false, type: 'hors_connexion' };
   }
 
-  if (resultat.type === "delai_depasse") {
+  if (resultat.type === 'delai_depasse') {
     enregistrerActionReessai(relancer);
     signalerServiceIndisponible();
     return {
       ok: false,
-      type: "service_indisponible",
+      type: 'service_indisponible',
       statut: null,
       message: MESSAGE_SERVICE_INDISPONIBLE,
     };
@@ -133,13 +126,12 @@ async function traiterEchecCommun(
     enregistrerActionReessai(relancer);
     signalerServiceIndisponible();
     const message =
-      resultat.type === "reponse_json"
-        ? (extraireMessageErreur(resultat.donnees) ??
-          MESSAGE_SERVICE_INDISPONIBLE)
+      resultat.type === 'reponse_json'
+        ? (extraireMessageErreur(resultat.donnees) ?? MESSAGE_SERVICE_INDISPONIBLE)
         : MESSAGE_SERVICE_INDISPONIBLE;
     return {
       ok: false,
-      type: "service_indisponible",
+      type: 'service_indisponible',
       statut: resultat.statut,
       message,
     };
@@ -151,8 +143,7 @@ async function traiterEchecCommun(
     return null;
   }
 
-  const donneesErreur =
-    resultat.type === "reponse_json" ? resultat.donnees : undefined;
+  const donneesErreur = resultat.type === 'reponse_json' ? resultat.donnees : undefined;
   const messageErreur = extraireMessageErreur(donneesErreur);
 
   if (resultat.statut === 401) {
@@ -162,7 +153,7 @@ async function traiterEchecCommun(
     }
     return {
       ok: false,
-      type: "session_absente",
+      type: 'session_absente',
       statut: 401,
       message: messageErreur ?? LABEL_SESSION_EXPIREE,
     };
@@ -170,7 +161,7 @@ async function traiterEchecCommun(
 
   return {
     ok: false,
-    type: "refus",
+    type: 'refus',
     statut: resultat.statut,
     message: messageErreur ?? LABEL_ERREUR_INATTENDUE,
   };
@@ -182,9 +173,7 @@ async function traiterEchecCommun(
  * @param options - Options de la requête et schéma Zod attendu.
  * @returns Résultat typé `ok: true` ou échec normalisé.
  */
-export async function requeteJson<T>(
-  options: OptionsRequeteJson<T>,
-): Promise<ResultatHttp<T>> {
+export async function requeteJson<T>(options: OptionsRequeteJson<T>): Promise<ResultatHttp<T>> {
   const config = obtenirConfigWeb();
   const url = construireUrlApi(options.chemin);
   const resultat = await executerRequeteTransport({
@@ -192,20 +181,18 @@ export async function requeteJson<T>(
     methode: options.methode,
     corps: options.corps,
     delaiMaxMs: config.delaiMaxRequeteMs,
-    formatReponse: "json",
+    formatReponse: 'json',
   });
 
-  const echec = await traiterEchecCommun(options.chemin, resultat, () =>
-    requeteJson(options),
-  );
+  const echec = await traiterEchecCommun(options.chemin, resultat, () => requeteJson(options));
   if (echec !== null) {
     return echec;
   }
 
-  if (resultat.type !== "reponse_json") {
+  if (resultat.type !== 'reponse_json') {
     return {
       ok: false,
-      type: "refus",
+      type: 'refus',
       statut: 500,
       message: LABEL_ERREUR_INATTENDUE,
     };
@@ -215,7 +202,7 @@ export async function requeteJson<T>(
   if (!validation.success) {
     return {
       ok: false,
-      type: "refus",
+      type: 'refus',
       statut: resultat.statut,
       message: LABEL_ERREUR_INATTENDUE,
     };
@@ -241,9 +228,9 @@ export async function telechargerFichier(
   const url = construireUrlApi(options.chemin);
   const resultat = await executerRequeteTransport({
     url,
-    methode: options.methode ?? "GET",
+    methode: options.methode ?? 'GET',
     delaiMaxMs: config.delaiMaxRequeteMs,
-    formatReponse: "blob",
+    formatReponse: 'blob',
   });
 
   const echec = await traiterEchecCommun(options.chemin, resultat, () =>
@@ -253,10 +240,10 @@ export async function telechargerFichier(
     return echec;
   }
 
-  if (resultat.type !== "reponse_blob") {
+  if (resultat.type !== 'reponse_blob') {
     return {
       ok: false,
-      type: "refus",
+      type: 'refus',
       statut: 500,
       message: LABEL_ERREUR_INATTENDUE,
     };

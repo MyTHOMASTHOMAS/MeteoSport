@@ -7,9 +7,9 @@
 import type {
   DemandeRecommandation,
   RecommandationPeche,
-} from "@meteosport/shared/types/fishing.types.js";
+} from '@meteosport/shared/types/fishing.types.js';
 
-import { creerMagasin } from "./create-store.store.js";
+import { creerMagasin } from './create-store.store.js';
 
 /** État du magasin de recherche pêche. */
 export interface EtatMagasinPeche {

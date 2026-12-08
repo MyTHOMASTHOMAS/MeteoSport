@@ -6,16 +6,13 @@
  *
  * @packageDocumentation
  */
-import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
+import { FUSEAU_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 
-import { formaterIsoReunion } from "../../domain/calc/index.js";
-import {
-  calculerCumulPluies,
-  periodeCumulCritere,
-} from "../../domain/meteo/index.js";
-import type { IssueCritereEntree } from "../../domain/trail/index.js";
-import type { CritereSecuriteStocke } from "../../types/referential-repository.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
+import { formaterIsoReunion } from '../../domain/calc/index.js';
+import { calculerCumulPluies, periodeCumulCritere } from '../../domain/meteo/index.js';
+import type { IssueCritereEntree } from '../../domain/trail/index.js';
+import type { CritereSecuriteStocke } from '../../types/referential-repository.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
 
 /** Période d'un critère de cumul, définie avec la conservation des pluies. */
 export { periodeCumulCritere };
@@ -34,7 +31,7 @@ const MS_PAR_HEURE = 3_600_000;
  * @returns Le cumul en mm, ou `null`.
  */
 async function lireCumulZone(
-  depotMeteo: Pick<DepotMeteo, "lireHistoriquePluies">,
+  depotMeteo: Pick<DepotMeteo, 'lireHistoriquePluies'>,
   zoneId: string | null,
   maintenant: Date,
   fenetreHeures: number,
@@ -45,8 +42,7 @@ async function lireCumulZone(
   if (zoneId === null) {
     return { cumulMm: null, dateDonnee: null };
   }
-  const heureCouranteMs =
-    Math.floor(maintenant.getTime() / MS_PAR_HEURE) * MS_PAR_HEURE;
+  const heureCouranteMs = Math.floor(maintenant.getTime() / MS_PAR_HEURE) * MS_PAR_HEURE;
   const lignes = await depotMeteo.lireHistoriquePluies(zoneId, {
     depuis: new Date(heureCouranteMs - fenetreHeures * MS_PAR_HEURE),
     jusqua: maintenant,
@@ -69,12 +65,7 @@ async function lireCumulZone(
   let dateDonnee: string | null = null;
   for (const l of lignes) {
     const d = l.majLe;
-    const ms =
-      d instanceof Date
-        ? d.getTime()
-        : typeof d === "string"
-          ? Date.parse(d)
-          : Number.NaN;
+    const ms = d instanceof Date ? d.getTime() : typeof d === 'string' ? Date.parse(d) : Number.NaN;
     if (Number.isFinite(ms) && ms > maxMajMs) {
       maxMajMs = ms;
       dateDonnee = new Date(ms).toISOString();
@@ -84,16 +75,15 @@ async function lireCumulZone(
 }
 
 /** Opérateurs de comparaison d'un critère. */
-export const COMPARATEURS_SEUIL: Readonly<
-  Record<string, (v: number, s: number) => boolean>
-> = Object.freeze({
-  ">": (v, s) => v > s,
-  ">=": (v, s) => v >= s,
-  "<": (v, s) => v < s,
-  "<=": (v, s) => v <= s,
-  "==": (v, s) => v === s,
-  "===": (v, s) => v === s,
-});
+export const COMPARATEURS_SEUIL: Readonly<Record<string, (v: number, s: number) => boolean>> =
+  Object.freeze({
+    '>': (v, s) => v > s,
+    '>=': (v, s) => v >= s,
+    '<': (v, s) => v < s,
+    '<=': (v, s) => v <= s,
+    '==': (v, s) => v === s,
+    '===': (v, s) => v === s,
+  });
 
 /**
  * Compare une valeur au seuil d'un critère.
@@ -106,13 +96,10 @@ export function conditionRemplie(
   valeur: number,
   cond: Readonly<Record<string, unknown>>,
 ): boolean | null {
-  const operateur =
-    typeof cond["operateur"] === "string" ? cond["operateur"] : ">";
+  const operateur = typeof cond['operateur'] === 'string' ? cond['operateur'] : '>';
   const comparateur = COMPARATEURS_SEUIL[operateur];
-  const seuil = cond["seuil"];
-  return comparateur && typeof seuil === "number"
-    ? comparateur(valeur, seuil)
-    : null;
+  const seuil = cond['seuil'];
+  return comparateur && typeof seuil === 'number' ? comparateur(valeur, seuil) : null;
 }
 
 /**
@@ -122,8 +109,8 @@ export function conditionRemplie(
  * @returns Le nom, ou `undefined`.
  */
 function nomRegle(cond: Readonly<Record<string, unknown>>): string | undefined {
-  const nom = cond["nom"] ?? cond["libelle"];
-  return typeof nom === "string" ? nom : undefined;
+  const nom = cond['nom'] ?? cond['libelle'];
+  return typeof nom === 'string' ? nom : undefined;
 }
 
 /** Critère de cumul validé : condition lisible et période. */
@@ -139,13 +126,11 @@ interface CritereCumul {
  * @param criteres - Critères du sentier.
  * @returns Les critères de cumul.
  */
-function criteresCumul(
-  criteres: readonly CritereSecuriteStocke[],
-): readonly CritereCumul[] {
+function criteresCumul(criteres: readonly CritereSecuriteStocke[]): readonly CritereCumul[] {
   const retenus: CritereCumul[] = [];
   for (const critere of criteres) {
     const cond = critere.condition;
-    if (!critere.isValideRecette || !cond || typeof cond !== "object") {
+    if (!critere.isValideRecette || !cond || typeof cond !== 'object') {
       continue;
     }
     const lisible = cond as Readonly<Record<string, unknown>>;
@@ -168,15 +153,13 @@ function criteresCumul(
  */
 export async function evaluerCriteresCumulSentier(params: {
   readonly criteres: readonly CritereSecuriteStocke[];
-  readonly depotMeteo: Pick<DepotMeteo, "lireHistoriquePluies">;
+  readonly depotMeteo: Pick<DepotMeteo, 'lireHistoriquePluies'>;
   readonly zoneSentier: string | undefined;
   readonly maintenant: Date;
   readonly sens: string;
 }): Promise<readonly IssueCritereEntree[]> {
   const issues: IssueCritereEntree[] = [];
-  for (const { critere, cond, periodeHeures } of criteresCumul(
-    params.criteres,
-  )) {
+  for (const { critere, cond, periodeHeures } of criteresCumul(params.criteres)) {
     const { cumulMm, dateDonnee } = await lireCumulZone(
       params.depotMeteo,
       critere.zoneId ?? params.zoneSentier ?? null,
@@ -191,7 +174,7 @@ export async function evaluerCriteresCumulSentier(params: {
       critereId: critere.id,
       sensibilite: nomRegle(cond) ?? critere.sensibilite,
       sens: params.sens,
-      issue: remplie === null ? "non_evaluable" : "declenchee",
+      issue: remplie === null ? 'non_evaluable' : 'declenchee',
       dateDonnee: remplie === true ? dateDonnee : null,
     });
   }

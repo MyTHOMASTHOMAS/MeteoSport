@@ -10,33 +10,26 @@ import {
   ROLE_UTILISATEUR,
   VERSION_CGU_EN_VIGUEUR,
   type RoleCompte,
-} from "@meteosport/shared/constants/role.constants.js";
-import { creerSchemaInscription } from "@meteosport/shared/schemas/auth.schema.js";
+} from '@meteosport/shared/constants/role.constants.js';
+import { creerSchemaInscription } from '@meteosport/shared/schemas/auth.schema.js';
 
-import {
-  evaluerAttestationAge,
-  verifierRobustesseMotDePasse,
-} from "../../domain/auth/index.js";
-import { genererUuidV4 } from "../../libs/crypto/uuid.lib.js";
-import type {
-  DepotComptes,
-  NouveauCompte,
-} from "../../types/account-repository.types.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import type { HacheurMotDePasse } from "../../types/password-hasher.types.js";
+import { evaluerAttestationAge, verifierRobustesseMotDePasse } from '../../domain/auth/index.js';
+import { genererUuidV4 } from '../../libs/crypto/uuid.lib.js';
+import type { DepotComptes, NouveauCompte } from '../../types/account-repository.types.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import type { HacheurMotDePasse } from '../../types/password-hasher.types.js';
 import {
   ErreurConflit,
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
-} from "../../utils/app-error.utils.js";
+} from '../../utils/app-error.utils.js';
 
 /** Longueur minimale par défaut du mot de passe (`SPEC-AUTH-04`). */
 const LONGUEUR_MIN_MOT_DE_PASSE_DEFAUT = 8;
 
 /** Message neutre en cas d'identifiant déjà utilisé (`SPEC-AUTH-01` cas limite 2). */
-export const MESSAGE_IDENTIFIANT_INDISPONIBLE =
-  "Cet identifiant est indisponible.";
+export const MESSAGE_IDENTIFIANT_INDISPONIBLE = 'Cet identifiant est indisponible.';
 
 /** Compte créé renvoyé au contrôleur pour ouvrir la session. */
 export interface CompteInscrit {
@@ -51,9 +44,9 @@ export interface CompteInscrit {
 /** Dépendances injectées du service d'inscription. */
 export interface DependancesServiceInscription {
   /** Dépôt des comptes (création transactionnelle). */
-  readonly depotComptes: Pick<DepotComptes, "creerCompte">;
+  readonly depotComptes: Pick<DepotComptes, 'creerCompte'>;
   /** Hacheur Argon2id. */
-  readonly hacheur: Pick<HacheurMotDePasse, "hacher">;
+  readonly hacheur: Pick<HacheurMotDePasse, 'hacher'>;
   /** Horloge unique. */
   readonly horloge: Horloge;
   /** Journaliseur structuré optionnel. */
@@ -102,8 +95,7 @@ export function creerServiceInscription(
   const inscrire = async (demande: unknown): Promise<CompteInscrit> => {
     const analyse = schemaInscription.safeParse(demande);
     if (!analyse.success) {
-      const motif =
-        analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
+      const motif = analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
       throw new ErreurRequeteInvalide(motif);
     }
 
@@ -113,10 +105,7 @@ export function creerServiceInscription(
       throw new ErreurRequeteInvalide(verifAge.motif);
     }
 
-    const verifMdp = verifierRobustesseMotDePasse(
-      donnees.motDePasse,
-      longueurMinMotDePasse,
-    );
+    const verifMdp = verifierRobustesseMotDePasse(donnees.motDePasse, longueurMinMotDePasse);
     if (!verifMdp.ok) {
       throw new ErreurRequeteInvalide(verifMdp.motif);
     }
@@ -142,12 +131,12 @@ export function creerServiceInscription(
     });
 
     const issue = await depotComptes.creerCompte(nouveauCompte);
-    if (issue === "email_deja_utilise") {
-      journaliseur?.info("Inscription refusée : identifiant indisponible.");
+    if (issue === 'email_deja_utilise') {
+      journaliseur?.info('Inscription refusée : identifiant indisponible.');
       throw new ErreurConflit(MESSAGE_IDENTIFIANT_INDISPONIBLE);
     }
 
-    journaliseur?.info({ compteId }, "Inscription réussie.");
+    journaliseur?.info({ compteId }, 'Inscription réussie.');
     return Object.freeze({
       id: compteId,
       identifiant: email,

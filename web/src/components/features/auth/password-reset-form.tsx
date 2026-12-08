@@ -4,12 +4,12 @@
  *
  * @packageDocumentation
  */
-import { type FormEvent, type JSX, useId, useState } from "react";
+import { type FormEvent, type JSX, useId, useState } from 'react';
 
-import { useAuthForms } from "../../../hooks/use-auth-forms.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import styles from "./auth-features.module.css";
+import { useAuthForms } from '../../../hooks/use-auth-forms.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import styles from './auth-features.module.css';
 
 /** Propriétés du composant {@link PasswordResetForm}. */
 export interface PasswordResetFormProps {
@@ -27,18 +27,12 @@ export interface PasswordResetFormProps {
  */
 export function PasswordResetForm(props: PasswordResetFormProps): JSX.Element {
   const passwordId = useId();
-  const {
-    isEnCours,
-    erreurGenerale,
-    messageSucces,
-    soumettreConfirmationReinitialisation,
-  } = useAuthForms();
-  const [nouveauMotDePasse, setNouveauMotDePasse] = useState("");
+  const { isEnCours, erreurGenerale, messageSucces, soumettreConfirmationReinitialisation } =
+    useAuthForms();
+  const [nouveauMotDePasse, setNouveauMotDePasse] = useState('');
   const [isVisible, setIsVisible] = useState(false);
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const resultat = await soumettreConfirmationReinitialisation({
       jeton: props.jeton,
@@ -56,12 +50,8 @@ export function PasswordResetForm(props: PasswordResetFormProps): JSX.Element {
         void handleSubmit(event);
       }}
     >
-      {messageSucces ? (
-        <AlertBanner tone="success">{messageSucces}</AlertBanner>
-      ) : null}
-      {erreurGenerale ? (
-        <AlertBanner tone="danger">{erreurGenerale}</AlertBanner>
-      ) : null}
+      {messageSucces ? <AlertBanner tone="success">{messageSucces}</AlertBanner> : null}
+      {erreurGenerale ? <AlertBanner tone="danger">{erreurGenerale}</AlertBanner> : null}
       <div className={styles.passwordField}>
         <label className={styles.label} htmlFor={passwordId}>
           Nouveau mot de passe
@@ -70,7 +60,7 @@ export function PasswordResetForm(props: PasswordResetFormProps): JSX.Element {
           <input
             id={passwordId}
             name="nouveauMotDePasse"
-            type={isVisible ? "text" : "password"}
+            type={isVisible ? 'text' : 'password'}
             className={styles.passwordInput}
             value={nouveauMotDePasse}
             autoComplete="new-password"
@@ -80,19 +70,14 @@ export function PasswordResetForm(props: PasswordResetFormProps): JSX.Element {
           <button
             type="button"
             className={styles.toggleButton}
-            aria-label={isVisible ? "Masquer la saisie" : "Afficher la saisie"}
+            aria-label={isVisible ? 'Masquer la saisie' : 'Afficher la saisie'}
             onClick={() => setIsVisible((prev) => !prev)}
           >
-            {isVisible ? "Masquer" : "👁"}
+            {isVisible ? 'Masquer' : '👁'}
           </button>
         </div>
       </div>
-      <Button
-        type="submit"
-        variant="primary"
-        isFullWidth
-        isDisabled={isEnCours}
-      >
+      <Button type="submit" variant="primary" isFullWidth isDisabled={isEnCours}>
         Enregistrer le nouveau mot de passe
       </Button>
     </form>

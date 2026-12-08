@@ -9,20 +9,14 @@
  *
  * @packageDocumentation
  */
-import type { RequestHandler } from "express";
+import type { RequestHandler } from 'express';
 
-import type {
-  NiveauAcces,
-  RoleCompte,
-} from "@meteosport/shared/constants/role.constants.js";
-import type {
-  TypeSortie,
-  TypeTrajet,
-} from "@meteosport/shared/constants/trail.constants.js";
-import type { DateHeureIso } from "@meteosport/shared/types/common.types.js";
+import type { NiveauAcces, RoleCompte } from '@meteosport/shared/constants/role.constants.js';
+import type { TypeSortie, TypeTrajet } from '@meteosport/shared/constants/trail.constants.js';
+import type { DateHeureIso } from '@meteosport/shared/types/common.types.js';
 
 /** Méthodes HTTP exposées par l'API. */
-export type MethodeHttp = "GET" | "POST" | "PUT" | "DELETE";
+export type MethodeHttp = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /**
  * Route du registre unique. Le niveau d'accès est obligatoire ; les routes
@@ -59,7 +53,7 @@ export interface ContexteRequete {
 }
 
 /** Sens de parcours d'une arête par rapport à son tracé de référence. */
-export type SensArete = "direct" | "inverse";
+export type SensArete = 'direct' | 'inverse';
 
 /** Arête du tracé validé : sentier emprunté et sens de parcours. */
 export interface AreteTraceValide {

@@ -7,14 +7,14 @@
  *
  * @packageDocumentation
  */
-import { readFile } from "node:fs/promises";
+import { readFile } from 'node:fs/promises';
 
-import type { LecteurDonneesDemarrage } from "../../types/file-store.types.js";
+import type { LecteurDonneesDemarrage } from '../../types/file-store.types.js';
 
 /** Partie « fichiers » du port `LecteurDonneesDemarrage`. */
 export type LecteurFichiersDonnees = Pick<
   LecteurDonneesDemarrage,
-  "lireFichierTexte" | "lireFichierJson"
+  'lireFichierTexte' | 'lireFichierJson'
 >;
 
 /**
@@ -26,10 +26,9 @@ export type LecteurFichiersDonnees = Pick<
  */
 export async function lireFichierTexte(chemin: string): Promise<string> {
   try {
-    return await readFile(chemin, "utf8");
+    return await readFile(chemin, 'utf8');
   } catch (cause) {
-    const detail =
-      cause instanceof Error ? cause.message : "lecture impossible";
+    const detail = cause instanceof Error ? cause.message : 'lecture impossible';
     throw new Error(`Fichier illisible : ${chemin} (${detail})`, { cause });
   }
 }
@@ -46,7 +45,7 @@ export async function lireFichierJson(chemin: string): Promise<unknown> {
   try {
     return JSON.parse(texte) as unknown;
   } catch (cause) {
-    const detail = cause instanceof Error ? cause.message : "JSON invalide";
+    const detail = cause instanceof Error ? cause.message : 'JSON invalide';
     throw new Error(`JSON invalide : ${chemin} (${detail})`, { cause });
   }
 }

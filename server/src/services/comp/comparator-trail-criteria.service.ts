@@ -8,9 +8,9 @@
 import type {
   CritereSecuriteStocke,
   SentierStocke,
-} from "../../types/referential-repository.types.js";
-import type { PrevisionHoraireStockee } from "../../types/weather-repository.types.js";
-import { calculerDistanceKm } from "../peche/fishing-geo.service.js";
+} from '../../types/referential-repository.types.js';
+import type { PrevisionHoraireStockee } from '../../types/weather-repository.types.js';
+import { calculerDistanceKm } from '../peche/fishing-geo.service.js';
 
 /**
  * Calcule la distance minimale (km) entre un point de départ et un sentier.
@@ -33,19 +33,15 @@ export function distanceMinSentierKm(
   return Number.isFinite(minKm) ? minKm : 0;
 }
 
-function comparerCondition(
-  valeur: number,
-  operateur: string,
-  seuil: number,
-): boolean {
+function comparerCondition(valeur: number, operateur: string, seuil: number): boolean {
   switch (operateur) {
-    case ">":
+    case '>':
       return valeur > seuil;
-    case ">=":
+    case '>=':
       return valeur >= seuil;
-    case "<":
+    case '<':
       return valeur < seuil;
-    case "<=":
+    case '<=':
       return valeur <= seuil;
     default:
       return false;
@@ -71,7 +67,7 @@ export function evaluerCritereSecuriteTrail(
 ): boolean {
   if (
     !critere.isValideRecette ||
-    typeof critere.condition !== "object" ||
+    typeof critere.condition !== 'object' ||
     critere.condition === null
   ) {
     return false;
@@ -81,26 +77,20 @@ export function evaluerCritereSecuriteTrail(
     readonly operateur?: unknown;
     readonly seuil?: unknown;
   };
-  if (typeof cond.operateur !== "string" || typeof cond.seuil !== "number") {
+  if (typeof cond.operateur !== 'string' || typeof cond.seuil !== 'number') {
     return false;
   }
-  const donnee = typeof cond.donnee === "string" ? cond.donnee : "";
-  if (donnee === "cumulPluiesMm" && mesures.cumulPluiesMm !== null) {
+  const donnee = typeof cond.donnee === 'string' ? cond.donnee : '';
+  if (donnee === 'cumulPluiesMm' && mesures.cumulPluiesMm !== null) {
     return comparerCondition(mesures.cumulPluiesMm, cond.operateur, cond.seuil);
   }
-  if ((donnee === "ventKmh" || donnee === "vent") && mesures.ventKmh !== null) {
+  if ((donnee === 'ventKmh' || donnee === 'vent') && mesures.ventKmh !== null) {
     return comparerCondition(mesures.ventKmh, cond.operateur, cond.seuil);
   }
-  if (
-    (donnee === "pluieMm" || donnee === "pluie") &&
-    mesures.pluieMm !== null
-  ) {
+  if ((donnee === 'pluieMm' || donnee === 'pluie') && mesures.pluieMm !== null) {
     return comparerCondition(mesures.pluieMm, cond.operateur, cond.seuil);
   }
-  if (
-    (donnee === "temperatureC" || donnee === "temperature") &&
-    mesures.temperatureC !== null
-  ) {
+  if ((donnee === 'temperatureC' || donnee === 'temperature') && mesures.temperatureC !== null) {
     return comparerCondition(mesures.temperatureC, cond.operateur, cond.seuil);
   }
   return false;
@@ -120,7 +110,7 @@ export function maxValeurPrevisionTrail(
   let max: number | null = null;
   for (const l of lignes) {
     const v = lecteur(l);
-    if (typeof v === "number" && Number.isFinite(v)) {
+    if (typeof v === 'number' && Number.isFinite(v)) {
       max = max === null ? v : Math.max(max, v);
     }
   }

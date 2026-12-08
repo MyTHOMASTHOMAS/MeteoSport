@@ -6,64 +6,64 @@
  */
 
 /** Chemin de la page d'accueil (choix de l'activité). */
-export const ROUTE_ACCUEIL = "/" as const;
+export const ROUTE_ACCUEIL = '/' as const;
 
 /** Chemin de l'écran de connexion. */
-export const ROUTE_CONNEXION = "/connexion" as const;
+export const ROUTE_CONNEXION = '/connexion' as const;
 
 /** Chemin de l'écran d'inscription. */
-export const ROUTE_INSCRIPTION = "/inscription" as const;
+export const ROUTE_INSCRIPTION = '/inscription' as const;
 
 /** Chemin de la demande de réinitialisation du mot de passe. */
-export const ROUTE_REINITIALISATION_DEMANDE = "/reinitialisation" as const;
+export const ROUTE_REINITIALISATION_DEMANDE = '/reinitialisation' as const;
 
 /** Chemin de saisie du nouveau mot de passe après lien reçu. */
-export const ROUTE_REINITIALISATION = "/reinitialisation/confirmation" as const;
+export const ROUTE_REINITIALISATION = '/reinitialisation/confirmation' as const;
 
 /** Chemin des mentions légales (CGU et politique de confidentialité). */
-export const ROUTE_MENTIONS_LEGALES = "/mentions-legales" as const;
+export const ROUTE_MENTIONS_LEGALES = '/mentions-legales' as const;
 
 /** Chemin de l'écran de recherche trail. */
-export const ROUTE_TRAIL_RECHERCHE = "/trail/recherche" as const;
+export const ROUTE_TRAIL_RECHERCHE = '/trail/recherche' as const;
 
 /** Chemin de l'écran de résultat et de verdict trail. */
-export const ROUTE_TRAIL_RESULTAT = "/trail/resultat" as const;
+export const ROUTE_TRAIL_RESULTAT = '/trail/resultat' as const;
 
 /** Chemin de l'écran du trajet conseillé (`CASE-ARCH-35`). */
-export const ROUTE_TRAIL_CONSEILLE = "/trail/trajet-conseille" as const;
+export const ROUTE_TRAIL_CONSEILLE = '/trail/trajet-conseille' as const;
 
 /** Chemin paramétré de la fiche d'un sentier. */
-export const ROUTE_SENTIER = "/sentiers/:id" as const;
+export const ROUTE_SENTIER = '/sentiers/:id' as const;
 
 /** Chemin de l'écran de recommandation pêche. */
-export const ROUTE_PECHE = "/peche" as const;
+export const ROUTE_PECHE = '/peche' as const;
 
 /** Chemin paramétré de la fiche d'un spot de pêche. */
-export const ROUTE_SPOT = "/spots/:id" as const;
+export const ROUTE_SPOT = '/spots/:id' as const;
 
 /** Chemin de l'écran comparateur trail / pêche. */
-export const ROUTE_COMPARATEUR = "/comparateur" as const;
+export const ROUTE_COMPARATEUR = '/comparateur' as const;
 
 /** Chemin de l'écran profil et données personnelles. */
-export const ROUTE_PROFIL = "/profil" as const;
+export const ROUTE_PROFIL = '/profil' as const;
 
 /** Chemin d'administration de l'état des sentiers. */
-export const ROUTE_ADMIN_SENTIERS = "/admin/sentiers" as const;
+export const ROUTE_ADMIN_SENTIERS = '/admin/sentiers' as const;
 
 /** Chemin d'administration des alertes. */
-export const ROUTE_ADMIN_ALERTES = "/admin/alertes" as const;
+export const ROUTE_ADMIN_ALERTES = '/admin/alertes' as const;
 
 /** Chemin d'administration des paramètres (conditionnel A-01). */
-export const ROUTE_ADMIN_PARAMETRES = "/admin/parametres" as const;
+export const ROUTE_ADMIN_PARAMETRES = '/admin/parametres' as const;
 
 /** Nom du paramètre d'URL portant le motif de redirection vers la connexion. */
-export const PARAM_MOTIF_REDIRECTION = "motif" as const;
+export const PARAM_MOTIF_REDIRECTION = 'motif' as const;
 
 /** Valeur du paramètre de redirection lorsque la session a expiré. */
-export const MOTIF_SESSION_EXPIREE = "session_expiree" as const;
+export const MOTIF_SESSION_EXPIREE = 'session_expiree' as const;
 
 /** Nom du paramètre d'URL activant le mode bienvenue après inscription. */
-export const PARAM_BIENVENUE = "bienvenue" as const;
+export const PARAM_BIENVENUE = 'bienvenue' as const;
 
 /**
  * Construit le chemin complet vers la fiche d'un sentier.

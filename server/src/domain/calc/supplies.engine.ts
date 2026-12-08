@@ -9,8 +9,8 @@
  *
  * @packageDocumentation
  */
-import type { ContexteCalcul } from "./calculation-context.types.js";
-import type { ResultatQuantites } from "./calculation-engines.types.js";
+import type { ContexteCalcul } from './calculation-context.types.js';
+import type { ResultatQuantites } from './calculation-engines.types.js';
 import {
   coefficientThermique,
   debitCaloriesBase,
@@ -20,12 +20,11 @@ import {
   resoudrePoidsKg,
   type RegleRavitaillement,
   type TronconRavitaillement,
-} from "./supplies-thermal.helper.js";
-import { calculerTempsParcours } from "./travel-time.engine.js";
+} from './supplies-thermal.helper.js';
+import { calculerTempsParcours } from './travel-time.engine.js';
 
 /** Motif filet altitude (`SPEC-CALC-01` cas limite 5 / `SPEC-CALC-03` cas 8). */
-const MOTIF_ALTITUDE =
-  "altitude manquante : quantités non estimables (aucune valeur inventée)";
+const MOTIF_ALTITUDE = 'altitude manquante : quantités non estimables (aucune valeur inventée)';
 
 /**
  * Lit la table de ravitaillement injectée.
@@ -36,7 +35,7 @@ const MOTIF_ALTITUDE =
 function lireRegle(contexte: Readonly<ContexteCalcul>): RegleRavitaillement {
   const tables = contexte.tablesRegles;
   const brut = tables?.ravitaillement;
-  if (brut && typeof brut === "object") {
+  if (brut && typeof brut === 'object') {
     return brut;
   }
   return {};
@@ -48,9 +47,7 @@ function lireRegle(contexte: Readonly<ContexteCalcul>): RegleRavitaillement {
  * @param contexte - Contexte.
  * @returns Suite ordonnée.
  */
-function lireTroncons(
-  contexte: Readonly<ContexteCalcul>,
-): readonly TronconRavitaillement[] {
+function lireTroncons(contexte: Readonly<ContexteCalcul>): readonly TronconRavitaillement[] {
   const trajet = contexte.trajet as
     Readonly<{ troncons?: readonly TronconRavitaillement[] }> | undefined;
   return trajet?.troncons ?? [];
@@ -69,16 +66,14 @@ function dureesEstimeesHeures(
   troncons: readonly TronconRavitaillement[],
 ): ReadonlyMap<string, number> {
   const durees = new Map<string, number>();
-  const manquantes = troncons.some(
-    (t) => t.dureeHeures === undefined || t.dureeHeures === null,
-  );
+  const manquantes = troncons.some((t) => t.dureeHeures === undefined || t.dureeHeures === null);
   if (!manquantes || contexte.tablesRegles?.effortEquivalent === undefined) {
     return durees;
   }
   try {
     const temps = calculerTempsParcours(contexte);
     for (const t of temps.tempsParTroncon) {
-      if (typeof t.tempsMinutes === "number") {
+      if (typeof t.tempsMinutes === 'number') {
         durees.set(t.identifiant, t.tempsMinutes / 60);
       }
     }
@@ -94,39 +89,31 @@ function dureesEstimeesHeures(
  * @param profil - Profil effectif ou saisi.
  * @returns Messages nommant les champs substitués.
  */
-function avertissementsProfil(
-  profil: ContexteCalcul["profil"],
-): readonly string[] {
+function avertissementsProfil(profil: ContexteCalcul['profil']): readonly string[] {
   if (profil === undefined) {
     return [];
   }
   const liste =
-    "avertissements" in profil && Array.isArray(profil.avertissements)
-      ? profil.avertissements
-      : [];
+    'avertissements' in profil && Array.isArray(profil.avertissements) ? profil.avertissements : [];
   const defauts =
-    "defautsAppliques" in profil && Array.isArray(profil.defautsAppliques)
+    'defautsAppliques' in profil && Array.isArray(profil.defautsAppliques)
       ? profil.defautsAppliques
       : [];
   const messages: string[] = [...liste.map(String)];
   for (const champ of defauts) {
     const c = String(champ).toLowerCase();
-    if (c === "vma") {
-      messages.push(
-        "quantités non personnalisées : VMA remplacée par sa valeur par défaut",
-      );
+    if (c === 'vma') {
+      messages.push('quantités non personnalisées : VMA remplacée par sa valeur par défaut');
     }
-    if (c === "poids") {
-      messages.push(
-        "quantités non personnalisées : poids remplacé par sa valeur par défaut",
-      );
+    if (c === 'poids') {
+      messages.push('quantités non personnalisées : poids remplacé par sa valeur par défaut');
     }
   }
   return messages;
 }
 
 function nombreFini(val: unknown): number | undefined {
-  return typeof val === "number" && Number.isFinite(val) ? val : undefined;
+  return typeof val === 'number' && Number.isFinite(val) ? val : undefined;
 }
 
 function dureeTronconCalcul(
@@ -135,9 +122,7 @@ function dureeTronconCalcul(
 ): number | null {
   const brute =
     troncon.dureeHeures ??
-    (troncon.identifiant === undefined
-      ? undefined
-      : dureesEstimees.get(troncon.identifiant));
+    (troncon.identifiant === undefined ? undefined : dureesEstimees.get(troncon.identifiant));
   if (
     !hasAltitudesExploitables(troncon) ||
     brute === null ||
@@ -184,9 +169,7 @@ function reponseQuantitesNonEstimables(
  * @returns Quantités brutes (sans arrondi d'affichage) et trace.
  * @throws Ne lève pas : les manques sont signalés dans le résultat.
  */
-export function calculerQuantites(
-  contexte: Readonly<ContexteCalcul>,
-): ResultatQuantites {
+export function calculerQuantites(contexte: Readonly<ContexteCalcul>): ResultatQuantites {
   const troncons = lireTroncons(contexte);
   const regle = lireRegle(contexte);
   const paliers = regle.coefficientsThermiquesEau ?? [];
@@ -195,10 +178,8 @@ export function calculerQuantites(
     contexte.parametres?.poidsDefaut,
     regle.poidsReferenceKg,
   );
-  const eauFixe = nombreFini(contexte.parametres?.["eau.litres_par_heure"]);
-  const kcalFixe = nombreFini(
-    contexte.parametres?.["nourriture.kcal_par_heure"],
-  );
+  const eauFixe = nombreFini(contexte.parametres?.['eau.litres_par_heure']);
+  const kcalFixe = nombreFini(contexte.parametres?.['nourriture.kcal_par_heure']);
   const debitEau = eauFixe ?? debitEauBaseLh(regle, poidsKg);
   const debitKcal = kcalFixe ?? debitCaloriesBase(regle, poidsKg);
   const avertissements: string[] = [...avertissementsProfil(contexte.profil)];
@@ -230,11 +211,7 @@ export function calculerQuantites(
         readonly nomZone?: string;
         readonly nomSentier?: string;
       }>;
-      const nomSecteur =
-        extTroncon.nomZone ??
-        troncon.zone ??
-        extTroncon.nomSentier ??
-        "hors zone";
+      const nomSecteur = extTroncon.nomZone ?? troncon.zone ?? extTroncon.nomSentier ?? 'hors zone';
       zonesSansTemperature.add(String(nomSecteur));
     }
   }
@@ -250,9 +227,7 @@ export function calculerQuantites(
   }
 
   const messageTemperature =
-    zonesSansTemperature.size > 0
-      ? avertissements[avertissements.length - 1]
-      : undefined;
+    zonesSansTemperature.size > 0 ? avertissements[avertissements.length - 1] : undefined;
 
   return {
     eauLitres: eauTotale,
@@ -274,9 +249,7 @@ export function calculerQuantites(
       estMinimumEau: isMinimumEau,
       deductionPointsEauLitres: 0,
       avertissements,
-      manques: [...zonesSansTemperature].map(
-        (z) => `température manquante : ${z}`,
-      ),
+      manques: [...zonesSansTemperature].map((z) => `température manquante : ${z}`),
       messages: avertissements,
     },
   };

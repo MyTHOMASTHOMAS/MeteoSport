@@ -8,39 +8,36 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import {
   schemaCriteresRecherche,
   schemaDemandeAjustement,
   schemaDemandeSuggestion,
   schemaDemandeTrajetConseille,
-} from "@meteosport/shared/schemas/trail-search.schema.js";
-import type { Itineraire } from "@meteosport/shared/types/itinerary.types.js";
-import type { CriteresRecherche } from "@meteosport/shared/types/trail-search.types.js";
+} from '@meteosport/shared/schemas/trail-search.schema.js';
+import type { Itineraire } from '@meteosport/shared/types/itinerary.types.js';
+import type { CriteresRecherche } from '@meteosport/shared/types/trail-search.types.js';
 
-import type { ServiceProfil } from "../services/auth/profile.service.js";
-import type { DerniereRechercheSession } from "../services/gpx/track-validation.service.js";
-import { fusionnerRechercheTrajetConseille } from "../services/gpx/track-search-session.service.js";
-import type { ServiceTrajetConseille } from "../services/trail/advised-route.service.js";
-import type { ServiceSuggestionTrace } from "../services/trail/route-suggestion.service.js";
-import type { ServiceRechercheTrail } from "../services/trail/trail-search.service.js";
-import { formaterMotifZod } from "../utils/zod-error.utils.js";
-import { ErreurRequeteInvalide } from "../utils/app-error.utils.js";
+import type { ServiceProfil } from '../services/auth/profile.service.js';
+import type { DerniereRechercheSession } from '../services/gpx/track-validation.service.js';
+import { fusionnerRechercheTrajetConseille } from '../services/gpx/track-search-session.service.js';
+import type { ServiceTrajetConseille } from '../services/trail/advised-route.service.js';
+import type { ServiceSuggestionTrace } from '../services/trail/route-suggestion.service.js';
+import type { ServiceRechercheTrail } from '../services/trail/trail-search.service.js';
+import { formaterMotifZod } from '../utils/zod-error.utils.js';
+import { ErreurRequeteInvalide } from '../utils/app-error.utils.js';
 
 /** Dépendances injectées du contrôleur de recherche trail (`SRV-CTL-004`). */
 export interface DependancesControleurRechercheTrail {
   /** Service de recherche départ → arrivée et d'ajustement. */
-  readonly serviceRechercheTrail: Pick<
-    ServiceRechercheTrail,
-    "rechercher" | "ajuster"
-  >;
+  readonly serviceRechercheTrail: Pick<ServiceRechercheTrail, 'rechercher' | 'ajuster'>;
   /** Service de suggestion par distance ou niveau. */
-  readonly serviceSuggestionTrace: Pick<ServiceSuggestionTrace, "suggerer">;
+  readonly serviceSuggestionTrace: Pick<ServiceSuggestionTrace, 'suggerer'>;
   /** Service de trajet conseillé sur le panel pilote. */
-  readonly serviceTrajetConseille: Pick<ServiceTrajetConseille, "recommander">;
+  readonly serviceTrajetConseille: Pick<ServiceTrajetConseille, 'recommander'>;
   /** Service de profil optionnel pour personnaliser les calculs de forme. */
-  readonly serviceProfil?: Pick<ServiceProfil, "lireProfil">;
+  readonly serviceProfil?: Pick<ServiceProfil, 'lireProfil'>;
 }
 
 /** Gestionnaires Express exposés par le contrôleur de recherche trail. */
@@ -63,11 +60,11 @@ export interface ControleurRechercheTrail {
  */
 function extraireCompteIdSession(req: Request): string | null {
   const sessionObjet: unknown = req.session;
-  if (sessionObjet === null || typeof sessionObjet !== "object") {
+  if (sessionObjet === null || typeof sessionObjet !== 'object') {
     return null;
   }
-  const valeur: unknown = Reflect.get(sessionObjet, "compteId");
-  return typeof valeur === "string" && valeur.length > 0 ? valeur : null;
+  const valeur: unknown = Reflect.get(sessionObjet, 'compteId');
+  return typeof valeur === 'string' && valeur.length > 0 ? valeur : null;
 }
 
 /**
@@ -79,7 +76,7 @@ function extraireCompteIdSession(req: Request): string | null {
  */
 async function lireProfilSession(
   req: Request,
-  serviceProfil?: Pick<ServiceProfil, "lireProfil">,
+  serviceProfil?: Pick<ServiceProfil, 'lireProfil'>,
 ): Promise<Readonly<Record<string, unknown>> | undefined> {
   if (!serviceProfil) {
     return undefined;
@@ -109,17 +106,17 @@ function memoriserRechercheEtPurgerTraceValide(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const sessionCourante: unknown = req.session;
-    if (sessionCourante === null || typeof sessionCourante !== "object") {
+    if (sessionCourante === null || typeof sessionCourante !== 'object') {
       resolve();
       return;
     }
 
-    Reflect.deleteProperty(sessionCourante, "traceValide");
-    Reflect.deleteProperty(sessionCourante, "contexteValidationGpx");
-    Reflect.set(sessionCourante, "derniereRecherche", derniereRecherche);
+    Reflect.deleteProperty(sessionCourante, 'traceValide');
+    Reflect.deleteProperty(sessionCourante, 'contexteValidationGpx');
+    Reflect.set(sessionCourante, 'derniereRecherche', derniereRecherche);
 
-    const methodeSave: unknown = Reflect.get(sessionCourante, "save");
-    if (typeof methodeSave !== "function") {
+    const methodeSave: unknown = Reflect.get(sessionCourante, 'save');
+    if (typeof methodeSave !== 'function') {
       resolve();
       return;
     }
@@ -127,9 +124,7 @@ function memoriserRechercheEtPurgerTraceValide(
     req.session.save((erreur: unknown) => {
       if (erreur !== undefined && erreur !== null) {
         reject(
-          erreur instanceof Error
-            ? erreur
-            : new Error("Impossible d'enregistrer la session."),
+          erreur instanceof Error ? erreur : new Error("Impossible d'enregistrer la session."),
         );
         return;
       }
@@ -184,12 +179,8 @@ function envelopperAsync(
 export function creerControleurRechercheTrail(
   dependances: DependancesControleurRechercheTrail,
 ): ControleurRechercheTrail {
-  const {
-    serviceRechercheTrail,
-    serviceSuggestionTrace,
-    serviceTrajetConseille,
-    serviceProfil,
-  } = dependances;
+  const { serviceRechercheTrail, serviceSuggestionTrace, serviceTrajetConseille, serviceProfil } =
+    dependances;
 
   const rechercher = envelopperAsync(async (req, res) => {
     const corps = schemaCriteresRecherche.safeParse(req.body as unknown);
@@ -268,7 +259,7 @@ export function creerControleurRechercheTrail(
       profil,
       trajetReference,
     });
-    const precedente: unknown = Reflect.get(req.session, "derniereRecherche");
+    const precedente: unknown = Reflect.get(req.session, 'derniereRecherche');
     await memoriserRechercheEtPurgerTraceValide(
       req,
       fusionnerRechercheTrajetConseille(
@@ -278,9 +269,7 @@ export function creerControleurRechercheTrail(
     );
     if (itineraire.trajetConseille === null && !itineraire.trajetChoisi) {
       res.status(200).json({
-        message:
-          itineraire.messageTrajetConseille ??
-          "Le trajet demandé est praticable.",
+        message: itineraire.messageTrajetConseille ?? 'Le trajet demandé est praticable.',
         trajetConseille: null,
       });
       return;

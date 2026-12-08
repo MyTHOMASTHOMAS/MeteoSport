@@ -6,9 +6,9 @@
  *
  * @packageDocumentation
  */
-import { distanceGeodesique } from "@meteosport/shared/utils/geo-distance.utils.js";
+import { distanceGeodesique } from '@meteosport/shared/utils/geo-distance.utils.js';
 
-import { projeterPointSurLigne } from "../geo/index.js";
+import { projeterPointSurLigne } from '../geo/index.js';
 
 import type {
   AreteGraphe,
@@ -16,8 +16,8 @@ import type {
   GrapheSentiers,
   Point3d,
   PointRattache,
-} from "./trail-graph.types.js";
-import { altitudeVersPoint, pointVersAltitude } from "./trail-path.helper.js";
+} from './trail-graph.types.js';
+import { altitudeVersPoint, pointVersAltitude } from './trail-path.helper.js';
 
 /** Résultat interne de recherche de l'arête la plus proche. */
 interface MeilleureProjection {
@@ -77,15 +77,11 @@ function trouverAretePlusProche(
     if (arete.geometrie.length < 2) {
       continue;
     }
-    const proj = projeterPointSurLigne(
-      ptAlt,
-      arete.geometrie.map(pointVersAltitude),
-    );
+    const proj = projeterPointSurLigne(ptAlt, arete.geometrie.map(pointVersAltitude));
     const estMeilleure =
       meilleure === null ||
       proj.distanceM < meilleure.distanceM ||
-      (proj.distanceM === meilleure.distanceM &&
-        arete.id.localeCompare(meilleure.arete.id) < 0);
+      (proj.distanceM === meilleure.distanceM && arete.id.localeCompare(meilleure.arete.id) < 0);
     if (estMeilleure) {
       meilleure = {
         arete,
@@ -104,15 +100,13 @@ function trouverAretePlusProche(
  * @param entree - Graphe, point saisi et distance maximale de rattachement.
  * @returns Point rattaché ou signalement `hors_referentiel`.
  */
-export function rattacherPoint(
-  entree: Readonly<EntreeRattachementPoint>,
-): PointRattache {
+export function rattacherPoint(entree: Readonly<EntreeRattachementPoint>): PointRattache {
   const { graphe, point, distanceMaximaleM } = entree;
   const meilleure = trouverAretePlusProche(graphe, point);
   if (meilleure === null || meilleure.distanceM > distanceMaximaleM) {
     return Object.freeze({
       horsReferentiel: true,
-      contrainte: "hors_referentiel",
+      contrainte: 'hors_referentiel',
       jonctionId: null,
       noeudId: null,
       sentierId: null,
@@ -120,11 +114,7 @@ export function rattacherPoint(
       pointProjete: null,
     });
   }
-  const noeudId = choisirNoeudExtremite(
-    graphe,
-    meilleure.arete,
-    meilleure.pointProjete,
-  );
+  const noeudId = choisirNoeudExtremite(graphe, meilleure.arete, meilleure.pointProjete);
   return Object.freeze({
     horsReferentiel: false,
     contrainte: null,

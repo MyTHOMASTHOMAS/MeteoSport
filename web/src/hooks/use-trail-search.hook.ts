@@ -10,18 +10,15 @@ import type {
   Itineraire,
   ReponseItineraire,
   Trajet,
-} from "@meteosport/shared/types/itinerary.types.js";
-import { flushSync } from "react-dom";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/itinerary.types.js';
+import { flushSync } from 'react-dom';
+import { useCallback, useState } from 'react';
 
-import { ajusterItineraire, rechercherItineraire } from "../api/trail.api.js";
-import {
-  LABEL_HORS_CONNEXION,
-  LABEL_RECONNECTER,
-} from "../constants/labels.constants.js";
-import { trailSearchStore } from "../stores/trail-search.store.js";
-import type { EchecHttp, ResultatHttp } from "../types/http.types.js";
-import { useStore } from "./use-store.hook.js";
+import { ajusterItineraire, rechercherItineraire } from '../api/trail.api.js';
+import { LABEL_HORS_CONNEXION, LABEL_RECONNECTER } from '../constants/labels.constants.js';
+import { trailSearchStore } from '../stores/trail-search.store.js';
+import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
+import { useStore } from './use-store.hook.js';
 
 /** Interface publique retournée par `useTrailSearch`. */
 export interface EtatHookRechercheTrail {
@@ -58,9 +55,7 @@ export interface EtatHookRechercheTrail {
   /** Sélectionne un trajet alternatif et invalide le tracé validé GPX. */
   readonly selectionnerTrajet: (index: number) => void;
   /** Met à jour les critères en mémoire et invalide le tracé validé GPX. */
-  readonly definirCriteres: (
-    criteres: Readonly<Record<string, unknown>> | null,
-  ) => void;
+  readonly definirCriteres: (criteres: Readonly<Record<string, unknown>> | null) => void;
   /** Réinitialise la recherche trail et l'erreur courante. */
   readonly reinitialiser: () => void;
 }
@@ -72,7 +67,7 @@ export interface EtatHookRechercheTrail {
  * @returns Message utilisateur.
  */
 function messageEchecTrail(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
+  if (echec.type === 'hors_connexion') {
     return `${LABEL_HORS_CONNEXION}. ${LABEL_RECONNECTER}`;
   }
   return echec.message;
@@ -112,9 +107,7 @@ export function useTrailSearch(): EtatHookRechercheTrail {
   );
 
   const ajuster = useCallback(
-    async (
-      corps: Readonly<Record<string, unknown>>,
-    ): Promise<ResultatHttp<ReponseItineraire>> => {
+    async (corps: Readonly<Record<string, unknown>>): Promise<ResultatHttp<ReponseItineraire>> => {
       setIsAjustement(true);
       setErreur(null);
       try {

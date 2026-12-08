@@ -12,14 +12,11 @@ import {
   VERDICT_DEFAVORABLE,
   VERDICT_FAVORABLE,
   type NiveauVerdict,
-} from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
 
-import type { ContexteCalcul } from "./calculation-context.types.js";
-import type {
-  AlertePrioritaireVerdict,
-  CritereVerdict,
-} from "./calculation-engines.types.js";
-import { lireCommunesTraversees } from "./verdict-context.helper.js";
+import type { ContexteCalcul } from './calculation-context.types.js';
+import type { AlertePrioritaireVerdict, CritereVerdict } from './calculation-engines.types.js';
+import { lireCommunesTraversees } from './verdict-context.helper.js';
 
 /** Résultat du traitement des vigilances. */
 export interface ResultatVigilancesVerdict {
@@ -50,8 +47,8 @@ function isSourceVigilanceAbsente(
   if (source.fraiche === false) {
     return true;
   }
-  const etat = String(source.etat ?? "").toLowerCase();
-  return etat === "perimee" || etat === "périmée" || etat === "indisponible";
+  const etat = String(source.etat ?? '').toLowerCase();
+  return etat === 'perimee' || etat === 'périmée' || etat === 'indisponible';
 }
 
 /**
@@ -62,8 +59,8 @@ function isSourceVigilanceAbsente(
  * @returns Le texte.
  */
 function texteOuDefaut(valeur: unknown, defaut: string): string {
-  if (typeof valeur === "string") return valeur;
-  if (typeof valeur === "number") return String(valeur);
+  if (typeof valeur === 'string') return valeur;
+  if (typeof valeur === 'number') return String(valeur);
   return defaut;
 }
 
@@ -73,19 +70,15 @@ function texteOuDefaut(valeur: unknown, defaut: string): string {
  * @param contexte - Contexte de calcul.
  * @returns Alertes, critères, plancher et messages.
  */
-export function traiterVigilances(
-  contexte: Readonly<ContexteCalcul>,
-): ResultatVigilancesVerdict {
+export function traiterVigilances(contexte: Readonly<ContexteCalcul>): ResultatVigilancesVerdict {
   const communes = lireCommunesTraversees(contexte);
-  const source = (contexte as Readonly<Record<string, unknown>>)
-    .sourceVigilances as
+  const source = (contexte as Readonly<Record<string, unknown>>).sourceVigilances as
     Readonly<{ etat?: string; fraiche?: boolean }> | null | undefined;
-  const vigilances = (contexte as Readonly<Record<string, unknown>>)
-    .vigilances as
+  const vigilances = (contexte as Readonly<Record<string, unknown>>).vigilances as
     readonly Readonly<Record<string, unknown>>[] | null | undefined;
 
   if (isSourceVigilanceAbsente(source, vigilances)) {
-    const noms = communes.length > 0 ? communes.join(", ") : "parcours";
+    const noms = communes.length > 0 ? communes.join(', ') : 'parcours';
     const message =
       `Source des vigilances indisponible ou périmée pour ${noms} : ` +
       `consultez les bulletins officiels ; l'absence de vigilance n'est pas confirmée.`;
@@ -93,7 +86,7 @@ export function traiterVigilances(
       alertes: [],
       criteres: [
         {
-          libelle: "vigilance officielle",
+          libelle: 'vigilance officielle',
           issue: ISSUE_REGLE_NON_EVALUABLE,
           statut: ISSUE_REGLE_NON_EVALUABLE,
           commune: noms,
@@ -109,22 +102,22 @@ export function traiterVigilances(
   const criteres: CritereVerdict[] = [];
   let plancher: NiveauVerdict = VERDICT_FAVORABLE;
   for (const v of vigilances ?? []) {
-    const commune = texteOuDefaut(v.commune, "");
-    const niveau = texteOuDefaut(v.niveau, "");
+    const commune = texteOuDefaut(v.commune, '');
+    const niveau = texteOuDefaut(v.niveau, '');
     if (communes.length > 0 && !communes.includes(commune)) {
       continue;
     }
     if (v.majeure !== true) continue;
     plancher = VERDICT_A_RISQUE;
     alertes.push({
-      libelle: `vigilance ${niveau || "majeure"} ${commune}`,
+      libelle: `vigilance ${niveau || 'majeure'} ${commune}`,
       commune,
       niveau,
       majeure: true,
       prioritaire: true,
     });
     criteres.push({
-      libelle: `vigilance ${niveau || "majeure"}`,
+      libelle: `vigilance ${niveau || 'majeure'}`,
       commune,
       niveau: VERDICT_A_RISQUE,
       issue: ISSUE_REGLE_DECLENCHEE,

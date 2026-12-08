@@ -34,7 +34,7 @@ const TOLERANCE_FLOTTANTE = 1e-9;
  * @throws {RangeError} Si la valeur n'est pas un nombre fini positif ou nul.
  */
 function valeurPositive(valeur: number, nom: string): number {
-  if (typeof valeur !== "number" || !Number.isFinite(valeur) || valeur < 0) {
+  if (typeof valeur !== 'number' || !Number.isFinite(valeur) || valeur < 0) {
     throw new RangeError(`${nom} : nombre fini positif ou nul attendu`);
   }
   return valeur;
@@ -48,8 +48,8 @@ function valeurPositive(valeur: number, nom: string): number {
  * @throws {RangeError} Si le pas n'est pas strictement positif.
  */
 function pasValide(pas: number): number {
-  if (typeof pas !== "number" || !Number.isFinite(pas) || pas <= 0) {
-    throw new RangeError("pas : nombre fini strictement positif attendu");
+  if (typeof pas !== 'number' || !Number.isFinite(pas) || pas <= 0) {
+    throw new RangeError('pas : nombre fini strictement positif attendu');
   }
   return pas;
 }
@@ -63,12 +63,10 @@ function pasValide(pas: number): number {
  * @throws {RangeError} Si la valeur est négative ou non finie, ou le pas invalide.
  */
 export function arrondirAuPasSuperieur(valeur: number, pas: number): number {
-  const v = valeurPositive(valeur, "valeur");
+  const v = valeurPositive(valeur, 'valeur');
   const p = pasValide(pas);
   const quotient = v / p;
-  const multiples = Math.ceil(
-    quotient - TOLERANCE_FLOTTANTE * Math.max(1, quotient),
-  );
+  const multiples = Math.ceil(quotient - TOLERANCE_FLOTTANTE * Math.max(1, quotient));
   return Math.max(0, multiples) * p;
 }
 
@@ -81,7 +79,7 @@ export function arrondirAuPasSuperieur(valeur: number, pas: number): number {
  * @throws {RangeError} Si la valeur est négative ou non finie, ou le pas invalide.
  */
 export function arrondirAuPasLePlusProche(valeur: number, pas: number): number {
-  const v = valeurPositive(valeur, "valeur");
+  const v = valeurPositive(valeur, 'valeur');
   const p = pasValide(pas);
   const quotient = v / p;
   return Math.round(quotient + TOLERANCE_FLOTTANTE * Math.max(1, quotient)) * p;
@@ -135,5 +133,5 @@ export function formaterTempsAffichage(minutes: number): string {
   if (heures === 0) {
     return `${reste} min`;
   }
-  return `${heures} h ${String(reste).padStart(2, "0")}`;
+  return `${heures} h ${String(reste).padStart(2, '0')}`;
 }

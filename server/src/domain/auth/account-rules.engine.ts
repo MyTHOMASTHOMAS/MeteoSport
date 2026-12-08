@@ -13,9 +13,9 @@
 import {
   ROLE_ADMINISTRATEUR,
   type RoleCompte,
-} from "@meteosport/shared/constants/role.constants.js";
+} from '@meteosport/shared/constants/role.constants.js';
 
-import { echec, succes, type Resultat } from "../../utils/result.utils.js";
+import { echec, succes, type Resultat } from '../../utils/result.utils.js';
 
 /** Âge minimal d'inscription en années civiles (`REQ-015`, MPD `attestation_15_ans`). */
 export const AGE_MINIMAL_INSCRIPTION_ANS = 15 as const;
@@ -46,9 +46,7 @@ export function messageRobustesseMotDePasse(longueurMinimale: number): string {
  * @param attestation - Valeur saisie (`true`, `false`, absente ou autre).
  * @returns Succès si l'attestation est vraie, sinon le motif d'âge.
  */
-export function evaluerAttestationAge(
-  attestation: unknown,
-): Resultat<true, string> {
+export function evaluerAttestationAge(attestation: unknown): Resultat<true, string> {
   if (attestation === true) {
     return succes(true);
   }
@@ -70,8 +68,8 @@ export function verifierRobustesseMotDePasse(
   motDePasse: string,
   longueurMinimale: number,
 ): Resultat<true, string> {
-  if (typeof motDePasse !== "string") {
-    throw new RangeError("motDePasse : chaîne attendue");
+  if (typeof motDePasse !== 'string') {
+    throw new RangeError('motDePasse : chaîne attendue');
   }
   const message = messageRobustesseMotDePasse(longueurMinimale);
   if (motDePasse.length < longueurMinimale) {
@@ -89,11 +87,9 @@ export function verifierRobustesseMotDePasse(
  * @returns Succès si la suppression est autorisée, sinon le motif explicite.
  * @throws {RangeError} Si `roles` n'est pas un tableau.
  */
-export function autoriserSuppressionCompte(
-  roles: readonly RoleCompte[],
-): Resultat<true, string> {
+export function autoriserSuppressionCompte(roles: readonly RoleCompte[]): Resultat<true, string> {
   if (!Array.isArray(roles)) {
-    throw new RangeError("roles : tableau attendu");
+    throw new RangeError('roles : tableau attendu');
   }
   if (roles.includes(ROLE_ADMINISTRATEUR)) {
     return echec(MESSAGE_SUPPRESSION_ADMINISTRATEUR);
@@ -109,12 +105,10 @@ export function autoriserSuppressionCompte(
  */
 function validerLongueurMinimale(longueurMinimale: number): void {
   if (
-    typeof longueurMinimale !== "number" ||
+    typeof longueurMinimale !== 'number' ||
     !Number.isInteger(longueurMinimale) ||
     longueurMinimale < 1
   ) {
-    throw new RangeError(
-      "longueurMinimale : entier strictement positif attendu",
-    );
+    throw new RangeError('longueurMinimale : entier strictement positif attendu');
   }
 }

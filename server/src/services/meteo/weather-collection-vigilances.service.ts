@@ -6,32 +6,29 @@
  *
  * @packageDocumentation
  */
-import { jourReunion } from "@meteosport/shared/utils/datetime.utils.js";
+import { jourReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
-import type { AppConfig } from "../../types/app-config.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import type { SecteurCollecte } from "../../types/weather-source.types.js";
-import type {
-  EntreeRegistreSource,
-  ServiceRegistreSources,
-} from "./source-registry.service.js";
-import { signalerPanneCollecte } from "./weather-collection-outage.service.js";
+import type { AppConfig } from '../../types/app-config.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import type { SecteurCollecte } from '../../types/weather-source.types.js';
+import type { EntreeRegistreSource, ServiceRegistreSources } from './source-registry.service.js';
+import { signalerPanneCollecte } from './weather-collection-outage.service.js';
 import {
   aQuotaDisponible,
   estCollecteDue,
   lireDerniereMajSecteur,
   listerSourcesPartagees,
   resoudrePlafondQuotidien,
-} from "./weather-collection-quota.service.js";
+} from './weather-collection-quota.service.js';
 import {
   analyserEchecSource,
   collecterVigilancesParSecteur,
   persisterVigilancesZones,
-} from "./weather-collection-vigilances-secteur.service.js";
+} from './weather-collection-vigilances-secteur.service.js';
 
-export { analyserEchecSource } from "./weather-collection-vigilances-secteur.service.js";
+export { analyserEchecSource } from './weather-collection-vigilances-secteur.service.js';
 
 /** Contexte d'exécution d'une collecte vigilances multi-zones. */
 export interface ContexteCollecteVigilances {
@@ -73,12 +70,7 @@ async function lireDernieresMajZones(
 ): Promise<Map<string, Date | null>> {
   const resultat = new Map<string, Date | null>();
   for (const secteur of cibles) {
-    const maj = await lireDerniereMajSecteur(
-      accesBdd,
-      entree.typeDonnee,
-      entree.id,
-      secteur.id,
-    );
+    const maj = await lireDerniereMajSecteur(accesBdd, entree.typeDonnee, entree.id, secteur.id);
     resultat.set(secteur.id, maj);
   }
   return resultat;
@@ -102,15 +94,14 @@ async function signalerEchecVigilances(
     });
   }
   if (echec.isQuotaRefuse) {
-    const jusquaMs =
-      echec.heureRepriseMs ?? prochainMinuitReunionMs(ctx.maintenant);
+    const jusquaMs = echec.heureRepriseMs ?? prochainMinuitReunionMs(ctx.maintenant);
     for (const idSource of listerSourcesPartagees(ctx.entree)) {
       ctx.suspensionsMs.set(idSource, jusquaMs);
     }
   }
   ctx.journaliseur?.warn(
     { sourceId: ctx.entree.id, erreur: echec.message },
-    "Échec de collecte des vigilances",
+    'Échec de collecte des vigilances',
   );
 }
 
@@ -121,11 +112,7 @@ function estEchecSecteurUnique(
   }>,
   cibles: readonly SecteurCollecte[],
 ): boolean {
-  return (
-    !echec.isQuotaRefuse &&
-    cibles.length > 1 &&
-    echec.message.includes(cibles[0]!.id)
-  );
+  return !echec.isQuotaRefuse && cibles.length > 1 && echec.message.includes(cibles[0]!.id);
 }
 
 /**
@@ -142,17 +129,9 @@ export async function collecterVigilancesGroupees(
   if (cibles.length === 0) {
     return { appelsEffectues: 0, misesAJour: 0, ignores: 0, echecs: 0 };
   }
-  const dernieresMaj = await lireDernieresMajZones(
-    ctx.accesBdd,
-    entree,
-    cibles,
-  );
+  const dernieresMaj = await lireDernieresMajZones(ctx.accesBdd, entree, cibles);
   const due = cibles.some((s) =>
-    estCollecteDue(
-      dernieresMaj.get(s.id) ?? null,
-      entree.frequenceMiseAJourHeures,
-      maintenant,
-    ),
+    estCollecteDue(dernieresMaj.get(s.id) ?? null, entree.frequenceMiseAJourHeures, maintenant),
   );
   if (!due) {
     return {
@@ -162,11 +141,7 @@ export async function collecterVigilancesGroupees(
       echecs: 0,
     };
   }
-  const plafond = resoudrePlafondQuotidien(
-    entree,
-    ctx.configValidee,
-    ctx.parametres,
-  );
+  const plafond = resoudrePlafondQuotidien(entree, ctx.configValidee, ctx.parametres);
   if (!(await aQuotaDisponible(entree, depot, plafond, maintenant))) {
     for (const secteur of cibles) {
       await depot.signalerPlafondAtteint?.({
@@ -186,11 +161,7 @@ export async function collecterVigilancesGroupees(
   await depot.incrementerCompteurAppels(entree.id, jourReunion(maintenant));
   try {
     const reponse = await entree.source.collecter(cibles[0]!);
-    const appelsEffectues = await persisterVigilancesZones(
-      ctx,
-      dernieresMaj,
-      reponse,
-    );
+    const appelsEffectues = await persisterVigilancesZones(ctx, dernieresMaj, reponse);
     return { appelsEffectues, misesAJour: 1, ignores: 0, echecs: 0 };
   } catch (erreur) {
     const echec = analyserEchecSource(erreur);

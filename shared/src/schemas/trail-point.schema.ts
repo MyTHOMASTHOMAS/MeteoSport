@@ -9,32 +9,26 @@
  * @pendingAudit decoupe-volumetrie-SHD-SCH-005-a-inscrire-dans-signature-shared
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import {
-  MODE_RECHERCHE_DISTANCE,
-  MODE_RECHERCHE_NIVEAU,
-} from "../constants/trail.constants.js";
-import {
-  schemaIdentifiantReferentiel,
-  schemaPointSaisi,
-} from "./common.schema.js";
+import { MODE_RECHERCHE_DISTANCE, MODE_RECHERCHE_NIVEAU } from '../constants/trail.constants.js';
+import { schemaIdentifiantReferentiel, schemaPointSaisi } from './common.schema.js';
 
 /** Point de recherche désigné par un point d'accès du référentiel. */
 const schemaPointReference = z.object({
-  type: z.literal("reference"),
+  type: z.literal('reference'),
   id: schemaIdentifiantReferentiel,
 });
 
 /** Point de recherche désigné par une position saisie à La Réunion. */
 const schemaPointPosition = z.object({
-  type: z.literal("position"),
+  type: z.literal('position'),
   position: z.object({ lat: z.number(), lon: z.number() }),
   libelle: z.string().nullable(),
 });
 
 /** Point de recherche normalisé transmis au service. */
-export const schemaPointRecherche = z.discriminatedUnion("type", [
+export const schemaPointRecherche = z.discriminatedUnion('type', [
   schemaPointReference,
   schemaPointPosition,
 ]);
@@ -70,19 +64,19 @@ export function normaliserPoint(
   brut: Readonly<PointBrut> | undefined,
 ): PointRecherche | null {
   if (id !== undefined) {
-    return { type: "reference", id };
+    return { type: 'reference', id };
   }
   if (brut === undefined) {
     return null;
   }
-  if (typeof brut === "string") {
-    return { type: "reference", id: brut };
+  if (typeof brut === 'string') {
+    return { type: 'reference', id: brut };
   }
-  if ("nom" in brut) {
-    return { type: "reference", id: brut.nom };
+  if ('nom' in brut) {
+    return { type: 'reference', id: brut.nom };
   }
   return {
-    type: "position",
+    type: 'position',
     position: { lat: brut.latitude, lon: brut.longitude },
     libelle: brut.libelle,
   };
@@ -95,17 +89,12 @@ export function normaliserPoint(
  * @param b - Second point.
  * @returns `true` si même identifiant ou mêmes coordonnées.
  */
-export function memePoint(
-  a: Readonly<PointRecherche>,
-  b: Readonly<PointRecherche>,
-): boolean {
-  if (a.type === "reference" && b.type === "reference") {
+export function memePoint(a: Readonly<PointRecherche>, b: Readonly<PointRecherche>): boolean {
+  if (a.type === 'reference' && b.type === 'reference') {
     return a.id === b.id;
   }
-  if (a.type === "position" && b.type === "position") {
-    return (
-      a.position.lat === b.position.lat && a.position.lon === b.position.lon
-    );
+  if (a.type === 'position' && b.type === 'position') {
+    return a.position.lat === b.position.lat && a.position.lon === b.position.lon;
   }
   return false;
 }
@@ -118,19 +107,19 @@ function pointDepuisChampsPlats(args: {
   readonly pointObj: unknown;
 }): unknown {
   const { brut, idVal, latVal, lonVal, pointObj } = args;
-  if (idVal !== undefined || typeof brut !== "string") {
+  if (idVal !== undefined || typeof brut !== 'string') {
     return brut;
   }
   const obj = pointObj as Record<string, unknown> | null;
   if (
     obj !== null &&
-    typeof obj === "object" &&
-    typeof obj.latitude === "number" &&
-    typeof obj.longitude === "number"
+    typeof obj === 'object' &&
+    typeof obj.latitude === 'number' &&
+    typeof obj.longitude === 'number'
   ) {
     return { latitude: obj.latitude, longitude: obj.longitude, libelle: brut };
   }
-  if (typeof latVal === "number" && typeof lonVal === "number") {
+  if (typeof latVal === 'number' && typeof lonVal === 'number') {
     return { latitude: latVal, longitude: lonVal, libelle: brut };
   }
   return brut;
@@ -144,7 +133,7 @@ function pointDepuisChampsPlats(args: {
  * @returns Entrée éventuellement enrichie des coordonnées saisies.
  */
 export function pretraiterPointsCriteresBruts(entree: unknown): unknown {
-  if (entree === null || typeof entree !== "object" || Array.isArray(entree)) {
+  if (entree === null || typeof entree !== 'object' || Array.isArray(entree)) {
     return entree;
   }
   const o = entree as Record<string, unknown>;
@@ -181,20 +170,19 @@ export function plageDistance(brut: {
   readonly distanceMinKm?: number;
   readonly distanceMaxKm?: number;
 }): { readonly minM: number; readonly maxM: number } | string {
-  const hasBornes =
-    brut.distanceMinKm !== undefined || brut.distanceMaxKm !== undefined;
+  const hasBornes = brut.distanceMinKm !== undefined || brut.distanceMaxKm !== undefined;
   if (brut.distanceKm !== undefined && hasBornes) {
-    return "Saisissez une distance unique ou une plage, pas les deux.";
+    return 'Saisissez une distance unique ou une plage, pas les deux.';
   }
   if (brut.distanceKm !== undefined) {
     const metres = brut.distanceKm * METRES_PAR_KM_SUGGESTION;
     return { minM: metres, maxM: metres };
   }
   if (brut.distanceMinKm === undefined || brut.distanceMaxKm === undefined) {
-    return "Les deux bornes de distance sont obligatoires.";
+    return 'Les deux bornes de distance sont obligatoires.';
   }
   if (brut.distanceMinKm > brut.distanceMaxKm) {
-    return "La distance minimale dépasse la distance maximale.";
+    return 'La distance minimale dépasse la distance maximale.';
   }
   return {
     minM: brut.distanceMinKm * METRES_PAR_KM_SUGGESTION,
@@ -203,10 +191,10 @@ export function plageDistance(brut: {
 }
 
 function resoudreModeEffectif(
-  mode: "distance" | "niveau" | undefined,
+  mode: 'distance' | 'niveau' | undefined,
   niveauSouhaite: string | undefined,
   hasDistanceSaisie: boolean,
-): "distance" | "niveau" | undefined {
+): 'distance' | 'niveau' | undefined {
   if (mode !== undefined) return mode;
   if (niveauSouhaite !== undefined) return MODE_RECHERCHE_NIVEAU;
   return hasDistanceSaisie ? MODE_RECHERCHE_DISTANCE : undefined;
@@ -219,41 +207,37 @@ function resoudreModeEffectif(
  * @returns Le critère du mode, ou un message de refus.
  */
 export function critereDuMode(brut: {
-  readonly mode?: "distance" | "niveau";
+  readonly mode?: 'distance' | 'niveau';
   readonly distanceKm?: number;
   readonly distanceMinKm?: number;
   readonly distanceMaxKm?: number;
   readonly niveauSouhaite?: string;
 }):
   | {
-      readonly mode: "distance";
+      readonly mode: 'distance';
       readonly distanceMinM: number;
       readonly distanceMaxM: number;
     }
-  | { readonly mode: "niveau"; readonly niveauSouhaite: string }
+  | { readonly mode: 'niveau'; readonly niveauSouhaite: string }
   | string {
   const hasDistanceSaisie =
     brut.distanceKm !== undefined ||
     brut.distanceMinKm !== undefined ||
     brut.distanceMaxKm !== undefined;
   if (hasDistanceSaisie && brut.niveauSouhaite !== undefined) {
-    return "Choisissez une distance ou un niveau, pas les deux.";
+    return 'Choisissez une distance ou un niveau, pas les deux.';
   }
-  const modeEffectif = resoudreModeEffectif(
-    brut.mode,
-    brut.niveauSouhaite,
-    hasDistanceSaisie,
-  );
+  const modeEffectif = resoudreModeEffectif(brut.mode, brut.niveauSouhaite, hasDistanceSaisie);
   if (modeEffectif === undefined) {
-    return "Choisissez un mode (distance ou niveau).";
+    return 'Choisissez un mode (distance ou niveau).';
   }
   if (modeEffectif === MODE_RECHERCHE_NIVEAU) {
     return brut.niveauSouhaite === undefined
-      ? "Le niveau souhaité est obligatoire."
+      ? 'Le niveau souhaité est obligatoire.'
       : { mode: MODE_RECHERCHE_NIVEAU, niveauSouhaite: brut.niveauSouhaite };
   }
   const plage = plageDistance(brut);
-  return typeof plage === "string"
+  return typeof plage === 'string'
     ? plage
     : {
         mode: MODE_RECHERCHE_DISTANCE,

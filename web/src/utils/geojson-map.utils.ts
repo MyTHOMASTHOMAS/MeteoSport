@@ -4,13 +4,9 @@
  *
  * @packageDocumentation
  */
-import type {
-  LigneZ,
-  MultiPolygone,
-  PointZ,
-} from "@meteosport/shared/types/common.types.js";
+import type { LigneZ, MultiPolygone, PointZ } from '@meteosport/shared/types/common.types.js';
 
-import type { EmpriseCarte, PositionCarte } from "../types/map.types.js";
+import type { EmpriseCarte, PositionCarte } from '../types/map.types.js';
 
 /**
  * Convertit une coordonnée GeoJSON `[longitude, latitude, ...]` en position Leaflet `[latitude, longitude]`.
@@ -18,9 +14,7 @@ import type { EmpriseCarte, PositionCarte } from "../types/map.types.js";
  * @param coord - Coordonnée GeoJSON.
  * @returns Paire `[latitude, longitude]` ou `null` si incomplète.
  */
-function coordVersPositionCarte(
-  coord: readonly number[],
-): PositionCarte | null {
+function coordVersPositionCarte(coord: readonly number[]): PositionCarte | null {
   const lon = coord[0];
   const lat = coord[1];
   if (lon === undefined || lat === undefined) {
@@ -47,9 +41,7 @@ export function pointZVersPositionCarte(point: PointZ): PositionCarte {
  * @param ligne - Ligne GeoJSON à altitude.
  * @returns Tableau figé de positions `[latitude, longitude]`.
  */
-export function ligneZVersPositionsCarte(
-  ligne: LigneZ,
-): readonly PositionCarte[] {
+export function ligneZVersPositionsCarte(ligne: LigneZ): readonly PositionCarte[] {
   const positions: PositionCarte[] = [];
   for (const coord of ligne.coordinates) {
     const pos = coordVersPositionCarte(coord);
@@ -89,9 +81,7 @@ export function multiPolygoneVersPolygonesCarte(
  * @param positions - Positions `[latitude, longitude]`.
  * @returns Emprise englobante, ou `null` si la liste est vide.
  */
-export function calculerEmprisePositions(
-  positions: readonly PositionCarte[],
-): EmpriseCarte | null {
+export function calculerEmprisePositions(positions: readonly PositionCarte[]): EmpriseCarte | null {
   const premiere = positions[0];
   if (premiere === undefined) {
     return null;

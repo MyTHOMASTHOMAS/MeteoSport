@@ -9,7 +9,7 @@
  * @packageDocumentation
  */
 
-import { ETAT_FRAICHEUR_COURANTE } from "@meteosport/shared/constants/weather.constants.js";
+import { ETAT_FRAICHEUR_COURANTE } from '@meteosport/shared/constants/weather.constants.js';
 
 /** Paramètres du barème de clarté de l'eau (`R-10`). */
 export interface BaremeClariteEau {
@@ -48,7 +48,7 @@ export type ResultatClariteEau = {
   /** Libellé affiché (`"indisponible"` ou qualité estimée). */
   readonly valeur: string;
   /** Nature de la donnée : toujours `"estimation"` ou `"indisponible"`. */
-  readonly nature: "estimation" | "indisponible";
+  readonly nature: 'estimation' | 'indisponible';
   /** Toujours `true` (`R-10`, `schemaEvaluationCritere`). */
   readonly estimation: true;
   /** Indique si la clarté entre dans le calcul du score. */
@@ -74,8 +74,8 @@ function resultatClariteIndisponible(
   return Object.freeze({
     disponible: false,
     favorable: null,
-    valeur: "indisponible",
-    nature: "indisponible" as const,
+    valeur: 'indisponible',
+    nature: 'indisponible' as const,
     estimation: true as const,
     injecteeAuScore: false,
     scoreNormalise: null,
@@ -84,18 +84,16 @@ function resultatClariteIndisponible(
   });
 }
 
-function extraireCumulValide(
-  entree: Readonly<EntreeClariteEau>,
-): number | null {
+function extraireCumulValide(entree: Readonly<EntreeClariteEau>): number | null {
   const brut = entree.cumulPluie48hMm ?? entree.cumulPluieMm;
-  if (typeof brut !== "number" || !Number.isFinite(brut) || brut < 0) {
+  if (typeof brut !== 'number' || !Number.isFinite(brut) || brut < 0) {
     return null;
   }
   return brut;
 }
 
 function estSecteurValide(secteur: string | null | undefined): boolean {
-  return typeof secteur === "string" && secteur.trim().length > 0;
+  return typeof secteur === 'string' && secteur.trim().length > 0;
 }
 
 /**
@@ -109,32 +107,21 @@ function estSecteurValide(secteur: string | null | undefined): boolean {
  * @param entree - Secteur de pluie, cumul récent, date et barème injecté.
  * @returns Estimation de clarté datée ou état indisponible.
  */
-export function estimerClariteEau(
-  entree: Readonly<EntreeClariteEau>,
-): ResultatClariteEau {
+export function estimerClariteEau(entree: Readonly<EntreeClariteEau>): ResultatClariteEau {
   const dateMaj = entree.dateMiseAJour ?? null;
   if (!estSecteurValide(entree.secteurPluie)) {
-    return resultatClariteIndisponible(
-      dateMaj,
-      "secteur de pluie absent ou invalide",
-    );
+    return resultatClariteIndisponible(dateMaj, 'secteur de pluie absent ou invalide');
   }
   if (
     entree.etatSource !== undefined &&
     entree.etatSource !== null &&
     entree.etatSource !== ETAT_FRAICHEUR_COURANTE
   ) {
-    return resultatClariteIndisponible(
-      dateMaj,
-      "source de pluie indisponible ou périmée",
-    );
+    return resultatClariteIndisponible(dateMaj, 'source de pluie indisponible ou périmée');
   }
   const cumulMm = extraireCumulValide(entree);
   if (cumulMm === null) {
-    return resultatClariteIndisponible(
-      dateMaj,
-      "cumul de pluies récentes manquant",
-    );
+    return resultatClariteIndisponible(dateMaj, 'cumul de pluies récentes manquant');
   }
   // Le cumul sert seulement au calcul : il n'apparaît dans aucun texte
   // renvoyé, pas plus que l'historique des pluies (R-10, SPEC-METEO-05 AC-4).
@@ -144,8 +131,8 @@ export function estimerClariteEau(
     return Object.freeze({
       disponible: true,
       favorable: true,
-      valeur: "claire (estimation)",
-      nature: "estimation" as const,
+      valeur: 'claire (estimation)',
+      nature: 'estimation' as const,
       estimation: true as const,
       injecteeAuScore: true,
       scoreNormalise: 100,
@@ -157,8 +144,8 @@ export function estimerClariteEau(
     return Object.freeze({
       disponible: true,
       favorable: true,
-      valeur: "modérée (estimation)",
-      nature: "estimation" as const,
+      valeur: 'modérée (estimation)',
+      nature: 'estimation' as const,
       estimation: true as const,
       injecteeAuScore: true,
       scoreNormalise: 60,
@@ -169,8 +156,8 @@ export function estimerClariteEau(
   return Object.freeze({
     disponible: true,
     favorable: false,
-    valeur: "mauvaise (estimation, eau trouble)",
-    nature: "estimation" as const,
+    valeur: 'mauvaise (estimation, eau trouble)',
+    nature: 'estimation' as const,
     estimation: true as const,
     injecteeAuScore: true,
     scoreNormalise: 0,

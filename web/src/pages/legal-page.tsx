@@ -4,21 +4,21 @@
  *
  * @packageDocumentation
  */
-import { type JSX, useState } from "react";
-import { Link, useInRouterContext, useSearchParams } from "react-router-dom";
+import { type JSX, useState } from 'react';
+import { Link, useInRouterContext, useSearchParams } from 'react-router-dom';
 
 import {
   LegalDocuments,
   type TypeDocumentLegal,
-} from "../components/features/auth/legal-documents.js";
-import { Card } from "../components/ui/card.js";
-import { Tabs, type TabItem } from "../components/ui/tabs.js";
-import { ROUTE_ACCUEIL } from "../constants/routes.constants.js";
-import styles from "./pages.module.css";
+} from '../components/features/auth/legal-documents.js';
+import { Card } from '../components/ui/card.js';
+import { Tabs, type TabItem } from '../components/ui/tabs.js';
+import { ROUTE_ACCUEIL } from '../constants/routes.constants.js';
+import styles from './pages.module.css';
 
 const ONGLETS_LEGAUX: readonly TabItem[] = Object.freeze([
   Object.freeze({
-    id: "cgu",
+    id: 'cgu',
     label: "Conditions d'utilisation",
     content: (
       <Card>
@@ -27,8 +27,8 @@ const ONGLETS_LEGAUX: readonly TabItem[] = Object.freeze([
     ),
   }),
   Object.freeze({
-    id: "politique",
-    label: "Politique de confidentialité",
+    id: 'politique',
+    label: 'Politique de confidentialité',
     content: (
       <Card>
         <LegalDocuments documentActif="politique" />
@@ -43,19 +43,15 @@ interface LegalPageContenuProps {
 }
 
 function LegalPageContenu(props: LegalPageContenuProps): JSX.Element {
-  const [documentActif, setDocumentActif] = useState<TypeDocumentLegal>(
-    props.documentInitial,
-  );
+  const [documentActif, setDocumentActif] = useState<TypeDocumentLegal>(props.documentInitial);
 
   return (
     <section className={styles.page} aria-label="Mentions légales">
       <header className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>
-          CGU et politique de confidentialité
-        </h1>
+        <h1 className={styles.pageTitle}>CGU et politique de confidentialité</h1>
         <p className={styles.pageSubtitle}>
-          Consultez les conditions générales d&apos;utilisation et la politique
-          de confidentialité en vigueur.
+          Consultez les conditions générales d&apos;utilisation et la politique de confidentialité
+          en vigueur.
         </p>
       </header>
       <Tabs
@@ -63,7 +59,7 @@ function LegalPageContenu(props: LegalPageContenuProps): JSX.Element {
         activeId={documentActif}
         ariaLabel="Documents légaux"
         onChange={(id) => {
-          setDocumentActif(id === "politique" ? "politique" : "cgu");
+          setDocumentActif(id === 'politique' ? 'politique' : 'cgu');
         }}
       />
       <div className={styles.actionsRow}>
@@ -83,9 +79,8 @@ function LegalPageContenu(props: LegalPageContenuProps): JSX.Element {
 
 function LegalPageRouteur(): JSX.Element {
   const [searchParams] = useSearchParams();
-  const docParam = searchParams.get("doc");
-  const documentInitial: TypeDocumentLegal =
-    docParam === "politique" ? "politique" : "cgu";
+  const docParam = searchParams.get('doc');
+  const documentInitial: TypeDocumentLegal = docParam === 'politique' ? 'politique' : 'cgu';
   return <LegalPageContenu documentInitial={documentInitial} isDansRouteur />;
 }
 

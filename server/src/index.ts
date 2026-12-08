@@ -12,21 +12,21 @@ import {
   creerDependancesProduction,
   creerLecteurDonneesDemarrage,
   demarrerServeur,
-} from "./dependencies.js";
-import { creerParameterRepository } from "./libs/db/parameter.repository.js";
-import { creerReferentialRepository } from "./libs/db/referential.repository.js";
-import { creerJournaliseurStructure } from "./libs/logging/structured-logger.lib.js";
-import { creerServiceParametres } from "./services/config/parameters.service.js";
-import { chargerTablesRegles } from "./services/config/rule-tables.service.js";
-import { chargerConfigurationDemarrage } from "./services/config/startup-config.service.js";
-import { zonesDepuisDecoupage } from "./services/config/startup-config-zones.service.js";
-import { creerServiceGrapheSentiers } from "./services/referential/trail-graph.service.js";
+} from './dependencies.js';
+import { creerParameterRepository } from './libs/db/parameter.repository.js';
+import { creerReferentialRepository } from './libs/db/referential.repository.js';
+import { creerJournaliseurStructure } from './libs/logging/structured-logger.lib.js';
+import { creerServiceParametres } from './services/config/parameters.service.js';
+import { chargerTablesRegles } from './services/config/rule-tables.service.js';
+import { chargerConfigurationDemarrage } from './services/config/startup-config.service.js';
+import { zonesDepuisDecoupage } from './services/config/startup-config-zones.service.js';
+import { creerServiceGrapheSentiers } from './services/referential/trail-graph.service.js';
 
-const HOTE_ECOUTE_PRODUCTION = "0.0.0.0";
+const HOTE_ECOUTE_PRODUCTION = '0.0.0.0';
 
 async function demarrerApplicationProduction(): Promise<void> {
   const lecteurDonnees = creerLecteurDonneesDemarrage();
-  const journalDemarrage = creerJournaliseurStructure({ niveau: "info" });
+  const journalDemarrage = creerJournaliseurStructure({ niveau: 'info' });
 
   const { config: configTechnique } = await chargerConfigurationDemarrage({
     lecteurDonnees,
@@ -86,10 +86,7 @@ async function demarrerApplicationProduction(): Promise<void> {
       shouldExecuterCollecteAuDemarrage: true,
     });
 
-    dependances.journaliseur.info(
-      { adresse: serveur.adresse },
-      "Serveur MeteoSport démarré.",
-    );
+    dependances.journaliseur.info({ adresse: serveur.adresse }, 'Serveur MeteoSport démarré.');
 
     await serveur.attenteArret;
   } catch (erreur: unknown) {
@@ -99,9 +96,8 @@ async function demarrerApplicationProduction(): Promise<void> {
 }
 
 demarrerApplicationProduction().catch((erreur: unknown) => {
-  const journalErreur = creerJournaliseurStructure({ niveau: "error" });
-  const message =
-    erreur instanceof Error ? erreur.message : "Erreur fatale au démarrage.";
-  journalErreur.error({ message }, "Échec du démarrage de MeteoSport.");
+  const journalErreur = creerJournaliseurStructure({ niveau: 'error' });
+  const message = erreur instanceof Error ? erreur.message : 'Erreur fatale au démarrage.';
+  journalErreur.error({ message }, 'Échec du démarrage de MeteoSport.');
   process.exit(1);
 });

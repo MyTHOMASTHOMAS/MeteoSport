@@ -11,9 +11,9 @@ import {
   CLE_FENETRE_PLUIES_RECENTES_H,
   controlerConservationPluies,
   periodeMaxCriteres,
-} from "../../domain/meteo/index.js";
-import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
-import type { DepotParametres } from "../../libs/db/parameter.repository.js";
+} from '../../domain/meteo/index.js';
+import { ErreurRequeteInvalide } from '../../utils/app-error.utils.js';
+import type { DepotParametres } from '../../libs/db/parameter.repository.js';
 
 /**
  * Vérifie la conservation des pluies d'un jeu de paramètres face à la fenêtre
@@ -24,18 +24,18 @@ import type { DepotParametres } from "../../libs/db/parameter.repository.js";
  * @returns Motif du refus, ou `null` si les réglages sont cohérents.
  */
 export async function motifConservationPluies(
-  depot: Pick<DepotParametres, "listerConditionsCriteres">,
+  depot: Pick<DepotParametres, 'listerConditionsCriteres'>,
   valeurs: Readonly<Record<string, unknown>>,
 ): Promise<string | null> {
   const conservation = valeurs[CLE_CONSERVATION_PLUIES_H];
-  if (typeof conservation !== "number") {
+  if (typeof conservation !== 'number') {
     return null;
   }
   const fenetre = valeurs[CLE_FENETRE_PLUIES_RECENTES_H];
   const conditions = (await depot.listerConditionsCriteres?.()) ?? [];
   return controlerConservationPluies({
     conservationHeures: conservation,
-    fenetreHeures: typeof fenetre === "number" ? fenetre : null,
+    fenetreHeures: typeof fenetre === 'number' ? fenetre : null,
     periodeMaxCriteresHeures: periodeMaxCriteres(conditions),
   });
 }
@@ -52,7 +52,7 @@ export async function motifConservationPluies(
  * @throws {Error} Erreur portant le motif du refus.
  */
 export async function exigerConservationPluies(
-  depot: Pick<DepotParametres, "listerConditionsCriteres">,
+  depot: Pick<DepotParametres, 'listerConditionsCriteres'>,
   valeurs: Readonly<Record<string, unknown>>,
   creerErreur: (motif: string) => Error = (m) => new ErreurRequeteInvalide(m),
 ): Promise<void> {

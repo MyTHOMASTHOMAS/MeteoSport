@@ -4,14 +4,14 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaCandidatActivite,
   schemaDemandeComparateur,
   schemaEvaluationActivite,
   schemaResultatComparateur,
-} from "../schemas/comparator.schema.js";
+} from '../schemas/comparator.schema.js';
 
 /** Demande du comparateur telle que saisie. */
 export type DemandeComparateurSaisie = z.input<typeof schemaDemandeComparateur>;

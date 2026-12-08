@@ -11,7 +11,7 @@ import type {
   SensPassage,
   TypeSortie,
   TypeTrajet,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
 /** Coordonnée géographique 3D utilisée dans le graphe des sentiers. */
 export interface Point3d {
@@ -107,7 +107,7 @@ export interface EntreeConstructionGraphe {
 /** Résultat du rattachement d'un point saisi au graphe. */
 export interface PointRattache {
   readonly horsReferentiel: boolean;
-  readonly contrainte: "hors_referentiel" | null;
+  readonly contrainte: 'hors_referentiel' | null;
   readonly jonctionId: string | null;
   readonly noeudId: string | null;
   readonly sentierId: string | null;
@@ -259,7 +259,7 @@ export type SentierPourGraphe = SentierReferentiel;
 export interface ResultatAjustementTrajet {
   readonly accepte: boolean;
   readonly refuse: boolean;
-  readonly motif: "hors_referentiel" | "trajet_discontinu" | null;
+  readonly motif: 'hors_referentiel' | 'trajet_discontinu' | null;
   readonly trajet: TrajetChoisi;
   readonly avertissements: readonly string[];
 }

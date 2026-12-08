@@ -9,20 +9,17 @@
 import {
   CRITERES_PECHE,
   type CriterePeche,
-} from "@meteosport/shared/constants/fishing.constants.js";
-import { EMPRISE_REUNION } from "@meteosport/shared/constants/territory.constants.js";
+} from '@meteosport/shared/constants/fishing.constants.js';
+import { EMPRISE_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 import {
   ajouterDuree,
   instantReunion,
   jourReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
-import { formaterIsoReunion } from "../../utils/reunion-datetime.utils.js";
+} from '@meteosport/shared/utils/datetime.utils.js';
+import { formaterIsoReunion } from '../../utils/reunion-datetime.utils.js';
 
-import {
-  trouverZoneDuPoint,
-  type ZoneMeteo,
-} from "../../domain/meteo/index.js";
-import { lireSeuilHeures } from "../meteo/weather-read-format.service.js";
+import { trouverZoneDuPoint, type ZoneMeteo } from '../../domain/meteo/index.js';
+import { lireSeuilHeures } from '../meteo/weather-read-format.service.js';
 
 const RAYON_TERRE_KM = 6371;
 const DEG_TO_RAD = Math.PI / 180;
@@ -57,10 +54,7 @@ export { formaterIsoReunion };
  * @param latitude - Latitude.
  * @returns Valeur de type `boolean`.
  */
-export function estDansEmpriseReunion(
-  longitude: number,
-  latitude: number,
-): boolean {
+export function estDansEmpriseReunion(longitude: number, latitude: number): boolean {
   return (
     longitude >= EMPRISE_REUNION.ouest &&
     longitude <= EMPRISE_REUNION.est &&
@@ -86,8 +80,7 @@ export function calculerDistanceKm(
   const lat2 = b.latitude * DEG_TO_RAD;
   const sinDLat = Math.sin(dLat / 2);
   const sinDLon = Math.sin(dLon / 2);
-  const h =
-    sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLon * sinDLon;
+  const h = sinDLat * sinDLat + Math.cos(lat1) * Math.cos(lat2) * sinDLon * sinDLon;
   return 2 * RAYON_TERRE_KM * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
@@ -106,7 +99,7 @@ export function resoudreCreneauJourMeme(
 ): CreneauJourMemeResolu {
   const jour = jourReunion(maintenant);
   const debutDate =
-    typeof heureDebut === "string" && heureDebut.length > 0
+    typeof heureDebut === 'string' && heureDebut.length > 0
       ? instantReunion(jour, heureDebut)
       : new Date(maintenant.getTime());
   const finDate = ajouterDuree(debutDate, dureeMinutes);
@@ -164,24 +157,21 @@ export function extraireCriteresRetires(
   catalogueSources: Readonly<Record<string, unknown>> | undefined,
   criteresSansSource: readonly string[] | undefined,
 ): readonly CriterePeche[] {
-  const set = new Set<string>(
-    (criteresSansSource ?? []).map((c) => c.trim().toLowerCase()),
-  );
+  const set = new Set<string>((criteresSansSource ?? []).map((c) => c.trim().toLowerCase()));
   if (!catalogueSources) {
     return Object.freeze(CRITERES_PECHE.filter((c) => set.has(c)));
   }
   for (const [cle, val] of Object.entries(catalogueSources)) {
     if (
       val === null ||
-      typeof val !== "object" ||
+      typeof val !== 'object' ||
       (val as { sourceGratuite?: unknown }).sourceGratuite !== false
     ) {
       continue;
     }
     const norm = cle.trim().toLowerCase();
-    const estMarine =
-      norm === "marines" || norm === "marine" || norm === "open-meteo-marine";
-    set.add(estMarine ? "houle" : norm);
+    const estMarine = norm === 'marines' || norm === 'marine' || norm === 'open-meteo-marine';
+    set.add(estMarine ? 'houle' : norm);
   }
   return Object.freeze(CRITERES_PECHE.filter((c) => set.has(c)));
 }
@@ -198,11 +188,11 @@ export function estSourceMarineRetiree(
   if (!catalogueSources) {
     return false;
   }
-  return ["marines", "marine", "houle", "open-meteo-marine"].some((cle) => {
+  return ['marines', 'marine', 'houle', 'open-meteo-marine'].some((cle) => {
     const entry = catalogueSources[cle];
     return (
       entry !== null &&
-      typeof entry === "object" &&
+      typeof entry === 'object' &&
       (entry as { sourceGratuite?: unknown }).sourceGratuite === false
     );
   });
@@ -220,31 +210,23 @@ export function resoudreSeuilsFraicheur(
   const jeu = params ?? {};
   // Même lecture que la consultation d'une zone : clé en heures d'abord,
   // puis clé du catalogue en minutes.
-  const ageMaxVigH = lireSeuilHeures(jeu, ["age_max.vigilances"], 0);
+  const ageMaxVigH = lireSeuilHeures(jeu, ['age_max.vigilances'], 0);
   const ageMaxVigMin =
     ageMaxVigH > 0
       ? ageMaxVigH * 60
-      : lireSeuilHeures(
-          jeu,
-          ["METEO.age_max_vigilances_min"],
-          DEFAUT_AGE_MAX_VIGILANCES_H * 60,
-        );
+      : lireSeuilHeures(jeu, ['METEO.age_max_vigilances_min'], DEFAUT_AGE_MAX_VIGILANCES_H * 60);
   return {
     ageMaxPrevisionsH: lireSeuilHeures(
       jeu,
-      ["METEO.age_max_previsions_h", "age_max.previsions"],
+      ['METEO.age_max_previsions_h', 'age_max.previsions'],
       DEFAUT_AGE_MAX_PREVISIONS_H,
     ),
     ageMaxMarinesH: lireSeuilHeures(
       jeu,
-      ["METEO.age_max_marines_h", "age_max.marines"],
+      ['METEO.age_max_marines_h', 'age_max.marines'],
       DEFAUT_AGE_MAX_MARINES_H,
     ),
     ageMaxVigilancesH: ageMaxVigMin / 60,
-    fenetrePluieH: lireSeuilHeures(
-      jeu,
-      ["CALC.fenetre_pluies_recentes_h"],
-      DEFAUT_FENETRE_PLUIE_H,
-    ),
+    fenetrePluieH: lireSeuilHeures(jeu, ['CALC.fenetre_pluies_recentes_h'], DEFAUT_FENETRE_PLUIE_H),
   };
 }

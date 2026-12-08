@@ -7,19 +7,19 @@
 import type {
   DemandeModificationParametre,
   Parametre,
-} from "@meteosport/shared/types/admin.types.js";
-import type { ValeurJson } from "@meteosport/shared/types/common.types.js";
-import { type FormEvent, type JSX, useState } from "react";
+} from '@meteosport/shared/types/admin.types.js';
+import type { ValeurJson } from '@meteosport/shared/types/common.types.js';
+import { type FormEvent, type JSX, useState } from 'react';
 
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Badge } from "../../ui/badge.js";
-import { Button } from "../../ui/button.js";
-import { Card } from "../../ui/card.js";
-import { EmptyState } from "../../ui/empty-state.js";
-import { Loader } from "../../ui/loader.js";
-import { SelectField, type SelectOption } from "../../ui/select-field.js";
-import { TextField } from "../../ui/text-field.js";
-import styles from "./admin-features.module.css";
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Badge } from '../../ui/badge.js';
+import { Button } from '../../ui/button.js';
+import { Card } from '../../ui/card.js';
+import { EmptyState } from '../../ui/empty-state.js';
+import { Loader } from '../../ui/loader.js';
+import { SelectField, type SelectOption } from '../../ui/select-field.js';
+import { TextField } from '../../ui/text-field.js';
+import styles from './admin-features.module.css';
 
 /** Propriétés du composant {@link ParameterForm}. */
 export interface ParameterFormProps {
@@ -32,9 +32,7 @@ export interface ParameterFormProps {
   /** Message d'erreur serveur éventuel. */
   readonly erreur?: string | null;
   /** Callback appelé lors de la soumission d'une modification valide. */
-  readonly onModifier: (
-    corps: DemandeModificationParametre,
-  ) => Promise<void> | void;
+  readonly onModifier: (corps: DemandeModificationParametre) => Promise<void> | void;
 }
 
 interface ErreursParametre {
@@ -45,7 +43,7 @@ interface ErreursParametre {
 const LONGUEUR_MAX_MOTIF = 500;
 
 function formaterValeurInitiale(valeur: ValeurJson): string {
-  if (typeof valeur === "string") {
+  if (typeof valeur === 'string') {
     return valeur;
   }
   return JSON.stringify(valeur);
@@ -58,13 +56,13 @@ function parserValeurParametre(
 ): { readonly valeur?: ValeurJson; readonly erreur?: string } {
   const trim = brute.trim();
   if (trim.length === 0) {
-    return { erreur: "La valeur est obligatoire." };
+    return { erreur: 'La valeur est obligatoire.' };
   }
 
-  if (typeof parametre.valeur === "number") {
-    const nombre = Number(trim.replace(",", "."));
+  if (typeof parametre.valeur === 'number') {
+    const nombre = Number(trim.replace(',', '.'));
     if (!Number.isFinite(nombre)) {
-      return { erreur: "Valeur numérique invalide." };
+      return { erreur: 'Valeur numérique invalide.' };
     }
     if (parametre.borneMin !== null && nombre < parametre.borneMin) {
       return {
@@ -79,14 +77,14 @@ function parserValeurParametre(
     return { valeur: nombre };
   }
 
-  if (typeof parametre.valeur === "boolean") {
-    if (trim === "true") {
+  if (typeof parametre.valeur === 'boolean') {
+    if (trim === 'true') {
       return { valeur: true };
     }
-    if (trim === "false") {
+    if (trim === 'false') {
       return { valeur: false };
     }
-    return { erreur: "Valeur booléenne attendue (true ou false)." };
+    return { erreur: 'Valeur booléenne attendue (true ou false).' };
   }
 
   return { valeur: trim };
@@ -100,18 +98,15 @@ function parserValeurParametre(
  * @returns Élément formulaire JSX.
  */
 export function ParameterForm(props: ParameterFormProps): JSX.Element {
-  const [cleSelectionnee, setCleSelectionnee] = useState(
-    props.parametres[0]?.cle ?? "",
-  );
+  const [cleSelectionnee, setCleSelectionnee] = useState(props.parametres[0]?.cle ?? '');
   const parametreCourant =
-    props.parametres.find((p) => p.cle === cleSelectionnee) ??
-    props.parametres[0];
+    props.parametres.find((p) => p.cle === cleSelectionnee) ?? props.parametres[0];
 
   const [saisie, setSaisie] = useState<{
     readonly cle: string;
     readonly valeur: string;
   } | null>(null);
-  const [motif, setMotif] = useState("");
+  const [motif, setMotif] = useState('');
   const [erreurs, setErreurs] = useState<ErreursParametre>({});
 
   if (props.isChargement) {
@@ -132,12 +127,10 @@ export function ParameterForm(props: ParameterFormProps): JSX.Element {
       ? saisie.valeur
       : formaterValeurInitiale(parametreCourant.valeur);
 
-  const optionsParametres: readonly SelectOption[] = props.parametres.map(
-    (p) => ({
-      value: p.cle,
-      label: `${p.libelle} (${p.cle})`,
-    }),
-  );
+  const optionsParametres: readonly SelectOption[] = props.parametres.map((p) => ({
+    value: p.cle,
+    label: `${p.libelle} (${p.cle})`,
+  }));
 
   function handleSelectParametre(nouvelleCle: string): void {
     setCleSelectionnee(nouvelleCle);
@@ -145,9 +138,7 @@ export function ParameterForm(props: ParameterFormProps): JSX.Element {
     setErreurs({});
   }
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (!parametreCourant) {
       return;
@@ -159,16 +150,13 @@ export function ParameterForm(props: ParameterFormProps): JSX.Element {
       nouvellesErreurs.valeur = parsed.erreur;
     }
     if (motifTrim.length === 0) {
-      nouvellesErreurs.motif = "Le motif est obligatoire.";
+      nouvellesErreurs.motif = 'Le motif est obligatoire.';
     } else if (motifTrim.length > LONGUEUR_MAX_MOTIF) {
-      nouvellesErreurs.motif = "Le motif ne doit pas dépasser 500 caractères.";
+      nouvellesErreurs.motif = 'Le motif ne doit pas dépasser 500 caractères.';
     }
 
     setErreurs(nouvellesErreurs);
-    if (
-      Object.keys(nouvellesErreurs).length > 0 ||
-      parsed.valeur === undefined
-    ) {
+    if (Object.keys(nouvellesErreurs).length > 0 || parsed.valeur === undefined) {
       return;
     }
 
@@ -178,7 +166,7 @@ export function ParameterForm(props: ParameterFormProps): JSX.Element {
       motif: motifTrim,
     });
     setSaisie(null);
-    setMotif("");
+    setMotif('');
   }
 
   return (
@@ -194,9 +182,7 @@ export function ParameterForm(props: ParameterFormProps): JSX.Element {
         noValidate
         data-testid="admin-parameter-form"
       >
-        {props.erreur ? (
-          <AlertBanner tone="danger">{props.erreur}</AlertBanner>
-        ) : null}
+        {props.erreur ? <AlertBanner tone="danger">{props.erreur}</AlertBanner> : null}
 
         <SelectField
           label="Paramètre à modifier"
@@ -207,9 +193,8 @@ export function ParameterForm(props: ParameterFormProps): JSX.Element {
         />
 
         <p className={styles.metaText}>
-          Unité : {parametreCourant.unite ?? "aucune"} · Bornes :{" "}
-          {parametreCourant.borneMin ?? "—"} à{" "}
-          {parametreCourant.borneMax ?? "—"}
+          Unité : {parametreCourant.unite ?? 'aucune'} · Bornes : {parametreCourant.borneMin ?? '—'}{' '}
+          à {parametreCourant.borneMax ?? '—'}
         </p>
 
         <TextField
@@ -234,7 +219,7 @@ export function ParameterForm(props: ParameterFormProps): JSX.Element {
 
         <div className={styles.actionsRow}>
           <Button type="submit" isDisabled={props.isEnCours}>
-            {props.isEnCours ? "Enregistrement..." : "Enregistrer le paramètre"}
+            {props.isEnCours ? 'Enregistrement...' : 'Enregistrer le paramètre'}
           </Button>
         </div>
       </form>

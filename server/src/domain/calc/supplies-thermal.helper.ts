@@ -43,18 +43,14 @@ export interface TronconRavitaillement {
  * @param troncon - Tronçon candidat.
  * @returns `false` si absentes, vides ou comportant un sommet non numérique.
  */
-export function hasAltitudesExploitables(
-  troncon: Readonly<TronconRavitaillement>,
-): boolean {
+export function hasAltitudesExploitables(troncon: Readonly<TronconRavitaillement>): boolean {
   if (troncon.altitudes === null || troncon.altitudes === undefined) {
     return false;
   }
   if (troncon.altitudes.length === 0) {
     return false;
   }
-  return troncon.altitudes.every(
-    (a) => typeof a === "number" && Number.isFinite(a),
-  );
+  return troncon.altitudes.every((a) => typeof a === 'number' && Number.isFinite(a));
 }
 
 /**
@@ -63,16 +59,13 @@ export function hasAltitudesExploitables(
  * @param troncon - Tronçon.
  * @returns `true` si une majoration chaleur peut s'appliquer.
  */
-export function isTemperatureUtilisable(
-  troncon: Readonly<TronconRavitaillement>,
-): boolean {
-  const etat = String(troncon.etatFraicheur ?? "courante").toLowerCase();
-  if (etat === "indisponible" || etat === "perimee" || etat === "périmée") {
+export function isTemperatureUtilisable(troncon: Readonly<TronconRavitaillement>): boolean {
+  const etat = String(troncon.etatFraicheur ?? 'courante').toLowerCase();
+  if (etat === 'indisponible' || etat === 'perimee' || etat === 'périmée') {
     return false;
   }
   return (
-    typeof troncon.temperaturePrevueC === "number" &&
-    Number.isFinite(troncon.temperaturePrevueC)
+    typeof troncon.temperaturePrevueC === 'number' && Number.isFinite(troncon.temperaturePrevueC)
   );
 }
 
@@ -106,19 +99,16 @@ export function coefficientThermique(
  * @param poidsKg - Poids effectif.
  * @returns Litres par heure de base (avant chaleur).
  */
-export function debitEauBaseLh(
-  regle: Readonly<RegleRavitaillement>,
-  poidsKg: number,
-): number {
+export function debitEauBaseLh(regle: Readonly<RegleRavitaillement>, poidsKg: number): number {
   if (
-    typeof regle.eauBaseMlParKgParHeure === "number" &&
+    typeof regle.eauBaseMlParKgParHeure === 'number' &&
     Number.isFinite(regle.eauBaseMlParKgParHeure)
   ) {
     return (regle.eauBaseMlParKgParHeure * poidsKg) / 1000;
   }
   const base = regle.eauBaseParHeure ?? 0;
   const ref = regle.poidsReferenceKg;
-  if (typeof ref === "number" && ref > 0) {
+  if (typeof ref === 'number' && ref > 0) {
     return base * (poidsKg / ref);
   }
   return base;
@@ -131,19 +121,16 @@ export function debitEauBaseLh(
  * @param poidsKg - Poids effectif.
  * @returns Kilocalories par heure.
  */
-export function debitCaloriesBase(
-  regle: Readonly<RegleRavitaillement>,
-  poidsKg: number,
-): number {
+export function debitCaloriesBase(regle: Readonly<RegleRavitaillement>, poidsKg: number): number {
   if (
-    typeof regle.nourritureKcalParKgParHeure === "number" &&
+    typeof regle.nourritureKcalParKgParHeure === 'number' &&
     Number.isFinite(regle.nourritureKcalParKgParHeure)
   ) {
     return regle.nourritureKcalParKgParHeure * poidsKg;
   }
   const base = regle.caloriesBaseParHeure ?? 0;
   const ref = regle.poidsReferenceKg;
-  if (typeof ref === "number" && ref > 0) {
+  if (typeof ref === 'number' && ref > 0) {
     return base * (poidsKg / ref);
   }
   return base;
@@ -155,14 +142,12 @@ export function debitCaloriesBase(
  * @param profil - Profil du contexte.
  * @returns Poids en kg, ou `null`.
  */
-export function lirePoidsKg(
-  profil: Readonly<Record<string, unknown>> | undefined,
-): number | null {
+export function lirePoidsKg(profil: Readonly<Record<string, unknown>> | undefined): number | null {
   if (profil === undefined) {
     return null;
   }
   const brut = profil.poidsKg ?? profil.poids;
-  if (typeof brut === "number" && Number.isFinite(brut)) {
+  if (typeof brut === 'number' && Number.isFinite(brut)) {
     return brut;
   }
   return null;
@@ -186,13 +171,10 @@ export function resoudrePoidsKg(
   if (profilKg !== null) {
     return profilKg;
   }
-  if (typeof poidsDefaut === "number" && Number.isFinite(poidsDefaut)) {
+  if (typeof poidsDefaut === 'number' && Number.isFinite(poidsDefaut)) {
     return poidsDefaut;
   }
-  if (
-    typeof poidsReferenceKg === "number" &&
-    Number.isFinite(poidsReferenceKg)
-  ) {
+  if (typeof poidsReferenceKg === 'number' && Number.isFinite(poidsReferenceKg)) {
     return poidsReferenceKg;
   }
   return 0;

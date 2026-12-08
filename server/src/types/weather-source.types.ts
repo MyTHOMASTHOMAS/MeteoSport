@@ -8,15 +8,15 @@
  *
  * @packageDocumentation
  */
-import type { NatureDate } from "@meteosport/shared/constants/weather.constants.js";
-import type { DateHeureIso } from "@meteosport/shared/types/common.types.js";
+import type { NatureDate } from '@meteosport/shared/constants/weather.constants.js';
+import type { DateHeureIso } from '@meteosport/shared/types/common.types.js';
 
 /** Catégorie de données livrée par une source (registre des sources). */
 export type TypeDonneeSource =
-  "previsions" | "marines" | "vigilances" | "etat_sentiers" | "points_eau";
+  'previsions' | 'marines' | 'vigilances' | 'etat_sentiers' | 'points_eau';
 
 /** Nature du secteur collecté : zone météo, spot de pêche ou sentier. */
-export type TypeSecteurCollecte = "zone" | "spot" | "sentier";
+export type TypeSecteurCollecte = 'zone' | 'spot' | 'sentier';
 
 /** Secteur pour lequel une source est interrogée (alias de type : journalisable comme `ChampsJournal`). */
 export type SecteurCollecte = {
@@ -52,7 +52,7 @@ export interface ReponseSourceDatee<D = unknown> {
 
 /** Issue d'échec d'une collecte, chacune distincte (`REQ-103`). */
 export type CodeEchecSource =
-  "source_en_erreur" | "delai_depasse" | "reponse_illisible" | "quota_refuse";
+  'source_en_erreur' | 'delai_depasse' | 'reponse_illisible' | 'quota_refuse';
 
 /**
  * Échec typé d'une collecte. Une source rejette sa promesse avec une erreur
@@ -82,7 +82,5 @@ export interface SourceExterne<D = unknown> {
    * Collecte les données du secteur ; rejette avec un `EchecSource` en cas de
    * panne, de délai dépassé, de réponse illisible ou de quota refusé.
    */
-  readonly collecter: (
-    secteur: SecteurCollecte,
-  ) => Promise<ReponseSourceDatee<D>>;
+  readonly collecter: (secteur: SecteurCollecte) => Promise<ReponseSourceDatee<D>>;
 }

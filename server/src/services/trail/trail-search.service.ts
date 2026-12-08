@@ -10,36 +10,29 @@ import {
   CONTRAINTE_DEPART_HORS_REFERENTIEL,
   CONTRAINTE_POINTS_NON_RELIES,
   TYPE_SORTIE_ALLER_RETOUR,
-} from "@meteosport/shared/constants/trail.constants.js";
-import type {
-  Contrainte,
-  Itineraire,
-  Trajet,
-} from "@meteosport/shared/types/itinerary.types.js";
+} from '@meteosport/shared/constants/trail.constants.js';
+import type { Contrainte, Itineraire, Trajet } from '@meteosport/shared/types/itinerary.types.js';
 import type {
   CriteresRecherche,
   DemandeAjustement,
-} from "@meteosport/shared/types/trail-search.types.js";
+} from '@meteosport/shared/types/trail-search.types.js';
 
 import {
   ajusterTrajetChoisi,
   construireTrajetChoisi,
   identifierContraintesBloquantes,
-} from "../../domain/trail/index.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { DepotReferentiel } from "../../types/referential-repository.types.js";
-import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
-import { creerCompleteurConseil } from "./trail-advice-completion.service.js";
-import { libelleContrainteRecherche } from "./trail-constraints.service.js";
-import {
-  chargerGrapheTrail,
-  resoudrePointSurGraphe,
-} from "./trail-graph-adapter.service.js";
+} from '../../domain/trail/index.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { DepotReferentiel } from '../../types/referential-repository.types.js';
+import { ErreurRequeteInvalide } from '../../utils/app-error.utils.js';
+import { creerCompleteurConseil } from './trail-advice-completion.service.js';
+import { libelleContrainteRecherche } from './trail-constraints.service.js';
+import { chargerGrapheTrail, resoudrePointSurGraphe } from './trail-graph-adapter.service.js';
 import {
   assemblerTrajetComplet,
   normaliserHeureDepartJourMeme,
   type DependancesAssemblageTrajet,
-} from "./trail-itinerary-builder.service.js";
+} from './trail-itinerary-builder.service.js';
 
 /** Options facultatives d'exécution d'une recherche ou d'un ajustement. */
 export interface OptionsRechercheTrail {
@@ -51,10 +44,7 @@ export interface DependancesServiceRechercheTrail extends DependancesAssemblageT
   readonly horloge: Horloge;
   readonly depotReferentiel: Pick<
     DepotReferentiel,
-    | "listerSentiers"
-    | "listerJonctions"
-    | "listerParcoursPilotes"
-    | "listerPointsEau"
+    'listerSentiers' | 'listerJonctions' | 'listerParcoursPilotes' | 'listerPointsEau'
   >;
   readonly distanceRattachementMaxM?: number;
 }
@@ -97,25 +87,21 @@ export function creerServiceRechercheTrail(
       ref.graphe,
       criteres.depart,
       deps.distanceRattachementMaxM,
-      "depart",
+      'depart',
     );
     const arr = resoudrePointSurGraphe(
       ref.graphe,
       criteres.arrivee,
       deps.distanceRattachementMaxM,
-      "arrivee",
+      'arrivee',
     );
 
     const contraintesGeo: Contrainte[] = [];
     if (dep.horsReferentiel) {
-      contraintesGeo.push(
-        libelleContrainteRecherche(CONTRAINTE_DEPART_HORS_REFERENTIEL, null),
-      );
+      contraintesGeo.push(libelleContrainteRecherche(CONTRAINTE_DEPART_HORS_REFERENTIEL, null));
     }
     if (arr.horsReferentiel) {
-      contraintesGeo.push(
-        libelleContrainteRecherche(CONTRAINTE_ARRIVEE_HORS_REFERENTIEL, null),
-      );
+      contraintesGeo.push(libelleContrainteRecherche(CONTRAINTE_ARRIVEE_HORS_REFERENTIEL, null));
     }
     if (contraintesGeo.length > 0 || !dep.noeudId || !arr.noeudId) {
       return {
@@ -216,18 +202,16 @@ export function creerServiceRechercheTrail(
       ref.graphe,
       criteres.depart,
       deps.distanceRattachementMaxM,
-      "depart",
+      'depart',
     );
     const arr = resoudrePointSurGraphe(
       ref.graphe,
       criteres.arrivee,
       deps.distanceRattachementMaxM,
-      "arrivee",
+      'arrivee',
     );
     if (!dep.noeudId || !arr.noeudId) {
-      throw new ErreurRequeteInvalide(
-        "Départ ou arrivée hors du référentiel pour l'ajustement.",
-      );
+      throw new ErreurRequeteInvalide("Départ ou arrivée hors du référentiel pour l'ajustement.");
     }
 
     const brutInitial = construireTrajetChoisi({
@@ -243,7 +227,7 @@ export function creerServiceRechercheTrail(
       arrivee: arr.rattache ?? undefined,
     });
     if (brutInitial === null) {
-      throw new ErreurRequeteInvalide("Aucun trajet initial valide à ajuster.");
+      throw new ErreurRequeteInvalide('Aucun trajet initial valide à ajuster.');
     }
 
     const resAjustement = ajusterTrajetChoisi({
@@ -257,9 +241,9 @@ export function creerServiceRechercheTrail(
     });
     if (resAjustement.refuse) {
       throw new ErreurRequeteInvalide(
-        resAjustement.motif === "hors_referentiel"
-          ? "Sentier de remplacement hors du référentiel."
-          : "Le sentier de remplacement ne forme pas un trajet continu.",
+        resAjustement.motif === 'hors_referentiel'
+          ? 'Sentier de remplacement hors du référentiel.'
+          : 'Le sentier de remplacement ne forme pas un trajet continu.',
       );
     }
 

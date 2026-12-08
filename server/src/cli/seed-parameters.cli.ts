@@ -9,21 +9,18 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { urlRequise } from "../config/env-fields.config.js";
-import { DOMAINES_PARAMETRE, schemaJeuParametres } from "../config/index.js";
-import { creerHorlogeSysteme } from "../libs/clock/system-clock.lib.js";
-import { creerParameterRepository } from "../libs/db/parameter.repository.js";
-import { creerAccesBdd } from "../libs/db/pg-pool.lib.js";
-import {
-  lireEnvironnementBrut,
-  lireRepertoireCourant,
-} from "../libs/env/env-reader.lib.js";
-import { creerLecteurFichiersDonnees } from "../libs/fs/data-file-reader.lib.js";
-import { creerServiceParametres } from "../services/config/parameters.service.js";
-import type { ParametreStocke } from "../types/admin-repository.types.js";
-import type { AccesBdd } from "../types/database.types.js";
+import { urlRequise } from '../config/env-fields.config.js';
+import { DOMAINES_PARAMETRE, schemaJeuParametres } from '../config/index.js';
+import { creerHorlogeSysteme } from '../libs/clock/system-clock.lib.js';
+import { creerParameterRepository } from '../libs/db/parameter.repository.js';
+import { creerAccesBdd } from '../libs/db/pg-pool.lib.js';
+import { lireEnvironnementBrut, lireRepertoireCourant } from '../libs/env/env-reader.lib.js';
+import { creerLecteurFichiersDonnees } from '../libs/fs/data-file-reader.lib.js';
+import { creerServiceParametres } from '../services/config/parameters.service.js';
+import type { ParametreStocke } from '../types/admin-repository.types.js';
+import type { AccesBdd } from '../types/database.types.js';
 
 /** Schéma Zod d'un fichier de graine de paramètres (`parametres-initiaux.json`). */
 const schemaFichierGraineParametres = z.object({
@@ -68,8 +65,8 @@ function resoudreCheminFichier(cheminExplicite?: string): string {
   if (cheminExplicite !== undefined && cheminExplicite.trim().length > 0) {
     return cheminExplicite.trim();
   }
-  const cwd = lireRepertoireCourant().replaceAll("\\", "/");
-  return cwd.endsWith("/server")
+  const cwd = lireRepertoireCourant().replaceAll('\\', '/');
+  return cwd.endsWith('/server')
     ? `${cwd}/data/parametres-initiaux.json`
     : `${cwd}/server/data/parametres-initiaux.json`;
 }
@@ -82,11 +79,10 @@ function resoudreCheminFichier(cheminExplicite?: string): string {
  */
 function resoudreUrlBdd(): string {
   const env = lireEnvironnementBrut();
-  const analyse = urlRequise("DATABASE_URL").safeParse(env.DATABASE_URL);
+  const analyse = urlRequise('DATABASE_URL').safeParse(env.DATABASE_URL);
   if (!analyse.success) {
     throw new Error(
-      analyse.error.issues[0]?.message ??
-        "Variable d'environnement DATABASE_URL invalide.",
+      analyse.error.issues[0]?.message ?? "Variable d'environnement DATABASE_URL invalide.",
     );
   }
   return analyse.data;
@@ -103,8 +99,7 @@ function validerGraineParametres(brut: unknown): readonly ParametreStocke[] {
   const fichier = schemaFichierGraineParametres.safeParse(brut);
   if (!fichier.success) {
     throw new Error(
-      fichier.error.issues[0]?.message ??
-        "Structure du fichier de paramètres invalide.",
+      fichier.error.issues[0]?.message ?? 'Structure du fichier de paramètres invalide.',
     );
   }
 
@@ -115,15 +110,12 @@ function validerGraineParametres(brut: unknown): readonly ParametreStocke[] {
   const jeu = schemaJeuParametres.safeParse(objetJeu);
   if (!jeu.success) {
     throw new Error(
-      jeu.error.issues[0]?.message ??
-        "Jeu de paramètres initial incomplet ou incohérent.",
+      jeu.error.issues[0]?.message ?? 'Jeu de paramètres initial incomplet ou incohérent.',
     );
   }
 
   return Object.freeze(
-    fichier.data.parametres.map((p) =>
-      Object.freeze({ ...p, valeur: p.valeur }),
-    ),
+    fichier.data.parametres.map((p) => Object.freeze({ ...p, valeur: p.valeur })),
   );
 }
 
@@ -140,16 +132,16 @@ export function analyserArgumentsSeedParametres(
   let cheminFichier: string | undefined;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
-    if (arg === "--file") {
+    if (arg === '--file') {
       const brut = args[i + 1];
       if (brut === undefined || brut.trim().length === 0) {
-        throw new Error("Option --file : chemin du fichier attendu.");
+        throw new Error('Option --file : chemin du fichier attendu.');
       }
       cheminFichier = brut;
       i += 1;
       continue;
     }
-    throw new Error(`Argument inconnu : ${arg ?? ""}`);
+    throw new Error(`Argument inconnu : ${arg ?? ''}`);
   }
   return Object.freeze({ cheminFichier });
 }
@@ -171,8 +163,7 @@ export async function amorcerParametresInitiaux(
   const parametres = validerGraineParametres(brut);
 
   const accesExterne = options.accesBdd;
-  const accesBdd =
-    accesExterne ?? creerAccesBdd({ urlConnexion: resoudreUrlBdd() });
+  const accesBdd = accesExterne ?? creerAccesBdd({ urlConnexion: resoudreUrlBdd() });
 
   try {
     const depot = creerParameterRepository({ accesBdd });
@@ -201,10 +192,10 @@ async function main(): Promise<void> {
   );
 }
 
-const scriptCourant = process.argv[1]?.replaceAll("\\", "/") ?? "";
+const scriptCourant = process.argv[1]?.replaceAll('\\', '/') ?? '';
 if (
-  scriptCourant.endsWith("cli/seed-parameters.cli.ts") ||
-  scriptCourant.endsWith("cli/seed-parameters.cli.js")
+  scriptCourant.endsWith('cli/seed-parameters.cli.ts') ||
+  scriptCourant.endsWith('cli/seed-parameters.cli.js')
 ) {
   main().catch((erreur: unknown) => {
     const message = erreur instanceof Error ? erreur.message : String(erreur);

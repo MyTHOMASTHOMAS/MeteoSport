@@ -6,8 +6,8 @@
  *
  * @packageDocumentation
  */
-import type { CritereSecuriteStocke } from "../../types/referential-repository.types.js";
-import { evaluerCritereSecuriteTrail } from "./comparator-trail-criteria.service.js";
+import type { CritereSecuriteStocke } from '../../types/referential-repository.types.js';
+import { evaluerCritereSecuriteTrail } from './comparator-trail-criteria.service.js';
 
 const DEFAUT_SEUIL_VENT_KMH = 40;
 const SEUIL_PLUIE_INCONFORT_MM = 2.5;
@@ -28,30 +28,27 @@ export interface EvaluationCriteresTrailComparateur {
 }
 
 function normaliserAxeDonnee(critere: CritereSecuriteStocke): string | null {
-  if (typeof critere.condition !== "object" || critere.condition === null) {
+  if (typeof critere.condition !== 'object' || critere.condition === null) {
     return null;
   }
   const donnee = (critere.condition as { readonly donnee?: unknown }).donnee;
-  if (donnee === "ventKmh" || donnee === "vent") {
-    return "vent";
+  if (donnee === 'ventKmh' || donnee === 'vent') {
+    return 'vent';
   }
-  if (donnee === "pluieMm" || donnee === "pluie") {
-    return "pluie";
+  if (donnee === 'pluieMm' || donnee === 'pluie') {
+    return 'pluie';
   }
-  if (donnee === "temperatureC" || donnee === "temperature") {
-    return "temperature";
+  if (donnee === 'temperatureC' || donnee === 'temperature') {
+    return 'temperature';
   }
-  return typeof donnee === "string" ? donnee : null;
+  return typeof donnee === 'string' ? donnee : null;
 }
 
 function estCritereARisque(critere: CritereSecuriteStocke): boolean {
-  if (typeof critere.condition !== "object" || critere.condition === null) {
+  if (typeof critere.condition !== 'object' || critere.condition === null) {
     return false;
   }
-  return (
-    (critere.condition as { readonly resultat?: unknown }).resultat ===
-    "a_risque"
-  );
+  return (critere.condition as { readonly resultat?: unknown }).resultat === 'a_risque';
 }
 
 function compterInconfortsNonCouverts(
@@ -65,17 +62,17 @@ function compterInconfortsNonCouverts(
     readonly declenche: (v: number) => boolean;
   }> = [
     {
-      axe: "vent",
+      axe: 'vent',
       valeur: mesures.ventKmh,
       declenche: (v) => v > seuilVentInconfortKmh,
     },
     {
-      axe: "pluie",
+      axe: 'pluie',
       valeur: mesures.pluieMm,
       declenche: (v) => v >= SEUIL_PLUIE_INCONFORT_MM,
     },
     {
-      axe: "temperature",
+      axe: 'temperature',
       valeur: mesures.temperatureC,
       declenche: (v) => v >= SEUIL_TEMPERATURE_INCONFORT_C,
     },
@@ -118,11 +115,7 @@ export function evaluerCriteresTrailAvecMeteo(
     }
   }
 
-  nbDefavorables += compterInconfortsNonCouverts(
-    axesCouvert,
-    mesures,
-    seuilVentInconfortKmh,
-  );
+  nbDefavorables += compterInconfortsNonCouverts(axesCouvert, mesures, seuilVentInconfortKmh);
 
   return { nbDefavorables, critereARisque: isCritereARisque };
 }

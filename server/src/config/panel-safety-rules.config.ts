@@ -23,13 +23,13 @@ import {
   isValeurProvisoire,
   type DetailErreurControle,
   type ResultatControleDocumentaire,
-} from "./documentation-check.config.js";
+} from './documentation-check.config.js';
 
 /** Parcours du panel pilote, fermé (`REQ-023`, `CR-001/§5.3`). */
 export const PARCOURS_PANEL_PILOTE = [
-  "La Possession → Mafate",
-  "Roche Écrite",
-  "Piton des Neiges",
+  'La Possession → Mafate',
+  'Roche Écrite',
+  'Piton des Neiges',
 ] as const;
 
 /** Règle de sécurité du panel pilote : identifiant et parcours. */
@@ -81,19 +81,19 @@ export type ResultatControleDocumentationRegles =
  */
 const REGLES_SECURITE_PANEL_PILOTE: readonly RegleSecuritePanel[] = [
   {
-    id: "possession-mafate-radier-submersible",
+    id: 'possession-mafate-radier-submersible',
     parcours: PARCOURS_PANEL_PILOTE[0],
-    sensibilite: "radier submersible",
+    sensibilite: 'radier submersible',
   },
   {
-    id: "roche-ecrite-boue",
+    id: 'roche-ecrite-boue',
     parcours: PARCOURS_PANEL_PILOTE[1],
-    sensibilite: "boue",
+    sensibilite: 'boue',
   },
   {
-    id: "piton-des-neiges-ravine",
+    id: 'piton-des-neiges-ravine',
     parcours: PARCOURS_PANEL_PILOTE[2],
-    sensibilite: "ravine",
+    sensibilite: 'ravine',
   },
 ];
 
@@ -103,9 +103,7 @@ const REGLES_SECURITE_PANEL_PILOTE: readonly RegleSecuritePanel[] = [
  * @returns Les règles (identifiant, parcours, sensibilité), figées.
  */
 export function listerReglesSecuritePanelPilote(): readonly RegleSecuritePanel[] {
-  return Object.freeze(
-    REGLES_SECURITE_PANEL_PILOTE.map((regle) => Object.freeze({ ...regle })),
-  );
+  return Object.freeze(REGLES_SECURITE_PANEL_PILOTE.map((regle) => Object.freeze({ ...regle })));
 }
 
 /**
@@ -134,24 +132,22 @@ function erreurRegle(
  * @param regle - Règle documentée.
  * @returns L'erreur relevée, ou `undefined`.
  */
-function controlerReference(
-  regle: RegleSecuriteDocumentee,
-): ErreurDocumentationRegle | undefined {
+function controlerReference(regle: RegleSecuriteDocumentee): ErreurDocumentationRegle | undefined {
   const { titre, adresseOuIdentifiant } = regle.referencePublique;
   if (!isTexteRenseigne(titre) || !isTexteRenseigne(adresseOuIdentifiant)) {
     return erreurRegle(
       regle.id,
-      "reference_publique_vide",
+      'reference_publique_vide',
       `Règle « ${regle.id} » : la référence publique est vide (titre et adresse ou identifiant attendus).`,
-      "referencePublique",
+      'referencePublique',
     );
   }
   if (isValeurProvisoire(titre) || isValeurProvisoire(adresseOuIdentifiant)) {
     return erreurRegle(
       regle.id,
-      "reference_publique_provisoire",
+      'reference_publique_provisoire',
       `Règle « ${regle.id} » : la référence vaut une valeur provisoire (« à définir »).`,
-      "referencePublique",
+      'referencePublique',
     );
   }
   return undefined;
@@ -170,29 +166,28 @@ function controlerDateValidation(
   if (!isTexteRenseigne(date)) {
     return erreurRegle(
       regle.id,
-      "date_validation_vide",
+      'date_validation_vide',
       `Règle « ${regle.id} » : la date de validation est vide.`,
-      "dateValidationClient",
+      'dateValidationClient',
     );
   }
   if (isValeurProvisoire(date)) {
     return erreurRegle(
       regle.id,
-      "date_validation_provisoire",
+      'date_validation_provisoire',
       `Règle « ${regle.id} » : la date de validation vaut une valeur provisoire (« à valider »).`,
-      "dateValidationClient",
+      'dateValidationClient',
     );
   }
   const isDateValide =
-    /^\d{4}-\d{2}-\d{2}$/u.test(date) &&
-    !Number.isNaN(Date.parse(`${date}T00:00:00.000Z`));
+    /^\d{4}-\d{2}-\d{2}$/u.test(date) && !Number.isNaN(Date.parse(`${date}T00:00:00.000Z`));
   return isDateValide
     ? undefined
     : erreurRegle(
         regle.id,
-        "date_validation_invalide",
+        'date_validation_invalide',
         `Règle « ${regle.id} » : la date de validation n'est pas au format AAAA-MM-JJ.`,
-        "dateValidationClient",
+        'dateValidationClient',
       );
 }
 
@@ -222,7 +217,7 @@ export function controlerDocumentationReglesSecurite(
       erreurs.push(
         erreurRegle(
           regle.id,
-          "regle_du_panel_absente",
+          'regle_du_panel_absente',
           `Règle « ${regle.id} » : règle du panel absente du document.`,
         ),
       );
@@ -230,7 +225,7 @@ export function controlerDocumentationReglesSecurite(
       erreurs.push(
         erreurRegle(
           regle.id,
-          "regle_en_double",
+          'regle_en_double',
           `Règle « ${regle.id} » : la règle figure ${nombre} fois (deux fois ou plus).`,
         ),
       );
@@ -241,7 +236,7 @@ export function controlerDocumentationReglesSecurite(
       erreurs.push(
         erreurRegle(
           regle.id,
-          "regle_hors_panel",
+          'regle_hors_panel',
           `Règle « ${regle.id} » : règle du document qui n'existe pas dans le panel.`,
         ),
       );

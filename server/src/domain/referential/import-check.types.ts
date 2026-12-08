@@ -8,40 +8,37 @@
  *
  * @packageDocumentation
  */
-import type { Coordonnee3d } from "@meteosport/shared/types/common.types.js";
+import type { Coordonnee3d } from '@meteosport/shared/types/common.types.js';
 
-import type { PointAltitude } from "../geo/index.js";
+import type { PointAltitude } from '../geo/index.js';
 
 /** Identifiants figés des 3 parcours du panel pilote (`REQ-023`, `CR-001/§5.3`). */
 export const IDS_PARCOURS_PANEL_PILOTE = Object.freeze([
-  "possession-mafate",
-  "roche-ecrite",
-  "piton-des-neiges",
+  'possession-mafate',
+  'roche-ecrite',
+  'piton-des-neiges',
 ] as const);
 
 /** Motif exact — critères hors panel (`SPEC-REF-04` AC-10, cas limite 15). */
-export const MOTIF_CRITERES_RESERVES_PANEL =
-  "critères réservés au panel pilote" as const;
+export const MOTIF_CRITERES_RESERVES_PANEL = 'critères réservés au panel pilote' as const;
 
 /** Motif — panel fermé (`SPEC-REF-05` cas limite 4). */
-export const MOTIF_PANEL_PILOTE_FERME = "panel pilote fermé" as const;
+export const MOTIF_PANEL_PILOTE_FERME = 'panel pilote fermé' as const;
 
 /** Motif — doublon d'identifiant dans le fichier. */
-export const MOTIF_DOUBLON = "doublon" as const;
+export const MOTIF_DOUBLON = 'doublon' as const;
 
 /** Motif — alias ambigu dans le fichier. */
-export const MOTIF_ALIAS_AMBIGU = "correspondance ambiguë" as const;
+export const MOTIF_ALIAS_AMBIGU = 'correspondance ambiguë' as const;
 
 /** Motif — alias déjà porté en base par un autre élément. */
-export const MOTIF_ALIAS_EN_BASE =
-  "alias déjà utilisé par un autre élément en base" as const;
+export const MOTIF_ALIAS_EN_BASE = 'alias déjà utilisé par un autre élément en base' as const;
 
 /** Motif — cotation officielle absente. */
-export const MOTIF_COTATION_MANQUANTE =
-  "cotation officielle manquante" as const;
+export const MOTIF_COTATION_MANQUANTE = 'cotation officielle manquante' as const;
 
 /** Motif — position / tracé hors La Réunion. */
-export const MOTIF_HORS_REUNION = "hors La Réunion" as const;
+export const MOTIF_HORS_REUNION = 'hors La Réunion' as const;
 
 /** Critère de sécurité présenté à l'import ou au panel. */
 export interface CritereImportBrut {
@@ -116,7 +113,7 @@ export interface PointEauImportBrut {
   /** Nom facultatif. */
   readonly nom?: string | null;
   /** Position. */
-  readonly position?: SpotImportBrut["position"];
+  readonly position?: SpotImportBrut['position'];
   /** Sentiers de rattachement. */
   readonly sentierIds?: readonly string[];
   /** Date de source externe. */
@@ -128,7 +125,7 @@ export interface JonctionImportBrute {
   /** Identifiant. */
   readonly id?: string;
   /** Position. */
-  readonly position?: SpotImportBrut["position"] & {
+  readonly position?: SpotImportBrut['position'] & {
     readonly altitude?: number | null;
   };
 }
@@ -266,9 +263,7 @@ export interface ReferentielCriteresPanel {
   /** Parcours pilotes. */
   readonly parcoursPilotes?: readonly ParcoursPiloteImportBrut[];
   /** Jeu unique de critères par sentier. */
-  readonly criteresParSentierId: Readonly<
-    Record<string, readonly CritereImportBrut[]>
-  >;
+  readonly criteresParSentierId: Readonly<Record<string, readonly CritereImportBrut[]>>;
 }
 
 /** Entrée de consultation des critères d'un sentier. */

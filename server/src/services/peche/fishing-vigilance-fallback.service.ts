@@ -13,15 +13,12 @@ import {
   SECTEUR_SPOT,
   SECTEUR_ZONE,
   TYPE_DONNEE_VIGILANCE,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { Fraicheur } from "@meteosport/shared/types/common.types.js";
-import type { IndisponibiliteSecteur } from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { Fraicheur } from '@meteosport/shared/types/common.types.js';
+import type { IndisponibiliteSecteur } from '@meteosport/shared/types/weather.types.js';
 
-import {
-  formulerMessageIndisponibilite,
-  formulerMessagePanne,
-} from "../../domain/meteo/index.js";
-import type { VigilancesZoneResolvees } from "./fishing-vigilance-contract.service.js";
+import { formulerMessageIndisponibilite, formulerMessagePanne } from '../../domain/meteo/index.js';
+import type { VigilancesZoneResolvees } from './fishing-vigilance-contract.service.js';
 
 /** Spot minimal utilisé pour formuler les messages d'indisponibilité. */
 export type SpotCourt = Readonly<{ readonly id: string; readonly nom: string }>;
@@ -98,29 +95,17 @@ export function resultatNonCourante(args: {
   readonly plafondAtteint: boolean;
   readonly spot?: SpotCourt;
 }): VigilancesZoneResolvees {
-  const {
-    zoneId,
-    zoneLabel,
-    fraicheur,
-    dateMaj,
-    enPanne,
-    plafondAtteint,
-    spot,
-  } = args;
+  const { zoneId, zoneLabel, fraicheur, dateMaj, enPanne, plafondAtteint, spot } = args;
   const motif =
-    fraicheur.dateDonnee === null
-      ? MOTIF_METEO_SOURCE_INDISPONIBLE
-      : MOTIF_METEO_PERIMEE;
+    fraicheur.dateDonnee === null ? MOTIF_METEO_SOURCE_INDISPONIBLE : MOTIF_METEO_PERIMEE;
   const secteur = secteurZone(zoneLabel, spot);
   const base = formulerMessageIndisponibilite({
     typeDonnee: TYPE_DONNEE_VIGILANCE,
     secteur,
     motif,
   });
-  const suffixe = motif === MOTIF_METEO_PERIMEE ? " (donnée périmée)" : "";
-  const panne = enPanne
-    ? ` ${formulerMessagePanne(TYPE_DONNEE_VIGILANCE, secteur)}`
-    : "";
+  const suffixe = motif === MOTIF_METEO_PERIMEE ? ' (donnée périmée)' : '';
+  const panne = enPanne ? ` ${formulerMessagePanne(TYPE_DONNEE_VIGILANCE, secteur)}` : '';
   return {
     zoneId,
     nomZone: zoneLabel,

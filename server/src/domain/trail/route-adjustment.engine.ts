@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-import { SENS_PASSAGE_RETOUR } from "@meteosport/shared/constants/trail.constants.js";
+import { SENS_PASSAGE_RETOUR } from '@meteosport/shared/constants/trail.constants.js';
 
 import type {
   EntreeAjustementTrajet,
@@ -14,12 +14,12 @@ import type {
   PassageTrajet,
   ResultatAjustementTrajet,
   TraverseeArete,
-} from "./trail-graph.types.js";
+} from './trail-graph.types.js';
 import {
   assemblerPassagesAller,
   assemblerTrajetDepuisPassages,
   respecteDifficulte,
-} from "./trail-path.helper.js";
+} from './trail-path.helper.js';
 
 /**
  * Recherche un chemin continu empruntant uniquement `sentierId` entre
@@ -77,8 +77,8 @@ function trouverCheminSurSentier(
  * @returns Résultat de refus figé.
  */
 function refuserAjustement(
-  trajet: EntreeAjustementTrajet["trajet"],
-  motif: "hors_referentiel" | "trajet_discontinu",
+  trajet: EntreeAjustementTrajet['trajet'],
+  motif: 'hors_referentiel' | 'trajet_discontinu',
 ): ResultatAjustementTrajet {
   return Object.freeze({
     accepte: false,
@@ -99,7 +99,7 @@ function refuserAjustement(
  */
 function collecterAvertissements(
   entree: Readonly<EntreeAjustementTrajet>,
-  nouveauTrajet: EntreeAjustementTrajet["trajet"],
+  nouveauTrajet: EntreeAjustementTrajet['trajet'],
 ): readonly string[] {
   const avertissements: string[] = [];
   if (
@@ -107,22 +107,14 @@ function collecterAvertissements(
     entree.deniveleAccepteM !== undefined &&
     nouveauTrajet.denivelePositifM > entree.deniveleAccepteM
   ) {
-    avertissements.push("denivele_depasse");
+    avertissements.push('denivele_depasse');
   }
-  if (
-    entree.difficulteMaximale !== null &&
-    entree.difficulteMaximale !== undefined
-  ) {
+  if (entree.difficulteMaximale !== null && entree.difficulteMaximale !== undefined) {
     const depasseDiff = nouveauTrajet.passages.some(
-      (p) =>
-        !respecteDifficulte(
-          p.cotation,
-          entree.difficulteMaximale,
-          entree.echelleCotation,
-        ),
+      (p) => !respecteDifficulte(p.cotation, entree.difficulteMaximale, entree.echelleCotation),
     );
     if (depasseDiff) {
-      avertissements.push("difficulte_depassee");
+      avertissements.push('difficulte_depassee');
     }
   }
   return Object.freeze(avertissements);
@@ -140,13 +132,11 @@ export function ajusterTrajetChoisi(
 ): ResultatAjustementTrajet {
   const { graphe, trajet, sentierRemplaceId, sentierRemplacantId } = entree;
   if (!graphe.sentiers.has(sentierRemplacantId)) {
-    return refuserAjustement(trajet, "hors_referentiel");
+    return refuserAjustement(trajet, 'hors_referentiel');
   }
-  const passagesAller = trajet.passages.filter(
-    (p) => p.sens !== SENS_PASSAGE_RETOUR,
-  );
+  const passagesAller = trajet.passages.filter((p) => p.sens !== SENS_PASSAGE_RETOUR);
   if (!passagesAller.some((p) => p.sentierId === sentierRemplaceId)) {
-    return refuserAjustement(trajet, "trajet_discontinu");
+    return refuserAjustement(trajet, 'trajet_discontinu');
   }
 
   const nouveauxPassagesAller: PassageTrajet[] = [];
@@ -162,12 +152,12 @@ export function ajusterTrajetChoisi(
       passage.arriveeId,
     );
     if (traversees === null) {
-      return refuserAjustement(trajet, "trajet_discontinu");
+      return refuserAjustement(trajet, 'trajet_discontinu');
     }
     const remplaces = assemblerPassagesAller(traversees);
     const remplace = remplaces[0];
     if (remplace === undefined) {
-      return refuserAjustement(trajet, "trajet_discontinu");
+      return refuserAjustement(trajet, 'trajet_discontinu');
     }
     nouveauxPassagesAller.push(remplace);
   }

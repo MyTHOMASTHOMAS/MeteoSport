@@ -8,20 +8,20 @@
  *
  * @packageDocumentation
  */
-import type { Coordonnee3d } from "@meteosport/shared/types/common.types.js";
+import type { Coordonnee3d } from '@meteosport/shared/types/common.types.js';
 
-import type { PointAltitude } from "../geo/index.js";
+import type { PointAltitude } from '../geo/index.js';
 
 import {
   distanceAuTrace,
   normaliserPosition,
   type PositionNormalisee,
-} from "./import-check-geometry.helper.js";
+} from './import-check-geometry.helper.js';
 import type {
   DetailRefusImport,
   JonctionImportBrute,
   SentierImportBrut,
-} from "./import-check.types.js";
+} from './import-check.types.js';
 
 /**
  * Motif si une jonction n'est pas située sur le tracé à la tolérance près.
@@ -38,7 +38,7 @@ export function motifJonctionHorsTrace(
 ): string | null {
   const distance = distanceAuTrace(position, trace);
   if (distance === null || distance > toleranceMetres) {
-    return "jonction hors du tracé";
+    return 'jonction hors du tracé';
   }
   return null;
 }
@@ -49,14 +49,12 @@ export function motifJonctionHorsTrace(
  * @param sentier - Sentier candidat.
  * @returns Identifiants uniques figés.
  */
-export function lireJonctionIdsSentier(
-  sentier: Readonly<SentierImportBrut>,
-): readonly string[] {
+export function lireJonctionIdsSentier(sentier: Readonly<SentierImportBrut>): readonly string[] {
   const ids: string[] = [...(sentier.jonctionIds ?? [])];
-  if (typeof sentier.jonctionDepartId === "string") {
+  if (typeof sentier.jonctionDepartId === 'string') {
     ids.push(sentier.jonctionDepartId);
   }
-  if (typeof sentier.jonctionArriveeId === "string") {
+  if (typeof sentier.jonctionArriveeId === 'string') {
     ids.push(sentier.jonctionArriveeId);
   }
   return Object.freeze([...new Set(ids)]);
@@ -73,21 +71,21 @@ export function lireJonctionIdsSentier(
  */
 export function motifJonctionSentierInvalide(
   sentier: Readonly<SentierImportBrut>,
-  trace: NonNullable<SentierImportBrut["trace"]>,
+  trace: NonNullable<SentierImportBrut['trace']>,
   jonctionsParId: ReadonlyMap<string, JonctionImportBrute>,
   toleranceMetres: number | undefined,
 ): DetailRefusImport | null {
-  if (typeof toleranceMetres !== "number") {
+  if (typeof toleranceMetres !== 'number') {
     return null;
   }
-  const sentierId = typeof sentier.id === "string" ? sentier.id : "sentier";
+  const sentierId = typeof sentier.id === 'string' ? sentier.id : 'sentier';
   for (const jonctionId of lireJonctionIdsSentier(sentier)) {
     const jonction = jonctionsParId.get(jonctionId);
     if (jonction === undefined) {
       return Object.freeze({
         id: sentierId,
         motif: `jonction absente : ${jonctionId}`,
-        type: "jonction",
+        type: 'jonction',
       });
     }
     const position = normaliserPosition(jonction.position);
@@ -95,7 +93,7 @@ export function motifJonctionSentierInvalide(
       return Object.freeze({
         id: sentierId,
         motif: `position de jonction manquante : ${jonctionId}`,
-        type: "jonction",
+        type: 'jonction',
       });
     }
     const motif = motifJonctionHorsTrace(position, trace, toleranceMetres);
@@ -103,7 +101,7 @@ export function motifJonctionSentierInvalide(
       return Object.freeze({
         id: sentierId,
         motif: `${motif} : ${jonctionId}`,
-        type: "jonction",
+        type: 'jonction',
       });
     }
   }

@@ -9,8 +9,8 @@
 import type {
   CriterePeche,
   StatutCriterePeche,
-} from "@meteosport/shared/constants/fishing.constants.js";
-import type { BaremeClariteEau } from "./water-clarity.engine.js";
+} from '@meteosport/shared/constants/fishing.constants.js';
+import type { BaremeClariteEau } from './water-clarity.engine.js';
 
 /** Barème injectable des seuils de pêche (`ADR-008`, `REQ-024`, `REQ-025`). */
 export interface BaremePeche {
@@ -90,7 +90,7 @@ export interface EvaluationCritereSpot {
 
 /** Alerte prioritaire `R-19` attachée à un spot sous vigilance majeure. */
 export interface AlertePrioritaireSpot {
-  readonly code: "R-19";
+  readonly code: 'R-19';
   readonly niveau: string;
   readonly message: string;
   readonly dateMiseAJour: string | null;
@@ -108,15 +108,12 @@ export interface EvaluationVigilanceSpot {
 
 /** Barème par défaut utilisé si aucun barème complet n'est injecté. */
 export const BAREME_PECHE_DEFAUT: Required<
-  Pick<
-    BaremePeche,
-    "vent" | "houle" | "maree" | "solunaire" | "pluie" | "clarte" | "distance"
-  >
+  Pick<BaremePeche, 'vent' | 'houle' | 'maree' | 'solunaire' | 'pluie' | 'clarte' | 'distance'>
 > = Object.freeze({
   vent: Object.freeze({ favorableMaxKmH: 25, defavorableMinKmH: 40 }),
   houle: Object.freeze({ favorableMaxM: 1.5 }),
   maree: Object.freeze({
-    tendancesFavorables: Object.freeze(["montante", "etale"]),
+    tendancesFavorables: Object.freeze(['montante', 'etale']),
   }),
   solunaire: Object.freeze({ coefficientMinFavorable: 50 }),
   pluie: Object.freeze({ favorableMaxMmH: 0.5 }),

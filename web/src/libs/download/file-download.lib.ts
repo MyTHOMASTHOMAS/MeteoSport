@@ -13,19 +13,16 @@
  * @param nomFichier - Nom de fichier proposé au navigateur.
  * @returns Aucune valeur.
  */
-export function telechargerFichierBlob(
-  contenu: Blob,
-  nomFichier: string,
-): void {
-  if (typeof document === "undefined" || typeof URL === "undefined") {
+export function telechargerFichierBlob(contenu: Blob, nomFichier: string): void {
+  if (typeof document === 'undefined' || typeof URL === 'undefined') {
     return;
   }
 
   const urlObjet = URL.createObjectURL(contenu);
-  const lien = document.createElement("a");
+  const lien = document.createElement('a');
   lien.href = urlObjet;
   lien.download = nomFichier;
-  lien.rel = "noopener";
+  lien.rel = 'noopener';
   document.body.appendChild(lien);
   lien.click();
   document.body.removeChild(lien);
@@ -40,5 +37,5 @@ export function telechargerFichierBlob(
  */
 export function creerBlobJson(donnees: unknown): Blob {
   const contenuTexte = JSON.stringify(donnees, null, 2);
-  return new Blob([contenuTexte], { type: "application/json;charset=utf-8" });
+  return new Blob([contenuTexte], { type: 'application/json;charset=utf-8' });
 }

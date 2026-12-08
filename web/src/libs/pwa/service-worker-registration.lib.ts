@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import { registerSW } from "virtual:pwa-register";
+import { registerSW } from 'virtual:pwa-register';
 
 /** Rappels optionnels du cycle de vie du Service Worker. */
 export interface CallbacksServiceWorker {
@@ -25,7 +25,7 @@ export interface CallbacksServiceWorker {
 export function enregistrerServiceWorker(
   callbacks: CallbacksServiceWorker = {},
 ): (shouldReloadPage?: boolean) => Promise<void> {
-  if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
     return () => Promise.resolve();
   }
 

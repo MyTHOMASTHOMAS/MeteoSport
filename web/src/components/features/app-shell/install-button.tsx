@@ -4,16 +4,16 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
+import type { JSX } from 'react';
 
 import {
   LABEL_INSTALLER_APP,
   MESSAGE_AIDE_INSTALLATION_GENERIQUE,
   MESSAGE_AIDE_INSTALLATION_IOS,
-} from "../../../constants/labels.constants.js";
-import { useInstallPrompt } from "../../../hooks/use-install-prompt.hook.js";
-import { Button } from "../../ui/button.js";
-import styles from "./app-shell.module.css";
+} from '../../../constants/labels.constants.js';
+import { useInstallPrompt } from '../../../hooks/use-install-prompt.hook.js';
+import { Button } from '../../ui/button.js';
+import styles from './app-shell.module.css';
 
 /** Propriétés du composant {@link InstallButton}. */
 export interface InstallButtonProps {
@@ -28,9 +28,7 @@ export interface InstallButtonProps {
  * @param props Propriétés du composant d'installation.
  * @returns Élément d'installation JSX ou `null` si déjà installée.
  */
-export function InstallButton(
-  props: InstallButtonProps = {},
-): JSX.Element | null {
+export function InstallButton(props: InstallButtonProps = {}): JSX.Element | null {
   const { isInstallable, isInstallee, isIos, installer } = useInstallPrompt();
 
   if (isInstallee) {
@@ -39,7 +37,7 @@ export function InstallButton(
 
   const wrapperClass = [styles.installWrapper, props.className]
     .filter((value): value is string => Boolean(value))
-    .join(" ");
+    .join(' ');
 
   if (isInstallable) {
     return (
@@ -59,9 +57,7 @@ export function InstallButton(
   return (
     <div className={wrapperClass}>
       <p className={styles.installHelp}>
-        {isIos
-          ? MESSAGE_AIDE_INSTALLATION_IOS
-          : MESSAGE_AIDE_INSTALLATION_GENERIQUE}
+        {isIos ? MESSAGE_AIDE_INSTALLATION_IOS : MESSAGE_AIDE_INSTALLATION_GENERIQUE}
       </p>
     </div>
   );

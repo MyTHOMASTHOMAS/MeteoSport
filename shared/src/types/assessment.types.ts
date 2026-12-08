@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaCritereVerdict,
@@ -19,7 +19,7 @@ import type {
   schemaTempsParcours,
   schemaValeurParDefaut,
   schemaVerdict,
-} from "../schemas/assessment.schema.js";
+} from '../schemas/assessment.schema.js';
 
 /** Valeur par défaut appliquée à une donnée absente du profil. */
 export type ValeurParDefaut = z.infer<typeof schemaValeurParDefaut>;

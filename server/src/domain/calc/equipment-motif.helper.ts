@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import type { MotifEquipement } from "./calculation-engines.types.js";
+import type { MotifEquipement } from './calculation-engines.types.js';
 
 /** Ligne de la grille d'équipement. */
 export interface LigneEquipement {
@@ -51,16 +51,16 @@ export function lireValeurDonnee(
   passage: Readonly<PassageEquipement>,
 ): number | null {
   const cle = donnee.toLowerCase();
-  if (cle === "pluie" || cle === "pluiemm" || cle === "pluiemmh") {
+  if (cle === 'pluie' || cle === 'pluiemm' || cle === 'pluiemmh') {
     return nombreOuNull(passage.pluieMmh);
   }
-  if (cle === "indiceuv" || cle === "uv") {
+  if (cle === 'indiceuv' || cle === 'uv') {
     return nombreOuNull(passage.indiceUv);
   }
-  if (cle === "temperature" || cle === "temperaturec") {
+  if (cle === 'temperature' || cle === 'temperaturec') {
     return nombreOuNull(passage.temperatureC);
   }
-  if (cle === "ventrafales" || cle === "vent") {
+  if (cle === 'ventrafales' || cle === 'vent') {
     return nombreOuNull(passage.ventRafalesKmh);
   }
   return null;
@@ -74,16 +74,12 @@ export function lireValeurDonnee(
  * @param seuil - Seuil.
  * @returns `true` si la condition est remplie.
  */
-export function comparerSeuil(
-  valeur: number,
-  operateur: string,
-  seuil: number,
-): boolean {
-  if (operateur === ">=") return valeur >= seuil;
-  if (operateur === ">") return valeur > seuil;
-  if (operateur === "<=") return valeur <= seuil;
-  if (operateur === "<") return valeur < seuil;
-  if (operateur === "==") return valeur === seuil;
+export function comparerSeuil(valeur: number, operateur: string, seuil: number): boolean {
+  if (operateur === '>=') return valeur >= seuil;
+  if (operateur === '>') return valeur > seuil;
+  if (operateur === '<=') return valeur <= seuil;
+  if (operateur === '<') return valeur < seuil;
+  if (operateur === '==') return valeur === seuil;
   return false;
 }
 
@@ -93,9 +89,7 @@ export function comparerSeuil(
  * @param passage - Passage.
  * @returns `false` si absente / périmée / heure non estimable.
  */
-export function isPrevisionPassageUtilisable(
-  passage: Readonly<PassageEquipement>,
-): boolean {
+export function isPrevisionPassageUtilisable(passage: Readonly<PassageEquipement>): boolean {
   if (passage.heurePassage === null || passage.heurePassage === undefined) {
     return false;
   }
@@ -105,8 +99,8 @@ export function isPrevisionPassageUtilisable(
   ) {
     return false;
   }
-  const etat = String(passage.etatFraicheur ?? "courante").toLowerCase();
-  if (etat === "indisponible" || etat === "perimee" || etat === "périmée") {
+  const etat = String(passage.etatFraicheur ?? 'courante').toLowerCase();
+  if (etat === 'indisponible' || etat === 'perimee' || etat === 'périmée') {
     return false;
   }
   return true;
@@ -125,17 +119,15 @@ export function creerMotif(
   passage: Readonly<PassageEquipement>,
   valeur: number,
 ): MotifEquipement {
-  const sens = String(passage.sens ?? "");
+  const sens = String(passage.sens ?? '');
   return {
     libelleCondition: ligne.libelleCondition,
     condition: ligne.libelleCondition,
     zone: passage.zone !== undefined ? String(passage.zone) : undefined,
     sens,
     passage: sens,
-    heure:
-      passage.heurePassage !== null ? String(passage.heurePassage) : undefined,
-    heurePassage:
-      passage.heurePassage !== null ? String(passage.heurePassage) : undefined,
+    heure: passage.heurePassage !== null ? String(passage.heurePassage) : undefined,
+    heurePassage: passage.heurePassage !== null ? String(passage.heurePassage) : undefined,
     valeurObservee: valeur,
     valeur,
   };
@@ -148,7 +140,7 @@ export function creerMotif(
  * @returns Nombre, ou `null`.
  */
 function nombreOuNull(valeur: unknown): number | null {
-  if (typeof valeur === "number" && Number.isFinite(valeur)) {
+  if (typeof valeur === 'number' && Number.isFinite(valeur)) {
     return valeur;
   }
   return null;

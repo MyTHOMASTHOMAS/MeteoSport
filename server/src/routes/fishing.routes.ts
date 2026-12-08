@@ -8,13 +8,13 @@
 import {
   API_PECHE_RECOMMANDATION,
   API_SPOT,
-} from "@meteosport/shared/constants/api-paths.constants.js";
-import { NIVEAU_ACCES_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
-import { schemaDemandeRecommandation } from "@meteosport/shared/schemas/fishing.schema.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
+import { NIVEAU_ACCES_UTILISATEUR } from '@meteosport/shared/constants/role.constants.js';
+import { schemaDemandeRecommandation } from '@meteosport/shared/schemas/fishing.schema.js';
 
-import type { ControleurPeche } from "../controllers/fishing.controller.js";
-import { creerMiddlewareValidation } from "../middlewares/request-validation.middleware.js";
-import type { DefinitionRoute } from "../types/http.types.js";
+import type { ControleurPeche } from '../controllers/fishing.controller.js';
+import { creerMiddlewareValidation } from '../middlewares/request-validation.middleware.js';
+import type { DefinitionRoute } from '../types/http.types.js';
 
 /** Dépendances injectées pour construire les routes pêche. */
 export interface DependancesRoutesPeche {
@@ -28,18 +28,15 @@ export interface DependancesRoutesPeche {
  * @param dependances - Contrôleur pêche injecté.
  * @returns Liste figée des définitions de routes pêche.
  */
-export function creerRoutesPeche(
-  dependances: DependancesRoutesPeche,
-): readonly DefinitionRoute[] {
+export function creerRoutesPeche(dependances: DependancesRoutesPeche): readonly DefinitionRoute[] {
   const { controleurPeche } = dependances;
 
   return Object.freeze([
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_PECHE_RECOMMANDATION,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description:
-        "Recommandation et classement des spots de pêche pour le jour même.",
+      description: 'Recommandation et classement des spots de pêche pour le jour même.',
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([
         creerMiddlewareValidation({ corps: schemaDemandeRecommandation }),
@@ -47,7 +44,7 @@ export function creerRoutesPeche(
       ]),
     }),
     Object.freeze({
-      methode: "GET",
+      methode: 'GET',
       chemin: API_SPOT,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
       description: "Page détaillée d'un spot de pêche.",

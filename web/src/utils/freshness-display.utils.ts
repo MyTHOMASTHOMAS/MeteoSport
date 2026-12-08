@@ -4,18 +4,12 @@
  *
  * @packageDocumentation
  */
-import type { EtatFraicheur } from "@meteosport/shared/constants/weather.constants.js";
-import type {
-  DateDonnee,
-  Fraicheur,
-} from "@meteosport/shared/types/common.types.js";
-import type { IndisponibiliteSecteur } from "@meteosport/shared/types/weather.types.js";
-import { versFuseauReunion } from "@meteosport/shared/utils/datetime.utils.js";
+import type { EtatFraicheur } from '@meteosport/shared/constants/weather.constants.js';
+import type { DateDonnee, Fraicheur } from '@meteosport/shared/types/common.types.js';
+import type { IndisponibiliteSecteur } from '@meteosport/shared/types/weather.types.js';
+import { versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
-import {
-  LABELS_ETAT_FRAICHEUR,
-  LABELS_NATURE_DATE,
-} from "../constants/labels.constants.js";
+import { LABELS_ETAT_FRAICHEUR, LABELS_NATURE_DATE } from '../constants/labels.constants.js';
 
 /** Présentation formatée d'un état de fraîcheur. */
 export interface PresentationFraicheur {
@@ -44,7 +38,7 @@ export interface PresentationIndisponibilite {
  * @returns Chaîne sur au moins 2 caractères.
  */
 function deuxChiffres(valeur: number): string {
-  return String(valeur).padStart(2, "0");
+  return String(valeur).padStart(2, '0');
 }
 
 /**
@@ -54,9 +48,7 @@ function deuxChiffres(valeur: number): string {
  * @param dateDonnee - Date de donnée externe, ou `null`.
  * @returns Chaîne formatée lisible, ou `null` si absente ou invalide.
  */
-export function formaterDateDonnee(
-  dateDonnee: DateDonnee | null,
-): string | null {
+export function formaterDateDonnee(dateDonnee: DateDonnee | null): string | null {
   if (dateDonnee === null) {
     return null;
   }
@@ -76,9 +68,7 @@ export function formaterDateDonnee(
  * @param fraicheur - État de fraîcheur à présenter.
  * @returns Objet figé contenant état, libellé et date formatée.
  */
-export function presenterFraicheur(
-  fraicheur: Fraicheur,
-): PresentationFraicheur {
+export function presenterFraicheur(fraicheur: Fraicheur): PresentationFraicheur {
   return Object.freeze({
     etat: fraicheur.etat,
     libelleEtat: LABELS_ETAT_FRAICHEUR[fraicheur.etat],

@@ -10,7 +10,7 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
 import {
   CRITERE_CLARTE,
@@ -19,20 +19,17 @@ import {
   STATUT_CRITERE_RETIRE,
   STATUTS_CRITERE_PECHE,
   TENDANCES_MAREE,
-} from "../constants/fishing.constants.js";
-import {
-  NIVEAUX_VERDICT,
-  VERDICT_FAVORABLE,
-} from "../constants/verdict.constants.js";
-import { ETAT_FRAICHEUR_COURANTE } from "../constants/weather.constants.js";
+} from '../constants/fishing.constants.js';
+import { NIVEAUX_VERDICT, VERDICT_FAVORABLE } from '../constants/verdict.constants.js';
+import { ETAT_FRAICHEUR_COURANTE } from '../constants/weather.constants.js';
 import {
   schemaDateDonnee,
   schemaDateHeureIso,
   schemaFraicheur,
   schemaIdentifiantReferentiel,
   schemaPointSaisi,
-} from "./common.schema.js";
-import { schemaPageSpot } from "./referential.schema.js";
+} from './common.schema.js';
+import { schemaPageSpot } from './referential.schema.js';
 import {
   schemaAlertePrioritaire,
   schemaEtatVigilances,
@@ -40,7 +37,7 @@ import {
   schemaIndisponibiliteSecteur,
   schemaJourCivil,
   schemaPrevisionsZone,
-} from "./weather.schema.js";
+} from './weather.schema.js';
 
 /** Durée maximale d'un créneau sur place : une journée (`R-18`). */
 const DUREE_MAX_CRENEAU_MINUTES = 24 * 60;
@@ -63,19 +60,19 @@ export const schemaDemandeRecommandation = z.object({
   depart: schemaPointSaisi,
   dureeMinutes: z
     .number({
-      required_error: "La durée du créneau est obligatoire.",
-      invalid_type_error: "La durée du créneau doit être un nombre.",
+      required_error: 'La durée du créneau est obligatoire.',
+      invalid_type_error: 'La durée du créneau doit être un nombre.',
     })
     .int({ message: "La durée du créneau s'exprime en minutes entières." })
     .positive({
-      message: "La durée du créneau doit être strictement positive.",
+      message: 'La durée du créneau doit être strictement positive.',
     })
     .max(DUREE_MAX_CRENEAU_MINUTES, {
-      message: "Le créneau ne peut dépasser la journée.",
+      message: 'Le créneau ne peut dépasser la journée.',
     }),
   heureDebut: z
     .string()
-    .regex(FORMAT_HEURE_LOCALE, { message: "Heure de début invalide (HH:MM)." })
+    .regex(FORMAT_HEURE_LOCALE, { message: 'Heure de début invalide (HH:MM).' })
     .nullable()
     .default(null),
 });
@@ -86,13 +83,10 @@ export const schemaCreneau = z
     debutIso: schemaDateHeureIso,
     finIso: schemaDateHeureIso,
   })
-  .refine(
-    (creneau) => Date.parse(creneau.debutIso) < Date.parse(creneau.finIso),
-    {
-      message: "La fin du créneau doit suivre son début.",
-      path: ["finIso"],
-    },
-  );
+  .refine((creneau) => Date.parse(creneau.debutIso) < Date.parse(creneau.finIso), {
+    message: 'La fin du créneau doit suivre son début.',
+    path: ['finIso'],
+  });
 
 /**
  * Évaluation d'un critère pour un spot : évalué (favorable ou non), non
@@ -114,24 +108,16 @@ export const schemaEvaluationCritere = z
     (evaluation) =>
       evaluation.statut === STATUT_CRITERE_EVALUE ||
       (evaluation.favorable === null && evaluation.valeur === null),
-    { message: "Un critère non évalué ne porte aucune valeur inventée." },
+    { message: 'Un critère non évalué ne porte aucune valeur inventée.' },
   )
-  .refine(
-    (evaluation) =>
-      evaluation.critere !== CRITERE_CLARTE || evaluation.estimation,
-    {
-      message: "La clarté de l'eau est toujours une estimation.",
-      path: ["estimation"],
-    },
-  )
-  .refine(
-    (evaluation) =>
-      evaluation.valeur === null || evaluation.dateDonnee !== null,
-    {
-      message: "Une valeur externe affichée porte sa date.",
-      path: ["dateDonnee"],
-    },
-  );
+  .refine((evaluation) => evaluation.critere !== CRITERE_CLARTE || evaluation.estimation, {
+    message: "La clarté de l'eau est toujours une estimation.",
+    path: ['estimation'],
+  })
+  .refine((evaluation) => evaluation.valeur === null || evaluation.dateDonnee !== null, {
+    message: 'Une valeur externe affichée porte sa date.',
+    path: ['dateDonnee'],
+  });
 
 /**
  * Spot recommandé : page du spot (alertes en cours et invitation
@@ -147,14 +133,10 @@ export const schemaSpotRecommande = schemaPageSpot
     criteres: z.array(schemaEvaluationCritere),
     alertePrioritaire: schemaAlertePrioritaire.nullable(),
   })
-  .refine(
-    (spot) =>
-      spot.alertePrioritaire === null || spot.verdict !== VERDICT_FAVORABLE,
-    {
-      message: "Sous vigilance majeure, aucun spot n'est favorable.",
-      path: ["verdict"],
-    },
-  );
+  .refine((spot) => spot.alertePrioritaire === null || spot.verdict !== VERDICT_FAVORABLE, {
+    message: "Sous vigilance majeure, aucun spot n'est favorable.",
+    path: ['verdict'],
+  });
 
 /**
  * Recommandation de spots pour le jour même (`POST /api/peche/recommandation`) :
@@ -171,14 +153,10 @@ export const schemaRecommandationPeche = z
     indisponibilites: z.array(schemaIndisponibiliteSecteur),
     message: schemaTexte.nullable(),
   })
-  .refine(
-    (recommandation) =>
-      recommandation.spots.length > 0 || recommandation.message !== null,
-    {
-      message: "Sans spot proposé, un message explicite s'affiche.",
-      path: ["message"],
-    },
-  )
+  .refine((recommandation) => recommandation.spots.length > 0 || recommandation.message !== null, {
+    message: "Sans spot proposé, un message explicite s'affiche.",
+    path: ['message'],
+  })
   .refine(
     (recommandation) =>
       recommandation.spots.every((spot) =>
@@ -188,7 +166,7 @@ export const schemaRecommandationPeche = z
             recommandation.criteresRetires.includes(evaluation.critere),
         ),
       ),
-    { message: "Tout critère retiré est signalé.", path: ["criteresRetires"] },
+    { message: 'Tout critère retiré est signalé.', path: ['criteresRetires'] },
   );
 
 /** Créneau horaire des données marines d'un spot ; valeur absente = `null`. */
@@ -216,7 +194,7 @@ export const schemaDonneesMarines = z
       marines.fraicheur.etat === ETAT_FRAICHEUR_COURANTE ||
       (marines.creneaux.length === 0 && marines.message !== null),
     {
-      message: "Des données marines non courantes ne présentent aucune valeur.",
+      message: 'Des données marines non courantes ne présentent aucune valeur.',
     },
   );
 
@@ -235,12 +213,10 @@ export const schemaPrevisionsSpot = z
     alertePrioritaire: schemaAlertePrioritaire.nullable(),
   })
   .refine(
-    (previsions) =>
-      (previsions.meteo === null) !==
-      (previsions.indisponibiliteMeteo === null),
+    (previsions) => (previsions.meteo === null) !== (previsions.indisponibiliteMeteo === null),
     {
-      message: "Le spot expose ses prévisions ou leur indisponibilité motivée.",
-      path: ["meteo"],
+      message: 'Le spot expose ses prévisions ou leur indisponibilité motivée.',
+      path: ['meteo'],
     },
   );
 

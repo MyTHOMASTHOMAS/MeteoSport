@@ -6,7 +6,7 @@
  *   sous le plafond de 300 lignes (`SPEC-ARCH-07`, `SPEC-ARCH-10`).
  * @packageDocumentation
  */
-import { calculerDeniveles, calculerLongueur3d } from "../geo/index.js";
+import { calculerDeniveles, calculerLongueur3d } from '../geo/index.js';
 
 import type {
   AreteGraphe,
@@ -14,8 +14,8 @@ import type {
   Point3d,
   PortionSentierReferentiel,
   SentierReferentiel,
-} from "./trail-graph.types.js";
-import { pointVersAltitude } from "./trail-path.helper.js";
+} from './trail-graph.types.js';
+import { pointVersAltitude } from './trail-path.helper.js';
 
 /**
  * Trouve l'indice du sommet le plus proche d'un nœud sur une géométrie.
@@ -100,9 +100,7 @@ function creerArete(params: {
     deniveleNegatifM: params.deniveleNegatifM,
     cotation: sentier.cotation ?? null,
     dansPanelPilote: sentier.dansPanelPilote === true,
-    geometrie: Object.freeze(
-      params.geometrie.map((p) => Object.freeze({ ...p })),
-    ),
+    geometrie: Object.freeze(params.geometrie.map((p) => Object.freeze({ ...p }))),
   });
 }
 
@@ -197,11 +195,7 @@ function decouperParJonctionsIntermediaires(
         ? sentier.geometrie.length - 1
         : Math.max(
             idxPrecedent,
-            trouverIndiceSommetProche(
-              sentier.geometrie,
-              noeudVers,
-              idxPrecedent,
-            ),
+            trouverIndiceSommetProche(sentier.geometrie, noeudVers, idxPrecedent),
           );
     const sousGeo = sentier.geometrie.slice(idxPrecedent, idxSuivant + 1);
     const mesures = mesurerGeometrie(sousGeo);
@@ -247,8 +241,7 @@ export function decouperSentierEnAretes(
         sentier,
         index: 0,
         deNoeudId: jonctions[0] ?? sentier.jonctionDepartId,
-        versNoeudId:
-          jonctions[jonctions.length - 1] ?? sentier.jonctionArriveeId,
+        versNoeudId: jonctions[jonctions.length - 1] ?? sentier.jonctionArriveeId,
         longueurM: sentier.longueurM ?? mesures.longueurM,
         denivelePositifM: sentier.denivelePositifM ?? mesures.denivelePositifM,
         deniveleNegatifM: sentier.deniveleNegatifM ?? mesures.deniveleNegatifM,

@@ -5,30 +5,22 @@
  *
  * @packageDocumentation
  */
-import type {
-  SentierItineraire,
-  Trajet,
-} from "@meteosport/shared/types/itinerary.types.js";
-import type { JSX } from "react";
-import { Link, useInRouterContext } from "react-router-dom";
+import type { SentierItineraire, Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type { JSX } from 'react';
+import { Link, useInRouterContext } from 'react-router-dom';
 
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Badge, type BadgeTone } from "../../ui/badge.js";
-import { Card } from "../../ui/card.js";
-import styles from "./trail-features.module.css";
-import {
-  formaterDateReunion,
-  normaliserSentier,
-} from "./trail-status-list.helper.js";
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Badge, type BadgeTone } from '../../ui/badge.js';
+import { Card } from '../../ui/card.js';
+import styles from './trail-features.module.css';
+import { formaterDateReunion, normaliserSentier } from './trail-status-list.helper.js';
 
 /** Propriétés du composant {@link TrailStatusList}. */
 export interface TrailStatusListProps {
   /** Chemin de la fiche d'un sentier : le nom devient un lien quand fourni. */
   readonly construireLienFiche?: (sentierId: string) => string;
   /** Liste canonique des sentiers d'un trajet. */
-  readonly sentiers?: readonly (
-    SentierItineraire | Readonly<Record<string, unknown>>
-  )[];
+  readonly sentiers?: readonly (SentierItineraire | Readonly<Record<string, unknown>>)[];
   /** Trajet choisi éventuel contenant les sentiers. */
   readonly trajetChoisi?: Trajet | Readonly<Record<string, unknown>> | null;
   /** Alias compatible pour les passages. */
@@ -37,10 +29,7 @@ export interface TrailStatusListProps {
   readonly etatsSentiers?: readonly Readonly<Record<string, unknown>>[];
 }
 
-function NomSentier(props: {
-  readonly nom: string;
-  readonly chemin?: string;
-}): JSX.Element {
+function NomSentier(props: { readonly nom: string; readonly chemin?: string }): JSX.Element {
   const inRouter = useInRouterContext();
   if (!props.chemin) {
     return <span className={styles.itemTitle}>{props.nom}</span>;
@@ -57,13 +46,13 @@ function NomSentier(props: {
 }
 
 function tonBadgeEtat(etatCode: string): BadgeTone {
-  if (etatCode === "ouvert") {
-    return "success";
+  if (etatCode === 'ouvert') {
+    return 'success';
   }
-  if (etatCode === "ferme" || etatCode === "desactive") {
-    return "danger";
+  if (etatCode === 'ferme' || etatCode === 'desactive') {
+    return 'danger';
   }
-  return "warning";
+  return 'warning';
 }
 
 /**
@@ -72,11 +61,8 @@ function tonBadgeEtat(etatCode: string): BadgeTone {
  * @param props Propriétés de la liste d'états.
  * @returns Élément liste JSX, ou `null` si aucun sentier.
  */
-export function TrailStatusList(
-  props: TrailStatusListProps,
-): JSX.Element | null {
-  const trajetObj: Readonly<Record<string, unknown>> | null | undefined =
-    props.trajetChoisi;
+export function TrailStatusList(props: TrailStatusListProps): JSX.Element | null {
+  const trajetObj: Readonly<Record<string, unknown>> | null | undefined = props.trajetChoisi;
   const brut =
     props.etatsSentiers ??
     props.sentiers ??
@@ -85,9 +71,7 @@ export function TrailStatusList(
       ? (trajetObj.sentiers as readonly Readonly<Record<string, unknown>>[])
       : null) ??
     (Array.isArray(trajetObj?.etatsSentiers)
-      ? (trajetObj.etatsSentiers as readonly Readonly<
-          Record<string, unknown>
-        >[])
+      ? (trajetObj.etatsSentiers as readonly Readonly<Record<string, unknown>>[])
       : null) ??
     [];
 
@@ -113,29 +97,20 @@ export function TrailStatusList(
               data-sentier-id={item.id}
             >
               <div className={styles.itemHeader}>
-                <NomSentier
-                  nom={item.nom}
-                  chemin={props.construireLienFiche?.(item.id)}
-                />
-                <Badge tone={tonBadgeEtat(item.etatCode)}>
-                  {item.libelleEtat}
-                </Badge>
+                <NomSentier nom={item.nom} chemin={props.construireLienFiche?.(item.id)} />
+                <Badge tone={tonBadgeEtat(item.etatCode)}>{item.libelleEtat}</Badge>
               </div>
 
-              {item.cotation ? (
-                <p className={styles.metaText}>Cotation : {item.cotation}</p>
-              ) : null}
+              {item.cotation ? <p className={styles.metaText}>Cotation : {item.cotation}</p> : null}
 
               {dateFormatee ? (
-                <p className={styles.metaText}>
-                  Information d&apos;état du {dateFormatee}
-                </p>
+                <p className={styles.metaText}>Information d&apos;état du {dateFormatee}</p>
               ) : null}
 
               {item.forcageEtat ? (
                 <p className={styles.metaText}>
                   Forçage administrateur : {item.forcageEtat}
-                  {dateForcage ? ` depuis le ${dateForcage}` : ""}
+                  {dateForcage ? ` depuis le ${dateForcage}` : ''}
                 </p>
               ) : null}
 

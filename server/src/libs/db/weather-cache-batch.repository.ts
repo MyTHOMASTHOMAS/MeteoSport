@@ -8,19 +8,16 @@
 import {
   NATURE_DATE_PRODUCTEUR,
   type NatureDate,
-} from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
 
-import type { AccesBdd } from "../../types/database.types.js";
+import type { AccesBdd } from '../../types/database.types.js';
 import type {
   CreneauMarinStocke,
   PrevisionHoraireStockee,
   RelevePluieStocke,
-} from "../../types/weather-repository.types.js";
+} from '../../types/weather-repository.types.js';
 
-function dedupliquerParCle<T>(
-  elements: readonly T[],
-  cleDe: (element: T) => string,
-): T[] {
+function dedupliquerParCle<T>(elements: readonly T[], cleDe: (element: T) => string): T[] {
   const carte = new Map<string, T>();
   for (const element of elements) {
     carte.set(cleDe(element), element);
@@ -91,10 +88,7 @@ export async function enregistrerDonneesMarinesEnLot(
   accesBdd: AccesBdd,
   creneaux: readonly CreneauMarinStocke[],
 ): Promise<void> {
-  const unics = dedupliquerParCle(
-    creneaux,
-    (c) => `${c.spotId}|${c.creneau.toISOString()}`,
-  );
+  const unics = dedupliquerParCle(creneaux, (c) => `${c.spotId}|${c.creneau.toISOString()}`);
   if (unics.length === 0) {
     return;
   }
@@ -143,10 +137,7 @@ export async function enregistrerRelevesPluieEnLot(
   accesBdd: AccesBdd,
   releves: readonly RelevePluieStocke[],
 ): Promise<void> {
-  const unics = dedupliquerParCle(
-    releves,
-    (r) => `${r.zoneId}|${r.creneau.toISOString()}`,
-  );
+  const unics = dedupliquerParCle(releves, (r) => `${r.zoneId}|${r.creneau.toISOString()}`);
   if (unics.length === 0) {
     return;
   }

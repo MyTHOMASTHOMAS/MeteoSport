@@ -9,23 +9,20 @@ import {
   NATURE_DATE_PRODUCTEUR,
   NATURE_DATE_RECEPTION,
   type NatureDate,
-} from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
 
-import {
-  genererUuidStable,
-  genererUuidV4,
-} from "../../libs/crypto/uuid.lib.js";
+import { genererUuidStable, genererUuidV4 } from '../../libs/crypto/uuid.lib.js';
 import type {
   CreneauMarinStocke,
   DepotMeteo,
   PointEauRecu,
   VigilanceStockee,
-} from "../../types/weather-repository.types.js";
+} from '../../types/weather-repository.types.js';
 import type {
   ReponseSourceDatee,
   SecteurCollecte,
   TypeDonneeSource,
-} from "../../types/weather-source.types.js";
+} from '../../types/weather-source.types.js';
 
 import {
   estObjet,
@@ -35,7 +32,7 @@ import {
   persisterPrevisionsEtPluies,
   resoudreCreneauHoraire,
   tronquerHeurePleine,
-} from "./weather-collection-previsions.service.js";
+} from './weather-collection-previsions.service.js';
 
 /**
  * Résout l'horodatage `maj_le` à persister (date producteur prioritaire,
@@ -45,10 +42,7 @@ import {
  * @param maintenant - Instant de repli.
  * @returns Date `maj_le` valide.
  */
-export function resoudreMajLe(
-  reponse: ReponseSourceDatee,
-  maintenant: Readonly<Date>,
-): Date {
+export function resoudreMajLe(reponse: ReponseSourceDatee, maintenant: Readonly<Date>): Date {
   return (
     parserDateCollecte(reponse.dateMiseAJour) ??
     parserDateCollecte(reponse.dateReception) ??
@@ -97,15 +91,13 @@ export interface OptionsPersistanceCollecte {
  * @param options - Paramètres de persistance marine.
  * @returns Promesse résolue après écriture.
  */
-async function persisterMarines(
-  options: Readonly<OptionsPersistanceCollecte>,
-): Promise<void> {
+async function persisterMarines(options: Readonly<OptionsPersistanceCollecte>): Promise<void> {
   const { depot, sourceId, secteur, reponse, majLe, natureDate } = options;
   const spotId = secteur.id;
   const bruts = extraireTableauObjets(reponse.donnees, [
-    "creneaux",
-    "creneauxMarins",
-    "donneesMarines",
+    'creneaux',
+    'creneauxMarins',
+    'donneesMarines',
   ]);
   if (bruts === null || bruts.length === 0) {
     // Réponse sans créneaux : ses valeurs directes (houle du spot) valent
@@ -159,26 +151,20 @@ export function extraireVigilancesZone(
   zoneId: string,
 ): readonly Record<string, unknown>[] | null {
   const donnees = estObjet(brutDonnees) ? brutDonnees : null;
-  if (
-    donnees !== null &&
-    !Array.isArray(brutDonnees) &&
-    estObjet(donnees[zoneId])
-  ) {
+  if (donnees !== null && !Array.isArray(brutDonnees) && estObjet(donnees[zoneId])) {
     return [donnees[zoneId]];
   }
   const brutsTous = Array.isArray(brutDonnees)
     ? brutDonnees.filter(estObjet)
-    : (extraireTableauObjets(brutDonnees, ["vigilances"]) ??
-      (typeof donnees?.niveau === "string" ? [donnees] : null));
+    : (extraireTableauObjets(brutDonnees, ['vigilances']) ??
+      (typeof donnees?.niveau === 'string' ? [donnees] : null));
   if (brutsTous === null) {
     return null;
   }
   const aZoneExplicite = brutsTous.some(
-    (v) => typeof v.zoneId === "string" || typeof v.zone === "string",
+    (v) => typeof v.zoneId === 'string' || typeof v.zone === 'string',
   );
-  return aZoneExplicite
-    ? brutsTous.filter((v) => (v.zoneId ?? v.zone) === zoneId)
-    : brutsTous;
+  return aZoneExplicite ? brutsTous.filter((v) => (v.zoneId ?? v.zone) === zoneId) : brutsTous;
 }
 
 /**
@@ -187,9 +173,7 @@ export function extraireVigilancesZone(
  * @param options - Paramètres de persistance des vigilances.
  * @returns Promesse résolue après remplacement.
  */
-async function persisterVigilances(
-  options: Readonly<OptionsPersistanceCollecte>,
-): Promise<void> {
+async function persisterVigilances(options: Readonly<OptionsPersistanceCollecte>): Promise<void> {
   const { depot, sourceId, secteur, reponse, majLe, natureDate } = options;
   const zoneId = secteur.id;
   const bruts = extraireVigilancesZone(reponse.donnees, zoneId);
@@ -197,7 +181,7 @@ async function persisterVigilances(
   for (const v of bruts ?? []) {
     const debut = parserDateCollecte(v.debutUtc ?? v.debut) ?? majLe;
     const fin = parserDateCollecte(v.finUtc ?? v.fin);
-    const niveau = typeof v.niveau === "string" ? v.niveau : "vert";
+    const niveau = typeof v.niveau === 'string' ? v.niveau : 'vert';
     liste.push({
       id: genererUuidV4(),
       zoneId,
@@ -219,11 +203,9 @@ async function persisterVigilances(
  * @param options - Paramètres de persistance.
  * @returns Promesse résolue après écriture.
  */
-async function persisterPointsEau(
-  options: Readonly<OptionsPersistanceCollecte>,
-): Promise<void> {
+async function persisterPointsEau(options: Readonly<OptionsPersistanceCollecte>): Promise<void> {
   const { depot, sourceId, secteur, reponse, majLe } = options;
-  const bruts = extraireTableauObjets(reponse.donnees, ["points", "pointsEau"]);
+  const bruts = extraireTableauObjets(reponse.donnees, ['points', 'pointsEau']);
   if (bruts === null || depot.enregistrerPointsEauSource === undefined) {
     return;
   }
@@ -231,17 +213,13 @@ async function persisterPointsEau(
   for (const item of bruts) {
     const latitude = nombreFini(item.latitude);
     const longitude = nombreFini(item.longitude);
-    if (
-      typeof item.id !== "string" ||
-      latitude === null ||
-      longitude === null
-    ) {
+    if (typeof item.id !== 'string' || latitude === null || longitude === null) {
       continue;
     }
     points.push({
       // Même source et même identifiant : même point d'eau mis à jour.
       id: genererUuidStable(`${sourceId}:${item.id}`),
-      nom: typeof item.nom === "string" ? item.nom : null,
+      nom: typeof item.nom === 'string' ? item.nom : null,
       latitude,
       longitude,
       altitude: nombreFini(item.altitude),
@@ -261,11 +239,7 @@ async function persisterEtatSentierCollecte(
     return;
   }
   const etat =
-    obj.etat === "ouvert" || obj.etat === "ferme"
-      ? obj.etat
-      : obj.ok === true
-        ? "ouvert"
-        : null;
+    obj.etat === 'ouvert' || obj.etat === 'ferme' ? obj.etat : obj.ok === true ? 'ouvert' : null;
   if (etat === null) {
     return;
   }
@@ -287,9 +261,8 @@ async function persisterEtatSentierCollecte(
 export async function persisterReponseCollecte(
   options: Readonly<OptionsPersistanceCollecte>,
 ): Promise<void> {
-  const { depot, typeDonnee, sourceId, secteur, reponse, majLe, natureDate } =
-    options;
-  if (typeDonnee === "previsions") {
+  const { depot, typeDonnee, sourceId, secteur, reponse, majLe, natureDate } = options;
+  if (typeDonnee === 'previsions') {
     await persisterPrevisionsEtPluies({
       depot,
       sourceId,
@@ -300,19 +273,19 @@ export async function persisterReponseCollecte(
     });
     return;
   }
-  if (typeDonnee === "marines") {
+  if (typeDonnee === 'marines') {
     await persisterMarines(options);
     return;
   }
-  if (typeDonnee === "vigilances") {
+  if (typeDonnee === 'vigilances') {
     await persisterVigilances(options);
     return;
   }
-  if (typeDonnee === "points_eau") {
+  if (typeDonnee === 'points_eau') {
     await persisterPointsEau(options);
     return;
   }
-  if (typeDonnee === "etat_sentiers") {
+  if (typeDonnee === 'etat_sentiers') {
     await persisterEtatSentierCollecte(options);
   }
 }

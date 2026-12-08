@@ -6,11 +6,7 @@
  *
  * @packageDocumentation
  */
-import type {
-  CritereFaits,
-  FaitsExplication,
-  VigilanceFaits,
-} from "./explanation-facts.engine.js";
+import type { CritereFaits, FaitsExplication, VigilanceFaits } from './explanation-facts.engine.js';
 import {
   appliquerGabarit,
   GABARIT_CRITERE,
@@ -21,8 +17,8 @@ import {
   GABARIT_VERDICT,
   GABARIT_VERDICT_INCOMPLET,
   GABARIT_VIGILANCE,
-} from "./explanation-templates.constants.js";
-import { phrasesItineraire } from "./explanation-writer-itineraire.helper.js";
+} from './explanation-templates.constants.js';
+import { phrasesItineraire } from './explanation-writer-itineraire.helper.js';
 
 /** Enveloppe du texte type (`SHD-SCH-007`). */
 export interface ResultatRedaction {
@@ -40,11 +36,11 @@ export interface ResultatRedaction {
  * @throws {RangeError} Si `faits` n'est pas un objet.
  */
 export function rediger(faits: Readonly<FaitsExplication>): ResultatRedaction {
-  if (faits === null || typeof faits !== "object") {
-    throw new RangeError("faits : objet attendu");
+  if (faits === null || typeof faits !== 'object') {
+    throw new RangeError('faits : objet attendu');
   }
   const phrases = collecterPhrases(faits);
-  const texte = phrases.join(" ").trim();
+  const texte = phrases.join(' ').trim();
   return { texte, estGenereParIA: false };
 }
 
@@ -54,9 +50,7 @@ export function rediger(faits: Readonly<FaitsExplication>): ResultatRedaction {
  * @param faits - Faits d'explication.
  * @returns Phrases non vides, ordonnées.
  */
-function collecterPhrases(
-  faits: Readonly<FaitsExplication>,
-): readonly string[] {
+function collecterPhrases(faits: Readonly<FaitsExplication>): readonly string[] {
   const phrases: string[] = [];
   phrases.push(...phrasesVigilances(faits.vigilances ?? []));
   const phraseVerdict = phraseVerdictOuFavorable(faits);
@@ -83,9 +77,7 @@ function collecterPhrases(
  * @param vigilances - Vigilances majeures.
  * @returns Phrases de vigilance (en tête).
  */
-function phrasesVigilances(
-  vigilances: readonly VigilanceFaits[],
-): readonly string[] {
+function phrasesVigilances(vigilances: readonly VigilanceFaits[]): readonly string[] {
   return vigilances.map((v) =>
     appliquerGabarit(GABARIT_VIGILANCE, {
       niveau: v.niveau,
@@ -100,18 +92,15 @@ function phrasesVigilances(
  * @param faits - Faits.
  * @returns Phrase ou `null`.
  */
-function phraseVerdictOuFavorable(
-  faits: Readonly<FaitsExplication>,
-): string | null {
+function phraseVerdictOuFavorable(faits: Readonly<FaitsExplication>): string | null {
   const verdict = faits.verdict;
-  if (typeof verdict !== "string" || verdict.length === 0) {
+  if (typeof verdict !== 'string' || verdict.length === 0) {
     return null;
   }
   if (estFavorableBref(faits)) {
     return GABARIT_FAVORABLE_BREF;
   }
-  const suffixe =
-    faits.incomplet === true ? ` (${GABARIT_VERDICT_INCOMPLET})` : "";
+  const suffixe = faits.incomplet === true ? ` (${GABARIT_VERDICT_INCOMPLET})` : '';
   return appliquerGabarit(GABARIT_VERDICT, { verdict, suffixe });
 }
 
@@ -120,11 +109,11 @@ function phraseVerdictOuFavorable(
  * @returns `true` si cas limite 6 (favorable bref).
  */
 function estFavorableBref(faits: Readonly<FaitsExplication>): boolean {
-  if (faits.verdict !== "favorable") return false;
+  if (faits.verdict !== 'favorable') return false;
   if (faits.incomplet === true) return false;
   if ((faits.vigilances ?? []).length > 0) return false;
   if ((faits.criteres ?? []).length > 0) return false;
-  if (typeof faits.critere === "string" && faits.critere.length > 0) {
+  if (typeof faits.critere === 'string' && faits.critere.length > 0) {
     return false;
   }
   const nonPilotes = faits.sentiersNonPilotes ?? [];
@@ -141,7 +130,7 @@ function phraseListeCriteres(faits: Readonly<FaitsExplication>): string | null {
   const structures = [...(faits.criteres ?? [])].sort(comparerHeureCritere);
   if (structures.length > 0) {
     const details = structures.map((c) => formaterCritere(c));
-    return `Critères en cause : ${details.join(" ; ")}.`;
+    return `Critères en cause : ${details.join(' ; ')}.`;
   }
   return phraseCritereAplati(faits);
 }
@@ -152,8 +141,8 @@ function phraseListeCriteres(faits: Readonly<FaitsExplication>): string | null {
  * @returns Ordre croissant sur l'heure.
  */
 function comparerHeureCritere(a: CritereFaits, b: CritereFaits): number {
-  const ha = a.heure ?? "";
-  const hb = b.heure ?? "";
+  const ha = a.heure ?? '';
+  const hb = b.heure ?? '';
   if (ha < hb) return -1;
   if (ha > hb) return 1;
   return 0;
@@ -166,12 +155,12 @@ function comparerHeureCritere(a: CritereFaits, b: CritereFaits): number {
 function formaterCritere(c: CritereFaits): string {
   return appliquerGabarit(GABARIT_CRITERE, {
     nom: c.nom,
-    valeur: c.valeur ?? "",
-    zone: c.zone ?? c.commune ?? c.sentier ?? "",
-    passage: c.passage ?? "",
-    heure: c.heure ?? "",
+    valeur: c.valeur ?? '',
+    zone: c.zone ?? c.commune ?? c.sentier ?? '',
+    passage: c.passage ?? '',
+    heure: c.heure ?? '',
   })
-    .replace(/\s+/g, " ")
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -191,7 +180,7 @@ function phraseCritereAplati(faits: Readonly<FaitsExplication>): string | null {
   if (texte.length === 0) {
     return null;
   }
-  return texte.endsWith(".") ? texte : `${texte}.`;
+  return texte.endsWith('.') ? texte : `${texte}.`;
 }
 
 /**
@@ -200,11 +189,11 @@ function phraseCritereAplati(faits: Readonly<FaitsExplication>): string | null {
  */
 function aDesDetailsAplatis(faits: Readonly<FaitsExplication>): boolean {
   return (
-    typeof faits.critere === "string" ||
-    typeof faits.zone === "string" ||
-    typeof faits.nomZone === "string" ||
+    typeof faits.critere === 'string' ||
+    typeof faits.zone === 'string' ||
+    typeof faits.nomZone === 'string' ||
     faits.estForcageAdmin === true ||
-    typeof faits.eauLitres === "number"
+    typeof faits.eauLitres === 'number'
   );
 }
 
@@ -214,13 +203,13 @@ function aDesDetailsAplatis(faits: Readonly<FaitsExplication>): boolean {
  */
 function assemblerCorpsAplati(faits: Readonly<FaitsExplication>): string {
   const parts: string[] = [];
-  if (typeof faits.critere === "string") parts.push(faits.critere);
+  if (typeof faits.critere === 'string') parts.push(faits.critere);
   const zone = faits.zone ?? faits.nomZone;
-  if (typeof zone === "string" && zone.length > 0) parts.push(`en ${zone}`);
-  if (typeof faits.passage === "string") parts.push(`au ${faits.passage}`);
-  if (typeof faits.heure === "string") parts.push(`à ${faits.heure}`);
-  if (typeof faits.sentier === "string") parts.push(`sur ${faits.sentier}`);
-  let texte = parts.join(" ");
+  if (typeof zone === 'string' && zone.length > 0) parts.push(`en ${zone}`);
+  if (typeof faits.passage === 'string') parts.push(`au ${faits.passage}`);
+  if (typeof faits.heure === 'string') parts.push(`à ${faits.heure}`);
+  if (typeof faits.sentier === 'string') parts.push(`sur ${faits.sentier}`);
+  let texte = parts.join(' ');
   if (faits.mentionNonCalibre === true) {
     texte += ` (${GABARIT_INDICATIF_NON_CALIBRE})`;
   }
@@ -232,12 +221,12 @@ function assemblerCorpsAplati(faits: Readonly<FaitsExplication>): string {
  * @returns Suffixes eau / forçage.
  */
 function assemblerSuffixesAplatis(faits: Readonly<FaitsExplication>): string {
-  let texte = "";
-  if (typeof faits.eauLitres === "number") {
-    const litres = faits.eauLitres.toFixed(2).replace(".", ",");
+  let texte = '';
+  if (typeof faits.eauLitres === 'number') {
+    const litres = faits.eauLitres.toFixed(2).replace('.', ',');
     texte += `. Prévoir ${litres} L d'eau`;
   }
-  if (faits.estForcageAdmin === true && typeof faits.dateForcage === "string") {
+  if (faits.estForcageAdmin === true && typeof faits.dateForcage === 'string') {
     texte += `. Forçage du ${faits.dateForcage}`;
   }
   return texte;
@@ -247,15 +236,13 @@ function assemblerSuffixesAplatis(faits: Readonly<FaitsExplication>): string {
  * @param faits - Faits.
  * @returns Phrase données manquantes ou `null`.
  */
-function phraseDonneesManquantes(
-  faits: Readonly<FaitsExplication>,
-): string | null {
+function phraseDonneesManquantes(faits: Readonly<FaitsExplication>): string | null {
   const liste = faits.donneesManquantes ?? [];
   if (liste.length === 0) {
     return null;
   }
   return appliquerGabarit(GABARIT_DONNEES_MANQUANTES, {
-    liste: liste.join(", "),
+    liste: liste.join(', '),
   });
 }
 
@@ -263,9 +250,7 @@ function phraseDonneesManquantes(
  * @param faits - Faits.
  * @returns Phrase sentiers non calibrés ou `null`.
  */
-function phraseSentiersNonCalibres(
-  faits: Readonly<FaitsExplication>,
-): string | null {
+function phraseSentiersNonCalibres(faits: Readonly<FaitsExplication>): string | null {
   const nonPilotes = faits.sentiersNonPilotes ?? [];
   if (nonPilotes.length === 0) {
     return null;
@@ -276,5 +261,5 @@ function phraseSentiersNonCalibres(
       mention: GABARIT_INDICATIF_NON_CALIBRE,
     }),
   );
-  return `${fragments.join(" ; ")}.`;
+  return `${fragments.join(' ; ')}.`;
 }

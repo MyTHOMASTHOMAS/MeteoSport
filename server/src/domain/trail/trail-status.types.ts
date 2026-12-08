@@ -4,9 +4,9 @@
  *
  * @packageDocumentation
  */
-import type { EtatSentier } from "@meteosport/shared/constants/trail.constants.js";
+import type { EtatSentier } from '@meteosport/shared/constants/trail.constants.js';
 
-import type { ForcageTemporel } from "../admin/index.js";
+import type { ForcageTemporel } from '../admin/index.js';
 
 /** Information d'état brute reçue d'une source. */
 export type InformationEtatSource = Readonly<{
@@ -117,7 +117,7 @@ export type EntreeEtatSentier = Readonly<{
 
 /** Résultat d'analyse de la source d'état et du forçage. */
 export type EtatSourceResolu = Readonly<{
-  etatEffectif: "ouvert" | "ferme" | null;
+  etatEffectif: 'ouvert' | 'ferme' | null;
   dateEffectif: string | null;
   viaForcage: boolean;
   disponibleParDefaut: boolean;

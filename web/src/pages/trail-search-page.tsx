@@ -4,19 +4,16 @@
  *
  * @packageDocumentation
  */
-import { type JSX, useState } from "react";
-import { Link, useInRouterContext, useNavigate } from "react-router-dom";
+import { type JSX, useState } from 'react';
+import { Link, useInRouterContext, useNavigate } from 'react-router-dom';
 
-import { RouteSuggestionForm } from "../components/features/trail/route-suggestion-form.js";
-import { TrailSearchForm } from "../components/features/trail/trail-search-form.js";
-import { Card } from "../components/ui/card.js";
-import { Tabs, type TabItem } from "../components/ui/tabs.js";
-import {
-  ROUTE_TRAIL_CONSEILLE,
-  ROUTE_TRAIL_RESULTAT,
-} from "../constants/routes.constants.js";
-import { useProfile } from "../hooks/use-profile.hook.js";
-import styles from "./pages.module.css";
+import { RouteSuggestionForm } from '../components/features/trail/route-suggestion-form.js';
+import { TrailSearchForm } from '../components/features/trail/trail-search-form.js';
+import { Card } from '../components/ui/card.js';
+import { Tabs, type TabItem } from '../components/ui/tabs.js';
+import { ROUTE_TRAIL_CONSEILLE, ROUTE_TRAIL_RESULTAT } from '../constants/routes.constants.js';
+import { useProfile } from '../hooks/use-profile.hook.js';
+import styles from './pages.module.css';
 
 /** Propriétés optionnelles de {@link TrailSearchPage}. */
 export interface TrailSearchPageProps {
@@ -28,8 +25,8 @@ export interface TrailSearchPageProps {
   readonly niveauParDefaut?: string;
 }
 
-const ONGLET_RECHERCHE = "recherche";
-const ONGLET_SUGGESTION = "suggestion";
+const ONGLET_RECHERCHE = 'recherche';
+const ONGLET_SUGGESTION = 'suggestion';
 
 function TrailSearchPageContenu(
   props: TrailSearchPageProps & { readonly onSucces?: () => void },
@@ -43,7 +40,7 @@ function TrailSearchPageContenu(
   const onglets: readonly TabItem[] = [
     {
       id: ONGLET_RECHERCHE,
-      label: "Départ → Arrivée",
+      label: 'Départ → Arrivée',
       content: (
         <Card title="Rechercher un itinéraire">
           <TrailSearchForm onSucces={props.onSucces} />
@@ -52,7 +49,7 @@ function TrailSearchPageContenu(
     },
     {
       id: ONGLET_SUGGESTION,
-      label: "Suggestion de trace",
+      label: 'Suggestion de trace',
       content: (
         <Card title="Suggérer une trace">
           <RouteSuggestionForm
@@ -71,8 +68,8 @@ function TrailSearchPageContenu(
       <header className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Trail</h1>
         <p className={styles.pageSubtitle}>
-          Planifiez votre sortie du jour selon l&apos;état des sentiers et la
-          météo à l&apos;heure de passage.
+          Planifiez votre sortie du jour selon l&apos;état des sentiers et la météo à l&apos;heure
+          de passage.
         </p>
       </header>
 

@@ -3,9 +3,9 @@
  *
  * @packageDocumentation
  */
-import { type ChangeEvent, type JSX, useId } from "react";
+import { type ChangeEvent, type JSX, useId } from 'react';
 
-import styles from "./checkbox-field.module.css";
+import styles from './checkbox-field.module.css';
 
 /** Propriétés du composant {@link CheckboxField}. */
 export interface CheckboxFieldProps {

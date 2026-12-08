@@ -8,14 +8,11 @@ import type {
   DemandeModificationParametre,
   ListeParametres,
   Parametre,
-} from "@meteosport/shared/types/admin.types.js";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/admin.types.js';
+import { useCallback, useState } from 'react';
 
-import {
-  listerParametresAdmin,
-  modifierParametreAdmin,
-} from "../api/admin.api.js";
-import type { EchecHttp, ResultatHttp } from "../types/http.types.js";
+import { listerParametresAdmin, modifierParametreAdmin } from '../api/admin.api.js';
+import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
 
 /** Interface publique retournée par `useAdminParameters`. */
 export interface EtatHookParametresAdmin {
@@ -42,8 +39,8 @@ export interface EtatHookParametresAdmin {
  * @returns Message utilisateur.
  */
 function messageEchecParametres(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
-    return "Connexion réseau indisponible.";
+  if (echec.type === 'hors_connexion') {
+    return 'Connexion réseau indisponible.';
   }
   return echec.message;
 }
@@ -59,9 +56,7 @@ export function useAdminParameters(): EtatHookParametresAdmin {
   const [isEnCours, setIsEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  const chargerParametres = useCallback(async (): Promise<
-    ResultatHttp<ListeParametres>
-  > => {
+  const chargerParametres = useCallback(async (): Promise<ResultatHttp<ListeParametres>> => {
     setIsChargement(true);
     setErreur(null);
     try {
@@ -78,9 +73,7 @@ export function useAdminParameters(): EtatHookParametresAdmin {
   }, []);
 
   const modifierParametre = useCallback(
-    async (
-      corps: DemandeModificationParametre,
-    ): Promise<ResultatHttp<Parametre>> => {
+    async (corps: DemandeModificationParametre): Promise<ResultatHttp<Parametre>> => {
       setIsEnCours(true);
       setErreur(null);
       try {
@@ -88,9 +81,7 @@ export function useAdminParameters(): EtatHookParametresAdmin {
         if (resultat.ok) {
           setParametres((precedents) =>
             precedents.map((parametre) =>
-              parametre.cle === resultat.donnees.cle
-                ? resultat.donnees
-                : parametre,
+              parametre.cle === resultat.donnees.cle ? resultat.donnees : parametre,
             ),
           );
           return resultat;

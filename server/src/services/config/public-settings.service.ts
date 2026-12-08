@@ -8,12 +8,12 @@
  *
  * @packageDocumentation
  */
-import { schemaReglagesAffichage } from "@meteosport/shared/schemas/public-settings.schema.js";
+import { schemaReglagesAffichage } from '@meteosport/shared/schemas/public-settings.schema.js';
 import type {
   FondCarte,
   MentionSource,
   ReglagesAffichage,
-} from "@meteosport/shared/types/public-settings.types.js";
+} from '@meteosport/shared/types/public-settings.types.js';
 
 import {
   CODE_SOURCE_IGN_SENTIERS,
@@ -23,7 +23,7 @@ import {
   CODE_SOURCE_OPENSTREETMAP,
   MENTION_AUCUNE,
   listerFichesSources,
-} from "../../config/index.js";
+} from '../../config/index.js';
 
 /** Dépendances injectées des réglages publics. */
 export interface DependancesReglagesPublics {
@@ -50,19 +50,19 @@ export interface ServiceReglagesPublics {
  */
 export const FONDS_CARTE_DEFAUT: readonly FondCarte[] = Object.freeze([
   Object.freeze({
-    code: "ign-plan-v2",
-    libelle: "Plan IGN",
+    code: 'ign-plan-v2',
+    libelle: 'Plan IGN',
     urlTuiles:
-      "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}",
-    attribution: "© IGN",
+      'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+    attribution: '© IGN',
     zoomMax: 19,
     parDefaut: true,
   }),
   Object.freeze({
-    code: "openstreetmap",
-    libelle: "OpenStreetMap",
-    urlTuiles: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution: "© contributeurs OpenStreetMap",
+    code: 'openstreetmap',
+    libelle: 'OpenStreetMap',
+    urlTuiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '© contributeurs OpenStreetMap',
     zoomMax: 19,
     parDefaut: false,
   }),
@@ -115,8 +115,8 @@ function normaliserCodeSource(id: string): string {
   return id
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 }
 
 /**
@@ -126,18 +126,14 @@ function normaliserCodeSource(id: string): string {
  * @returns Libellé de licence (tronqué à 100 caractères).
  */
 function extraireLicence(conditions: string): string {
-  const motifs = [
-    /CC BY 4\.0/i,
-    /Licence Ouverte(?: Etalab(?: 2\.0)?)?/i,
-    /ODbL/i,
-  ];
+  const motifs = [/CC BY 4\.0/i, /Licence Ouverte(?: Etalab(?: 2\.0)?)?/i, /ODbL/i];
   for (const motif of motifs) {
     const trouve = conditions.match(motif);
     if (trouve?.[0] !== undefined) {
       return trouve[0].slice(0, 100);
     }
   }
-  return conditions.trim().slice(0, 100) || "voir conditions";
+  return conditions.trim().slice(0, 100) || 'voir conditions';
 }
 
 /**
@@ -151,21 +147,18 @@ export function creerServiceReglagesPublics(
   dependances: DependancesReglagesPublics = {},
 ): ServiceReglagesPublics {
   const fondsCarte = dependances.fondsCarte ?? FONDS_CARTE_DEFAUT;
-  const mentionsSources =
-    dependances.mentionsSources ?? construireMentionsSources();
+  const mentionsSources = dependances.mentionsSources ?? construireMentionsSources();
   const analyse = schemaReglagesAffichage.safeParse({
     fondsCarte,
     mentionsSources,
   });
   if (!analyse.success) {
-    const detail = analyse.error.issues.map((i) => i.message).join(" ; ");
+    const detail = analyse.error.issues.map((i) => i.message).join(' ; ');
     throw new Error(`Réglages publics invalides : ${detail}.`);
   }
   // Gel à l'exécution ; le type partagé (Zod) reste mutable.
   const reglages = Object.freeze({
-    fondsCarte: Object.freeze(
-      analyse.data.fondsCarte.map((fond) => Object.freeze({ ...fond })),
-    ),
+    fondsCarte: Object.freeze(analyse.data.fondsCarte.map((fond) => Object.freeze({ ...fond }))),
     mentionsSources: Object.freeze(
       analyse.data.mentionsSources.map((m) => Object.freeze({ ...m })),
     ),

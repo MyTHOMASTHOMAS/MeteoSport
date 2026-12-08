@@ -12,12 +12,12 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { ALLURES } from "@meteosport/shared/constants/trail.constants.js";
+import { ALLURES } from '@meteosport/shared/constants/trail.constants.js';
 
-import { echec, succes, type Resultat } from "../utils/result.utils.js";
-import { resoudreAliasParametre } from "./parameter-alias.config.js";
+import { echec, succes, type Resultat } from '../utils/result.utils.js';
+import { resoudreAliasParametre } from './parameter-alias.config.js';
 import {
   CATALOGUE_PARAMETRES,
   CLE_PALIERS_VMA,
@@ -25,9 +25,9 @@ import {
   trouverEntreeCatalogue,
   type CleParametreNumerique,
   type EntreeCatalogueParametre,
-} from "./parameter-catalog-entries.config.js";
+} from './parameter-catalog-entries.config.js';
 
-export * from "./parameter-catalog-entries.config.js";
+export * from './parameter-catalog-entries.config.js';
 
 /** Longueur maximale de l'identifiant d'un palier de VMA. */
 const LONGUEUR_MAX_IDENTIFIANT_PALIER = 50;
@@ -50,12 +50,12 @@ export const schemaPalierVma = z
     dureeCibleMaxH: z.number().finite().positive(),
   })
   .refine((palier) => palier.min < palier.max, {
-    message: "borne basse supérieure ou égale à la borne haute",
-    path: ["min"],
+    message: 'borne basse supérieure ou égale à la borne haute',
+    path: ['min'],
   })
   .refine((palier) => palier.dureeCibleMinH < palier.dureeCibleMaxH, {
-    message: "plage de durée cible vide ou inversée",
-    path: ["dureeCibleMinH"],
+    message: 'plage de durée cible vide ou inversée',
+    path: ['dureeCibleMinH'],
   });
 
 /** Palier de VMA validé. */
@@ -69,12 +69,10 @@ export type PalierVma = z.infer<typeof schemaPalierVma>;
  * @param paliers - Paliers validés un à un.
  * @returns Le motif du premier défaut, ou `undefined` si la suite est cohérente.
  */
-function defautContinuitePaliers(
-  paliers: readonly PalierVma[],
-): string | undefined {
+function defautContinuitePaliers(paliers: readonly PalierVma[]): string | undefined {
   const identifiants = new Set(paliers.map((palier) => palier.identifiant));
   if (identifiants.size !== paliers.length) {
-    return "identifiants de paliers en double";
+    return 'identifiants de paliers en double';
   }
   for (let index = 1; index < paliers.length; index += 1) {
     const precedent = paliers[index - 1];
@@ -95,7 +93,7 @@ function defautContinuitePaliers(
 /** Paliers de VMA : au moins un palier, suite continue et croissante (`R-20`). */
 export const schemaPaliersVma = z
   .array(schemaPalierVma)
-  .min(1, { message: "au moins un palier attendu" })
+  .min(1, { message: 'au moins un palier attendu' })
   .superRefine((paliers, contexte) => {
     const defaut = defautContinuitePaliers(paliers);
     if (defaut !== undefined) {
@@ -109,24 +107,17 @@ export const schemaPaliersVma = z
  * @param entree - Entrée du catalogue.
  * @returns Le schéma de la valeur (nombre borné, entier borné ou paliers).
  */
-export function schemaValeurParametre(
-  entree: EntreeCatalogueParametre,
-): z.ZodTypeAny {
-  if (entree.nature === "paliers_vma") {
+export function schemaValeurParametre(entree: EntreeCatalogueParametre): z.ZodTypeAny {
+  if (entree.nature === 'paliers_vma') {
     return schemaPaliersVma;
   }
-  const message = `valeur ${entree.nature === "entier" ? "entière " : ""}entre ${String(entree.borneMin)} et ${String(entree.borneMax)} ${entree.unite} attendue`;
+  const message = `valeur ${entree.nature === 'entier' ? 'entière ' : ''}entre ${String(entree.borneMin)} et ${String(entree.borneMax)} ${entree.unite} attendue`;
   const base = z
     .number({ invalid_type_error: message, required_error: message })
     .finite({ message });
-  const entiere = entree.nature === "entier" ? base.int({ message }) : base;
-  const minoree =
-    entree.borneMin === null
-      ? entiere
-      : entiere.min(entree.borneMin, { message });
-  return entree.borneMax === null
-    ? minoree
-    : minoree.max(entree.borneMax, { message });
+  const entiere = entree.nature === 'entier' ? base.int({ message }) : base;
+  const minoree = entree.borneMin === null ? entiere : entiere.min(entree.borneMin, { message });
+  return entree.borneMax === null ? minoree : minoree.max(entree.borneMax, { message });
 }
 
 /**
@@ -137,7 +128,7 @@ export function schemaValeurParametre(
  * @returns Le motif lisible.
  */
 function motifParametre(cle: string, erreur: z.ZodError): string {
-  const details = erreur.issues.map((probleme) => probleme.message).join(" ; ");
+  const details = erreur.issues.map((probleme) => probleme.message).join(' ; ');
   return `Paramètre ${cle} invalide : ${details}.`;
 }
 
@@ -149,10 +140,7 @@ function motifParametre(cle: string, erreur: z.ZodError): string {
  * @param valeur - Valeur proposée, non typée.
  * @returns La valeur validée, ou le motif du refus nommant la clé.
  */
-export function validerValeurParametre(
-  cle: string,
-  valeur: unknown,
-): Resultat<unknown, string> {
+export function validerValeurParametre(cle: string, valeur: unknown): Resultat<unknown, string> {
   const { cleCanonique, valeurConvertie } = resoudreAliasParametre(cle, valeur);
   const entree = trouverEntreeCatalogue(cleCanonique);
   if (entree === undefined) {
@@ -178,10 +166,7 @@ export type JeuParametres = Readonly<Record<CleParametreNumerique, number>> & {
  * @param paliers - Paliers validés.
  * @returns `true` si un palier contient la VMA.
  */
-function isVmaDansUnPalier(
-  vma: number,
-  paliers: readonly PalierVma[],
-): boolean {
+function isVmaDansUnPalier(vma: number, paliers: readonly PalierVma[]): boolean {
   const dernier = paliers[paliers.length - 1];
   if (dernier !== undefined && vma >= dernier.min) {
     return true;
@@ -197,8 +182,7 @@ function isVmaDansUnPalier(
  */
 export const schemaJeuParametres = z
   .record(z.unknown(), {
-    invalid_type_error:
-      "Jeu de paramètres illisible : objet clé → valeur attendu.",
+    invalid_type_error: 'Jeu de paramètres illisible : objet clé → valeur attendu.',
   })
   .transform((brut, contexte): JeuParametres => {
     const valeurs: Record<string, unknown> = {};

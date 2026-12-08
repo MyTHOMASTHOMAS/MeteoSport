@@ -18,9 +18,9 @@ import {
   type TableRavitaillement,
   type TableTempsParcours,
   type TableVerdict,
-} from "../../config/index.js";
-import type { AppConfig, TablesRegles } from "../../types/app-config.types.js";
-import type { LecteurDonneesDemarrage } from "../../types/file-store.types.js";
+} from '../../config/index.js';
+import type { AppConfig, TablesRegles } from '../../types/app-config.types.js';
+import type { LecteurDonneesDemarrage } from '../../types/file-store.types.js';
 
 /** Tables de règles complètes (en-têtes + contenu métier). */
 export interface TablesReglesCompletes extends TablesRegles {
@@ -48,7 +48,7 @@ export interface DependancesTablesRegles {
  * @returns Le chemin concaténé.
  */
 function joindreChemin(dossier: string, fichier: string): string {
-  if (dossier.endsWith("/") || dossier.endsWith("\\")) {
+  if (dossier.endsWith('/') || dossier.endsWith('\\')) {
     return `${dossier}${fichier}`;
   }
   return `${dossier}/${fichier}`;
@@ -65,7 +65,7 @@ function motifTable(
   nomTable: string,
   erreur: { readonly issues: readonly { readonly message: string }[] },
 ): string {
-  const details = erreur.issues.map((i) => i.message).join(" ; ");
+  const details = erreur.issues.map((i) => i.message).join(' ; ');
   return `Table de règles « ${nomTable} » invalide : ${details}.`;
 }
 
@@ -95,10 +95,8 @@ async function chargerUneTable<T>(
   try {
     brut = await lecteur.lireFichierJson(chemin);
   } catch (cause: unknown) {
-    const detail = cause instanceof Error ? cause.message : "fichier illisible";
-    throw new Error(
-      `Table de règles « ${nom} » illisible (${chemin}) : ${detail}.`,
-    );
+    const detail = cause instanceof Error ? cause.message : 'fichier illisible';
+    throw new Error(`Table de règles « ${nom} » illisible (${chemin}) : ${detail}.`);
   }
   const analyse = schema.safeParse(brut);
   if (!analyse.success) {
@@ -120,38 +118,38 @@ export async function chargerTablesRegles(
   const { lecteurDonnees, dossierTables } = dependances;
   const verdict = await chargerUneTable(
     lecteurDonnees,
-    joindreChemin(dossierTables, "verdict.json"),
-    "verdict",
+    joindreChemin(dossierTables, 'verdict.json'),
+    'verdict',
     schemaTableVerdict,
   );
   const equipement = await chargerUneTable(
     lecteurDonnees,
-    joindreChemin(dossierTables, "equipement.json"),
-    "equipement",
+    joindreChemin(dossierTables, 'equipement.json'),
+    'equipement',
     schemaTableEquipement,
   );
   const tempsParcours = await chargerUneTable(
     lecteurDonnees,
-    joindreChemin(dossierTables, "temps-parcours.json"),
-    "tempsParcours",
+    joindreChemin(dossierTables, 'temps-parcours.json'),
+    'tempsParcours',
     schemaTableTempsParcours,
   );
   const ravitaillement = await chargerUneTable(
     lecteurDonnees,
-    joindreChemin(dossierTables, "ravitaillement.json"),
-    "ravitaillement",
+    joindreChemin(dossierTables, 'ravitaillement.json'),
+    'ravitaillement',
     schemaTableRavitaillement,
   );
   const baremePeche = await chargerUneTable(
     lecteurDonnees,
-    joindreChemin(dossierTables, "bareme-peche.json"),
-    "baremePeche",
+    joindreChemin(dossierTables, 'bareme-peche.json'),
+    'baremePeche',
     schemaTableBaremePeche,
   );
   const comparateur = await chargerUneTable(
     lecteurDonnees,
-    joindreChemin(dossierTables, "comparateur.json"),
-    "comparateur",
+    joindreChemin(dossierTables, 'comparateur.json'),
+    'comparateur',
     schemaTableComparateur,
   );
   return Object.freeze({
@@ -173,9 +171,9 @@ export async function chargerTablesRegles(
  */
 export function avecTablesRegles<T extends TablesRegles>(
   config: Readonly<{
-    readonly reglages: AppConfig["reglages"];
-    readonly quotas: AppConfig["quotas"];
-    readonly decoupageMeteo: AppConfig["decoupageMeteo"];
+    readonly reglages: AppConfig['reglages'];
+    readonly quotas: AppConfig['quotas'];
+    readonly decoupageMeteo: AppConfig['decoupageMeteo'];
   }>,
   tables: T,
 ): AppConfig<T> {

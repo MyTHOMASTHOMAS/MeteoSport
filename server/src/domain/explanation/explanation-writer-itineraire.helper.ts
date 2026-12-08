@@ -5,10 +5,7 @@
  *
  * @packageDocumentation
  */
-import type {
-  FaitsExplication,
-  SentierEviteFaits,
-} from "./explanation-facts.engine.js";
+import type { FaitsExplication, SentierEviteFaits } from './explanation-facts.engine.js';
 import {
   appliquerGabarit,
   GABARIT_AUCUNE_ALTERNATIVE,
@@ -20,7 +17,7 @@ import {
   GABARIT_EVITE_REGLE,
   GABARIT_TRAJET_EVITE,
   MOTIF_AUCUNE_ALTERNATIVE_DEFAUT,
-} from "./explanation-templates.constants.js";
+} from './explanation-templates.constants.js';
 
 /**
  * Phrases liées à l'itinéraire conseillé (cas limites 4, 8, 9, 10).
@@ -28,9 +25,7 @@ import {
  * @param faits - Faits d'explication.
  * @returns Phrases éventuelles, dans l'ordre ADR-009.
  */
-export function phrasesItineraire(
-  faits: Readonly<FaitsExplication>,
-): readonly string[] {
+export function phrasesItineraire(faits: Readonly<FaitsExplication>): readonly string[] {
   const sorties: string[] = [];
   const evites = phraseSentiersEvites(faits);
   if (evites !== null) sorties.push(evites);
@@ -47,15 +42,13 @@ export function phrasesItineraire(
  * @param faits - Faits.
  * @returns Phrase sentiers évités ou `null`.
  */
-function phraseSentiersEvites(
-  faits: Readonly<FaitsExplication>,
-): string | null {
+function phraseSentiersEvites(faits: Readonly<FaitsExplication>): string | null {
   const evites = faits.sentiersEvites ?? [];
   if (evites.length === 0) {
     return null;
   }
   const conseille = nomConseille(faits.conseille) ?? "l'alternative retenue";
-  const liste = evites.map((s) => formaterSentierEvite(s)).join(" ; ");
+  const liste = evites.map((s) => formaterSentierEvite(s)).join(' ; ');
   return appliquerGabarit(GABARIT_TRAJET_EVITE, { conseille, liste });
 }
 
@@ -64,26 +57,23 @@ function phraseSentiersEvites(
  * @returns Fragment textuel (sans auteur / motif R-08).
  */
 function formaterSentierEvite(s: SentierEviteFaits): string {
-  if (s.raison === "ferme_forcage" && typeof s.dateForcage === "string") {
+  if (s.raison === 'ferme_forcage' && typeof s.dateForcage === 'string') {
     return appliquerGabarit(GABARIT_EVITE_FORCAGE, {
       nom: s.nom,
       date: s.dateForcage,
     });
   }
-  if (
-    (s.raison === "ferme" || s.raison === "fermeture") &&
-    typeof s.dateFermeture === "string"
-  ) {
+  if ((s.raison === 'ferme' || s.raison === 'fermeture') && typeof s.dateFermeture === 'string') {
     return appliquerGabarit(GABARIT_EVITE_FERMETURE, {
       nom: s.nom,
       date: s.dateFermeture,
     });
   }
-  if (typeof s.regle === "string") {
+  if (typeof s.regle === 'string') {
     return appliquerGabarit(GABARIT_EVITE_REGLE, {
       nom: s.nom,
       regle: s.regle,
-      heure: s.heure ?? "",
+      heure: s.heure ?? '',
     });
   }
   return s.nom;
@@ -93,19 +83,17 @@ function formaterSentierEvite(s: SentierEviteFaits): string {
  * @param faits - Faits.
  * @returns Phrase d'absence d'alternative ou `null`.
  */
-function phraseAbsenceAlternative(
-  faits: Readonly<FaitsExplication>,
-): string | null {
+function phraseAbsenceAlternative(faits: Readonly<FaitsExplication>): string | null {
   // Trajet nommé / détaillé → pas d'absence.
   if (faits.conseille !== null && faits.conseille !== undefined) {
     return null;
   }
   // Sans `conseille: null` ni motif → contexte verdict seul (pas cas limite 4).
-  if (faits.conseille === undefined && typeof faits.motifAbsence !== "string") {
+  if (faits.conseille === undefined && typeof faits.motifAbsence !== 'string') {
     return null;
   }
   const motif = faits.motifAbsence ?? MOTIF_AUCUNE_ALTERNATIVE_DEFAUT;
-  const texte = motif.endsWith(".") ? motif.slice(0, -1) : motif;
+  const texte = motif.endsWith('.') ? motif.slice(0, -1) : motif;
   return appliquerGabarit(GABARIT_AUCUNE_ALTERNATIVE, { motif: texte });
 }
 
@@ -115,13 +103,13 @@ function phraseAbsenceAlternative(
  */
 function phraseAutreSecteur(faits: Readonly<FaitsExplication>): string | null {
   const c = faits.conseille;
-  if (c === null || c === undefined || typeof c === "string") {
+  if (c === null || c === undefined || typeof c === 'string') {
     return null;
   }
   const detail = c;
   const secteur = detail.secteur;
   const demande = faits.secteurDemande;
-  if (typeof secteur !== "string" || typeof demande !== "string") {
+  if (typeof secteur !== 'string' || typeof demande !== 'string') {
     return null;
   }
   if (secteur === demande) {
@@ -138,9 +126,7 @@ function phraseAutreSecteur(faits: Readonly<FaitsExplication>): string | null {
  * @param faits - Faits.
  * @returns Phrase(s) d'écart suggestion (distance et/ou durée) ou `null`.
  */
-function phraseEcartSuggestion(
-  faits: Readonly<FaitsExplication>,
-): string | null {
+function phraseEcartSuggestion(faits: Readonly<FaitsExplication>): string | null {
   if (faits.modeSuggestion !== true) {
     return null;
   }
@@ -152,7 +138,7 @@ function phraseEcartSuggestion(
   if (fragments.length === 0) {
     return null;
   }
-  return fragments.join(" ");
+  return fragments.join(' ');
 }
 
 /**
@@ -160,10 +146,7 @@ function phraseEcartSuggestion(
  * @returns Phrase écart km hors plage, ou `null`.
  */
 function phraseEcartDistance(faits: Readonly<FaitsExplication>): string | null {
-  const bornes = lireBornesNumeriques(
-    faits.fourchetteDemandeeKm,
-    faits.distanceConseilleeKm,
-  );
+  const bornes = lireBornesNumeriques(faits.fourchetteDemandeeKm, faits.distanceConseilleeKm);
   if (bornes === null || !estHorsPlage(bornes.valeur, bornes.min, bornes.max)) {
     return null;
   }
@@ -179,10 +162,7 @@ function phraseEcartDistance(faits: Readonly<FaitsExplication>): string | null {
  * @returns Phrase écart durée hors plage, ou `null`.
  */
 function phraseEcartDuree(faits: Readonly<FaitsExplication>): string | null {
-  const bornes = lireBornesNumeriques(
-    faits.fourchetteDemandeeMin,
-    faits.dureeConseilleeMin,
-  );
+  const bornes = lireBornesNumeriques(faits.fourchetteDemandeeMin, faits.dureeConseilleeMin);
   if (bornes === null || !estHorsPlage(bornes.valeur, bornes.min, bornes.max)) {
     return null;
   }
@@ -206,16 +186,12 @@ function lireBornesNumeriques(
   readonly max: number;
   readonly valeur: number;
 } | null {
-  if (
-    fourchette === undefined ||
-    fourchette.length < 2 ||
-    typeof valeur !== "number"
-  ) {
+  if (fourchette === undefined || fourchette.length < 2 || typeof valeur !== 'number') {
     return null;
   }
   const min = fourchette[0];
   const max = fourchette[1];
-  if (typeof min !== "number" || typeof max !== "number") {
+  if (typeof min !== 'number' || typeof max !== 'number') {
     return null;
   }
   return { min, max, valeur };
@@ -235,11 +211,11 @@ function estHorsPlage(valeur: number, min: number, max: number): boolean {
  * @param conseille - Valeur `conseille` des faits.
  * @returns Nom affichable ou `null`.
  */
-function nomConseille(conseille: FaitsExplication["conseille"]): string | null {
-  if (typeof conseille === "string") {
+function nomConseille(conseille: FaitsExplication['conseille']): string | null {
+  if (typeof conseille === 'string') {
     return conseille;
   }
-  if (conseille !== null && typeof conseille === "object") {
+  if (conseille !== null && typeof conseille === 'object') {
     return conseille.nom;
   }
   return null;

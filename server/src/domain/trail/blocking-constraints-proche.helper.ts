@@ -7,19 +7,16 @@
  *   (`SPEC-ARCH-07`, `SPEC-ARCH-10`).
  * @packageDocumentation
  */
-import { TYPE_PARCOURS_PROCHE } from "@meteosport/shared/constants/trail.constants.js";
-import { distanceGeodesique } from "@meteosport/shared/utils/geo-distance.utils.js";
+import { TYPE_PARCOURS_PROCHE } from '@meteosport/shared/constants/trail.constants.js';
+import { distanceGeodesique } from '@meteosport/shared/utils/geo-distance.utils.js';
 
 import type {
   GrapheSentiers,
   NoeudGraphe,
   TrajetChoisi,
   TraverseeArete,
-} from "./trail-graph.types.js";
-import {
-  construireTrajetDepuisTraversees,
-  respecteDifficulte,
-} from "./trail-path.helper.js";
+} from './trail-graph.types.js';
+import { construireTrajetDepuisTraversees, respecteDifficulte } from './trail-path.helper.js';
 
 /** Plafond de sécurité pour l'énumération des parcours proches. */
 const PLAFOND_EXPLORATION_PROCHE = 1000;
@@ -74,9 +71,7 @@ export function rechercherParcoursProche(params: {
   readonly echelleCotation?: readonly string[];
   readonly idsPanelPilote?: readonly string[];
 }): TrajetChoisi | null {
-  const noeudArrivee: NoeudGraphe | undefined = params.graphe.noeuds.get(
-    params.arriveeId,
-  );
+  const noeudArrivee: NoeudGraphe | undefined = params.graphe.noeuds.get(params.arriveeId);
   const plafondDPlus = params.deniveleAccepteM ?? Number.POSITIVE_INFINITY;
   let meilleur: CandidatProche | null = null;
   let explores = 0;
@@ -108,10 +103,7 @@ export function rechercherParcoursProche(params: {
         distanceAllerM: etat.distanceAllerM,
         cleChemin: etat.cleChemin,
       };
-      if (
-        meilleur === null ||
-        comparerCandidatsProches(candidat, meilleur) < 0
-      ) {
+      if (meilleur === null || comparerCandidatsProches(candidat, meilleur) < 0) {
         meilleur = candidat;
       }
     }
@@ -121,11 +113,7 @@ export function rechercherParcoursProche(params: {
         continue;
       }
       if (
-        !respecteDifficulte(
-          t.arete.cotation,
-          params.difficulteMaximale,
-          params.echelleCotation,
-        )
+        !respecteDifficulte(t.arete.cotation, params.difficulteMaximale, params.echelleCotation)
       ) {
         continue;
       }
@@ -138,8 +126,7 @@ export function rechercherParcoursProche(params: {
       }
       const nouveauxVisites = new Set(etat.visites);
       nouveauxVisites.add(t.versNoeudId);
-      const cle =
-        etat.cleChemin === "" ? t.arete.id : `${etat.cleChemin}|${t.arete.id}`;
+      const cle = etat.cleChemin === '' ? t.arete.id : `${etat.cleChemin}|${t.arete.id}`;
       explorer({
         noeudId: t.versNoeudId,
         traversees: [...etat.traversees, t],
@@ -157,7 +144,7 @@ export function rechercherParcoursProche(params: {
     visites: new Set([params.departId]),
     costDPlusM: 0,
     distanceAllerM: 0,
-    cleChemin: "",
+    cleChemin: '',
   });
 
   if (meilleur === null) {

@@ -10,15 +10,15 @@
 import {
   distanceGeodesique,
   type PointGeographique,
-} from "@meteosport/shared/utils/geo-distance.utils.js";
-import type { Coordonnee3d } from "@meteosport/shared/types/common.types.js";
+} from '@meteosport/shared/utils/geo-distance.utils.js';
+import type { Coordonnee3d } from '@meteosport/shared/types/common.types.js';
 
 import {
   calculerLongueur3d,
   estCoordonnee3d,
   pointDepuisCoordonnee3d,
   type PointAltitude,
-} from "./line-geometry.helper.js";
+} from './line-geometry.helper.js';
 
 /** Résultat de la projection d'un point sur une polyligne. */
 export interface ProjectionSurLigne {
@@ -50,13 +50,10 @@ function normaliserPoint(
   }
   const lat = point.lat;
   const lon = point.lon;
-  if (typeof lat !== "number" || typeof lon !== "number") {
-    throw new RangeError("Point { lat, lon } attendu");
+  if (typeof lat !== 'number' || typeof lon !== 'number') {
+    throw new RangeError('Point { lat, lon } attendu');
   }
-  const altitude =
-    "altitude" in point && typeof point.altitude === "number"
-      ? point.altitude
-      : 0;
+  const altitude = 'altitude' in point && typeof point.altitude === 'number' ? point.altitude : 0;
   return { lat, lon, altitude };
 }
 
@@ -71,16 +68,14 @@ function normaliserLigne(
   ligne: readonly Coordonnee3d[] | readonly PointAltitude[],
 ): readonly PointAltitude[] {
   if (ligne.length < 2) {
-    throw new RangeError("Une ligne compte au moins deux sommets");
+    throw new RangeError('Une ligne compte au moins deux sommets');
   }
   const premier = ligne[0];
   if (premier === undefined) {
-    throw new RangeError("Une ligne compte au moins deux sommets");
+    throw new RangeError('Une ligne compte au moins deux sommets');
   }
   if (Array.isArray(premier)) {
-    return Object.freeze(
-      (ligne as readonly Coordonnee3d[]).map((c) => pointDepuisCoordonnee3d(c)),
-    );
+    return Object.freeze((ligne as readonly Coordonnee3d[]).map((c) => pointDepuisCoordonnee3d(c)));
   }
   return Object.freeze([...(ligne as readonly PointAltitude[])]);
 }
@@ -104,8 +99,7 @@ function projeterSurSegment(
   if (longueurCarree === 0) {
     return { point: { ...a }, t: 0 };
   }
-  const tBrut =
-    ((point.lon - a.lon) * dx + (point.lat - a.lat) * dy) / longueurCarree;
+  const tBrut = ((point.lon - a.lon) * dx + (point.lat - a.lat) * dy) / longueurCarree;
   const t = Math.min(1, Math.max(0, tBrut));
   return {
     point: {

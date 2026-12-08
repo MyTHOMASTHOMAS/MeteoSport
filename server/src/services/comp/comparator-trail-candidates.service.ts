@@ -5,48 +5,45 @@
  *
  * @packageDocumentation
  */
-import { ETAT_SENTIER_FERME } from "@meteosport/shared/constants/trail.constants.js";
+import { ETAT_SENTIER_FERME } from '@meteosport/shared/constants/trail.constants.js';
 import {
   VERDICT_A_RISQUE,
   VERDICT_DEFAVORABLE,
   VERDICT_FAVORABLE,
   type NiveauVerdict,
-} from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
 import {
   ETAT_FRAICHEUR_COURANTE,
   TYPE_DONNEE_PLUIE,
   TYPE_DONNEE_TEMPERATURE,
   TYPE_DONNEE_VENT,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { IndisponibiliteSecteur } from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { IndisponibiliteSecteur } from '@meteosport/shared/types/weather.types.js';
 
-import type { CandidatSentierComparateur } from "../../domain/comp/index.js";
-import { evaluerFraicheur, type ZoneMeteo } from "../../domain/meteo/index.js";
-import { evaluerEtatSentier } from "../../domain/trail/index.js";
-import type { DepotAdministration } from "../../types/admin-repository.types.js";
-import type { SentierStocke } from "../../types/referential-repository.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import { datesFraicheur } from "../meteo/weather-read-format.service.js";
+import type { CandidatSentierComparateur } from '../../domain/comp/index.js';
+import { evaluerFraicheur, type ZoneMeteo } from '../../domain/meteo/index.js';
+import { evaluerEtatSentier } from '../../domain/trail/index.js';
+import type { DepotAdministration } from '../../types/admin-repository.types.js';
+import type { SentierStocke } from '../../types/referential-repository.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import { datesFraicheur } from '../meteo/weather-read-format.service.js';
 import {
   creerIndisponibilite,
   lireCumulPluieZone,
   lireVigilancesSecteur,
   type VigilancesZoneResolvees,
-} from "../peche/fishing-data.service.js";
+} from '../peche/fishing-data.service.js';
 import {
   estDansEmpriseReunion,
   resoudreZoneSpot,
   type SeuilsFraicheurPeche,
-} from "../peche/fishing-geo.service.js";
-import {
-  scoreCandidat,
-  type FormuleScoreComparateur,
-} from "./comparator-formula.service.js";
+} from '../peche/fishing-geo.service.js';
+import { scoreCandidat, type FormuleScoreComparateur } from './comparator-formula.service.js';
 import {
   distanceMinSentierKm,
   maxValeurPrevisionTrail,
-} from "./comparator-trail-criteria.service.js";
-import { evaluerCriteresTrailAvecMeteo } from "./comparator-trail-weather.service.js";
+} from './comparator-trail-criteria.service.js';
+import { evaluerCriteresTrailAvecMeteo } from './comparator-trail-weather.service.js';
 
 /** Score en dessous duquel un sentier est défavorable. */
 const SEUIL_DEFAVORABLE_SCORE = 40;
@@ -89,19 +86,12 @@ export async function evaluerSentiersProches(args: {
   readonly zonesMeteo: readonly ZoneMeteo[];
   readonly depotMeteo: Pick<
     DepotMeteo,
-    | "lirePrevisions"
-    | "lireVigilances"
-    | "lireEtatsSentier"
-    | "lireHistoriquePluies"
+    'lirePrevisions' | 'lireVigilances' | 'lireEtatsSentier' | 'lireHistoriquePluies'
   > &
-    Partial<Pick<DepotMeteo, "estEnPanne" | "estPlafondAtteint">>;
-  readonly depotAdministration: Pick<
-    DepotAdministration,
-    "listerForcagesSentier"
-  >;
+    Partial<Pick<DepotMeteo, 'estEnPanne' | 'estPlafondAtteint'>>;
+  readonly depotAdministration: Pick<DepotAdministration, 'listerForcagesSentier'>;
 }): Promise<CandidatsEvalues<CandidatSentierComparateur>> {
-  const { sentiers, piloteIds, depart, rayonProchesKm, maintenant, seuils } =
-    args;
+  const { sentiers, piloteIds, depart, rayonProchesKm, maintenant, seuils } = args;
   const candidats: CandidatSentierComparateur[] = [];
   const idsEvalues: string[] = [];
   const idsEcartes: string[] = [];
@@ -132,22 +122,21 @@ export async function evaluerSentiersProches(args: {
         )
       : (sentier.criteresSecurite[0]?.zoneId ?? null);
 
-    const [forcages, infosEtat, previsions, pluie48h, vigZone] =
-      await Promise.all([
-        args.depotAdministration.listerForcagesSentier(sentier.id),
-        args.depotMeteo.lireEtatsSentier(sentier.id),
-        zoneId ? args.depotMeteo.lirePrevisions(zoneId) : Promise.resolve([]),
-        lireCumulPluieZone(args.depotMeteo, zoneId, maintenant, {
-          fenetreHeures: seuils.fenetrePluieH,
-          ageMaxHeures: seuils.ageMaxPrevisionsH,
-        }),
-        lireVigilancesSecteur({
-          depotMeteo: args.depotMeteo,
-          zoneId,
-          maintenant,
-          ageMaxVigilancesH: seuils.ageMaxVigilancesH,
-        }),
-      ]);
+    const [forcages, infosEtat, previsions, pluie48h, vigZone] = await Promise.all([
+      args.depotAdministration.listerForcagesSentier(sentier.id),
+      args.depotMeteo.lireEtatsSentier(sentier.id),
+      zoneId ? args.depotMeteo.lirePrevisions(zoneId) : Promise.resolve([]),
+      lireCumulPluieZone(args.depotMeteo, zoneId, maintenant, {
+        fenetreHeures: seuils.fenetrePluieH,
+        ageMaxHeures: seuils.ageMaxPrevisionsH,
+      }),
+      lireVigilancesSecteur({
+        depotMeteo: args.depotMeteo,
+        zoneId,
+        maintenant,
+        ageMaxVigilancesH: seuils.ageMaxVigilancesH,
+      }),
+    ]);
 
     vigilancesZones.push(vigZone);
     if (vigZone.indisponibilite) {
@@ -168,18 +157,17 @@ export async function evaluerSentiersProches(args: {
       );
     }
     datesSources.push({
-      source: "meteo",
+      source: 'meteo',
       dateMiseAJour: fraicheurMeteo.date,
     });
     datesSources.push({
-      source: "vigilance",
+      source: 'vigilance',
       dateMiseAJour: vigZone.fraicheur.dateDonnee?.date ?? null,
     });
 
     const forcageActif = forcages.find(
       (f) =>
-        f.retireLe === null &&
-        (f.expireLe === null || f.expireLe.getTime() > maintenant.getTime()),
+        f.retireLe === null && (f.expireLe === null || f.expireLe.getTime() > maintenant.getTime()),
     );
     const etatEval = evaluerEtatSentier({
       sentierId: sentier.id,
@@ -252,10 +240,10 @@ export async function evaluerSentiersProches(args: {
 
     const criteresNonEvaluables: string[] = [];
     if (meteoIndispo) {
-      criteresNonEvaluables.push("meteo");
+      criteresNonEvaluables.push('meteo');
     }
     if (vigilanceIndispo) {
-      criteresNonEvaluables.push("vigilance");
+      criteresNonEvaluables.push('vigilance');
     }
 
     candidats.push({
@@ -265,18 +253,16 @@ export async function evaluerSentiersProches(args: {
       zoneMeteo: zoneId,
       verdict,
       score,
-      evaluable:
-        !meteoIndispo || estFerme || critereARisque || nbDefavorables > 0,
-      critereDefavorableEtabli:
-        estFerme || critereARisque || nbDefavorables > 0,
+      evaluable: !meteoIndispo || estFerme || critereARisque || nbDefavorables > 0,
+      critereDefavorableEtabli: estFerme || critereARisque || nbDefavorables > 0,
       nbCriteresDefavorables: nbDefavorables,
       incomplet: meteoIndispo || vigilanceIndispo,
       criteresNonEvaluables,
       justification: [
         estFerme || critereARisque
-          ? "Sentier fermé ou à risque."
+          ? 'Sentier fermé ou à risque.'
           : nbDefavorables === 0
-            ? "Conditions météo favorables sur les critères de sécurité."
+            ? 'Conditions météo favorables sur les critères de sécurité.'
             : `${nbDefavorables} critère(s) de sécurité défavorable(s).`,
       ],
     });

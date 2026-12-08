@@ -13,22 +13,22 @@ import {
   SENS_PASSAGE_RETOUR,
   type EtatSentier,
   type SensPassage,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
-import { formaterIsoReunion } from "../calc/index.js";
+import { formaterIsoReunion } from '../calc/index.js';
 
 import {
   collecterIssuesRegles,
   filtrerAlertesEnCours,
   resoudreEtatSource,
-} from "./trail-status.helper.js";
+} from './trail-status.helper.js';
 import type {
   EntreeEtatSentier,
   EtatSourceResolu,
   IssueCritereEntree,
   IssuesCollectees,
   ResultatEtatSentier,
-} from "./trail-status.types.js";
+} from './trail-status.types.js';
 
 export type {
   AlerteSentierEntree,
@@ -38,7 +38,7 @@ export type {
   IssueCritereEntree,
   ResultatEtatSentier,
   SentierEtatEntree,
-} from "./trail-status.types.js";
+} from './trail-status.types.js';
 
 function libelleRegleAvecPassage(libelle: string, sens: string | null): string {
   return sens ? `${libelle} (${sens})` : libelle;
@@ -59,7 +59,7 @@ function construireMessagesIndisponibilite(
   }
   if (reglesNonEvaluables.length > 0) {
     msgs.push(
-      `${ctx} : règle(s) non évaluable(s) (${reglesNonEvaluables.join(", ")}) — veuillez vérifier l'état du sentier avant de partir`,
+      `${ctx} : règle(s) non évaluable(s) (${reglesNonEvaluables.join(', ')}) — veuillez vérifier l'état du sentier avant de partir`,
     );
   }
   return Object.freeze(msgs);
@@ -76,49 +76,36 @@ function construireAlertesEtDates(
 } {
   const alertes: string[] = [];
   if (etatSource.etatEffectif === ETAT_SENTIER_FERME) {
-    alertes.push("Sentier fermé");
+    alertes.push('Sentier fermé');
     if (etatSource.fermetureConserveeEnPanne === true) {
-      alertes.push(
-        "Source d'état en panne : dernière fermeture encore à jour conservée",
-      );
+      alertes.push("Source d'état en panne : dernière fermeture encore à jour conservée");
     }
   }
   for (const r of issues.declenchees) {
     const suffixeForcage =
       etatSource.viaForcage && etatSource.etatEffectif === ETAT_SENTIER_OUVERT
-        ? ` — forçage ouvert du ${etatSource.dateEffectif ?? "en cours"}`
-        : "";
+        ? ` — forçage ouvert du ${etatSource.dateEffectif ?? 'en cours'}`
+        : '';
     alertes.push(
       `Règle déclenchée : ${libelleRegleAvecPassage(r.libelle, r.sens)}${suffixeForcage}`,
     );
   }
   for (const r of issues.nonEvaluables) {
-    alertes.push(
-      `Règle non évaluable : ${libelleRegleAvecPassage(r.libelle, r.sens)}`,
-    );
+    alertes.push(`Règle non évaluable : ${libelleRegleAvecPassage(r.libelle, r.sens)}`);
   }
   if (etatSource.sourceIndisponible) {
     alertes.push("Source d'état indisponible");
   }
 
   const datesSet = new Set<string>(issues.datesDonnees);
-  if (
-    etatSource.etatEffectif === ETAT_SENTIER_FERME &&
-    etatSource.dateEffectif
-  ) {
+  if (etatSource.etatEffectif === ETAT_SENTIER_FERME && etatSource.dateEffectif) {
     datesSet.add(etatSource.dateEffectif);
-  } else if (
-    issues.declenchees.length === 0 &&
-    etatSource.dateEffectif !== null
-  ) {
+  } else if (issues.declenchees.length === 0 && etatSource.dateEffectif !== null) {
     datesSet.add(etatSource.dateEffectif);
   }
 
   let dateInfoEtat: string | null = etatSource.dateEffectif;
-  if (
-    etatSource.etatEffectif !== ETAT_SENTIER_FERME &&
-    issues.declenchees.length > 0
-  ) {
+  if (etatSource.etatEffectif !== ETAT_SENTIER_FERME && issues.declenchees.length > 0) {
     dateInfoEtat = issues.datesDonnees[0] ?? etatSource.dateEffectif;
   } else if (etatSource.sourceIndisponible) {
     dateInfoEtat = etatSource.dateDerniereInfo;
@@ -137,10 +124,8 @@ function construireAlertesEtDates(
  * @param entree - Données du sentier, sources d'état, forçage et règles.
  * @returns État effectif, dates, alertes et messages associés.
  */
-export function evaluerEtatSentier(
-  entree: EntreeEtatSentier,
-): ResultatEtatSentier {
-  const sentierId = entree.sentierId ?? entree.sentier?.id ?? "";
+export function evaluerEtatSentier(entree: EntreeEtatSentier): ResultatEtatSentier {
+  const sentierId = entree.sentierId ?? entree.sentier?.id ?? '';
   const nomSentier = entree.sentier?.nom ?? sentierId;
   const secteur = entree.sentier?.secteur ?? entree.sentier?.secteurId;
   const dansPanel =
@@ -157,40 +142,37 @@ export function evaluerEtatSentier(
 
   const etatSource = resoudreEtatSource(entree, instantDate);
   const issues = collecterIssuesRegles(entree, dansPanel);
-  const { alertes, dates, dateInfoEtat } = construireAlertesEtDates(
-    issues,
-    etatSource,
-  );
+  const { alertes, dates, dateInfoEtat } = construireAlertesEtDates(issues, etatSource);
   const alertesAdmin = filtrerAlertesEnCours(entree.alertes ?? [], instantDate);
 
   const aRegleDeclenchee = issues.declenchees.length > 0;
   const aRegleNonEvaluable = issues.nonEvaluables.length > 0;
 
   let etat: EtatSentier = ETAT_SENTIER_OUVERT;
-  let libelleEtat = "ouvert";
+  let libelleEtat = 'ouvert';
   let isDesactive = false;
   let isEtatConnu = true;
   let shouldInviterVerifierEtat = false;
 
   if (etatSource.etatEffectif === ETAT_SENTIER_FERME) {
     etat = ETAT_SENTIER_FERME;
-    libelleEtat = "fermé";
+    libelleEtat = 'fermé';
     isDesactive = true;
   } else if (aRegleDeclenchee) {
     etat = ETAT_SENTIER_DESACTIVE;
-    libelleEtat = "désactivé par une règle de sécurité";
+    libelleEtat = 'désactivé par une règle de sécurité';
     isDesactive = true;
   } else if (etatSource.disponibleParDefaut) {
     etat = ETAT_SENTIER_OUVERT;
     libelleEtat = "aucune information d'état — disponible par défaut";
   } else if (etatSource.sourceIndisponible) {
     etat = ETAT_SENTIER_INCONNU;
-    libelleEtat = "inconnu — source indisponible";
+    libelleEtat = 'inconnu — source indisponible';
     isEtatConnu = false;
     shouldInviterVerifierEtat = true;
   } else if (aRegleNonEvaluable) {
     etat = ETAT_SENTIER_OUVERT;
-    libelleEtat = "ouvert (règle non évaluable)";
+    libelleEtat = 'ouvert (règle non évaluable)';
     isEtatConnu = false;
     shouldInviterVerifierEtat = true;
   }
@@ -206,9 +188,7 @@ export function evaluerEtatSentier(
 
   const toutesAlertes = Object.freeze([
     ...alertes,
-    ...alertesAdmin.map(
-      (a) => a.libelle ?? a.message ?? a.contenu ?? String(a.id ?? ""),
-    ),
+    ...alertesAdmin.map((a) => a.libelle ?? a.message ?? a.contenu ?? String(a.id ?? '')),
   ]);
 
   return Object.freeze({
@@ -229,17 +209,12 @@ export function evaluerEtatSentier(
     dates,
     datesDonnees: issues.datesDonnees,
     reglesDeclenchees: Object.freeze(issues.declenchees.map((r) => r.libelle)),
-    reglesNonEvaluables: Object.freeze(
-      issues.nonEvaluables.map((r) => r.libelle),
-    ),
-    sensReglesNonEvaluables: Object.freeze([
-      ...new Set(issues.nonEvaluables.map((r) => r.sens)),
-    ]),
+    reglesNonEvaluables: Object.freeze(issues.nonEvaluables.map((r) => r.libelle)),
+    sensReglesNonEvaluables: Object.freeze([...new Set(issues.nonEvaluables.map((r) => r.sens))]),
     alertes: toutesAlertes,
     alertesAdmin,
     messages,
-    message:
-      messages[0] ?? (etatSource.disponibleParDefaut ? libelleEtat : null),
+    message: messages[0] ?? (etatSource.disponibleParDefaut ? libelleEtat : null),
   });
 }
 
@@ -261,7 +236,7 @@ export function passagesDeclencheurs(
 ): ReadonlyMap<string, PassageDeclencheur> {
   const parRegle = new Map<string, { ms: number; issue: IssueCritereEntree }>();
   for (const issue of issues) {
-    if (issue.issue !== "declenchee" || issue.sensibilite === undefined) {
+    if (issue.issue !== 'declenchee' || issue.sensibilite === undefined) {
       continue;
     }
     const ms = instantMs(issue.heurePassage);
@@ -275,9 +250,7 @@ export function passagesDeclencheurs(
       cle,
       {
         sens: sensCite(v.issue.sens),
-        heurePassage: Number.isFinite(v.ms)
-          ? formaterIsoReunion(new Date(v.ms))
-          : null,
+        heurePassage: Number.isFinite(v.ms) ? formaterIsoReunion(new Date(v.ms)) : null,
       },
     ]),
   );
@@ -285,14 +258,11 @@ export function passagesDeclencheurs(
 
 /** Instant d'un passage en ms ; sans instant lisible, `+∞` (classé en dernier). */
 function instantMs(valeur: string | Date | null | undefined): number {
-  const ms =
-    valeur instanceof Date ? valeur.getTime() : Date.parse(valeur ?? "");
+  const ms = valeur instanceof Date ? valeur.getTime() : Date.parse(valeur ?? '');
   return Number.isNaN(ms) ? Number.POSITIVE_INFINITY : ms;
 }
 
 /** Sens cité par une règle : aller, retour ou inconnu (`null`). */
 function sensCite(sens: string | undefined): SensPassage | null {
-  return sens === SENS_PASSAGE_RETOUR || sens === SENS_PASSAGE_ALLER
-    ? sens
-    : null;
+  return sens === SENS_PASSAGE_RETOUR || sens === SENS_PASSAGE_ALLER ? sens : null;
 }

@@ -5,14 +5,14 @@
  *
  * @packageDocumentation
  */
-import { AVERTISSEMENT_POINTS_EAU } from "@meteosport/shared/schemas/assessment.schema.js";
+import { AVERTISSEMENT_POINTS_EAU } from '@meteosport/shared/schemas/assessment.schema.js';
 
-import type { ContexteCalcul } from "./calculation-context.types.js";
+import type { ContexteCalcul } from './calculation-context.types.js';
 import type {
   AvertissementR09,
   PointEauAffiche,
   ResultatPointsEau,
-} from "./calculation-engines.types.js";
+} from './calculation-engines.types.js';
 
 /** Candidat point d'eau fourni en entrée. */
 interface CandidatPointEau {
@@ -53,7 +53,7 @@ const AVERTISSEMENT_R09: AvertissementR09 = Object.freeze({
 function lireRayonMaxM(contexte: Readonly<ContexteCalcul>): number {
   const p = contexte.parametres;
   const brut = p?.distanceMaxPointEauMetres ?? p?.rayonMaxM;
-  if (typeof brut === "number" && Number.isFinite(brut)) {
+  if (typeof brut === 'number' && Number.isFinite(brut)) {
     return brut;
   }
   return Number.POSITIVE_INFINITY;
@@ -77,7 +77,7 @@ function lireMaintenant(contexte: Readonly<ContexteCalcul>): Date | null {
   if (instant instanceof Date) {
     return instant;
   }
-  if (typeof instant === "string") {
+  if (typeof instant === 'string') {
     const d = new Date(instant);
     return Number.isNaN(d.getTime()) ? null : d;
   }
@@ -98,9 +98,9 @@ function isSourceDepassee(
   const ageMaxJours = contexte.parametres?.ageMaxPointsEauJours;
   const maintenant = lireMaintenant(contexte);
   if (
-    typeof ageMaxJours !== "number" ||
+    typeof ageMaxJours !== 'number' ||
     maintenant === null ||
-    typeof source.dateMiseAJour !== "string"
+    typeof source.dateMiseAJour !== 'string'
   ) {
     return false;
   }
@@ -118,13 +118,13 @@ function isSourceDepassee(
  * @returns `true` si aucun point ne doit être affiché.
  */
 function isSourceIndisponible(contexte: Readonly<ContexteCalcul>): boolean {
-  const source = (contexte as Readonly<Record<string, unknown>>)
-    .sourcePointsEau as SourcePointsEau | null | undefined;
+  const source = (contexte as Readonly<Record<string, unknown>>).sourcePointsEau as
+    SourcePointsEau | null | undefined;
   if (source === null || source === undefined || source.fraiche === false) {
     return true;
   }
-  const etat = String(source.etat ?? "").toLowerCase();
-  if (etat === "indisponible" || etat === "perimee" || etat === "périmée") {
+  const etat = String(source.etat ?? '').toLowerCase();
+  if (etat === 'indisponible' || etat === 'perimee' || etat === 'périmée') {
     return true;
   }
   return isSourceDepassee(source, contexte);
@@ -137,29 +137,25 @@ function isSourceIndisponible(contexte: Readonly<ContexteCalcul>): boolean {
  * @returns Nom du parcours / sentier.
  */
 function libelleItineraire(contexte: Readonly<ContexteCalcul>): string {
-  const trajet = contexte.trajet as
-    Readonly<Record<string, unknown>> | undefined;
+  const trajet = contexte.trajet as Readonly<Record<string, unknown>> | undefined;
   if (trajet === undefined) {
-    return "parcours";
+    return 'parcours';
   }
   const nom = trajet.nom ?? trajet.libelle;
-  if (typeof nom === "string" && nom.length > 0) {
+  if (typeof nom === 'string' && nom.length > 0) {
     return nom;
   }
   const sentiers = trajet.sentiers;
-  if (Array.isArray(sentiers) && typeof sentiers[0] === "string") {
+  if (Array.isArray(sentiers) && typeof sentiers[0] === 'string') {
     return sentiers[0];
   }
-  return "parcours";
+  return 'parcours';
 }
 
-function convertirCandidatPointEau(
-  candidat: CandidatPointEau,
-  id: string,
-): PointEauAffiche {
+function convertirCandidatPointEau(candidat: CandidatPointEau, id: string): PointEauAffiche {
   const source = candidat.source;
   const dateExterne =
-    source?.type === "externe" && typeof source.dateMiseAJour === "string"
+    source?.type === 'externe' && typeof source.dateMiseAJour === 'string'
       ? source.dateMiseAJour
       : null;
   return {
@@ -180,9 +176,9 @@ function filtrerEtDedoublonnerPointsEau(
   const vus = new Set<string>();
   const retenus: PointEauAffiche[] = [];
   for (const candidat of candidats) {
-    const id = String(candidat.identifiant ?? candidat.id ?? "");
+    const id = String(candidat.identifiant ?? candidat.id ?? '');
     const distance = candidat.distanceAuTraceM;
-    const horsRayon = typeof distance === "number" && distance > rayon;
+    const horsRayon = typeof distance === 'number' && distance > rayon;
     if (id.length === 0 || horsRayon || vus.has(id)) {
       continue;
     }
@@ -199,9 +195,7 @@ function filtrerEtDedoublonnerPointsEau(
  * @returns Points retenus + avertissement R-09.
  * @throws Ne lève pas.
  */
-export function calculerPointsEau(
-  contexte: Readonly<ContexteCalcul>,
-): ResultatPointsEau {
+export function calculerPointsEau(contexte: Readonly<ContexteCalcul>): ResultatPointsEau {
   const avertissementObligatoireR09 = AVERTISSEMENT_R09;
 
   if (isSourceIndisponible(contexte)) {
@@ -209,10 +203,10 @@ export function calculerPointsEau(
     const message =
       `La source des points d'eau n'a pas pu être obtenue ou est périmée ` +
       `pour « ${itineraire} » : aucun point d'eau n'est affiché.`;
-    const source = (contexte as Readonly<Record<string, unknown>>)
-      .sourcePointsEau as SourcePointsEau | null | undefined;
+    const source = (contexte as Readonly<Record<string, unknown>>).sourcePointsEau as
+      SourcePointsEau | null | undefined;
     return {
-      ...(typeof source?.dateMiseAJour === "string"
+      ...(typeof source?.dateMiseAJour === 'string'
         ? { dateDerniereMiseAJour: source.dateMiseAJour }
         : {}),
       pointsEau: [],
@@ -236,14 +230,13 @@ export function calculerPointsEau(
   }
 
   const rayon = lireRayonMaxM(contexte);
-  const candidats = ((contexte as Readonly<Record<string, unknown>>)
-    .pointsEau ?? []) as readonly CandidatPointEau[];
+  const candidats = ((contexte as Readonly<Record<string, unknown>>).pointsEau ??
+    []) as readonly CandidatPointEau[];
   const retenus = filtrerEtDedoublonnerPointsEau(candidats, rayon);
 
   if (retenus.length === 0) {
     const message =
-      "Aucun point d'eau n'est connu sur ce parcours ; " +
-      "emportez toute votre réserve d'eau.";
+      "Aucun point d'eau n'est connu sur ce parcours ; " + "emportez toute votre réserve d'eau.";
     return {
       pointsEau: [],
       points: [],

@@ -8,17 +8,17 @@
 import {
   ISSUE_REGLE_DECLENCHEE,
   ISSUE_REGLE_NON_EVALUABLE,
-} from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
 
-import type { CritereVerdict } from "./calculation-engines.types.js";
-import { comparerSeuil } from "./equipment-motif.helper.js";
+import type { CritereVerdict } from './calculation-engines.types.js';
+import { comparerSeuil } from './equipment-motif.helper.js';
 import {
   cumulPluieRecenteZone,
   normaliserNiveauLigne,
   type LigneVerdict,
   type PassageVerdict,
-} from "./verdict-context.helper.js";
-import type { ContexteCalcul } from "./calculation-context.types.js";
+} from './verdict-context.helper.js';
+import type { ContexteCalcul } from './calculation-context.types.js';
 
 /**
  * Lit la valeur horaire d'une donnée sur un passage.
@@ -32,14 +32,14 @@ export function lireValeurHoraire(
   passage: Readonly<PassageVerdict>,
 ): number | null {
   const cle = donnee.toLowerCase();
-  if (cle === "pluie" || cle === "pluiemm" || cle === "pluiemmh") {
+  if (cle === 'pluie' || cle === 'pluiemm' || cle === 'pluiemmh') {
     return nombreOuNull(passage.pluieMmh);
   }
-  if (cle === "temperature") return nombreOuNull(passage.temperatureC);
-  if (cle === "ventrafales" || cle === "vent") {
+  if (cle === 'temperature') return nombreOuNull(passage.temperatureC);
+  if (cle === 'ventrafales' || cle === 'vent') {
     return nombreOuNull(passage.ventRafalesKmh);
   }
-  if (cle === "pluierecente") {
+  if (cle === 'pluierecente') {
     return nombreOuNull(passage.pluieRecente48hMm);
   }
   return null;
@@ -51,12 +51,10 @@ export function lireValeurHoraire(
  * @param objet - Objet état de prévision.
  * @returns `true` si non exploitable.
  */
-function isObjetPrevisionIndisponible(
-  objet: Readonly<Record<string, unknown>>,
-): boolean {
+function isObjetPrevisionIndisponible(objet: Readonly<Record<string, unknown>>): boolean {
   if (objet.fraiche === false) return true;
-  const etat = typeof objet.etat === "string" ? objet.etat.toLowerCase() : "";
-  return etat === "perimee" || etat === "périmée" || etat === "indisponible";
+  const etat = typeof objet.etat === 'string' ? objet.etat.toLowerCase() : '';
+  return etat === 'perimee' || etat === 'périmée' || etat === 'indisponible';
 }
 
 /**
@@ -75,15 +73,14 @@ export function isPrevisionPassageAbsente(
   if (prev && isObjetPrevisionIndisponible(prev)) {
     return true;
   }
-  const zone = String(passage.zone ?? "");
+  const zone = String(passage.zone ?? '');
   if (!sourcesPrevisions || !(zone in sourcesPrevisions)) {
     return false;
   }
   const source = sourcesPrevisions[zone];
   if (source === null || source === undefined) return true;
   return (
-    typeof source === "object" &&
-    isObjetPrevisionIndisponible(source as Record<string, unknown>)
+    typeof source === 'object' && isObjetPrevisionIndisponible(source as Record<string, unknown>)
   );
 }
 
@@ -102,18 +99,14 @@ function creerBaseCritereHoraire(
   passage: Readonly<PassageVerdict>,
   isReglePropre: boolean,
 ): CritereVerdict {
-  const libelle = String(
-    ligne.libelle ?? ligne.libelleCondition ?? ligne.identifiant ?? donnee,
-  );
-  const sens = String(passage.sens ?? passage.passage ?? "");
-  const heure =
-    typeof passage.heurePassage === "string" ? passage.heurePassage : undefined;
+  const libelle = String(ligne.libelle ?? ligne.libelleCondition ?? ligne.identifiant ?? donnee);
+  const sens = String(passage.sens ?? passage.passage ?? '');
+  const heure = typeof passage.heurePassage === 'string' ? passage.heurePassage : undefined;
   return {
     libelle,
     donnee,
     zone: passage.zone !== undefined ? String(passage.zone) : undefined,
-    sentier:
-      passage.sentier !== undefined ? String(passage.sentier) : undefined,
+    sentier: passage.sentier !== undefined ? String(passage.sentier) : undefined,
     heure,
     heurePassage: heure,
     sens,
@@ -130,9 +123,7 @@ function isSentierFiltreExclu(
   sentierFiltre: string | undefined,
 ): boolean {
   return (
-    sentierFiltre !== undefined &&
-    ligne.sentier !== undefined &&
-    ligne.sentier !== sentierFiltre
+    sentierFiltre !== undefined && ligne.sentier !== undefined && ligne.sentier !== sentierFiltre
   );
 }
 
@@ -162,16 +153,11 @@ function evaluerUneLigneHoraire(
   },
 ): CritereVerdict | null {
   const donnee = ligne.donnee;
-  if (donnee === undefined || donnee.toLowerCase() === "pluierecente") {
+  if (donnee === undefined || donnee.toLowerCase() === 'pluierecente') {
     return null;
   }
   if (isSentierFiltreExclu(ligne, options.sentierFiltre)) return null;
-  const base = creerBaseCritereHoraire(
-    ligne,
-    donnee,
-    passage,
-    options.estReglePropre === true,
-  );
+  const base = creerBaseCritereHoraire(ligne, donnee, passage, options.estReglePropre === true);
   if (isPassageHeureAbsente(passage) || options.previsionAbsente) {
     return {
       ...base,
@@ -183,7 +169,7 @@ function evaluerUneLigneHoraire(
     };
   }
   const { operateur, seuil } = ligne;
-  if (operateur === undefined || typeof seuil !== "number") return null;
+  if (operateur === undefined || typeof seuil !== 'number') return null;
   const valeur = lireValeurHoraire(donnee, passage);
   if (valeur === null) {
     return {
@@ -249,19 +235,16 @@ function evaluerUneLignePluie(
   },
 ): CritereVerdict | null {
   if (isSentierFiltreExclu(ligne, options.sentierFiltre)) return null;
-  const parZone = (contexte as Readonly<Record<string, unknown>>)
-    .pluieRecenteParZone;
-  const fenetre =
-    typeof ligne.fenetreHeures === "number" ? ligne.fenetreHeures : 48;
-  const cumul =
-    parZone === null ? null : cumulPluieRecenteZone(contexte, zone, fenetre);
+  const parZone = (contexte as Readonly<Record<string, unknown>>).pluieRecenteParZone;
+  const fenetre = typeof ligne.fenetreHeures === 'number' ? ligne.fenetreHeures : 48;
+  const cumul = parZone === null ? null : cumulPluieRecenteZone(contexte, zone, fenetre);
   const base = {
-    libelle: String(ligne.libelle ?? ligne.libelleCondition ?? "pluie récente"),
-    donnee: "pluieRecente",
+    libelle: String(ligne.libelle ?? ligne.libelleCondition ?? 'pluie récente'),
+    donnee: 'pluieRecente',
     zone,
     sentier: options.sentierParZone?.[zone] ?? ligne.sentier,
     estReglePropreSentier: options.estReglePropre === true,
-    motif: "pluie récente",
+    motif: 'pluie récente',
   };
   if (cumul === null) {
     return {
@@ -271,8 +254,8 @@ function evaluerUneLignePluie(
     };
   }
   const seuil = ligne.seuil;
-  if (typeof seuil !== "number") return null;
-  if (!comparerSeuil(cumul, ligne.operateur ?? ">=", seuil)) return null;
+  if (typeof seuil !== 'number') return null;
+  if (!comparerSeuil(cumul, ligne.operateur ?? '>=', seuil)) return null;
   return {
     ...base,
     issue: ISSUE_REGLE_DECLENCHEE,
@@ -302,9 +285,7 @@ export function evaluerPluieRecente(
   },
 ): CritereVerdict[] {
   const criteres: CritereVerdict[] = [];
-  const lignesPluie = lignes.filter(
-    (l) => String(l.donnee ?? "").toLowerCase() === "pluierecente",
-  );
+  const lignesPluie = lignes.filter((l) => String(l.donnee ?? '').toLowerCase() === 'pluierecente');
   if (lignesPluie.length === 0) return criteres;
   for (const zone of zones) {
     for (const ligne of lignesPluie) {
@@ -324,6 +305,6 @@ export function evaluerPluieRecente(
  * @returns Nombre ou `null`.
  */
 function nombreOuNull(valeur: unknown): number | null {
-  if (typeof valeur === "number" && Number.isFinite(valeur)) return valeur;
+  if (typeof valeur === 'number' && Number.isFinite(valeur)) return valeur;
   return null;
 }

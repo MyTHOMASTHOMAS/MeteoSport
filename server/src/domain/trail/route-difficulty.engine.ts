@@ -8,17 +8,17 @@
 import {
   SENS_PASSAGE_ALLER,
   TYPE_SORTIE_ALLER_RETOUR,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
 /** Valeur retournée pour un parcours dont aucun sentier n'est coté. */
-export const DIFFICULTE_NON_RENSEIGNEE = "non_renseignee" as const;
+export const DIFFICULTE_NON_RENSEIGNEE = 'non_renseignee' as const;
 
 /** Valeur retournée sur un passage dont le sentier est sans cotation. */
-export const COTATION_NON_RENSEIGNEE = "cotation_non_renseignee" as const;
+export const COTATION_NON_RENSEIGNEE = 'cotation_non_renseignee' as const;
 
 /** Mention indicative exigée par `SPEC-TRAIL-06` AC-1. */
 export const MENTION_DIFFICULTE_DEDUITE =
-  "difficulté déduite de la cotation officielle la plus élevée des sentiers empruntés" as const;
+  'difficulté déduite de la cotation officielle la plus élevée des sentiers empruntés' as const;
 
 /** Passage d'entrée pour le calcul de difficulté d'un parcours. */
 export type PassageEntreeDifficulte = Readonly<{
@@ -77,8 +77,8 @@ function estCotationAbsente(cotation: string | null | undefined): boolean {
   return (
     nettoye === COTATION_NON_RENSEIGNEE ||
     nettoye === DIFFICULTE_NON_RENSEIGNEE ||
-    nettoye === "non renseignée" ||
-    nettoye === "cotation non renseignée"
+    nettoye === 'non renseignée' ||
+    nettoye === 'cotation non renseignée'
   );
 }
 
@@ -92,22 +92,18 @@ function estCotationAbsente(cotation: string | null | undefined): boolean {
  */
 const ORDRE_COTATION_FR: Readonly<Record<string, number>> = Object.freeze({
   tres_facile: 0,
-  "très facile": 0,
+  'très facile': 0,
   facile: 1,
   moyen: 2,
   moyenne: 2,
   difficile: 3,
   tres_difficile: 4,
-  "très difficile": 4,
+  'très difficile': 4,
   extreme: 5,
   extrême: 5,
 });
 
-function comparerCotation(
-  a: string,
-  b: string,
-  echelle: readonly string[],
-): number {
+function comparerCotation(a: string, b: string, echelle: readonly string[]): number {
   const indexA = echelle.indexOf(a);
   const indexB = echelle.indexOf(b);
   if (indexA !== -1 && indexB !== -1) {
@@ -140,9 +136,7 @@ function analyserPassages(passages: readonly PassageEntreeDifficulte[]): {
 
   for (const passage of passages) {
     const absente = estCotationAbsente(passage.cotation);
-    const cotationTexte = absente
-      ? COTATION_NON_RENSEIGNEE
-      : String(passage.cotation).trim();
+    const cotationTexte = absente ? COTATION_NON_RENSEIGNEE : String(passage.cotation).trim();
     if (absente) {
       sansCotationSet.add(passage.sentierId);
     } else {
@@ -177,21 +171,18 @@ function analyserPassages(passages: readonly PassageEntreeDifficulte[]): {
 export function determinerDifficulteParcours(
   entree: EntreeDifficulteParcours,
 ): ResultatDifficulteParcours {
-  const { passagesResultat, cotationsValides, sentiersSansCotation } =
-    analyserPassages(entree.passages);
+  const { passagesResultat, cotationsValides, sentiersSansCotation } = analyserPassages(
+    entree.passages,
+  );
 
   const aucunCote = cotationsValides.length === 0;
-  const allerRetour =
-    entree.allerRetour === true ||
-    entree.typeSortie === TYPE_SORTIE_ALLER_RETOUR;
+  const allerRetour = entree.allerRetour === true || entree.typeSortie === TYPE_SORTIE_ALLER_RETOUR;
   void allerRetour;
 
   let difficulte: string = DIFFICULTE_NON_RENSEIGNEE;
   if (!aucunCote) {
     difficulte = cotationsValides.reduce((max, courante) =>
-      comparerCotation(courante, max, entree.echelleCotation) > 0
-        ? courante
-        : max,
+      comparerCotation(courante, max, entree.echelleCotation) > 0 ? courante : max,
     );
   }
 
@@ -201,7 +192,7 @@ export function determinerDifficulteParcours(
     sentiersSansCotation.length === 0
       ? null
       : calculPartiel
-        ? `Calcul partiel : cotation non renseignée pour ${sentiersSansCotation.join(", ")}`
+        ? `Calcul partiel : cotation non renseignée pour ${sentiersSansCotation.join(', ')}`
         : "Difficulté non renseignée : aucun sentier du parcours n'est coté";
 
   return Object.freeze({
@@ -214,8 +205,8 @@ export function determinerDifficulteParcours(
     mention: mentionDifficulteDedduite ? MENTION_DIFFICULTE_DEDUITE : null,
     typeMention: mentionDifficulteDedduite
       ? calculPartiel
-        ? "difficulte_deduite_partielle"
-        : "difficulte_deduite"
+        ? 'difficulte_deduite_partielle'
+        : 'difficulte_deduite'
       : null,
     signalement,
   });

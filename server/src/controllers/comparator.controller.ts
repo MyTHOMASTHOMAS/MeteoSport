@@ -4,20 +4,17 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { schemaDemandeComparateur } from "@meteosport/shared/schemas/comparator.schema.js";
+import { schemaDemandeComparateur } from '@meteosport/shared/schemas/comparator.schema.js';
 
-import type { ServiceComparateur } from "../services/comp/comparator.service.js";
-import {
-  ErreurRequeteInvalide,
-  MESSAGE_REQUETE_INVALIDE,
-} from "../utils/app-error.utils.js";
+import type { ServiceComparateur } from '../services/comp/comparator.service.js';
+import { ErreurRequeteInvalide, MESSAGE_REQUETE_INVALIDE } from '../utils/app-error.utils.js';
 
 /** Dépendances injectées du contrôleur du comparateur (`SRV-CTL-008`). */
 export interface DependancesControleurComparateur {
   /** Service de comparaison trail / pêche. */
-  readonly serviceComparateur: Pick<ServiceComparateur, "comparer">;
+  readonly serviceComparateur: Pick<ServiceComparateur, 'comparer'>;
 }
 
 /** Gestionnaires Express exposés par le contrôleur du comparateur. */
@@ -34,11 +31,11 @@ export interface ControleurComparateur {
  */
 function extraireCompteIdSession(req: Request): string | null {
   const sessionObjet: unknown = req.session;
-  if (sessionObjet === null || typeof sessionObjet !== "object") {
+  if (sessionObjet === null || typeof sessionObjet !== 'object') {
     return null;
   }
-  const valeur: unknown = Reflect.get(sessionObjet, "compteId");
-  return typeof valeur === "string" && valeur.length > 0 ? valeur : null;
+  const valeur: unknown = Reflect.get(sessionObjet, 'compteId');
+  return typeof valeur === 'string' && valeur.length > 0 ? valeur : null;
 }
 
 /**
@@ -69,9 +66,7 @@ export function creerControleurComparateur(
   const comparer = envelopperAsync(async (req, res) => {
     const corps = schemaDemandeComparateur.safeParse(req.body as unknown);
     if (!corps.success) {
-      throw new ErreurRequeteInvalide(
-        corps.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE,
-      );
+      throw new ErreurRequeteInvalide(corps.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE);
     }
 
     const compteId = extraireCompteIdSession(req);

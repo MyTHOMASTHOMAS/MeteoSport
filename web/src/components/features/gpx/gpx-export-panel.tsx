@@ -5,20 +5,17 @@
  *
  * @packageDocumentation
  */
-import type { TypeTrajet } from "@meteosport/shared/constants/trail.constants.js";
-import type {
-  RappelValidation,
-  SentierRappele,
-} from "@meteosport/shared/types/gpx.types.js";
-import type { JSX } from "react";
+import type { TypeTrajet } from '@meteosport/shared/constants/trail.constants.js';
+import type { RappelValidation, SentierRappele } from '@meteosport/shared/types/gpx.types.js';
+import type { JSX } from 'react';
 
-import { useGpxExport } from "../../../hooks/use-gpx-export.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { Card } from "../../ui/card.js";
-import { ActiveAlerts } from "../alerts/active-alerts.js";
-import { AdvisedRouteCard } from "../trail/advised-route-card.js";
-import styles from "./gpx-features.module.css";
+import { useGpxExport } from '../../../hooks/use-gpx-export.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { Card } from '../../ui/card.js';
+import { ActiveAlerts } from '../alerts/active-alerts.js';
+import { AdvisedRouteCard } from '../trail/advised-route-card.js';
+import styles from './gpx-features.module.css';
 
 /** Propriétés du composant {@link GpxExportPanel}. */
 export interface GpxExportPanelProps {
@@ -62,30 +59,14 @@ function renderRappelConfirmation(
             {rappel.alertePrioritaire.message}
           </AlertBanner>
         ) : null}
-        {renderSentiersRappeles(
-          "Sentiers fermés ou désactivés :",
-          rappel.sentiersDesactives,
-        )}
-        {renderSentiersRappeles(
-          "Sentiers à état inconnu :",
-          rappel.sentiersEtatInconnu,
-        )}
+        {renderSentiersRappeles('Sentiers fermés ou désactivés :', rappel.sentiersDesactives)}
+        {renderSentiersRappeles('Sentiers à état inconnu :', rappel.sentiersEtatInconnu)}
         <ActiveAlerts alertes={rappel.alertes} />
         <div className={styles.actions}>
-          <Button
-            type="button"
-            variant="primary"
-            isDisabled={isEnCours}
-            onClick={onConfirmer}
-          >
+          <Button type="button" variant="primary" isDisabled={isEnCours} onClick={onConfirmer}>
             Confirmer et valider
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            isDisabled={isEnCours}
-            onClick={onAnnuler}
-          >
+          <Button type="button" variant="secondary" isDisabled={isEnCours} onClick={onAnnuler}>
             Annuler
           </Button>
         </div>
@@ -106,9 +87,7 @@ export function GpxExportPanel(props: GpxExportPanelProps): JSX.Element {
   return (
     <Card title="Export GPX">
       <div className={styles.section} data-testid="gpx-export-panel">
-        {gpx.erreur ? (
-          <AlertBanner tone="danger">{gpx.erreur}</AlertBanner>
-        ) : null}
+        {gpx.erreur ? <AlertBanner tone="danger">{gpx.erreur}</AlertBanner> : null}
 
         {gpx.avertissements.map((avert, idx) => (
           <AlertBanner key={`gpx-avert-${idx}`} tone="warning">
@@ -126,9 +105,7 @@ export function GpxExportPanel(props: GpxExportPanelProps): JSX.Element {
           : null}
 
         {gpx.traceValide ? (
-          <p className={styles.metaText}>
-            Tracé validé : {gpx.traceValide.nomParcours}
-          </p>
+          <p className={styles.metaText}>Tracé validé : {gpx.traceValide.nomParcours}</p>
         ) : null}
 
         <div className={styles.actions}>
@@ -146,9 +123,7 @@ export function GpxExportPanel(props: GpxExportPanelProps): JSX.Element {
               type="button"
               variant="primary"
               isDisabled={gpx.isTelechargementEnCours}
-              onClick={() =>
-                void gpx.telecharger(gpx.rappelConfirmation !== null)
-              }
+              onClick={() => void gpx.telecharger(gpx.rappelConfirmation !== null)}
             >
               Télécharger le fichier .gpx
             </Button>

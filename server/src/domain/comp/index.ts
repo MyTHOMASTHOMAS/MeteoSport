@@ -8,7 +8,7 @@
  * @packageDocumentation
  */
 
-export { comparerActivites } from "./comparator.engine.js";
+export { comparerActivites } from './comparator.engine.js';
 
 export type {
   AlertePrioritaireComparateur,
@@ -25,4 +25,4 @@ export type {
   ResultatComparateurDomaine,
   SecteurComparateur,
   VigilanceComparateur,
-} from "./comparator.types.js";
+} from './comparator.types.js';

@@ -15,34 +15,33 @@ import {
   VIGILANCE_ROUGE,
   VIGILANCE_VERTE,
   type NiveauVigilance,
-} from "@meteosport/shared/constants/weather.constants.js";
-import { z } from "zod";
+} from '@meteosport/shared/constants/weather.constants.js';
+import { z } from 'zod';
 
-import type { Horloge } from "../../types/clock.types.js";
+import type { Horloge } from '../../types/clock.types.js';
 import type {
   ReponseSourceDatee,
   SecteurCollecte,
   SourceExterne,
-} from "../../types/weather-source.types.js";
-import { ErreurCollecteSource, type ClientHttpJson } from "./http-json.lib.js";
+} from '../../types/weather-source.types.js';
+import { ErreurCollecteSource, type ClientHttpJson } from './http-json.lib.js';
 
 /** Code MPD de la source. */
-const SOURCE_ID = "meteo-france-vigilance";
+const SOURCE_ID = 'meteo-france-vigilance';
 
 /** Identifiant départemental La Réunion dans le flux Outre-mer (`ADR-005`). */
-const ZONE_ID_REUNION = "974";
+const ZONE_ID_REUNION = '974';
 
 /** Domaine du flux Outre-mer pour La Réunion. */
-const DOMAIN_REUNION = "REUNION";
+const DOMAIN_REUNION = 'REUNION';
 
 /** Correspondance `color_id` Météo-France → niveau applicatif. */
-const NIVEAU_PAR_COLOR_ID: Readonly<Record<number, NiveauVigilance>> =
-  Object.freeze({
-    1: VIGILANCE_VERTE,
-    2: VIGILANCE_JAUNE,
-    3: VIGILANCE_ORANGE,
-    4: VIGILANCE_ROUGE,
-  });
+const NIVEAU_PAR_COLOR_ID: Readonly<Record<number, NiveauVigilance>> = Object.freeze({
+  1: VIGILANCE_VERTE,
+  2: VIGILANCE_JAUNE,
+  3: VIGILANCE_ORANGE,
+  4: VIGILANCE_ROUGE,
+});
 
 /** Options du fournisseur vigilance. */
 export interface OptionsMeteoFranceVigilance {
@@ -115,7 +114,7 @@ const schemaReponseVigilance = z.object({
  * @returns URL sans slash final.
  */
 function normaliserBaseUrl(baseUrl: string): string {
-  return baseUrl.replace(/\/+$/u, "");
+  return baseUrl.replace(/\/+$/u, '');
 }
 
 /**
@@ -129,9 +128,9 @@ function versUtcIso(brut: string): string {
   const date = new Date(brut);
   if (Number.isNaN(date.getTime())) {
     throw new ErreurCollecteSource({
-      code: "reponse_illisible",
+      code: 'reponse_illisible',
       sourceId: SOURCE_ID,
-      message: "Horodatage de vigilance illisible.",
+      message: 'Horodatage de vigilance illisible.',
     });
   }
   return date.toISOString();
@@ -148,9 +147,9 @@ function niveauDepuisColorId(colorId: number): NiveauVigilance {
   const niveau = NIVEAU_PAR_COLOR_ID[colorId];
   if (niveau === undefined || !NIVEAUX_VIGILANCE.includes(niveau)) {
     throw new ErreurCollecteSource({
-      code: "reponse_illisible",
+      code: 'reponse_illisible',
       sourceId: SOURCE_ID,
-      message: "Niveau de vigilance illisible.",
+      message: 'Niveau de vigilance illisible.',
     });
   }
   return niveau;
@@ -163,10 +162,7 @@ function niveauDepuisColorId(colorId: number): NiveauVigilance {
  * @param aliasSource - Alias éventuel du secteur collecté.
  * @returns `true` si le timelaps est conservé.
  */
-function isTimelapsReunion(
-  zoneId: string,
-  aliasSource: string | undefined,
-): boolean {
+function isTimelapsReunion(zoneId: string, aliasSource: string | undefined): boolean {
   if (zoneId === ZONE_ID_REUNION || zoneId === DOMAIN_REUNION) {
     return true;
   }
@@ -181,7 +177,7 @@ function isTimelapsReunion(
  * @returns Vigilances figées.
  */
 function convertirVigilances(
-  periods: z.infer<typeof schemaReponseVigilance>["periods"],
+  periods: z.infer<typeof schemaReponseVigilance>['periods'],
   aliasSource: string | undefined,
 ): readonly VigilanceConvertie[] {
   const resultat: VigilanceConvertie[] = [];
@@ -226,25 +222,20 @@ function convertirReponse(
   const parse = schemaReponseVigilance.safeParse(brut);
   if (!parse.success) {
     throw new ErreurCollecteSource({
-      code: "reponse_illisible",
+      code: 'reponse_illisible',
       sourceId: SOURCE_ID,
-      message: "Réponse vigilance Météo-France illisible.",
+      message: 'Réponse vigilance Météo-France illisible.',
     });
   }
 
   const updateTime = parse.data.update_time;
-  const hasDateProducteur =
-    typeof updateTime === "string" && updateTime.trim().length > 0;
-  const dateMiseAJour = hasDateProducteur
-    ? versUtcIso(updateTime)
-    : dateReception;
+  const hasDateProducteur = typeof updateTime === 'string' && updateTime.trim().length > 0;
+  const dateMiseAJour = hasDateProducteur ? versUtcIso(updateTime) : dateReception;
 
   return Object.freeze({
     dateMiseAJour,
     dateReception,
-    natureDate: hasDateProducteur
-      ? NATURE_DATE_PRODUCTEUR
-      : NATURE_DATE_RECEPTION,
+    natureDate: hasDateProducteur ? NATURE_DATE_PRODUCTEUR : NATURE_DATE_RECEPTION,
     donnees: Object.freeze({
       element: secteur.nom,
       zoneId: secteur.id,
@@ -264,7 +255,7 @@ function convertirReponse(
 export function creerMeteoFranceVigilanceProvider(
   options: OptionsMeteoFranceVigilance,
 ): SourceExterne<DonneesMeteoFranceVigilance> {
-  if (options.cleApi.trim() === "") {
+  if (options.cleApi.trim() === '') {
     throw new RangeError("Clé d'API Météo-France manquante.");
   }
 
@@ -275,7 +266,7 @@ export function creerMeteoFranceVigilanceProvider(
 
   return Object.freeze({
     id: SOURCE_ID,
-    typeDonnee: "vigilances",
+    typeDonnee: 'vigilances',
     collecter: async (
       secteur: SecteurCollecte,
     ): Promise<ReponseSourceDatee<DonneesMeteoFranceVigilance>> => {

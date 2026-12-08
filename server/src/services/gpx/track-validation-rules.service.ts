@@ -11,25 +11,25 @@ import {
   TYPE_TRAJET_CHOISI,
   TYPE_TRAJET_CONSEILLE,
   type TypeTrajet,
-} from "@meteosport/shared/constants/trail.constants.js";
-import type { RappelValidation } from "@meteosport/shared/types/gpx.types.js";
-import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
-import type { CriteresRecherche } from "@meteosport/shared/types/trail-search.types.js";
-import type { AlertePrioritaire } from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/constants/trail.constants.js';
+import type { RappelValidation } from '@meteosport/shared/types/gpx.types.js';
+import type { Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type { CriteresRecherche } from '@meteosport/shared/types/trail-search.types.js';
+import type { AlertePrioritaire } from '@meteosport/shared/types/weather.types.js';
 import {
   NATURE_DATE_PRODUCTEUR,
   VIGILANCE_ROUGE,
   type NiveauVigilance,
-} from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
 
 import type {
   AlertePrioritaireValidationGpx,
   RappelValidationGpx,
-} from "../../domain/gpx/index.js";
-import type { AreteTraceValide } from "../../types/http.types.js";
-import type { SentierStocke } from "../../types/referential-repository.types.js";
-import type { DependancesReevaluationGpx } from "./gpx-revaluation.service.js";
-import type { DerniereRechercheSession } from "../../types/gpx-session.types.js";
+} from '../../domain/gpx/index.js';
+import type { AreteTraceValide } from '../../types/http.types.js';
+import type { SentierStocke } from '../../types/referential-repository.types.js';
+import type { DependancesReevaluationGpx } from './gpx-revaluation.service.js';
+import type { DerniereRechercheSession } from '../../types/gpx-session.types.js';
 
 /**
  * Sélectionne le trajet candidat dans la dernière recherche en session.
@@ -57,10 +57,7 @@ export function selectionnerTrajetCandidat(
   return null;
 }
 
-function distanceCarreCoord(
-  a: readonly number[],
-  b: readonly number[],
-): number {
+function distanceCarreCoord(a: readonly number[], b: readonly number[]): number {
   const dx = (a[0] ?? 0) - (b[0] ?? 0);
   const dy = (a[1] ?? 0) - (b[1] ?? 0);
   return dx * dx + dy * dy;
@@ -69,20 +66,20 @@ function distanceCarreCoord(
 function determinerSensArete(
   coordsTroncon: readonly (readonly number[])[],
   sentier: SentierStocke | null,
-): "direct" | "inverse" {
+): 'direct' | 'inverse' {
   const debutTroncon = coordsTroncon[0];
   const coordsSentier = sentier?.trace.coordinates;
   if (!debutTroncon || !coordsSentier || coordsSentier.length < 2) {
-    return "direct";
+    return 'direct';
   }
   const debutSentier = coordsSentier[0];
   const finSentier = coordsSentier.at(-1);
   if (!debutSentier || !finSentier) {
-    return "direct";
+    return 'direct';
   }
   const dDebut = distanceCarreCoord(debutTroncon, debutSentier);
   const dFin = distanceCarreCoord(debutTroncon, finSentier);
-  return dDebut <= dFin ? "direct" : "inverse";
+  return dDebut <= dFin ? 'direct' : 'inverse';
 }
 
 /**
@@ -94,13 +91,10 @@ function determinerSensArete(
  */
 export async function extraireAretesOrientees(
   trajet: Trajet,
-  lireSentier: DependancesReevaluationGpx["depotReferentiel"]["lireSentier"],
+  lireSentier: DependancesReevaluationGpx['depotReferentiel']['lireSentier'],
 ): Promise<readonly AreteTraceValide[]> {
-  const tronconsAller = trajet.troncons.filter(
-    (t) => t.sens === SENS_PASSAGE_ALLER,
-  );
-  const sourceTroncons =
-    tronconsAller.length > 0 ? tronconsAller : trajet.troncons;
+  const tronconsAller = trajet.troncons.filter((t) => t.sens === SENS_PASSAGE_ALLER);
+  const sourceTroncons = tronconsAller.length > 0 ? tronconsAller : trajet.troncons;
   const aretes: AreteTraceValide[] = [];
   for (const troncon of sourceTroncons) {
     if (aretes.at(-1)?.sentierId === troncon.sentierId) {
@@ -120,8 +114,7 @@ function mapperAlertePrioritaire(
   if (!alerte) {
     return null;
   }
-  const niveau: NiveauVigilance =
-    alerte.niveau === VIGILANCE_ROUGE ? VIGILANCE_ROUGE : "orange";
+  const niveau: NiveauVigilance = alerte.niveau === VIGILANCE_ROUGE ? VIGILANCE_ROUGE : 'orange';
   return {
     message: alerte.message,
     vigilances: [
@@ -158,24 +151,18 @@ export function mapperRappelContrat(
     sentiersDesactives: [...rappel.sentiersDesactives],
     sentiersEtatInconnu: [...rappel.sentiersEtatInconnu],
     alertes: trajet.sentiers.flatMap((s) => s.alertes),
-    alertePrioritaire: mapperAlertePrioritaire(
-      rappel.alertePrioritaire,
-      dateDonnee,
-    ),
+    alertePrioritaire: mapperAlertePrioritaire(rappel.alertePrioritaire, dateDonnee),
     message: rappel.message,
   };
 }
 
-const MOTIF_UUID_POINT =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MOTIF_UUID_POINT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function extraireNomPoint(
-  point: CriteresRecherche["depart"] | undefined,
-): string | null {
+function extraireNomPoint(point: CriteresRecherche['depart'] | undefined): string | null {
   if (!point) {
     return null;
   }
-  if (point.type === "position") {
+  if (point.type === 'position') {
     const libelle = point.libelle?.trim();
     return libelle ? libelle : null;
   }
@@ -188,7 +175,7 @@ function extraireNomPoint(
 
 function extraireBorneNomSentier(
   nom: string | undefined,
-  cote: "debut" | "fin",
+  cote: 'debut' | 'fin',
   repli: string,
 ): string {
   const propre = nom?.trim();
@@ -196,11 +183,11 @@ function extraireBorneNomSentier(
     return repli;
   }
   const parties = propre
-    .split("→")
+    .split('→')
     .map((partie) => partie.trim())
     .filter((partie) => partie.length > 0);
   if (parties.length >= 2) {
-    return (cote === "debut" ? parties[0] : parties.at(-1)) ?? repli;
+    return (cote === 'debut' ? parties[0] : parties.at(-1)) ?? repli;
   }
   return propre;
 }
@@ -232,16 +219,8 @@ export function construireLibellesParcours(
       nomParcours: `${departNomme} → ${arriveeNommee}`,
     };
   }
-  const nomDepart = extraireBorneNomSentier(
-    trajet.sentiers[0]?.nom,
-    "debut",
-    "depart",
-  );
-  const nomArrivee = extraireBorneNomSentier(
-    trajet.sentiers.at(-1)?.nom,
-    "fin",
-    "arrivee",
-  );
+  const nomDepart = extraireBorneNomSentier(trajet.sentiers[0]?.nom, 'debut', 'depart');
+  const nomArrivee = extraireBorneNomSentier(trajet.sentiers.at(-1)?.nom, 'fin', 'arrivee');
   return {
     nomDepart,
     nomArrivee,

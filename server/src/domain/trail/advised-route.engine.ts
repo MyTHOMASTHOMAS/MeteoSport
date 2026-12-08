@@ -11,12 +11,12 @@ import {
   distanceHaversineM,
   evaluerAdmissibiliteCandidat,
   resoudreTypeSortie,
-} from "./advised-route.helper.js";
+} from './advised-route.helper.js';
 import type {
   CandidatEcarte,
   CandidatTrajetConseille,
   EntreeTrajetConseille,
-} from "./advised-route.types.js";
+} from './advised-route.types.js';
 
 export type {
   CandidatEcarte,
@@ -24,15 +24,13 @@ export type {
   EntreeTrajetConseille,
   PassageTrajetConseille,
   PointGeoSimple,
-} from "./advised-route.types.js";
+} from './advised-route.types.js';
 
 /** Libellé indicatif lorsque le sentier désactivé est hors panel pilote. */
-export const MESSAGE_HORS_PANEL =
-  "trajet conseillé non disponible pour ce parcours" as const;
+export const MESSAGE_HORS_PANEL = 'trajet conseillé non disponible pour ce parcours' as const;
 
 /** Libellé indicatif lorsqu'aucun candidat du panel pilote n'est valide. */
-export const MESSAGE_AUCUN_CANDIDAT =
-  "aucun trajet conseillé disponible" as const;
+export const MESSAGE_AUCUN_CANDIDAT = 'aucun trajet conseillé disponible' as const;
 
 /** Trajet conseillé sélectionné avec ses métadonnées de classement. */
 export type TrajetConseilleSelectionne = CandidatTrajetConseille &
@@ -48,11 +46,11 @@ export type TrajetConseilleSelectionne = CandidatTrajetConseille &
 export type ResultatTrajetConseille = Readonly<{
   declenche: boolean;
   issue:
-    | "aucun_sentier_desactive"
-    | "non_disponible_parcours"
-    | "aucun_trajet_conseille"
-    | "trajet_conseille";
-  typeMessage: "non_disponible_parcours" | "aucun_trajet_conseille" | null;
+    | 'aucun_sentier_desactive'
+    | 'non_disponible_parcours'
+    | 'aucun_trajet_conseille'
+    | 'trajet_conseille';
+  typeMessage: 'non_disponible_parcours' | 'aucun_trajet_conseille' | null;
   message: string | null;
   trajetConseille: TrajetConseilleSelectionne | null;
   verdict: string | null;
@@ -69,7 +67,7 @@ const RANG_VERDICT: Readonly<Record<string, number>> = {
 };
 
 function rangVerdict(verdict: unknown): number {
-  if (typeof verdict !== "string") return 1;
+  if (typeof verdict !== 'string') return 1;
   return RANG_VERDICT[verdict] ?? 1;
 }
 
@@ -116,8 +114,8 @@ function comparerCandidats(a: CandidatEvalue, b: CandidatEvalue): number {
   if (a.distanceM !== b.distanceM) {
     return a.distanceM - b.distanceM;
   }
-  const idA = a.candidat.parcoursId ?? a.candidat.id ?? "";
-  const idB = b.candidat.parcoursId ?? b.candidat.id ?? "";
+  const idA = a.candidat.parcoursId ?? a.candidat.id ?? '';
+  const idB = b.candidat.parcoursId ?? b.candidat.id ?? '';
   return idA.localeCompare(idB);
 }
 
@@ -129,17 +127,14 @@ function comparerCandidats(a: CandidatEvalue, b: CandidatEvalue): number {
  * @param retenu - Candidat retenu.
  * @returns Code du motif.
  */
-function motifDepartage(
-  perdant: CandidatEvalue,
-  retenu: CandidatEvalue,
-): string {
-  if (perdant.rangVerdict !== retenu.rangVerdict) return "verdict_inferieur";
+function motifDepartage(perdant: CandidatEvalue, retenu: CandidatEvalue): string {
+  if (perdant.rangVerdict !== retenu.rangVerdict) return 'verdict_inferieur';
   if (perdant.conserveExtremites !== retenu.conserveExtremites) {
-    return "extremites_non_conservees";
+    return 'extremites_non_conservees';
   }
-  if (perdant.sansAlerte !== retenu.sansAlerte) return "alerte_active";
-  if (perdant.distanceM !== retenu.distanceM) return "distance_superieure";
-  return "egalite_identifiant";
+  if (perdant.sansAlerte !== retenu.sansAlerte) return 'alerte_active';
+  if (perdant.distanceM !== retenu.distanceM) return 'distance_superieure';
+  return 'egalite_identifiant';
 }
 
 /**
@@ -184,7 +179,7 @@ function ecartNonAdmissible(
   }>,
 ): CandidatEcarte {
   return Object.freeze({
-    parcoursId: candidat.parcoursId ?? candidat.id ?? "",
+    parcoursId: candidat.parcoursId ?? candidat.id ?? '',
     nom: candidat.nom ?? null,
     motif: evaluation.motif,
     ...(evaluation.sentierId === undefined
@@ -203,9 +198,7 @@ function ecartNonAdmissible(
  */
 function classerCandidats(
   entree: EntreeTrajetConseille,
-  sentiersDesactives: ReturnType<
-    typeof analyserDeclenchement
-  >["sentiersDesactives"],
+  sentiersDesactives: ReturnType<typeof analyserDeclenchement>['sentiersDesactives'],
 ): {
   readonly meilleur: CandidatEvalue | undefined;
   readonly candidatsEcartes: readonly CandidatEcarte[];
@@ -218,17 +211,12 @@ function classerCandidats(
     if (candidat.horsPanel === true || candidat.dansPanelPilote === false) {
       continue;
     }
-    const evaluation = evaluerAdmissibiliteCandidat(
-      candidat,
-      entree,
-      sentiersDesactives,
-    );
+    const evaluation = evaluerAdmissibiliteCandidat(candidat, entree, sentiersDesactives);
     if (!evaluation.admissible) {
       ecartes.push(ecartNonAdmissible(candidat, evaluation));
       continue;
     }
-    const ids =
-      candidat.sentierIds ?? (candidat.sentierId ? [candidat.sentierId] : []);
+    const ids = candidat.sentierIds ?? (candidat.sentierId ? [candidat.sentierId] : []);
     const alertes = alertesActivesPourSentiers(entree, ids, candidat.alertes);
     admissibles.push({
       candidat,
@@ -243,7 +231,7 @@ function classerCandidats(
   for (const perdant of perdants) {
     ecartes.push(
       Object.freeze({
-        parcoursId: perdant.candidat.parcoursId ?? perdant.candidat.id ?? "",
+        parcoursId: perdant.candidat.parcoursId ?? perdant.candidat.id ?? '',
         nom: perdant.candidat.nom ?? null,
         motif: motifDepartage(perdant, meilleur!),
       }),
@@ -264,16 +252,13 @@ function classerCandidats(
  * @param entree - Trajet choisi, filtres, états, alertes et candidats du panel.
  * @returns Trajet conseillé retenu ou message d'absence/indisponibilité.
  */
-export function choisirTrajetConseille(
-  entree: EntreeTrajetConseille,
-): ResultatTrajetConseille {
-  const { aSentierDesactive, dansPanelPilote, sentiersDesactives } =
-    analyserDeclenchement(entree);
+export function choisirTrajetConseille(entree: EntreeTrajetConseille): ResultatTrajetConseille {
+  const { aSentierDesactive, dansPanelPilote, sentiersDesactives } = analyserDeclenchement(entree);
   const aucun: readonly CandidatEcarte[] = Object.freeze([]);
   if (!aSentierDesactive) {
     return resultatSansTrajet({
       declenche: false,
-      issue: "aucun_sentier_desactive",
+      issue: 'aucun_sentier_desactive',
       message: null,
       candidatsEcartes: aucun,
     });
@@ -281,19 +266,16 @@ export function choisirTrajetConseille(
   if (!dansPanelPilote) {
     return resultatSansTrajet({
       declenche: true,
-      issue: "non_disponible_parcours",
+      issue: 'non_disponible_parcours',
       message: MESSAGE_HORS_PANEL,
       candidatsEcartes: aucun,
     });
   }
-  const { meilleur, candidatsEcartes } = classerCandidats(
-    entree,
-    sentiersDesactives,
-  );
+  const { meilleur, candidatsEcartes } = classerCandidats(entree, sentiersDesactives);
   if (meilleur === undefined) {
     return resultatSansTrajet({
       declenche: true,
-      issue: "aucun_trajet_conseille",
+      issue: 'aucun_trajet_conseille',
       message: MESSAGE_AUCUN_CANDIDAT,
       candidatsEcartes,
     });
@@ -301,12 +283,10 @@ export function choisirTrajetConseille(
   const trace = Object.freeze({ candidatsEcartes });
 
   const verdict =
-    typeof meilleur.candidat.verdict === "string"
-      ? meilleur.candidat.verdict
-      : "favorable";
-  const avertissementARisque = verdict === "a_risque";
+    typeof meilleur.candidat.verdict === 'string' ? meilleur.candidat.verdict : 'favorable';
+  const avertissementARisque = verdict === 'a_risque';
   const typeSortie = resoudreTypeSortie(entree);
-  const parcoursId = meilleur.candidat.parcoursId ?? meilleur.candidat.id ?? "";
+  const parcoursId = meilleur.candidat.parcoursId ?? meilleur.candidat.id ?? '';
 
   const trajetConseille: TrajetConseilleSelectionne = Object.freeze({
     ...meilleur.candidat,
@@ -319,11 +299,9 @@ export function choisirTrajetConseille(
 
   return Object.freeze({
     declenche: true,
-    issue: "trajet_conseille",
+    issue: 'trajet_conseille',
     typeMessage: null,
-    message: avertissementARisque
-      ? "Avertissement : trajet conseillé jugé à risque"
-      : null,
+    message: avertissementARisque ? 'Avertissement : trajet conseillé jugé à risque' : null,
     trajetConseille,
     verdict,
     avertissementARisque,

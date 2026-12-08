@@ -15,7 +15,7 @@ import type {
   ResultatTempsParcours,
   TempsParTroncon,
   TronconCalcul,
-} from "./calculation-context.types.js";
+} from './calculation-context.types.js';
 import {
   coefficientDeniveleNegatif,
   coefficientDenivelePositif,
@@ -23,12 +23,12 @@ import {
   minutesDepuisEffort,
   profilEstDefautVma,
   resoudreAllure,
-} from "./travel-time-allure.helper.js";
-import { cumulerPassages } from "./travel-time-passage.helper.js";
+} from './travel-time-allure.helper.js';
+import { cumulerPassages } from './travel-time-passage.helper.js';
 
 /** Motif signalé quand les altitudes manquent. */
 const MOTIF_ALTITUDE_MANQUANTE =
-  "altitude manquante : temps non calculable (aucune altitude inventée)";
+  'altitude manquante : temps non calculable (aucune altitude inventée)';
 
 /**
  * Indique si un tronçon a des altitudes exploitables.
@@ -45,7 +45,7 @@ function hasAltitudes(troncon: Readonly<TronconCalcul>): boolean {
     return false;
   }
   return troncon.altitudes.every(
-    (altitude) => typeof altitude === "number" && Number.isFinite(altitude),
+    (altitude) => typeof altitude === 'number' && Number.isFinite(altitude),
   );
 }
 
@@ -55,12 +55,8 @@ function hasAltitudes(troncon: Readonly<TronconCalcul>): boolean {
  * @param profil - Profil du contexte.
  * @returns VMA finie, ou `null`.
  */
-function lireVma(profil: ContexteCalcul["profil"]): number | null {
-  if (
-    profil !== undefined &&
-    typeof profil.vma === "number" &&
-    Number.isFinite(profil.vma)
-  ) {
+function lireVma(profil: ContexteCalcul['profil']): number | null {
+  if (profil !== undefined && typeof profil.vma === 'number' && Number.isFinite(profil.vma)) {
     return profil.vma;
   }
   return null;
@@ -95,18 +91,15 @@ function estimerTroncon(
     });
   }
   const longueur =
-    typeof troncon.longueurKm === "number" &&
-    Number.isFinite(troncon.longueurKm)
+    typeof troncon.longueurKm === 'number' && Number.isFinite(troncon.longueurKm)
       ? troncon.longueurKm
       : 0;
   const dPlus =
-    typeof troncon.denivelePositifM === "number" &&
-    Number.isFinite(troncon.denivelePositifM)
+    typeof troncon.denivelePositifM === 'number' && Number.isFinite(troncon.denivelePositifM)
       ? troncon.denivelePositifM
       : 0;
   const dMoins =
-    typeof troncon.deniveleNegatifM === "number" &&
-    Number.isFinite(troncon.deniveleNegatifM)
+    typeof troncon.deniveleNegatifM === 'number' && Number.isFinite(troncon.deniveleNegatifM)
       ? troncon.deniveleNegatifM
       : 0;
   const effort = distanceEffortKm({
@@ -116,11 +109,7 @@ function estimerTroncon(
     coeffPos: params.coeffPos,
     coeffNeg: params.coeffNeg,
   });
-  const minutes = minutesDepuisEffort(
-    effort,
-    params.allureKmH,
-    params.garantitPlancher,
-  );
+  const minutes = minutesDepuisEffort(effort, params.allureKmH, params.garantitPlancher);
   return Object.freeze({
     identifiant: troncon.identifiant,
     tempsMinutes: minutes,
@@ -136,17 +125,14 @@ function estimerTroncon(
  * @returns VMA et drapeau `estDefaut`.
  */
 function resoudreVmaEffective(
-  profil: ContexteCalcul["profil"],
+  profil: ContexteCalcul['profil'],
   parametres: Readonly<ParametresCalcul>,
 ): { readonly vma: number | null; readonly estDefaut: boolean } {
   const vmaProfil = lireVma(profil);
   if (vmaProfil !== null) {
     return { vma: vmaProfil, estDefaut: profilEstDefautVma(profil) };
   }
-  if (
-    typeof parametres.vmaDefaut === "number" &&
-    Number.isFinite(parametres.vmaDefaut)
-  ) {
+  if (typeof parametres.vmaDefaut === 'number' && Number.isFinite(parametres.vmaDefaut)) {
     return { vma: parametres.vmaDefaut, estDefaut: true };
   }
   return { vma: null, estDefaut: profilEstDefautVma(profil) };
@@ -159,15 +145,13 @@ function resoudreVmaEffective(
  * @returns Temps par tronçon, total (`null` si manque d'altitude) et trace.
  * @throws {RangeError} Si le contexte ou l'allure est invalide.
  */
-export function calculerTempsParcours(
-  contexte: Readonly<ContexteCalcul>,
-): ResultatTempsParcours {
-  if (contexte === null || typeof contexte !== "object") {
-    throw new RangeError("contexte : objet attendu");
+export function calculerTempsParcours(contexte: Readonly<ContexteCalcul>): ResultatTempsParcours {
+  if (contexte === null || typeof contexte !== 'object') {
+    throw new RangeError('contexte : objet attendu');
   }
   const tronconsBruts = contexte.trajet?.troncons;
   if (!Array.isArray(tronconsBruts)) {
-    throw new RangeError("trajet.troncons : liste attendue");
+    throw new RangeError('trajet.troncons : liste attendue');
   }
   const troncons: readonly TronconCalcul[] = tronconsBruts;
   const parametres = contexte.parametres ?? {};
@@ -200,16 +184,13 @@ export function calculerTempsParcours(
   const tempsTotalMinutes = hasManque
     ? null
     : Math.round(
-        tempsParTroncon.reduce(
-          (somme, t) => somme + (t.tempsMinutes as number),
-          0,
-        ) * 1e9,
+        tempsParTroncon.reduce((somme, t) => somme + (t.tempsMinutes as number), 0) * 1e9,
       ) / 1e9;
 
   const avertissements: string[] = [];
   if (estDefaut) {
     avertissements.push(
-      "VMA absente : temps de parcours non personnalisé (allure déduite de la VMA par défaut)",
+      'VMA absente : temps de parcours non personnalisé (allure déduite de la VMA par défaut)',
     );
   }
   const signalements = hasManque
@@ -221,10 +202,10 @@ export function calculerTempsParcours(
           .filter((t) => t.tempsMinutes === null)
           .map((t) =>
             Object.freeze({
-              code: "altitude_manquante",
+              code: 'altitude_manquante',
               message: MOTIF_ALTITUDE_MANQUANTE,
               tronconId: t.identifiant,
-              champ: "altitude",
+              champ: 'altitude',
             }),
           ),
       )
@@ -259,25 +240,20 @@ export function calculerTempsParcours(
  * @returns Plages entrée–sortie, arrivée et signalements tardifs.
  * @throws {RangeError} Si départ ou durées manquent.
  */
-export function calculerHeuresPassage(
-  contexte: Readonly<ContexteCalcul>,
-): ResultatHeuresPassage {
-  if (contexte === null || typeof contexte !== "object") {
-    throw new RangeError("contexte : objet attendu");
+export function calculerHeuresPassage(contexte: Readonly<ContexteCalcul>): ResultatHeuresPassage {
+  if (contexte === null || typeof contexte !== 'object') {
+    throw new RangeError('contexte : objet attendu');
   }
-  if (typeof contexte.heureDepart !== "string") {
-    throw new RangeError("heureDepart : chaîne ISO attendue");
+  if (typeof contexte.heureDepart !== 'string') {
+    throw new RangeError('heureDepart : chaîne ISO attendue');
   }
   const troncons = contexte.trajet?.troncons;
   if (!Array.isArray(troncons) || troncons.length === 0) {
-    throw new RangeError("trajet.troncons : liste non vide attendue");
+    throw new RangeError('trajet.troncons : liste non vide attendue');
   }
   return cumulerPassages({
     heureDepart: contexte.heureDepart,
-    coucherSoleil:
-      typeof contexte.coucherSoleil === "string"
-        ? contexte.coucherSoleil
-        : undefined,
+    coucherSoleil: typeof contexte.coucherSoleil === 'string' ? contexte.coucherSoleil : undefined,
     troncons,
   });
 }

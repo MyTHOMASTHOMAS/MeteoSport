@@ -10,21 +10,21 @@ import {
   schemaJeuParametres,
   validerValeurParametre,
   type JeuParametres,
-} from "../../config/index.js";
-import { genererUuidV4 } from "../../libs/crypto/uuid.lib.js";
+} from '../../config/index.js';
+import { genererUuidV4 } from '../../libs/crypto/uuid.lib.js';
 import {
   creerParameterRepository,
   type DepotParametres,
-} from "../../libs/db/parameter.repository.js";
-import { exigerConservationPluies } from "./parameters-rain-conservation.service.js";
-import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
+} from '../../libs/db/parameter.repository.js';
+import { exigerConservationPluies } from './parameters-rain-conservation.service.js';
+import { ErreurRequeteInvalide } from '../../utils/app-error.utils.js';
 import type {
   ModificationParametreStockee,
   ParametreStocke,
-} from "../../types/admin-repository.types.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
+} from '../../types/admin-repository.types.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
 
 /** Métadonnées d'une modification administrateur. */
 export interface MetaModificationParametre {
@@ -119,8 +119,7 @@ export interface DependancesServiceParametres {
 }
 
 /** Motif UUID v4 strict pour `auteur_id`. */
-const MOTIF_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MOTIF_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
  * Convertit la liste stockée en objet clé → valeur pour Zod.
@@ -128,9 +127,7 @@ const MOTIF_UUID =
  * @param parametres - Lignes en base.
  * @returns L'objet brut.
  */
-function versObjetJeu(
-  parametres: readonly ParametreStocke[],
-): Readonly<Record<string, unknown>> {
+function versObjetJeu(parametres: readonly ParametreStocke[]): Readonly<Record<string, unknown>> {
   const brut: Record<string, unknown> = {};
   for (const parametre of parametres) {
     brut[parametre.cle] = parametre.valeur;
@@ -145,16 +142,12 @@ function versObjetJeu(
  * @returns Le jeu figé.
  * @throws {Error} Motif nommant la clé en cause.
  */
-function validerJeuOuRefuser(
-  parametres: readonly ParametreStocke[],
-): JeuParametres {
+function validerJeuOuRefuser(parametres: readonly ParametreStocke[]): JeuParametres {
   const brut = versObjetJeu(parametres);
   const analyse = schemaJeuParametres.safeParse(brut);
   if (!analyse.success) {
     const premier = analyse.error.issues[0];
-    const message =
-      premier?.message ??
-      "Jeu de paramètres incomplet ou incohérent au démarrage.";
+    const message = premier?.message ?? 'Jeu de paramètres incomplet ou incohérent au démarrage.';
     throw new Error(message);
   }
   return Object.freeze({ ...brut, ...analyse.data });
@@ -190,9 +183,7 @@ export function creerServiceParametres(
       ? creerParameterRepository({ accesBdd: dependances.accesBdd })
       : undefined);
   if (depot === undefined) {
-    throw new Error(
-      "Service paramètres : dépôt ou accès BDD requis à l'injection.",
-    );
+    throw new Error("Service paramètres : dépôt ou accès BDD requis à l'injection.");
   }
   const genererId = dependances.genererIdentifiant ?? genererUuidV4;
   const { horloge, journaliseur } = dependances;
@@ -207,7 +198,7 @@ export function creerServiceParametres(
     await exigerConservationPluies(depot, jeu, (m) => new Error(m));
     journaliseur?.info(
       { nombreParametres: CATALOGUE_PARAMETRES.length },
-      "Jeu de paramètres métier complet et cohérent",
+      'Jeu de paramètres métier complet et cohérent',
     );
     return jeu;
   };
@@ -233,10 +224,8 @@ export function creerServiceParametres(
     valeur: unknown,
     meta: MetaModificationParametre,
   ): Promise<ParametreStocke> => {
-    if (typeof meta.motif !== "string" || meta.motif.trim().length === 0) {
-      throw new ErreurRequeteInvalide(
-        "Le motif de modification du paramètre est obligatoire.",
-      );
+    if (typeof meta.motif !== 'string' || meta.motif.trim().length === 0) {
+      throw new ErreurRequeteInvalide('Le motif de modification du paramètre est obligatoire.');
     }
     const motifPropre = meta.motif.trim();
     const { cleCanonique } = resoudreAliasParametre(cle, valeur);
@@ -266,14 +255,9 @@ export function creerServiceParametres(
     });
     const ok = await depot.modifierParametre(modification);
     if (!ok) {
-      throw new ErreurRequeteInvalide(
-        `Paramètre ${cle} introuvable pour modification.`,
-      );
+      throw new ErreurRequeteInvalide(`Paramètre ${cle} introuvable pour modification.`);
     }
-    journaliseur?.info(
-      { cle: cleCanonique, motif: motifPropre },
-      "Paramètre métier modifié",
-    );
+    journaliseur?.info({ cle: cleCanonique, motif: motifPropre }, 'Paramètre métier modifié');
     return Object.freeze({
       ...courant,
       valeur: validation.valeur,
@@ -295,9 +279,7 @@ export function creerServiceParametres(
  * @param ligne - Ligne stockée.
  * @returns L'entrée exposée.
  */
-function versEntreeHistorique(
-  ligne: ModificationParametreStockee,
-): EntreeHistoriqueParametre {
+function versEntreeHistorique(ligne: ModificationParametreStockee): EntreeHistoriqueParametre {
   return Object.freeze({
     cle: ligne.cle,
     auteur: ligne.auteurId,

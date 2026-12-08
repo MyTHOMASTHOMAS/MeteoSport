@@ -10,14 +10,14 @@ import {
   API_ADMIN_PARAMETRES,
   API_ADMIN_SENTIER_FORCAGE,
   PARAM_ID,
-} from "@meteosport/shared/constants/api-paths.constants.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
 import {
   schemaAlerteAdmin,
   schemaForcage,
   schemaListeAlertesAdmin,
   schemaListeParametres,
   schemaParametre,
-} from "@meteosport/shared/schemas/admin.schema.js";
+} from '@meteosport/shared/schemas/admin.schema.js';
 import type {
   AlerteAdmin,
   DemandeAlerte,
@@ -27,11 +27,11 @@ import type {
   ListeAlertesAdmin,
   ListeParametres,
   Parametre,
-} from "@meteosport/shared/types/admin.types.js";
-import { z } from "zod";
+} from '@meteosport/shared/types/admin.types.js';
+import { z } from 'zod';
 
-import { requeteJson } from "../services/api-client.service.js";
-import type { ResultatHttp } from "../types/http.types.js";
+import { requeteJson } from '../services/api-client.service.js';
+import type { ResultatHttp } from '../types/http.types.js';
 
 /** Schéma de réponse lors du retrait d'un forçage sentier. */
 const schemaReponseRetraitForcage = z.object({
@@ -63,13 +63,10 @@ export function forcerEtatSentier(
   sentierId: string,
   corps: DemandeForcage,
 ): Promise<ResultatHttp<Forcage>> {
-  const chemin = API_ADMIN_SENTIER_FORCAGE.replace(
-    `:${PARAM_ID}`,
-    encodeURIComponent(sentierId),
-  );
+  const chemin = API_ADMIN_SENTIER_FORCAGE.replace(`:${PARAM_ID}`, encodeURIComponent(sentierId));
   return requeteJson({
     chemin,
-    methode: "PUT",
+    methode: 'PUT',
     corps,
     schema: schemaForcage,
   });
@@ -84,13 +81,10 @@ export function forcerEtatSentier(
 export function retirerForcageSentier(
   sentierId: string,
 ): Promise<ResultatHttp<ReponseRetraitForcage>> {
-  const chemin = API_ADMIN_SENTIER_FORCAGE.replace(
-    `:${PARAM_ID}`,
-    encodeURIComponent(sentierId),
-  );
+  const chemin = API_ADMIN_SENTIER_FORCAGE.replace(`:${PARAM_ID}`, encodeURIComponent(sentierId));
   return requeteJson({
     chemin,
-    methode: "DELETE",
+    methode: 'DELETE',
     schema: schemaReponseRetraitForcage,
   });
 }
@@ -103,7 +97,7 @@ export function retirerForcageSentier(
 export function listerAlertesAdmin(): Promise<ResultatHttp<ListeAlertesAdmin>> {
   return requeteJson({
     chemin: API_ADMIN_ALERTES,
-    methode: "GET",
+    methode: 'GET',
     schema: schemaListeAlertesAdmin,
   });
 }
@@ -114,12 +108,10 @@ export function listerAlertesAdmin(): Promise<ResultatHttp<ListeAlertesAdmin>> {
  * @param corps - Contenu, portée et dates de l'alerte.
  * @returns Alerte créée.
  */
-export function creerAlerteAdmin(
-  corps: DemandeAlerte,
-): Promise<ResultatHttp<AlerteAdmin>> {
+export function creerAlerteAdmin(corps: DemandeAlerte): Promise<ResultatHttp<AlerteAdmin>> {
   return requeteJson({
     chemin: API_ADMIN_ALERTES,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaAlerteAdmin,
   });
@@ -136,13 +128,10 @@ export function modifierAlerteAdmin(
   alerteId: string,
   corps: DemandeAlerte,
 ): Promise<ResultatHttp<AlerteAdmin>> {
-  const chemin = API_ADMIN_ALERTE.replace(
-    `:${PARAM_ID}`,
-    encodeURIComponent(alerteId),
-  );
+  const chemin = API_ADMIN_ALERTE.replace(`:${PARAM_ID}`, encodeURIComponent(alerteId));
   return requeteJson({
     chemin,
-    methode: "PUT",
+    methode: 'PUT',
     corps,
     schema: schemaAlerteAdmin,
   });
@@ -154,16 +143,11 @@ export function modifierAlerteAdmin(
  * @param alerteId - Identifiant de l'alerte.
  * @returns Confirmation du retrait.
  */
-export function retirerAlerteAdmin(
-  alerteId: string,
-): Promise<ResultatHttp<ReponseRetraitAlerte>> {
-  const chemin = API_ADMIN_ALERTE.replace(
-    `:${PARAM_ID}`,
-    encodeURIComponent(alerteId),
-  );
+export function retirerAlerteAdmin(alerteId: string): Promise<ResultatHttp<ReponseRetraitAlerte>> {
+  const chemin = API_ADMIN_ALERTE.replace(`:${PARAM_ID}`, encodeURIComponent(alerteId));
   return requeteJson({
     chemin,
-    methode: "DELETE",
+    methode: 'DELETE',
     schema: schemaReponseRetraitAlerte,
   });
 }
@@ -173,12 +157,10 @@ export function retirerAlerteAdmin(
  *
  * @returns Catalogue des paramètres.
  */
-export function listerParametresAdmin(): Promise<
-  ResultatHttp<ListeParametres>
-> {
+export function listerParametresAdmin(): Promise<ResultatHttp<ListeParametres>> {
   return requeteJson({
     chemin: API_ADMIN_PARAMETRES,
-    methode: "GET",
+    methode: 'GET',
     schema: schemaListeParametres,
   });
 }
@@ -194,7 +176,7 @@ export function modifierParametreAdmin(
 ): Promise<ResultatHttp<Parametre>> {
   return requeteJson({
     chemin: API_ADMIN_PARAMETRES,
-    methode: "PUT",
+    methode: 'PUT',
     corps,
     schema: schemaParametre,
   });

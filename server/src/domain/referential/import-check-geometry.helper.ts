@@ -9,21 +9,21 @@
  *
  * @packageDocumentation
  */
-import { EMPRISE_REUNION } from "@meteosport/shared/constants/territory.constants.js";
-import type { Coordonnee3d } from "@meteosport/shared/types/common.types.js";
+import { EMPRISE_REUNION } from '@meteosport/shared/constants/territory.constants.js';
+import type { Coordonnee3d } from '@meteosport/shared/types/common.types.js';
 
 import {
   calculerDeniveles,
   calculerLongueur3d,
   distancePointLigne,
   type PointAltitude,
-} from "../geo/index.js";
+} from '../geo/index.js';
 
 import {
   MOTIF_HORS_REUNION,
   type MetriquesTrace,
   type SpotImportBrut,
-} from "./import-check.types.js";
+} from './import-check.types.js';
 
 /** Position normalisée lat/lon/altitude. */
 export interface PositionNormalisee {
@@ -44,16 +44,16 @@ export interface PositionNormalisee {
  * @returns La valeur, ou `undefined`.
  */
 function lireCoordonnee(
-  position: NonNullable<SpotImportBrut["position"]>,
-  clePrincipale: "lat" | "lon",
-  cleLongue: "latitude" | "longitude",
+  position: NonNullable<SpotImportBrut['position']>,
+  clePrincipale: 'lat' | 'lon',
+  cleLongue: 'latitude' | 'longitude',
 ): number | undefined {
   const principale = position[clePrincipale];
-  if (typeof principale === "number") {
+  if (typeof principale === 'number') {
     return principale;
   }
   const longue = position[cleLongue];
-  if (typeof longue === "number") {
+  if (typeof longue === 'number') {
     return longue;
   }
   return undefined;
@@ -66,18 +66,17 @@ function lireCoordonnee(
  * @returns La position normalisée, ou `null` si incomplete.
  */
 export function normaliserPosition(
-  position: SpotImportBrut["position"] | undefined,
+  position: SpotImportBrut['position'] | undefined,
 ): PositionNormalisee | null {
   if (position === undefined || position === null) {
     return null;
   }
-  const lat = lireCoordonnee(position, "lat", "latitude");
-  const lon = lireCoordonnee(position, "lon", "longitude");
-  if (typeof lat !== "number" || typeof lon !== "number") {
+  const lat = lireCoordonnee(position, 'lat', 'latitude');
+  const lon = lireCoordonnee(position, 'lon', 'longitude');
+  if (typeof lat !== 'number' || typeof lon !== 'number') {
     return null;
   }
-  const altitude =
-    typeof position.altitude === "number" ? position.altitude : null;
+  const altitude = typeof position.altitude === 'number' ? position.altitude : null;
   return Object.freeze({ lat, lon, altitude });
 }
 
@@ -87,9 +86,7 @@ export function normaliserPosition(
  * @param position - Position normalisée.
  * @returns `true` si dans l'emprise (bords inclus).
  */
-export function estDansEmpriseReunion(
-  position: Readonly<PositionNormalisee>,
-): boolean {
+export function estDansEmpriseReunion(position: Readonly<PositionNormalisee>): boolean {
   return (
     position.lon >= EMPRISE_REUNION.ouest &&
     position.lon <= EMPRISE_REUNION.est &&
@@ -104,9 +101,7 @@ export function estDansEmpriseReunion(
  * @param position - Position normalisée.
  * @returns Le motif, ou `null` si conforme.
  */
-export function motifHorsEmprise(
-  position: Readonly<PositionNormalisee>,
-): string | null {
+export function motifHorsEmprise(position: Readonly<PositionNormalisee>): string | null {
   if (estDansEmpriseReunion(position)) {
     return null;
   }
@@ -123,14 +118,14 @@ export function lireAltitudeSommet(sommet: unknown): number | undefined {
   // Attendu : Coordonnee3d ou PointAltitude, mais la donnée importée n'est pas fiable.
   if (Array.isArray(sommet)) {
     const alt: unknown = (sommet as readonly unknown[])[2];
-    return typeof alt === "number" && Number.isFinite(alt) ? alt : undefined;
+    return typeof alt === 'number' && Number.isFinite(alt) ? alt : undefined;
   }
-  if (sommet !== null && typeof sommet === "object") {
+  if (sommet !== null && typeof sommet === 'object') {
     const enr = sommet as { readonly altitude?: unknown; readonly z?: unknown };
-    if (typeof enr.altitude === "number" && Number.isFinite(enr.altitude)) {
+    if (typeof enr.altitude === 'number' && Number.isFinite(enr.altitude)) {
       return enr.altitude;
     }
-    if (typeof enr.z === "number" && Number.isFinite(enr.z)) {
+    if (typeof enr.z === 'number' && Number.isFinite(enr.z)) {
       return enr.z;
     }
   }
@@ -147,12 +142,12 @@ export function motifAltitudeManquante(
   trace: readonly Coordonnee3d[] | readonly PointAltitude[] | undefined,
 ): string | null {
   if (trace === undefined || trace.length < 2) {
-    return "tracé manquant ou incomplet";
+    return 'tracé manquant ou incomplet';
   }
   for (let i = 0; i < trace.length; i += 1) {
     const sommet = trace[i];
     if (lireAltitudeSommet(sommet) === undefined) {
-      return "altitude manquante sur une partie du tracé";
+      return 'altitude manquante sur une partie du tracé';
     }
   }
   return null;
@@ -171,7 +166,7 @@ export function motifTraceHorsEmprise(
     if (Array.isArray(sommet)) {
       const lon = sommet[0];
       const lat = sommet[1];
-      if (typeof lon !== "number" || typeof lat !== "number") {
+      if (typeof lon !== 'number' || typeof lat !== 'number') {
         return MOTIF_HORS_REUNION;
       }
       const motif = motifHorsEmprise({ lat, lon, altitude: null });
@@ -203,7 +198,7 @@ export function calculerMetriquesTrace(
   trace: readonly Coordonnee3d[] | readonly PointAltitude[],
 ): MetriquesTrace {
   const longueurMetres = calculerLongueur3d(trace);
-  const deniveles = calculerDeniveles(trace, "aller");
+  const deniveles = calculerDeniveles(trace, 'aller');
   return Object.freeze({
     longueurMetres,
     denivelePositifM: deniveles.denivelePositifM,

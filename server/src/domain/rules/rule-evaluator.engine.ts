@@ -11,11 +11,8 @@
 import {
   ISSUE_REGLE_NON_DECLENCHEE,
   ISSUE_REGLE_NON_EVALUABLE,
-} from "@meteosport/shared/constants/verdict.constants.js";
-import {
-  comparerChaines,
-  trierParIdentifiant,
-} from "../../utils/stable-order.utils.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
+import { comparerChaines, trierParIdentifiant } from '../../utils/stable-order.utils.js';
 
 import {
   baseIssue,
@@ -24,7 +21,7 @@ import {
   creerIssue,
   estZoneAbsenteDuDecoupage,
   idCondition,
-} from "./rule-issue.helper.js";
+} from './rule-issue.helper.js';
 import {
   estActifEnService,
   heureEstimablePour,
@@ -32,22 +29,22 @@ import {
   lireDateMesure,
   lireMesure,
   observationsPourZone,
-} from "./rule-observation.helper.js";
+} from './rule-observation.helper.js';
 import type {
   ConditionRegle,
   ContexteEvaluationRegles,
   EntreeEvaluationRegles,
   IssueRegle,
   ResultatEvaluationRegles,
-} from "./rule-table.types.js";
+} from './rule-table.types.js';
 
 /** Motifs internes de non-évaluabilité. */
-const MOTIF_INACTIF = "critere_non_valide_recette";
-const MOTIF_DONNEE_MANQUANTE = "donnee_manquante";
-const MOTIF_HEURE_NON_ESTIMABLE = "heure_passage_non_estimable";
-const MOTIF_ZONE_ABSENTE = "zone_absente_decoupage";
-const MOTIF_PREVISION_ABSENTE = "prevision_absente";
-const MOTIF_CONDITION_INCOMPLETE = "condition_incomplete";
+const MOTIF_INACTIF = 'critere_non_valide_recette';
+const MOTIF_DONNEE_MANQUANTE = 'donnee_manquante';
+const MOTIF_HEURE_NON_ESTIMABLE = 'heure_passage_non_estimable';
+const MOTIF_ZONE_ABSENTE = 'zone_absente_decoupage';
+const MOTIF_PREVISION_ABSENTE = 'prevision_absente';
+const MOTIF_CONDITION_INCOMPLETE = 'condition_incomplete';
 
 /**
  * Motif rendant la condition non évaluable avant toute lecture de mesure
@@ -69,7 +66,7 @@ function motifPrealableNonEvaluable(
   if (
     condition.donnee === undefined ||
     condition.operateur === undefined ||
-    typeof condition.seuil !== "number"
+    typeof condition.seuil !== 'number'
   ) {
     return MOTIF_CONDITION_INCOMPLETE;
   }
@@ -104,9 +101,7 @@ function evaluerConditionActive(
     return creerIssue(
       base,
       ISSUE_REGLE_NON_EVALUABLE,
-      motif === MOTIF_CONDITION_INCOMPLETE
-        ? { motif }
-        : { motif, seuil: condition.seuil },
+      motif === MOTIF_CONDITION_INCOMPLETE ? { motif } : { motif, seuil: condition.seuil },
     );
   }
   const donnee = condition.donnee as string;
@@ -114,7 +109,7 @@ function evaluerConditionActive(
   const valeur = lireMesure(observations, donnee);
   if (valeur === undefined) {
     const lecture =
-      condition.agregation === "valeur_a_heure_passage"
+      condition.agregation === 'valeur_a_heure_passage'
         ? lireCreneauxPassage(observations, donnee, contexte)
         : undefined;
     return lecture === undefined
@@ -127,7 +122,7 @@ function evaluerConditionActive(
   return conclureParSeuil({
     base,
     valeur,
-    operateur: condition.operateur as NonNullable<ConditionRegle["operateur"]>,
+    operateur: condition.operateur as NonNullable<ConditionRegle['operateur']>,
     seuil: condition.seuil as number,
     dateMesure: lireDateMesure(observations, donnee),
     contexte,
@@ -141,9 +136,7 @@ function evaluerConditionActive(
  * @param entree - Entrée d'évaluation.
  * @returns La liste des conditions.
  */
-function collecterConditions(
-  entree: Readonly<EntreeEvaluationRegles>,
-): readonly ConditionRegle[] {
+function collecterConditions(entree: Readonly<EntreeEvaluationRegles>): readonly ConditionRegle[] {
   if (entree.criteres !== undefined) return entree.criteres;
   if (entree.lignes !== undefined) return entree.lignes;
   if (entree.table !== undefined) return entree.table.lignes;
@@ -160,14 +153,11 @@ function collecterConditions(
  * @param entree - Critères / table et contexte d'observation.
  * @returns Les issues et la liste des critères actifs.
  */
-export function evaluerRegles(
-  entree: Readonly<EntreeEvaluationRegles>,
-): ResultatEvaluationRegles {
+export function evaluerRegles(entree: Readonly<EntreeEvaluationRegles>): ResultatEvaluationRegles {
   const contexte = entree.contexte;
   // R-06 / REQ-023 : hors panel pilote, les règles propres au sentier ne sont
   // ni évaluées ni tracées (seule une fermeture peut désactiver le sentier).
-  const horsPanel =
-    contexte.dansPanelPilote === false || contexte.estPanelPilote === false;
+  const horsPanel = contexte.dansPanelPilote === false || contexte.estPanelPilote === false;
   const conditions = horsPanel ? [] : collecterConditions(entree);
   const issuesBrutes: IssueRegle[] = [];
   const actifs: string[] = [];
@@ -180,11 +170,10 @@ export function evaluerRegles(
     const id = idCondition(condition, i);
     if (!estActifEnService(condition)) {
       issuesBrutes.push(
-        creerIssue(
-          baseIssue(id, condition, contexte, false),
-          ISSUE_REGLE_NON_DECLENCHEE,
-          { motif: MOTIF_INACTIF, seuil: condition.seuil },
-        ),
+        creerIssue(baseIssue(id, condition, contexte, false), ISSUE_REGLE_NON_DECLENCHEE, {
+          motif: MOTIF_INACTIF,
+          seuil: condition.seuil,
+        }),
       );
       continue;
     }
@@ -193,9 +182,7 @@ export function evaluerRegles(
   }
 
   const issues = trierParIdentifiant(issuesBrutes);
-  const criteresActifs = Object.freeze(
-    [...actifs].sort((a, b) => comparerChaines(a, b)),
-  );
+  const criteresActifs = Object.freeze([...actifs].sort((a, b) => comparerChaines(a, b)));
   return Object.freeze({
     issues,
     criteresActifs,

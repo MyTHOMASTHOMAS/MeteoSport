@@ -8,8 +8,8 @@ import type {
   AlerteAdmin,
   DemandeAlerte,
   ListeAlertesAdmin,
-} from "@meteosport/shared/types/admin.types.js";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/admin.types.js';
+import { useCallback, useState } from 'react';
 
 import {
   creerAlerteAdmin,
@@ -17,8 +17,8 @@ import {
   modifierAlerteAdmin,
   type ReponseRetraitAlerte,
   retirerAlerteAdmin,
-} from "../api/admin.api.js";
-import type { EchecHttp, ResultatHttp } from "../types/http.types.js";
+} from '../api/admin.api.js';
+import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
 
 /** Interface publique retournée par `useAdminAlerts`. */
 export interface EtatHookAlertesAdmin {
@@ -33,18 +33,14 @@ export interface EtatHookAlertesAdmin {
   /** Charge la liste complète des alertes depuis `/api/admin/alertes`. */
   readonly chargerAlertes: () => Promise<ResultatHttp<ListeAlertesAdmin>>;
   /** Crée une nouvelle alerte et l'ajoute à la liste courante. */
-  readonly creerAlerte: (
-    corps: DemandeAlerte,
-  ) => Promise<ResultatHttp<AlerteAdmin>>;
+  readonly creerAlerte: (corps: DemandeAlerte) => Promise<ResultatHttp<AlerteAdmin>>;
   /** Modifie une alerte existante et met à jour la liste courante. */
   readonly modifierAlerte: (
     alerteId: string,
     corps: DemandeAlerte,
   ) => Promise<ResultatHttp<AlerteAdmin>>;
   /** Retire une alerte existante et la retire de la liste courante. */
-  readonly retirerAlerte: (
-    alerteId: string,
-  ) => Promise<ResultatHttp<ReponseRetraitAlerte>>;
+  readonly retirerAlerte: (alerteId: string) => Promise<ResultatHttp<ReponseRetraitAlerte>>;
 }
 
 /**
@@ -54,8 +50,8 @@ export interface EtatHookAlertesAdmin {
  * @returns Message lisible.
  */
 function messageEchecAlertes(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
-    return "Connexion réseau indisponible.";
+  if (echec.type === 'hors_connexion') {
+    return 'Connexion réseau indisponible.';
   }
   return echec.message;
 }
@@ -71,9 +67,7 @@ export function useAdminAlerts(): EtatHookAlertesAdmin {
   const [isEnCours, setIsEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  const chargerAlertes = useCallback(async (): Promise<
-    ResultatHttp<ListeAlertesAdmin>
-  > => {
+  const chargerAlertes = useCallback(async (): Promise<ResultatHttp<ListeAlertesAdmin>> => {
     setIsChargement(true);
     setErreur(null);
     try {
@@ -109,19 +103,14 @@ export function useAdminAlerts(): EtatHookAlertesAdmin {
   );
 
   const modifierAlerte = useCallback(
-    async (
-      alerteId: string,
-      corps: DemandeAlerte,
-    ): Promise<ResultatHttp<AlerteAdmin>> => {
+    async (alerteId: string, corps: DemandeAlerte): Promise<ResultatHttp<AlerteAdmin>> => {
       setIsEnCours(true);
       setErreur(null);
       try {
         const resultat = await modifierAlerteAdmin(alerteId, corps);
         if (resultat.ok) {
           setAlertes((precedentes) =>
-            precedentes.map((alerte) =>
-              alerte.id === alerteId ? resultat.donnees : alerte,
-            ),
+            precedentes.map((alerte) => (alerte.id === alerteId ? resultat.donnees : alerte)),
           );
           return resultat;
         }
@@ -141,9 +130,7 @@ export function useAdminAlerts(): EtatHookAlertesAdmin {
       try {
         const resultat = await retirerAlerteAdmin(alerteId);
         if (resultat.ok) {
-          setAlertes((precedentes) =>
-            precedentes.filter((alerte) => alerte.id !== alerteId),
-          );
+          setAlertes((precedentes) => precedentes.filter((alerte) => alerte.id !== alerteId));
           return resultat;
         }
         setErreur(messageEchecAlertes(resultat));

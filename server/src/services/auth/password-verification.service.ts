@@ -12,16 +12,13 @@ import {
   doitRefuserSansCompter,
   type EtatBlocageCompte,
   type ParametresBlocage,
-} from "../../domain/auth/index.js";
-import type { HacheurArgon2 } from "../../libs/crypto/argon2-hasher.lib.js";
-import type {
-  CompteStocke,
-  DepotComptes,
-} from "../../types/account-repository.types.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import type { HacheurMotDePasse } from "../../types/password-hasher.types.js";
-import type { ServiceParametres } from "../config/parameters.service.js";
+} from '../../domain/auth/index.js';
+import type { HacheurArgon2 } from '../../libs/crypto/argon2-hasher.lib.js';
+import type { CompteStocke, DepotComptes } from '../../types/account-repository.types.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import type { HacheurMotDePasse } from '../../types/password-hasher.types.js';
+import type { ServiceParametres } from '../config/parameters.service.js';
 
 /** Paramètres de blocage par défaut si aucun lecteur n'est injecté. */
 const PARAMETRES_BLOCAGE_DEFAUT: ParametresBlocage = Object.freeze({
@@ -30,26 +27,26 @@ const PARAMETRES_BLOCAGE_DEFAUT: ParametresBlocage = Object.freeze({
 });
 
 /** Hacheur minimal requis par la vérification de mot de passe. */
-export type HacheurVerification = Pick<HacheurMotDePasse, "verifier"> &
-  Pick<HacheurArgon2, "verifierFactice">;
+export type HacheurVerification = Pick<HacheurMotDePasse, 'verifier'> &
+  Pick<HacheurArgon2, 'verifierFactice'>;
 
 /** Dépendances injectées du service de vérification du mot de passe. */
 export interface DependancesServiceVerificationMotDePasse {
   /** Dépôt des comptes. */
   readonly depotComptes: Pick<
     DepotComptes,
-    | "lireCompteParEmail"
-    | "lireCompteParId"
-    | "incrementerEchecsConnexion"
-    | "bloquerCompte"
-    | "reinitialiserEchecsConnexion"
+    | 'lireCompteParEmail'
+    | 'lireCompteParId'
+    | 'incrementerEchecsConnexion'
+    | 'bloquerCompte'
+    | 'reinitialiserEchecsConnexion'
   >;
   /** Hacheur Argon2id avec parade anti-énumération. */
   readonly hacheur: HacheurVerification;
   /** Horloge unique. */
   readonly horloge: Horloge;
   /** Service de paramètres (lecture de `AUTH.seuil_echecs_connexion` et `AUTH.duree_blocage_min`). */
-  readonly serviceParametres?: Pick<ServiceParametres, "lireJeuCourant">;
+  readonly serviceParametres?: Pick<ServiceParametres, 'lireJeuCourant'>;
   /** Journaliseur structuré optionnel. */
   readonly journaliseur?: Journaliseur;
 }
@@ -96,8 +93,7 @@ export interface ServiceVerificationMotDePasse {
 export function creerServiceVerificationMotDePasse(
   dependances: DependancesServiceVerificationMotDePasse,
 ): ServiceVerificationMotDePasse {
-  const { depotComptes, hacheur, horloge, serviceParametres, journaliseur } =
-    dependances;
+  const { depotComptes, hacheur, horloge, serviceParametres, journaliseur } = dependances;
 
   const lireParametresBlocage = async (): Promise<ParametresBlocage> => {
     if (serviceParametres === undefined) {
@@ -105,8 +101,8 @@ export function creerServiceVerificationMotDePasse(
     }
     const jeu = await serviceParametres.lireJeuCourant();
     return Object.freeze({
-      seuilEchecs: jeu["AUTH.seuil_echecs_connexion"],
-      dureeBlocageMinutes: jeu["AUTH.duree_blocage_min"],
+      seuilEchecs: jeu['AUTH.seuil_echecs_connexion'],
+      dureeBlocageMinutes: jeu['AUTH.duree_blocage_min'],
     });
   };
 
@@ -124,7 +120,7 @@ export function creerServiceVerificationMotDePasse(
       await hacheur.verifierFactice(motDePasse);
       journaliseur?.info(
         { compteId: compte.id },
-        "Vérification refusée : compte temporairement bloqué.",
+        'Vérification refusée : compte temporairement bloqué.',
       );
       return Object.freeze({ ok: false });
     }
@@ -133,10 +129,7 @@ export function creerServiceVerificationMotDePasse(
       await depotComptes.reinitialiserEchecsConnexion(compte.id);
     }
 
-    const estValide = await hacheur.verifier(
-      compte.empreinteMotDePasse,
-      motDePasse,
-    );
+    const estValide = await hacheur.verifier(compte.empreinteMotDePasse, motDePasse);
     if (estValide) {
       if (compte.echecsConnexion > 0 && compte.bloqueJusquA === null) {
         await depotComptes.reinitialiserEchecsConnexion(compte.id);
@@ -145,9 +138,7 @@ export function creerServiceVerificationMotDePasse(
     }
 
     const parametres = await lireParametresBlocage();
-    const nouveauCompteur = await depotComptes.incrementerEchecsConnexion(
-      compte.id,
-    );
+    const nouveauCompteur = await depotComptes.incrementerEchecsConnexion(compte.id);
     const decision = deciderApresEchec(
       { echecsConnexion: nouveauCompteur - 1, bloqueJusquA: null },
       parametres,
@@ -157,7 +148,7 @@ export function creerServiceVerificationMotDePasse(
       await depotComptes.bloquerCompte(compte.id, decision.bloqueJusquA);
       journaliseur?.warn(
         { compteId: compte.id },
-        "Compte temporairement bloqué après échecs répétés.",
+        'Compte temporairement bloqué après échecs répétés.',
       );
     }
     return Object.freeze({ ok: false });
@@ -168,9 +159,7 @@ export function creerServiceVerificationMotDePasse(
     motDePasse: string,
   ): Promise<ResultatVerificationMotDePasse> => {
     const maintenant = horloge.maintenant();
-    const compte = await depotComptes.lireCompteParEmail(
-      email.trim().toLowerCase(),
-    );
+    const compte = await depotComptes.lireCompteParEmail(email.trim().toLowerCase());
     if (compte === null) {
       await hacheur.verifierFactice(motDePasse);
       return Object.freeze({ ok: false });

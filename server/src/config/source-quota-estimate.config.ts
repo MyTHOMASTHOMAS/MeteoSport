@@ -149,9 +149,7 @@ function estimerSource(
  * @param estimations - Estimations à additionner.
  * @returns Le total.
  */
-function additionner(
-  estimations: readonly EstimationAppels[],
-): EstimationAppels {
+function additionner(estimations: readonly EstimationAppels[]): EstimationAppels {
   return estimations.reduce(
     (total, e) => ({
       parJour: total.parJour + e.parJour,
@@ -185,7 +183,7 @@ function comparer(
     limite,
     valeurLimite,
     estimation,
-    motif: `${sources.join(" et ")} : ${estimation} appels estimés ${limite}, pas strictement sous la limite de ${valeurLimite}.`,
+    motif: `${sources.join(' et ')} : ${estimation} appels estimés ${limite}, pas strictement sous la limite de ${valeurLimite}.`,
   };
 }
 
@@ -205,33 +203,21 @@ function controlerQuotidien(
 ): RefusEstimationAppels | undefined {
   const plafond = source.plafondQuotidienEquipe ?? undefined;
   const quota =
-    typeof source.quotaQuotidienPublie === "number"
-      ? source.quotaQuotidienPublie
-      : undefined;
+    typeof source.quotaQuotidienPublie === 'number' ? source.quotaQuotidienPublie : undefined;
   if (quota === undefined && plafond === undefined) {
     return isCouverteParPartage
       ? undefined
       : {
           sources: [source.id],
-          limite: "plafond quotidien",
+          limite: 'plafond quotidien',
           valeurLimite: null,
           estimation: parJour,
           motif: `${source.id} : aucun quota quotidien publié et plafond quotidien de l'équipe manquant.`,
         };
   }
   return (
-    comparer(
-      [source.id],
-      "par jour (quota quotidien publié)",
-      quota,
-      parJour,
-    ) ??
-    comparer(
-      [source.id],
-      "par jour (plafond quotidien de l'équipe)",
-      plafond,
-      parJour,
-    )
+    comparer([source.id], 'par jour (quota quotidien publié)', quota, parJour) ??
+    comparer([source.id], "par jour (plafond quotidien de l'équipe)", plafond, parJour)
   );
 }
 
@@ -252,44 +238,24 @@ export function estimerAppelsQuotas(
   for (const source of situation.sources) {
     const estimation = estimerSource(source, situation);
     parSource[source.id] = estimation;
-    const isPartagee =
-      partage?.parJour !== undefined && partage.sources.includes(source.id);
+    const isPartagee = partage?.parJour !== undefined && partage.sources.includes(source.id);
     refus.push(
-      comparer(
-        [source.id],
-        "par minute",
-        source.limiteParMinute,
-        estimation.parMinute,
-      ),
-      comparer(
-        [source.id],
-        "par heure",
-        source.limiteParHeure,
-        estimation.parHeure,
-      ),
+      comparer([source.id], 'par minute', source.limiteParMinute, estimation.parMinute),
+      comparer([source.id], 'par heure', source.limiteParHeure, estimation.parHeure),
       controlerQuotidien(source, estimation.parJour, isPartagee),
     );
   }
   if (partage !== undefined) {
     const groupe = additionner(
-      partage.sources.map(
-        (id) => parSource[id] ?? { parJour: 0, parHeure: 0, parMinute: 0 },
-      ),
+      partage.sources.map((id) => parSource[id] ?? { parJour: 0, parHeure: 0, parMinute: 0 }),
     );
     refus.push(
-      comparer(partage.sources, "par jour", partage.parJour, groupe.parJour),
-      comparer(partage.sources, "par heure", partage.parHeure, groupe.parHeure),
-      comparer(
-        partage.sources,
-        "par minute",
-        partage.parMinute,
-        groupe.parMinute,
-      ),
+      comparer(partage.sources, 'par jour', partage.parJour, groupe.parJour),
+      comparer(partage.sources, 'par heure', partage.parHeure, groupe.parHeure),
+      comparer(partage.sources, 'par minute', partage.parMinute, groupe.parMinute),
     );
   }
-  const retenus = refus.filter(
-    (r): r is RefusEstimationAppels => r !== undefined,
-  );
+  const retenus = refus.filter((r): r is RefusEstimationAppels => r !== undefined);
   return Object.freeze({
     accepte: retenus.length === 0,
     estimation: Object.freeze(additionner(Object.values(parSource))),

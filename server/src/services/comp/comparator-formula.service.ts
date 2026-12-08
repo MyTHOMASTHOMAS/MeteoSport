@@ -66,9 +66,6 @@ export function resoudreFormuleComparateur(
  * @param nbDefavorables - Nombre de critères défavorables évalués.
  * @returns Le score, jamais négatif.
  */
-export function scoreCandidat(
-  formule: FormuleScoreComparateur,
-  nbDefavorables: number,
-): number {
+export function scoreCandidat(formule: FormuleScoreComparateur, nbDefavorables: number): number {
   return Math.max(0, formule.base - formule.penalite * nbDefavorables);
 }

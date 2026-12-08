@@ -10,16 +10,10 @@
  *
  * @packageDocumentation
  */
-import type {
-  EnvironnementBrut,
-  LecteurDonneesDemarrage,
-} from "../../types/file-store.types.js";
+import type { EnvironnementBrut, LecteurDonneesDemarrage } from '../../types/file-store.types.js';
 
 /** Partie « environnement » du port `LecteurDonneesDemarrage`. */
-export type LecteurEnvironnement = Pick<
-  LecteurDonneesDemarrage,
-  "lireEnvironnementBrut"
-> & {
+export type LecteurEnvironnement = Pick<LecteurDonneesDemarrage, 'lireEnvironnementBrut'> & {
   /** Renvoie le dossier de lancement du processus (base des chemins relatifs). */
   readonly lireRepertoireCourant: () => string;
 };
@@ -31,7 +25,7 @@ export type LecteurEnvironnement = Pick<
  * @returns `true` si la valeur est une chaîne.
  */
 function isChaine(valeur: unknown): valeur is string {
-  return typeof valeur === "string";
+  return typeof valeur === 'string';
 }
 
 /**

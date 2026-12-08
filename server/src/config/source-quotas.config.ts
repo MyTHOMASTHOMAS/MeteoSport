@@ -11,17 +11,17 @@
  *
  * @packageDocumentation
  */
-import type { QuotaSource } from "../types/app-config.types.js";
+import type { QuotaSource } from '../types/app-config.types.js';
 
 import {
   CODE_SOURCE_METEO_FRANCE_VIGILANCE,
   CODE_SOURCE_OPEN_METEO_FORECAST,
   CODE_SOURCE_OPEN_METEO_MARINE,
-} from "./source-catalog.config.js";
+} from './source-catalog.config.js';
 import type {
   ConfigurationEstimationAppels,
   SourceEstimationAppels,
-} from "./source-quota-estimate.config.js";
+} from './source-quota-estimate.config.js';
 
 /** Marge de sécurité par défaut sous le quota publié (`ADR-005` point 5). */
 export const MARGE_SECURITE_QUOTA_DEFAUT = 0.1;
@@ -38,9 +38,9 @@ export const DIMENSIONNEMENT_ESTIMATION = {
 
 /** Clés de quota (`AppConfig.quotas`) des sources appelées en service. */
 export const CLES_QUOTA_SOURCES = {
-  [CODE_SOURCE_OPEN_METEO_FORECAST]: "openMeteoForecast",
-  [CODE_SOURCE_OPEN_METEO_MARINE]: "openMeteoMarine",
-  [CODE_SOURCE_METEO_FRANCE_VIGILANCE]: "meteoFranceVigilance",
+  [CODE_SOURCE_OPEN_METEO_FORECAST]: 'openMeteoForecast',
+  [CODE_SOURCE_OPEN_METEO_MARINE]: 'openMeteoMarine',
+  [CODE_SOURCE_METEO_FRANCE_VIGILANCE]: 'meteoFranceVigilance',
 } as const;
 
 /** Quota quotidien publié par Open-Meteo, partagé par Forecast et Marine. */
@@ -80,20 +80,19 @@ const SOURCES_ESTIMATION: readonly SourceEstimationAppels[] = [
  * limites publiées d'Open-Meteo (partagées par Forecast et Marine) et plafond
  * de l'équipe, pour l'enveloppe de dimensionnement du découpage.
  */
-export const CONFIGURATION_ESTIMATION_REELLE: ConfigurationEstimationAppels =
-  Object.freeze({
-    nombreZones: DIMENSIONNEMENT_ESTIMATION.zonesMax,
-    nombreSpots: DIMENSIONNEMENT_ESTIMATION.spotsMax,
-    zones: DIMENSIONNEMENT_ESTIMATION.zonesMax,
-    spots: DIMENSIONNEMENT_ESTIMATION.spotsMax,
-    sources: SOURCES_ESTIMATION,
-    limitesPartagees: {
-      sources: [CODE_SOURCE_OPEN_METEO_FORECAST, CODE_SOURCE_OPEN_METEO_MARINE],
-      parJour: QUOTA_JOUR_OPEN_METEO,
-      parHeure: 5000,
-      parMinute: 600,
-    },
-  });
+export const CONFIGURATION_ESTIMATION_REELLE: ConfigurationEstimationAppels = Object.freeze({
+  nombreZones: DIMENSIONNEMENT_ESTIMATION.zonesMax,
+  nombreSpots: DIMENSIONNEMENT_ESTIMATION.spotsMax,
+  zones: DIMENSIONNEMENT_ESTIMATION.zonesMax,
+  spots: DIMENSIONNEMENT_ESTIMATION.spotsMax,
+  sources: SOURCES_ESTIMATION,
+  limitesPartagees: {
+    sources: [CODE_SOURCE_OPEN_METEO_FORECAST, CODE_SOURCE_OPEN_METEO_MARINE],
+    parJour: QUOTA_JOUR_OPEN_METEO,
+    parHeure: 5000,
+    parMinute: 600,
+  },
+});
 
 /** Surcharges des plafonds issues de l'environnement (`env.config.ts`). */
 export interface SurchargesQuotas {
@@ -123,8 +122,7 @@ export function calculerQuotasSources(
   };
   const quotas: Record<string, QuotaSource> = {};
   for (const [cle, base] of Object.entries(bases)) {
-    const quotaMax =
-      surcharges.plafondsJour[cle] ?? Math.floor(base * (1 - marge));
+    const quotaMax = surcharges.plafondsJour[cle] ?? Math.floor(base * (1 - marge));
     quotas[cle] = Object.freeze({ quotaMax, margeSecurite: marge });
   }
   return Object.freeze(quotas);

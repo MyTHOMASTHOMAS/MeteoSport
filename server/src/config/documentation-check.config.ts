@@ -21,10 +21,10 @@
  * accents) : une fiche ou une règle qui les contient n'est pas finalisée.
  */
 export const MARQUEURS_VALEUR_PROVISOIRE = [
-  "a definir",
-  "a valider",
-  "a completer",
-  "a confirmer",
+  'a definir',
+  'a valider',
+  'a completer',
+  'a confirmer',
 ] as const;
 
 /** Détail d'une erreur de contrôle documentaire. */
@@ -58,11 +58,11 @@ export interface ResultatControleDocumentaire<
  */
 export function normaliserTexte(texte: string): string {
   return texte
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .replace(/[’‘]/gu, "'")
     .toLowerCase()
-    .replace(/\s+/gu, " ")
+    .replace(/\s+/gu, ' ')
     .trim();
 }
 
@@ -74,7 +74,7 @@ export function normaliserTexte(texte: string): string {
  * @returns `true` si la valeur est une chaîne non vide.
  */
 export function isTexteRenseigne(valeur: unknown): valeur is string {
-  return typeof valeur === "string" && valeur.trim().length > 0;
+  return typeof valeur === 'string' && valeur.trim().length > 0;
 }
 
 /**
@@ -86,9 +86,7 @@ export function isTexteRenseigne(valeur: unknown): valeur is string {
  */
 export function isValeurProvisoire(texte: string): boolean {
   const normalise = normaliserTexte(texte);
-  return MARQUEURS_VALEUR_PROVISOIRE.some((marqueur) =>
-    normalise.includes(marqueur),
-  );
+  return MARQUEURS_VALEUR_PROVISOIRE.some((marqueur) => normalise.includes(marqueur));
 }
 
 /**
@@ -108,7 +106,7 @@ export function controlerChampTexte(
     return {
       id,
       champ,
-      erreur: "champ_vide",
+      erreur: 'champ_vide',
       motif: `« ${id} » : le champ ${champ} est vide.`,
     };
   }
@@ -116,7 +114,7 @@ export function controlerChampTexte(
     return {
       id,
       champ,
-      erreur: "valeur_provisoire_a_definir",
+      erreur: 'valeur_provisoire_a_definir',
       motif: `« ${id} » : le champ ${champ} porte une valeur provisoire (« ${valeur.trim()} »).`,
     };
   }
@@ -132,9 +130,7 @@ export function controlerChampTexte(
 export function construireResultatControle<D extends DetailErreurControle>(
   erreurs: readonly (D | undefined)[],
 ): ResultatControleDocumentaire<D> {
-  const retenues = erreurs.filter(
-    (erreur): erreur is D => erreur !== undefined,
-  );
+  const retenues = erreurs.filter((erreur): erreur is D => erreur !== undefined);
   return Object.freeze({
     accepte: retenues.length === 0,
     erreurs: Object.freeze(retenues.map((erreur) => Object.freeze(erreur))),
@@ -147,9 +143,7 @@ export function construireResultatControle<D extends DetailErreurControle>(
  * @param identifiants - Identifiants à compter.
  * @returns Le nombre d'occurrences par identifiant.
  */
-export function compterOccurrences(
-  identifiants: readonly string[],
-): ReadonlyMap<string, number> {
+export function compterOccurrences(identifiants: readonly string[]): ReadonlyMap<string, number> {
   const occurrences = new Map<string, number>();
   for (const identifiant of identifiants) {
     occurrences.set(identifiant, (occurrences.get(identifiant) ?? 0) + 1);

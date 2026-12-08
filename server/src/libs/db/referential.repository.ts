@@ -6,11 +6,11 @@
  *
  * @packageDocumentation
  */
-import type { LigneZ, PointZ } from "@meteosport/shared/types/common.types.js";
+import type { LigneZ, PointZ } from '@meteosport/shared/types/common.types.js';
 
-import type { Horloge } from "../../types/clock.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import { lireInformationsEtatSentierBdd } from "./referential-trail-status.repository.js";
+import type { Horloge } from '../../types/clock.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import { lireInformationsEtatSentierBdd } from './referential-trail-status.repository.js';
 import type {
   ActiviteDesignee,
   AliasSource,
@@ -22,7 +22,7 @@ import type {
   PointEauStocke,
   SentierStocke,
   SpotStocke,
-} from "../../types/referential-repository.types.js";
+} from '../../types/referential-repository.types.js';
 
 /** Dépendances injectées du dépôt de lecture des référentiels. */
 export interface DependancesReferentialRepository {
@@ -41,11 +41,10 @@ export interface DependancesReferentialRepository {
 }
 
 /** Partie lecture du port `DepotReferentiel`. */
-export type DepotReferentielLecture = Omit<DepotReferentiel, "ecrireImport">;
+export type DepotReferentielLecture = Omit<DepotReferentiel, 'ecrireImport'>;
 
 /** Forme canonique d'un UUID (clés du MPD). */
-const MOTIF_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const MOTIF_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 /**
  * Indique si un identifiant peut désigner une ligne du référentiel : une
@@ -66,44 +65,36 @@ function estIdentifiantBase(id: string): boolean {
  * @throws {Error} Si la géométrie est illisible.
  */
 function parserPointZ(brut: unknown): PointZ {
-  const objet = typeof brut === "string" ? (JSON.parse(brut) as unknown) : brut;
+  const objet = typeof brut === 'string' ? (JSON.parse(brut) as unknown) : brut;
   if (
     objet === null ||
-    typeof objet !== "object" ||
-    (objet as { type?: unknown }).type !== "Point" ||
+    typeof objet !== 'object' ||
+    (objet as { type?: unknown }).type !== 'Point' ||
     !Array.isArray((objet as { coordinates?: unknown }).coordinates)
   ) {
-    throw new Error("Géométrie PointZ illisible.");
+    throw new Error('Géométrie PointZ illisible.');
   }
   const coords = (objet as { coordinates: unknown[] }).coordinates;
   const lon = coords[0];
   const lat = coords[1];
   const alt = coords[2];
-  if (
-    typeof lon !== "number" ||
-    typeof lat !== "number" ||
-    typeof alt !== "number"
-  ) {
-    throw new Error("Coordonnées PointZ invalides.");
+  if (typeof lon !== 'number' || typeof lat !== 'number' || typeof alt !== 'number') {
+    throw new Error('Coordonnées PointZ invalides.');
   }
   // Gel à l'exécution ; le type partagé (Zod) reste mutable.
   return Object.freeze({
-    type: "Point" as const,
+    type: 'Point' as const,
     coordinates: Object.freeze([lon, lat, alt]),
   }) as PointZ;
 }
 
 function parserSommetZ(c: unknown): [number, number, number] {
   if (!Array.isArray(c) || c.length < 3) {
-    throw new Error("Sommet de tracé invalide.");
+    throw new Error('Sommet de tracé invalide.');
   }
   const [lon, lat, alt] = c as readonly unknown[];
-  if (
-    typeof lon !== "number" ||
-    typeof lat !== "number" ||
-    typeof alt !== "number"
-  ) {
-    throw new Error("Coordonnées de tracé invalides.");
+  if (typeof lon !== 'number' || typeof lat !== 'number' || typeof alt !== 'number') {
+    throw new Error('Coordonnées de tracé invalides.');
   }
   return [lon, lat, alt];
 }
@@ -116,20 +107,20 @@ function parserSommetZ(c: unknown): [number, number, number] {
  * @throws {Error} Si la géométrie est illisible.
  */
 function parserLigneZ(brut: unknown): LigneZ {
-  const objet = typeof brut === "string" ? (JSON.parse(brut) as unknown) : brut;
+  const objet = typeof brut === 'string' ? (JSON.parse(brut) as unknown) : brut;
   if (
     objet === null ||
-    typeof objet !== "object" ||
-    (objet as { type?: unknown }).type !== "LineString" ||
+    typeof objet !== 'object' ||
+    (objet as { type?: unknown }).type !== 'LineString' ||
     !Array.isArray((objet as { coordinates?: unknown }).coordinates)
   ) {
-    throw new Error("Géométrie LineStringZ illisible.");
+    throw new Error('Géométrie LineStringZ illisible.');
   }
   const coords = (objet as { coordinates: unknown[] }).coordinates;
   const points = coords.map((c) => parserSommetZ(c));
   // Gel à l'exécution ; le type partagé (Zod) reste mutable.
   return Object.freeze({
-    type: "LineString" as const,
+    type: 'LineString' as const,
     coordinates: Object.freeze(points.map((p) => Object.freeze(p))),
   }) as LigneZ;
 }
@@ -146,17 +137,13 @@ export function creerReferentialRepository(
 ): DepotReferentielLecture {
   const { accesBdd } = dependances;
 
-  const lireAliasActivite = async (
-    activiteId: string,
-  ): Promise<readonly AliasSource[]> => {
+  const lireAliasActivite = async (activiteId: string): Promise<readonly AliasSource[]> => {
     const r = await accesBdd.query<{ source: string; alias: string }>(
       `SELECT source, alias FROM alias_source
        WHERE activite_id = $1 ORDER BY source ASC, alias ASC`,
       [activiteId],
     );
-    return Object.freeze(
-      r.rows.map((l) => Object.freeze({ source: l.source, alias: l.alias })),
-    );
+    return Object.freeze(r.rows.map((l) => Object.freeze({ source: l.source, alias: l.alias })));
   };
 
   const lireCriteresSentier = async (
@@ -186,9 +173,7 @@ export function creerReferentialRepository(
     );
   };
 
-  const lireJonctionIdsSentier = async (
-    sentierId: string,
-  ): Promise<readonly string[]> => {
+  const lireJonctionIdsSentier = async (sentierId: string): Promise<readonly string[]> => {
     const r = await accesBdd.query<{ jonction_id: string }>(
       `SELECT jonction_id FROM jonction_sentier
        WHERE sentier_id = $1 ORDER BY jonction_id ASC`,
@@ -300,12 +285,7 @@ export function creerReferentialRepository(
          ST_MakeEnvelope($1, $2, $3, $4, 4326)
        )
        ORDER BY a.id ASC`,
-      [
-        emprise.minLongitude,
-        emprise.minLatitude,
-        emprise.maxLongitude,
-        emprise.maxLatitude,
-      ],
+      [emprise.minLongitude, emprise.minLatitude, emprise.maxLongitude, emprise.maxLatitude],
     );
     const sentiers: SentierStocke[] = [];
     for (const ligne of r.rows) {
@@ -340,9 +320,7 @@ export function creerReferentialRepository(
     return Object.freeze(jonctions);
   };
 
-  const listerPointsEau = async (
-    sentierId?: string,
-  ): Promise<readonly PointEauStocke[]> => {
+  const listerPointsEau = async (sentierId?: string): Promise<readonly PointEauStocke[]> => {
     const r =
       sentierId === undefined
         ? await accesBdd.query<{
@@ -448,9 +426,7 @@ export function creerReferentialRepository(
     return Object.freeze(spots);
   };
 
-  const lireParcoursPilote = async (
-    id: string,
-  ): Promise<ParcoursPiloteStocke | null> => {
+  const lireParcoursPilote = async (id: string): Promise<ParcoursPiloteStocke | null> => {
     const r = await accesBdd.query<{ id: string; nom: string }>(
       `SELECT id, nom FROM parcours_pilote WHERE id = $1`,
       [id],
@@ -471,9 +447,7 @@ export function creerReferentialRepository(
     });
   };
 
-  const listerParcoursPilotes = async (): Promise<
-    readonly ParcoursPiloteStocke[]
-  > => {
+  const listerParcoursPilotes = async (): Promise<readonly ParcoursPiloteStocke[]> => {
     const r = await accesBdd.query<{ id: string; nom: string }>(
       `SELECT id, nom FROM parcours_pilote ORDER BY id ASC`,
     );
@@ -487,9 +461,7 @@ export function creerReferentialRepository(
     return Object.freeze(parcours);
   };
 
-  const resoudreAlias = async (
-    alias: AliasSource,
-  ): Promise<ActiviteDesignee | null> => {
+  const resoudreAlias = async (alias: AliasSource): Promise<ActiviteDesignee | null> => {
     const r = await accesBdd.query<{
       activite_id: string;
       type_activite: string;
@@ -504,10 +476,7 @@ export function creerReferentialRepository(
     if (ligne === undefined) {
       return null;
     }
-    if (
-      ligne.type_activite !== "sentier" &&
-      ligne.type_activite !== "spot_peche"
-    ) {
+    if (ligne.type_activite !== 'sentier' && ligne.type_activite !== 'spot_peche') {
       return null;
     }
     return Object.freeze({

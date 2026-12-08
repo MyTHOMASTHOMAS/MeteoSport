@@ -22,12 +22,9 @@ import {
   type EtatFraicheur,
   type MotifIndisponibiliteMeteo,
   type NatureDate,
-} from "@meteosport/shared/constants/weather.constants.js";
-import {
-  heureReunion,
-  jourReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
-import { creerServiceParametres } from "../config/parameters.service.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import { heureReunion, jourReunion } from '@meteosport/shared/utils/datetime.utils.js';
+import { creerServiceParametres } from '../config/parameters.service.js';
 
 import {
   formulerMessageIndisponibilite,
@@ -35,10 +32,10 @@ import {
   type EntreeMessageIndisponibilite,
   type ResultatFraicheur,
   type SecteurMessage,
-} from "../../domain/meteo/index.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { PrevisionHoraireStockee } from "../../types/weather-repository.types.js";
+} from '../../domain/meteo/index.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { PrevisionHoraireStockee } from '../../types/weather-repository.types.js';
 
 /** Fournisseur de paramètres : service S0 ou snapshot clé-valeur. */
 export type SourceParametresLecture =
@@ -62,13 +59,9 @@ export async function lireParametresLecture(
 ): Promise<Readonly<Record<string, unknown>>> {
   if (parametres !== undefined) {
     const candidat = parametres as {
-      readonly lireJeuCourant?: () => Promise<
-        Readonly<Record<string, unknown>>
-      >;
+      readonly lireJeuCourant?: () => Promise<Readonly<Record<string, unknown>>>;
     };
-    return typeof candidat.lireJeuCourant === "function"
-      ? candidat.lireJeuCourant()
-      : parametres;
+    return typeof candidat.lireJeuCourant === 'function' ? candidat.lireJeuCourant() : parametres;
   }
   if (accesBdd !== undefined) {
     return creerServiceParametres({ accesBdd, horloge }).lireJeuCourant();
@@ -91,7 +84,7 @@ export function lireSeuilHeures(
 ): number {
   for (const cle of cles) {
     const v = jeu[cle];
-    if (typeof v === "number" && Number.isFinite(v) && v > 0) {
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
       return v;
     }
   }
@@ -105,17 +98,13 @@ export function lireSeuilHeures(
  * @param zoneId - Identifiant de zone.
  * @returns Nom de la zone.
  */
-export async function lireNomZone(
-  accesBdd: AccesBdd | undefined,
-  zoneId: string,
-): Promise<string> {
+export async function lireNomZone(accesBdd: AccesBdd | undefined, zoneId: string): Promise<string> {
   if (accesBdd === undefined) {
     return zoneId;
   }
-  const r = await accesBdd.query<{ nom: string }>(
-    `SELECT nom FROM zone_meteo WHERE zone_id = $1`,
-    [zoneId],
-  );
+  const r = await accesBdd.query<{ nom: string }>(`SELECT nom FROM zone_meteo WHERE zone_id = $1`, [
+    zoneId,
+  ]);
   return r.rows[0]?.nom ?? zoneId;
 }
 
@@ -166,9 +155,7 @@ function appliquerMesureCreneau(
  * @param lignes - Lignes stockées en base.
  * @returns Créneaux groupés et dernière `majLe`.
  */
-export function grouperPrevisionsParCreneau(
-  lignes: readonly PrevisionHoraireStockee[],
-): {
+export function grouperPrevisionsParCreneau(lignes: readonly PrevisionHoraireStockee[]): {
   readonly heures: readonly Record<string, unknown>[];
   readonly derniereMaj: Date | null;
 } {
@@ -208,9 +195,7 @@ export function grouperPrevisionsParCreneau(
  * @param items - Éléments portant `majLe`.
  * @returns Date la plus récente ou `null`.
  */
-export function maxMajLe(
-  items: readonly { readonly majLe: Date }[],
-): Date | null {
+export function maxMajLe(items: readonly { readonly majLe: Date }[]): Date | null {
   let max: Date | null = null;
   for (const item of items) {
     if (max === null || item.majLe.getTime() > max.getTime()) {
@@ -239,10 +224,7 @@ export function datesFraicheur(
 } {
   let plusRecent: (typeof items)[number] | null = null;
   for (const item of items) {
-    if (
-      plusRecent === null ||
-      item.majLe.getTime() > plusRecent.majLe.getTime()
-    ) {
+    if (plusRecent === null || item.majLe.getTime() > plusRecent.majLe.getTime()) {
       plusRecent = item;
     }
   }
@@ -275,16 +257,14 @@ export function etatDeFraicheur(fraicheur: ResultatFraicheur): EtatFraicheur {
  */
 export function messageSelonFraicheur(
   etat: EtatFraicheur,
-  typeDonnee: EntreeMessageIndisponibilite["typeDonnee"],
+  typeDonnee: EntreeMessageIndisponibilite['typeDonnee'],
   secteur: Readonly<SecteurMessage>,
 ): string | null {
   if (etat === ETAT_FRAICHEUR_COURANTE) {
     return null;
   }
   const motif: MotifIndisponibiliteMeteo =
-    etat === ETAT_FRAICHEUR_PERIMEE
-      ? MOTIF_METEO_PERIMEE
-      : MOTIF_METEO_SOURCE_INDISPONIBLE;
+    etat === ETAT_FRAICHEUR_PERIMEE ? MOTIF_METEO_PERIMEE : MOTIF_METEO_SOURCE_INDISPONIBLE;
   return formulerMessageIndisponibilite({ typeDonnee, secteur, motif });
 }
 
@@ -300,7 +280,7 @@ export function messageSelonFraicheur(
 export function ajouterMessagePanne(
   message: string | null,
   isEnPanne: boolean,
-  typeDonnee: EntreeMessageIndisponibilite["typeDonnee"],
+  typeDonnee: EntreeMessageIndisponibilite['typeDonnee'],
   secteur: Readonly<SecteurMessage>,
 ): string | null {
   if (!isEnPanne) {

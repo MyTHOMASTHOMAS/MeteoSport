@@ -7,6 +7,6 @@
 
 /** État d'un écran asynchrone : chargement, prêt avec données, ou erreur métier. */
 export type EtatVue<T> =
-  | { readonly statut: "chargement" }
-  | { readonly statut: "pret"; readonly donnees: T }
-  | { readonly statut: "erreur"; readonly message: string };
+  | { readonly statut: 'chargement' }
+  | { readonly statut: 'pret'; readonly donnees: T }
+  | { readonly statut: 'erreur'; readonly message: string };

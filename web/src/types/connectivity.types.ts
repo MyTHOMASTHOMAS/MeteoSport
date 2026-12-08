@@ -7,8 +7,7 @@
  */
 
 /** État réseau distinguant connexion active, mode hors connexion et panne backend. */
-export type StatutConnectivite =
-  "en_ligne" | "hors_connexion" | "service_indisponible";
+export type StatutConnectivite = 'en_ligne' | 'hors_connexion' | 'service_indisponible';
 
 /** État complet de connectivité observé par l'application. */
 export interface EtatConnectivite {

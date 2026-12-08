@@ -11,18 +11,18 @@ import {
   API_TRAIL_SUGGESTION,
   API_TRAIL_TRAJET_CONSEILLE,
   PARAM_ID,
-} from "@meteosport/shared/constants/api-paths.constants.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
 import {
   schemaItineraire,
   schemaReponseItineraire,
-} from "@meteosport/shared/schemas/itinerary.schema.js";
-import { schemaPageSentier } from "@meteosport/shared/schemas/referential.schema.js";
-import type { ReponseItineraire } from "@meteosport/shared/types/itinerary.types.js";
-import type { PageSentier } from "@meteosport/shared/types/referential.types.js";
-import { z } from "zod";
+} from '@meteosport/shared/schemas/itinerary.schema.js';
+import { schemaPageSentier } from '@meteosport/shared/schemas/referential.schema.js';
+import type { ReponseItineraire } from '@meteosport/shared/types/itinerary.types.js';
+import type { PageSentier } from '@meteosport/shared/types/referential.types.js';
+import { z } from 'zod';
 
-import { requeteJson } from "../services/api-client.service.js";
-import type { ResultatHttp } from "../types/http.types.js";
+import { requeteJson } from '../services/api-client.service.js';
+import type { ResultatHttp } from '../types/http.types.js';
 
 /** Schéma typé de réponse d'itinéraire (accepte enveloppé `{ itineraire }` ou direct `Itineraire`). */
 const schemaItineraireType = z.union([
@@ -36,12 +36,10 @@ const schemaItineraireType = z.union([
  * @param corps - Critères de recherche trail saisis.
  * @returns Réponse d'itinéraire avec résultats de calcul et alertes.
  */
-export function rechercherItineraire(
-  corps: unknown,
-): Promise<ResultatHttp<ReponseItineraire>> {
+export function rechercherItineraire(corps: unknown): Promise<ResultatHttp<ReponseItineraire>> {
   return requeteJson({
     chemin: API_TRAIL_RECHERCHE,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaItineraireType,
   });
@@ -53,12 +51,10 @@ export function rechercherItineraire(
  * @param corps - Critères de suggestion trail.
  * @returns Réponse d'itinéraire suggéré.
  */
-export function suggererItineraire(
-  corps: unknown,
-): Promise<ResultatHttp<ReponseItineraire>> {
+export function suggererItineraire(corps: unknown): Promise<ResultatHttp<ReponseItineraire>> {
   return requeteJson({
     chemin: API_TRAIL_SUGGESTION,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaItineraireType,
   });
@@ -70,12 +66,10 @@ export function suggererItineraire(
  * @param corps - Critères et sentier à remplacer ou contourner.
  * @returns Réponse d'itinéraire recalculé.
  */
-export function ajusterItineraire(
-  corps: unknown,
-): Promise<ResultatHttp<ReponseItineraire>> {
+export function ajusterItineraire(corps: unknown): Promise<ResultatHttp<ReponseItineraire>> {
   return requeteJson({
     chemin: API_TRAIL_AJUSTEMENT,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaItineraireType,
   });
@@ -87,12 +81,10 @@ export function ajusterItineraire(
  * @param corps - Critères ou filtres du trajet conseillé.
  * @returns Réponse d'itinéraire conseillé avec explication.
  */
-export function obtenirTrajetConseille(
-  corps: unknown,
-): Promise<ResultatHttp<ReponseItineraire>> {
+export function obtenirTrajetConseille(corps: unknown): Promise<ResultatHttp<ReponseItineraire>> {
   return requeteJson({
     chemin: API_TRAIL_TRAJET_CONSEILLE,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaItineraireType,
   });
@@ -104,16 +96,11 @@ export function obtenirTrajetConseille(
  * @param sentierId - Identifiant du sentier.
  * @returns Cotation, état, points d'eau et alertes en cours.
  */
-export function lirePageSentier(
-  sentierId: string,
-): Promise<ResultatHttp<PageSentier>> {
-  const chemin = API_SENTIER.replace(
-    `:${PARAM_ID}`,
-    encodeURIComponent(sentierId),
-  );
+export function lirePageSentier(sentierId: string): Promise<ResultatHttp<PageSentier>> {
+  const chemin = API_SENTIER.replace(`:${PARAM_ID}`, encodeURIComponent(sentierId));
   return requeteJson({
     chemin,
-    methode: "GET",
+    methode: 'GET',
     schema: schemaPageSentier as z.ZodType<PageSentier>,
   });
 }

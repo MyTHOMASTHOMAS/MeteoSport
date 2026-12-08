@@ -13,7 +13,7 @@
  * @returns Distance lisible, sans zéro décimal superflu.
  */
 export function formaterDistanceKm(metres: number, decimales = 1): string {
-  const km = new Intl.NumberFormat("fr-FR", {
+  const km = new Intl.NumberFormat('fr-FR', {
     maximumFractionDigits: decimales,
   }).format(metres / 1000);
   return `${km} km`;

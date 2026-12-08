@@ -5,18 +5,18 @@
  *
  * @packageDocumentation
  */
-import { type JSX, useId } from "react";
+import { type JSX, useId } from 'react';
 
 import {
   CGU_DOCUMENT,
   POLITIQUE_CONFIDENTIALITE_DOCUMENT,
-} from "../../../constants/legal.constants.js";
-import { Badge } from "../../ui/badge.js";
-import { Button } from "../../ui/button.js";
-import styles from "./auth-features.module.css";
+} from '../../../constants/legal.constants.js';
+import { Badge } from '../../ui/badge.js';
+import { Button } from '../../ui/button.js';
+import styles from './auth-features.module.css';
 
 /** Type de document légal affichable par {@link LegalDocuments}. */
-export type TypeDocumentLegal = "cgu" | "politique";
+export type TypeDocumentLegal = 'cgu' | 'politique';
 
 /** Propriétés du composant {@link LegalDocuments}. */
 export interface LegalDocumentsProps {
@@ -37,14 +37,9 @@ export interface LegalDocumentsProps {
  */
 export function LegalDocuments(props: LegalDocumentsProps): JSX.Element {
   const titleId = useId();
-  const doc =
-    props.documentActif === "cgu"
-      ? CGU_DOCUMENT
-      : POLITIQUE_CONFIDENTIALITE_DOCUMENT;
+  const doc = props.documentActif === 'cgu' ? CGU_DOCUMENT : POLITIQUE_CONFIDENTIALITE_DOCUMENT;
   const testId =
-    props.documentActif === "cgu"
-      ? "legal-documents-cgu"
-      : "legal-documents-politique";
+    props.documentActif === 'cgu' ? 'legal-documents-cgu' : 'legal-documents-politique';
 
   return (
     <section

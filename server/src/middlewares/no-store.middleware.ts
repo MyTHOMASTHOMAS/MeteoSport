@@ -5,10 +5,10 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 /** Valeur par défaut de l'en-tête `Cache-Control` pour les données personnelles. */
-const CACHE_CONTROL_NO_STORE_DEFAUT = "no-store";
+const CACHE_CONTROL_NO_STORE_DEFAUT = 'no-store';
 
 /** Options facultatives du middleware `no-store`. */
 export interface OptionsNoStore {
@@ -22,13 +22,11 @@ export interface OptionsNoStore {
  * @param options - Options d'en-tête facultatives.
  * @returns Le gestionnaire Express.
  */
-export function creerMiddlewareNoStore(
-  options?: OptionsNoStore,
-): RequestHandler {
+export function creerMiddlewareNoStore(options?: OptionsNoStore): RequestHandler {
   const valeur = options?.valeurCacheControl ?? CACHE_CONTROL_NO_STORE_DEFAUT;
 
   return (_req: Request, res: Response, next: NextFunction): void => {
-    res.setHeader("Cache-Control", valeur);
+    res.setHeader('Cache-Control', valeur);
     next();
   };
 }

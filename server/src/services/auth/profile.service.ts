@@ -9,49 +9,49 @@
  *
  * @packageDocumentation
  */
-import { ACTIVITES } from "@meteosport/shared/constants/sport.constants.js";
+import { ACTIVITES } from '@meteosport/shared/constants/sport.constants.js';
 import {
   creerSchemaMiseAJourProfil,
   schemaDemandeClassement,
-} from "@meteosport/shared/schemas/profile.schema.js";
+} from '@meteosport/shared/schemas/profile.schema.js';
 import type {
   ClassementSports,
   Plage,
   PlagesPlausibles,
   Profil,
-} from "@meteosport/shared/types/profile.types.js";
+} from '@meteosport/shared/types/profile.types.js';
 
-import { trouverEntreeCatalogue } from "../../config/parameter-catalog.config.js";
+import { trouverEntreeCatalogue } from '../../config/parameter-catalog.config.js';
 import type {
   ConsentementStocke,
   DepotComptes,
   ProfilFormeStocke,
-} from "../../types/account-repository.types.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
+} from '../../types/account-repository.types.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
 import {
   ErreurInterdit,
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
-} from "../../utils/app-error.utils.js";
+} from '../../utils/app-error.utils.js';
 
 /**
  * Message de refus d'une saisie de forme sans consentement actif
  * (`SPEC-AUTH-05` AC-2, cas limite 2, `R-13`, `CASE-AUTH-28`).
  */
 export const MESSAGE_CONSENTEMENT_REQUIS =
-  "Vous devez donner votre consentement aux données de forme physique avant de les enregistrer.";
+  'Vous devez donner votre consentement aux données de forme physique avant de les enregistrer.';
 
 /** Dépendances injectées du service de profil. */
 export interface DependancesServiceProfil {
   /** Dépôt des comptes (profil, classement et consentements). */
   readonly depotComptes: Pick<
     DepotComptes,
-    | "lireProfilForme"
-    | "enregistrerProfilForme"
-    | "lireClassementSports"
-    | "enregistrerClassementSports"
-    | "lireConsentements"
+    | 'lireProfilForme'
+    | 'enregistrerProfilForme'
+    | 'lireClassementSports'
+    | 'enregistrerClassementSports'
+    | 'lireConsentements'
   >;
   /** Horloge unique. */
   readonly horloge: Horloge;
@@ -83,10 +83,7 @@ export interface ServiceProfil {
    * @throws {ErreurRequeteInvalide} Si une valeur est hors plage ou invalide (`400`).
    * @throws {ErreurInterdit} Si le consentement n'est pas actif (`403`).
    */
-  readonly modifierProfil: (
-    compteId: string,
-    demande: unknown,
-  ) => Promise<Profil>;
+  readonly modifierProfil: (compteId: string, demande: unknown) => Promise<Profil>;
 
   /**
    * Remplace le classement ordinal des sports favoris du compte de la session.
@@ -111,11 +108,7 @@ export interface ServiceProfil {
  */
 function extrairePlageCatalogue(cle: string): Plage {
   const entree = trouverEntreeCatalogue(cle);
-  if (
-    entree === undefined ||
-    entree.borneMin === null ||
-    entree.borneMax === null
-  ) {
+  if (entree === undefined || entree.borneMin === null || entree.borneMax === null) {
     throw new Error(`Plage plausible absente du catalogue pour « ${cle} ».`);
   }
   return Object.freeze({ basse: entree.borneMin, haute: entree.borneMax });
@@ -128,10 +121,10 @@ function extrairePlageCatalogue(cle: string): Plage {
  */
 function plagesPlausiblesParDefaut(): PlagesPlausibles {
   return Object.freeze({
-    age: extrairePlageCatalogue("CALC.age_defaut_ans"),
-    poids: extrairePlageCatalogue("CALC.poids_defaut_kg"),
-    taille: extrairePlageCatalogue("CALC.taille_defaut_cm"),
-    vma: extrairePlageCatalogue("CALC.vma_defaut_kmh"),
+    age: extrairePlageCatalogue('CALC.age_defaut_ans'),
+    poids: extrairePlageCatalogue('CALC.poids_defaut_kg'),
+    taille: extrairePlageCatalogue('CALC.taille_defaut_cm'),
+    vma: extrairePlageCatalogue('CALC.vma_defaut_kmh'),
   });
 }
 
@@ -141,21 +134,14 @@ function plagesPlausiblesParDefaut(): PlagesPlausibles {
  * @param consentements - Historique des consentements du compte.
  * @returns `true` si un consentement en cours existe.
  */
-function hasConsentementActif(
-  consentements: readonly ConsentementStocke[],
-): boolean {
+function hasConsentementActif(consentements: readonly ConsentementStocke[]): boolean {
   return consentements.some((consentement) => consentement.retireLe === null);
 }
 
 /** Noms des quatre données de forme physique. */
-type CleChampForme = "age" | "poids" | "taille" | "vma";
+type CleChampForme = 'age' | 'poids' | 'taille' | 'vma';
 
-const CHAMPS_FORME: readonly CleChampForme[] = Object.freeze([
-  "age",
-  "poids",
-  "taille",
-  "vma",
-]);
+const CHAMPS_FORME: readonly CleChampForme[] = Object.freeze(['age', 'poids', 'taille', 'vma']);
 
 /**
  * Construit l'objet `Profil` à partir des données stockées.
@@ -176,13 +162,9 @@ function assemblerProfil(
     taille: isConsentementActif ? (profilForme?.taille ?? null) : null,
     vma: isConsentementActif ? (profilForme?.vma ?? null) : null,
   };
-  const defautsAppliques: CleChampForme[] = CHAMPS_FORME.filter(
-    (champ) => valeurs[champ] === null,
-  );
+  const defautsAppliques: CleChampForme[] = CHAMPS_FORME.filter((champ) => valeurs[champ] === null);
   const classementEffectif =
-    classementSports.length === ACTIVITES.length
-      ? [...classementSports]
-      : [...ACTIVITES];
+    classementSports.length === ACTIVITES.length ? [...classementSports] : [...ACTIVITES];
 
   return Object.freeze({
     ...valeurs,
@@ -198,9 +180,7 @@ function assemblerProfil(
  * @param dependances - Dépôt, horloge, plages et journaliseur injectés.
  * @returns L'instance figée du service.
  */
-export function creerServiceProfil(
-  dependances: DependancesServiceProfil,
-): ServiceProfil {
+export function creerServiceProfil(dependances: DependancesServiceProfil): ServiceProfil {
   const { depotComptes, horloge, plagesPlausibles, journaliseur } = dependances;
   const plages = plagesPlausibles ?? plagesPlausiblesParDefaut();
   const schemaMiseAJour = creerSchemaMiseAJourProfil(plages);
@@ -215,23 +195,16 @@ export function creerServiceProfil(
     return assemblerProfil(profilForme, consentementActif, classementSports);
   };
 
-  const modifierProfil = async (
-    compteId: string,
-    demande: unknown,
-  ): Promise<Profil> => {
+  const modifierProfil = async (compteId: string, demande: unknown): Promise<Profil> => {
     const analyse = schemaMiseAJour.safeParse(demande);
     if (!analyse.success) {
-      const motif =
-        analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
+      const motif = analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
       throw new ErreurRequeteInvalide(motif);
     }
 
     const consentements = await depotComptes.lireConsentements(compteId);
     if (!hasConsentementActif(consentements)) {
-      journaliseur?.info(
-        { compteId },
-        "Saisie du profil refusée : aucun consentement actif.",
-      );
+      journaliseur?.info({ compteId }, 'Saisie du profil refusée : aucun consentement actif.');
       throw new ErreurInterdit(MESSAGE_CONSENTEMENT_REQUIS);
     }
 
@@ -239,16 +212,14 @@ export function creerServiceProfil(
     const saisie = analyse.data;
     const nouveauProfil: ProfilFormeStocke = Object.freeze({
       age: saisie.age !== undefined ? saisie.age : (courant?.age ?? null),
-      poids:
-        saisie.poids !== undefined ? saisie.poids : (courant?.poids ?? null),
-      taille:
-        saisie.taille !== undefined ? saisie.taille : (courant?.taille ?? null),
+      poids: saisie.poids !== undefined ? saisie.poids : (courant?.poids ?? null),
+      taille: saisie.taille !== undefined ? saisie.taille : (courant?.taille ?? null),
       vma: saisie.vma !== undefined ? saisie.vma : (courant?.vma ?? null),
       modifieLe: horloge.maintenant(),
     });
 
     await depotComptes.enregistrerProfilForme(compteId, nouveauProfil);
-    journaliseur?.info({ compteId }, "Profil de forme mis à jour.");
+    journaliseur?.info({ compteId }, 'Profil de forme mis à jour.');
     return lireProfil(compteId);
   };
 
@@ -258,16 +229,12 @@ export function creerServiceProfil(
   ): Promise<ClassementSports> => {
     const analyse = schemaDemandeClassement.safeParse(demande);
     if (!analyse.success) {
-      const motif =
-        analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
+      const motif = analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
       throw new ErreurRequeteInvalide(motif);
     }
 
-    await depotComptes.enregistrerClassementSports(
-      compteId,
-      analyse.data.classementSports,
-    );
-    journaliseur?.info({ compteId }, "Classement des sports mis à jour.");
+    await depotComptes.enregistrerClassementSports(compteId, analyse.data.classementSports);
+    journaliseur?.info({ compteId }, 'Classement des sports mis à jour.');
     return [...analyse.data.classementSports];
   };
 

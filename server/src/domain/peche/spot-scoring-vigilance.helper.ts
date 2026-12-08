@@ -6,10 +6,7 @@
  * @packageDocumentation
  */
 
-import type {
-  EvaluationVigilanceSpot,
-  SpotPecheEntree,
-} from "./spot-scoring.types.js";
+import type { EvaluationVigilanceSpot, SpotPecheEntree } from './spot-scoring.types.js';
 
 /**
  * Évalue la vigilance officielle `R-19` sur la zone d'un spot sans jamais
@@ -18,10 +15,8 @@ import type {
  * @param spot - Spot candidat avec sa zone météo et son état de vigilance.
  * @returns Statut d'alerte prioritaire `R-19` ou signalement d'indisponibilité.
  */
-export function evaluerVigilanceSpot(
-  spot: Readonly<SpotPecheEntree>,
-): EvaluationVigilanceSpot {
-  const zoneLabel = spot.zoneMeteo?.trim() || "zone du spot";
+export function evaluerVigilanceSpot(spot: Readonly<SpotPecheEntree>): EvaluationVigilanceSpot {
+  const zoneLabel = spot.zoneMeteo?.trim() || 'zone du spot';
   const vig = spot.vigilance;
   if (vig === null || vig === undefined) {
     return Object.freeze({
@@ -34,9 +29,7 @@ export function evaluerVigilanceSpot(
     });
   }
   const sourceKo =
-    vig.sourceDisponible === false ||
-    vig.etat === "indisponible" ||
-    vig.etat === "perimee";
+    vig.sourceDisponible === false || vig.etat === 'indisponible' || vig.etat === 'perimee';
   if (sourceKo) {
     return Object.freeze({
       alertePrioritaireR19: false,
@@ -48,11 +41,11 @@ export function evaluerVigilanceSpot(
     });
   }
   if (vig.majeure === true) {
-    const niveau = vig.niveau ?? "majeure";
+    const niveau = vig.niveau ?? 'majeure';
     return Object.freeze({
       alertePrioritaireR19: true,
       alertePrioritaire: Object.freeze({
-        code: "R-19" as const,
+        code: 'R-19' as const,
         niveau,
         message: `Alerte prioritaire R-19 : vigilance officielle majeure (${niveau}) sur ${zoneLabel}, aucune sortie jugée favorable.`,
         dateMiseAJour: vig.dateMiseAJour ?? null,

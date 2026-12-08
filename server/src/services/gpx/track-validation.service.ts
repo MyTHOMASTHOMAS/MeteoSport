@@ -10,36 +10,36 @@ import {
   ISSUE_VALIDATION_CONFIRMATION_REQUISE,
   ISSUE_VALIDATION_REFUSE,
   ISSUE_VALIDATION_VALIDE,
-} from "@meteosport/shared/constants/trail.constants.js";
-import { VERDICT_FAVORABLE } from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
+import { VERDICT_FAVORABLE } from '@meteosport/shared/constants/verdict.constants.js';
 import type {
   DemandeValidationTrace,
   IssueValidation,
-} from "@meteosport/shared/types/gpx.types.js";
-import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
-import type { CriteresRecherche } from "@meteosport/shared/types/trail-search.types.js";
+} from '@meteosport/shared/types/gpx.types.js';
+import type { Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type { CriteresRecherche } from '@meteosport/shared/types/trail-search.types.js';
 
 import {
   calculerEmpreinteCriteres,
   evaluerValidationTrace,
   type InstantaneEtatValidation,
-} from "../../domain/gpx/index.js";
-import type { TraceValideSession } from "../../types/http.types.js";
-import type { ServiceTrajetConseille } from "../trail/advised-route.service.js";
+} from '../../domain/gpx/index.js';
+import type { TraceValideSession } from '../../types/http.types.js';
+import type { ServiceTrajetConseille } from '../trail/advised-route.service.js';
 import {
   formaterIsoReunion,
   reevaluerTraceGpx,
   type DependancesReevaluationGpx,
-} from "./gpx-revaluation.service.js";
+} from './gpx-revaluation.service.js';
 import {
   construireLibellesParcours,
   extraireAretesOrientees,
   mapperRappelContrat,
   selectionnerTrajetCandidat,
-} from "./track-validation-rules.service.js";
-import type { DerniereRechercheSession } from "../../types/gpx-session.types.js";
+} from './track-validation-rules.service.js';
+import type { DerniereRechercheSession } from '../../types/gpx-session.types.js';
 
-export type { DerniereRechercheSession } from "../../types/gpx-session.types.js";
+export type { DerniereRechercheSession } from '../../types/gpx-session.types.js';
 
 /** Contexte complémentaire associé en session au tracé validé. */
 export interface ContexteValidationSession {
@@ -60,10 +60,7 @@ export interface ResultatServiceValidationTrace {
 
 /** Dépendances injectées du service de validation du tracé (`SRV-SVC-034`). */
 export interface DependancesServiceValidationTrace extends DependancesReevaluationGpx {
-  readonly serviceTrajetConseille?: Pick<
-    ServiceTrajetConseille,
-    "evaluerPourTrajet"
-  >;
+  readonly serviceTrajetConseille?: Pick<ServiceTrajetConseille, 'evaluerPourTrajet'>;
 }
 
 /** API publique du service de validation du tracé GPX. */
@@ -88,10 +85,7 @@ export function creerServiceValidationTrace(
     demande: DemandeValidationTrace,
     derniereRecherche: DerniereRechercheSession | null | undefined,
   ): Promise<ResultatServiceValidationTrace> => {
-    const candidat = selectionnerTrajetCandidat(
-      demande.type,
-      derniereRecherche,
-    );
+    const candidat = selectionnerTrajetCandidat(demande.type, derniereRecherche);
     if (!derniereRecherche || !candidat) {
       const refus = evaluerValidationTrace({
         typeTrajet: demande.type,
@@ -108,16 +102,13 @@ export function creerServiceValidationTrace(
           message:
             refus.issue === ISSUE_VALIDATION_REFUSE
               ? refus.message
-              : "Aucun tracé proposé par la dernière recherche ne peut être validé.",
+              : 'Aucun tracé proposé par la dernière recherche ne peut être validé.',
           trajetConseilleRecalcule: null,
         },
       };
     }
 
-    const aretes = await extraireAretesOrientees(
-      candidat,
-      deps.depotReferentiel.lireSentier,
-    );
+    const aretes = await extraireAretesOrientees(candidat, deps.depotReferentiel.lireSentier);
     const reeval = await reevaluerTraceGpx(
       {
         aretes,
@@ -150,10 +141,7 @@ export function creerServiceValidationTrace(
 
     if (resultat.issue === ISSUE_VALIDATION_REFUSE) {
       let trajetConseilleRecalcule: Trajet | null = null;
-      if (
-        resultat.doitRecalculerTrajetConseille &&
-        deps.serviceTrajetConseille
-      ) {
+      if (resultat.doitRecalculerTrajetConseille && deps.serviceTrajetConseille) {
         const recalc = await deps.serviceTrajetConseille.evaluerPourTrajet({
           criteres: derniereRecherche.criteres as CriteresRecherche,
           trajetReference: derniereRecherche.trajetChoisi,
@@ -177,11 +165,7 @@ export function creerServiceValidationTrace(
       return {
         reponse: {
           issue: ISSUE_VALIDATION_CONFIRMATION_REQUISE,
-          rappel: mapperRappelContrat(
-            resultat.rappel,
-            reeval.trajet,
-            maintenantIso.slice(0, 10),
-          ),
+          rappel: mapperRappelContrat(resultat.rappel, reeval.trajet, maintenantIso.slice(0, 10)),
         },
       };
     }
@@ -192,18 +176,14 @@ export function creerServiceValidationTrace(
       return {
         reponse: {
           issue: ISSUE_VALIDATION_REFUSE,
-          message: "Le tracé ne contient aucun sentier valide.",
+          message: 'Le tracé ne contient aucun sentier valide.',
           trajetConseilleRecalcule: null,
         },
       };
     }
 
     const dernierStocke = reeval.sentiersStockes.at(-1);
-    const libelles = construireLibellesParcours(
-      demande.type,
-      derniereRecherche,
-      reeval.trajet,
-    );
+    const libelles = construireLibellesParcours(demande.type, derniereRecherche, reeval.trajet);
 
     const traceValideSession: TraceValideSession = {
       typeTrajet: demande.type,
@@ -218,10 +198,7 @@ export function creerServiceValidationTrace(
       valideLe: maintenantIso,
     };
 
-    const etatsSentiers: Record<
-      string,
-      (typeof reeval.sentiersValidation)[number]["etat"]
-    > = {};
+    const etatsSentiers: Record<string, (typeof reeval.sentiersValidation)[number]['etat']> = {};
     for (const s of reeval.sentiersValidation) {
       etatsSentiers[s.id] = s.etat;
     }

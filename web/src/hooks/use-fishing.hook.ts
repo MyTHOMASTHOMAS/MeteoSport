@@ -7,17 +7,14 @@
 import type {
   DemandeRecommandation,
   RecommandationPeche,
-} from "@meteosport/shared/types/fishing.types.js";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/fishing.types.js';
+import { useCallback, useState } from 'react';
 
-import { recommanderSpotsPeche } from "../api/fishing.api.js";
-import {
-  LABEL_HORS_CONNEXION,
-  LABEL_RECONNECTER,
-} from "../constants/labels.constants.js";
-import { fishingSearchStore } from "../stores/fishing-search.store.js";
-import type { EchecHttp, ResultatHttp } from "../types/http.types.js";
-import { useStore } from "./use-store.hook.js";
+import { recommanderSpotsPeche } from '../api/fishing.api.js';
+import { LABEL_HORS_CONNEXION, LABEL_RECONNECTER } from '../constants/labels.constants.js';
+import { fishingSearchStore } from '../stores/fishing-search.store.js';
+import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
+import { useStore } from './use-store.hook.js';
 
 /** Interface publique retournée par `useFishing`. */
 export interface EtatHookPeche {
@@ -44,7 +41,7 @@ export interface EtatHookPeche {
  * @returns Message utilisateur.
  */
 function messageEchecPeche(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
+  if (echec.type === 'hors_connexion') {
     return `${LABEL_HORS_CONNEXION}. ${LABEL_RECONNECTER}`;
   }
   return echec.message;
@@ -61,9 +58,7 @@ export function useFishing(): EtatHookPeche {
   const [erreur, setErreur] = useState<string | null>(null);
 
   const recommander = useCallback(
-    async (
-      demande: DemandeRecommandation,
-    ): Promise<ResultatHttp<RecommandationPeche>> => {
+    async (demande: DemandeRecommandation): Promise<ResultatHttp<RecommandationPeche>> => {
       setIsChargement(true);
       setErreur(null);
       fishingSearchStore.definirDemande(demande);

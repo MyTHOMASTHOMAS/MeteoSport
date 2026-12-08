@@ -9,19 +9,19 @@
  *
  * @packageDocumentation
  */
-import { creerSchemaChangementMotDePasse } from "@meteosport/shared/schemas/auth.schema.js";
+import { creerSchemaChangementMotDePasse } from '@meteosport/shared/schemas/auth.schema.js';
 
-import { verifierRobustesseMotDePasse } from "../../domain/auth/index.js";
-import type { DepotComptes } from "../../types/account-repository.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import type { HacheurMotDePasse } from "../../types/password-hasher.types.js";
+import { verifierRobustesseMotDePasse } from '../../domain/auth/index.js';
+import type { DepotComptes } from '../../types/account-repository.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import type { HacheurMotDePasse } from '../../types/password-hasher.types.js';
 import {
   ErreurInterdit,
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
-} from "../../utils/app-error.utils.js";
-import type { ReponseMessage } from "./password-reset.service.js";
-import type { ServiceVerificationMotDePasse } from "./password-verification.service.js";
+} from '../../utils/app-error.utils.js';
+import type { ReponseMessage } from './password-reset.service.js';
+import type { ServiceVerificationMotDePasse } from './password-verification.service.js';
 
 /** Longueur minimale par défaut du mot de passe (`SPEC-AUTH-04`). */
 const LONGUEUR_MIN_MOT_DE_PASSE_DEFAUT = 8;
@@ -31,26 +31,22 @@ const LONGUEUR_MIN_MOT_DE_PASSE_DEFAUT = 8;
  * (`SPEC-AUTH-11` scénario et cas limite 4, distinct de
  * `MESSAGE_CONNEXION_REFUSEE`, `CASE-AUTH-61`).
  */
-export const MESSAGE_ACTION_SENSIBLE_REFUSEE =
-  "Le mot de passe actuel n'a pas pu être vérifié.";
+export const MESSAGE_ACTION_SENSIBLE_REFUSEE = "Le mot de passe actuel n'a pas pu être vérifié.";
 
 /** Message renvoyé après changement de mot de passe réussi. */
-export const MESSAGE_MOT_DE_PASSE_MODIFIE = "Votre mot de passe a été modifié.";
+export const MESSAGE_MOT_DE_PASSE_MODIFIE = 'Votre mot de passe a été modifié.';
 
 /** Dépendances injectées du service de changement de mot de passe. */
 export interface DependancesServiceChangementMotDePasse {
   /** Dépôt des comptes (mise à jour d'empreinte et suppression de jeton). */
   readonly depotComptes: Pick<
     DepotComptes,
-    "modifierEmpreinteMotDePasse" | "supprimerJetonReinitialisation"
+    'modifierEmpreinteMotDePasse' | 'supprimerJetonReinitialisation'
   >;
   /** Point d'entrée unique de vérification du mot de passe. */
-  readonly verificationMotDePasse: Pick<
-    ServiceVerificationMotDePasse,
-    "verifierPourCompte"
-  >;
+  readonly verificationMotDePasse: Pick<ServiceVerificationMotDePasse, 'verifierPourCompte'>;
   /** Hacheur Argon2id. */
-  readonly hacheur: Pick<HacheurMotDePasse, "hacher">;
+  readonly hacheur: Pick<HacheurMotDePasse, 'hacher'>;
   /** Journaliseur structuré optionnel. */
   readonly journaliseur?: Journaliseur;
   /** Longueur minimale du mot de passe (défaut : 8). */
@@ -69,10 +65,7 @@ export interface ServiceChangementMotDePasse {
    * @throws {ErreurRequeteInvalide} Si le format ou la robustesse est invalide (`400`).
    * @throws {ErreurInterdit} Si le mot de passe actuel est refusé ou le compte bloqué (`403`).
    */
-  readonly changerMotDePasse: (
-    compteId: string,
-    demande: unknown,
-  ) => Promise<ReponseMessage>;
+  readonly changerMotDePasse: (compteId: string, demande: unknown) => Promise<ReponseMessage>;
 }
 
 /**
@@ -96,14 +89,10 @@ export function creerServiceChangementMotDePasse(
     longueurMinimale: longueurMinMotDePasse,
   });
 
-  const changerMotDePasse = async (
-    compteId: string,
-    demande: unknown,
-  ): Promise<ReponseMessage> => {
+  const changerMotDePasse = async (compteId: string, demande: unknown): Promise<ReponseMessage> => {
     const analyse = schemaChangement.safeParse(demande);
     if (!analyse.success) {
-      const motif =
-        analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
+      const motif = analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
       throw new ErreurRequeteInvalide(motif);
     }
 
@@ -122,7 +111,7 @@ export function creerServiceChangementMotDePasse(
     if (!verification.ok) {
       journaliseur?.info(
         { compteId },
-        "Changement de mot de passe refusé : vérification actuelle échouée.",
+        'Changement de mot de passe refusé : vérification actuelle échouée.',
       );
       throw new ErreurInterdit(MESSAGE_ACTION_SENSIBLE_REFUSEE);
     }
@@ -131,7 +120,7 @@ export function creerServiceChangementMotDePasse(
     await depotComptes.modifierEmpreinteMotDePasse(compteId, empreinte);
     await depotComptes.supprimerJetonReinitialisation(compteId);
 
-    journaliseur?.info({ compteId }, "Mot de passe modifié en session.");
+    journaliseur?.info({ compteId }, 'Mot de passe modifié en session.');
     return Object.freeze({ message: MESSAGE_MOT_DE_PASSE_MODIFIE });
   };
 

@@ -10,7 +10,7 @@
  */
 
 /** Identifiant IANA du fuseau horaire de La Réunion (UTC+4, sans heure d'été). */
-export const FUSEAU_REUNION = "Indian/Reunion" as const;
+export const FUSEAU_REUNION = 'Indian/Reunion' as const;
 
 /** Rectangle englobant en longitude / latitude WGS 84. */
 export interface EmpriseGeographique {

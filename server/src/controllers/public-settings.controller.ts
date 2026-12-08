@@ -5,14 +5,14 @@
  *
  * @packageDocumentation
  */
-import type { Request, RequestHandler, Response } from "express";
+import type { Request, RequestHandler, Response } from 'express';
 
-import type { ServiceReglagesPublics } from "../services/config/public-settings.service.js";
+import type { ServiceReglagesPublics } from '../services/config/public-settings.service.js';
 
 /** Dépendances injectées du contrôleur de réglages publics. */
 export interface DependancesControleurReglagesPublics {
   /** Service de lecture des réglages d'affichage non sensibles. */
-  readonly serviceReglagesPublics: Pick<ServiceReglagesPublics, "lire">;
+  readonly serviceReglagesPublics: Pick<ServiceReglagesPublics, 'lire'>;
 }
 
 /** Gestionnaires Express exposés par le contrôleur de réglages publics. */
@@ -32,10 +32,7 @@ export function creerControleurReglagesPublics(
 ): ControleurReglagesPublics {
   const { serviceReglagesPublics } = dependances;
 
-  const lireReglagesAffichage: RequestHandler = (
-    _req: Request,
-    res: Response,
-  ): void => {
+  const lireReglagesAffichage: RequestHandler = (_req: Request, res: Response): void => {
     const reglages = serviceReglagesPublics.lire();
     res.status(200).json(reglages);
   };

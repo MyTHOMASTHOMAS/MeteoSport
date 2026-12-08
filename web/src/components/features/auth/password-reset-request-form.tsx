@@ -4,14 +4,14 @@
  *
  * @packageDocumentation
  */
-import { type FormEvent, type JSX, useState } from "react";
+import { type FormEvent, type JSX, useState } from 'react';
 
-import { ROUTE_CONNEXION } from "../../../constants/routes.constants.js";
-import { useAuthForms } from "../../../hooks/use-auth-forms.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { TextField } from "../../ui/text-field.js";
-import styles from "./auth-features.module.css";
+import { ROUTE_CONNEXION } from '../../../constants/routes.constants.js';
+import { useAuthForms } from '../../../hooks/use-auth-forms.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { TextField } from '../../ui/text-field.js';
+import styles from './auth-features.module.css';
 
 /** Propriétés du composant {@link PasswordResetRequestForm}. */
 export interface PasswordResetRequestFormProps {
@@ -25,9 +25,7 @@ export interface PasswordResetRequestFormProps {
  * @param props Propriétés du formulaire de demande de réinitialisation.
  * @returns Élément formulaire JSX.
  */
-export function PasswordResetRequestForm(
-  props: PasswordResetRequestFormProps = {},
-): JSX.Element {
+export function PasswordResetRequestForm(props: PasswordResetRequestFormProps = {}): JSX.Element {
   const {
     isEnCours,
     erreurGenerale,
@@ -35,11 +33,9 @@ export function PasswordResetRequestForm(
     messageSucces,
     soumettreDemandeReinitialisation,
   } = useAuthForms();
-  const [identifiant, setIdentifiant] = useState("");
+  const [identifiant, setIdentifiant] = useState('');
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     await soumettreDemandeReinitialisation({ identifiant: identifiant.trim() });
   }
@@ -51,12 +47,8 @@ export function PasswordResetRequestForm(
         void handleSubmit(event);
       }}
     >
-      {messageSucces ? (
-        <AlertBanner tone="success">{messageSucces}</AlertBanner>
-      ) : null}
-      {erreurGenerale ? (
-        <AlertBanner tone="danger">{erreurGenerale}</AlertBanner>
-      ) : null}
+      {messageSucces ? <AlertBanner tone="success">{messageSucces}</AlertBanner> : null}
+      {erreurGenerale ? <AlertBanner tone="danger">{erreurGenerale}</AlertBanner> : null}
       <TextField
         label="Identifiant (e-mail)"
         name="identifiant"
@@ -67,12 +59,7 @@ export function PasswordResetRequestForm(
         autoComplete="username"
         isRequired
       />
-      <Button
-        type="submit"
-        variant="primary"
-        isFullWidth
-        isDisabled={isEnCours}
-      >
+      <Button type="submit" variant="primary" isFullWidth isDisabled={isEnCours}>
         Envoyer le lien de réinitialisation
       </Button>
       <a

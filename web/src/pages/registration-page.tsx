@@ -4,26 +4,20 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
-import { Link, useInRouterContext, useNavigate } from "react-router-dom";
+import type { JSX } from 'react';
+import { Link, useInRouterContext, useNavigate } from 'react-router-dom';
 
-import { RegistrationForm } from "../components/features/auth/registration-form.js";
-import { Card } from "../components/ui/card.js";
-import {
-  PARAM_BIENVENUE,
-  ROUTE_CONNEXION,
-  ROUTE_PROFIL,
-} from "../constants/routes.constants.js";
-import styles from "./pages.module.css";
+import { RegistrationForm } from '../components/features/auth/registration-form.js';
+import { Card } from '../components/ui/card.js';
+import { PARAM_BIENVENUE, ROUTE_CONNEXION, ROUTE_PROFIL } from '../constants/routes.constants.js';
+import styles from './pages.module.css';
 
 interface RegistrationPageContenuProps {
   readonly isDansRouteur: boolean;
   readonly onSucces?: () => void;
 }
 
-function RegistrationPageContenu(
-  props: RegistrationPageContenuProps,
-): JSX.Element {
+function RegistrationPageContenu(props: RegistrationPageContenuProps): JSX.Element {
   return (
     <section className={styles.page} aria-label="Inscription">
       <header className={styles.pageHeader}>

@@ -9,9 +9,9 @@
  *
  * @packageDocumentation
  */
-import type { TypeZone } from "@meteosport/shared/constants/weather.constants.js";
+import type { TypeZone } from '@meteosport/shared/constants/weather.constants.js';
 
-import type { Emprise2d } from "../geo/index.js";
+import type { Emprise2d } from '../geo/index.js';
 
 /**
  * Zone météo du découpage paramétré (emprise 2D + plage d'altitude).

@@ -13,7 +13,7 @@
  * @returns `true` si `navigator.onLine` est vrai ou indisponible hors navigateur.
  */
 export function estNavigateurEnLigne(): boolean {
-  if (typeof navigator === "undefined") {
+  if (typeof navigator === 'undefined') {
     return true;
   }
   return navigator.onLine;
@@ -25,10 +25,8 @@ export function estNavigateurEnLigne(): boolean {
  * @param surChangement - Fonction appelée avec le nouvel état booléen estimé.
  * @returns Fonction de désabonnement à appeler au nettoyage.
  */
-export function abonnerChangementReseau(
-  surChangement: (isEnLigne: boolean) => void,
-): () => void {
-  if (typeof window === "undefined") {
+export function abonnerChangementReseau(surChangement: (isEnLigne: boolean) => void): () => void {
+  if (typeof window === 'undefined') {
     return () => undefined;
   }
 
@@ -39,11 +37,11 @@ export function abonnerChangementReseau(
     surChangement(false);
   };
 
-  window.addEventListener("online", gererEnLigne);
-  window.addEventListener("offline", gererHorsLigne);
+  window.addEventListener('online', gererEnLigne);
+  window.addEventListener('offline', gererHorsLigne);
 
   return () => {
-    window.removeEventListener("online", gererEnLigne);
-    window.removeEventListener("offline", gererHorsLigne);
+    window.removeEventListener('online', gererEnLigne);
+    window.removeEventListener('offline', gererHorsLigne);
   };
 }

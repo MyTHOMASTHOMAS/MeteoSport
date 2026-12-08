@@ -4,17 +4,14 @@
  *
  * @packageDocumentation
  */
-import type { Fraicheur } from "@meteosport/shared/types/common.types.js";
-import { useState, type JSX } from "react";
+import type { Fraicheur } from '@meteosport/shared/types/common.types.js';
+import { useState, type JSX } from 'react';
 
-import {
-  formaterDateDonnee,
-  presenterFraicheur,
-} from "../../../utils/freshness-display.utils.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Card } from "../../ui/card.js";
-import { EmptyState } from "../../ui/empty-state.js";
-import styles from "./meteo-features.module.css";
+import { formaterDateDonnee, presenterFraicheur } from '../../../utils/freshness-display.utils.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Card } from '../../ui/card.js';
+import { EmptyState } from '../../ui/empty-state.js';
+import styles from './meteo-features.module.css';
 
 /** Créneau horaire compatible avec le schéma API et les vues locales. */
 export interface CreneauPrevisionAffiche {
@@ -67,12 +64,12 @@ export interface ForecastDaysProps {
   /** Instant de référence de la consultation. */
   readonly instant?: string;
   /** Mode d'affichage initial (`horaire` ou `jour`). */
-  readonly vueInitiale?: "horaire" | "jour";
+  readonly vueInitiale?: 'horaire' | 'jour';
 }
 
 function formatMesure(valeur: number | null, unite: string): string {
   if (valeur === null) {
-    return "Indisponible";
+    return 'Indisponible';
   }
   return unite ? `${valeur} ${unite}` : String(valeur);
 }
@@ -92,7 +89,7 @@ function obtenirDateMajZone(zone: ZonePrevisionsAffichee): string | null {
   if (zone.dateMiseAJour) {
     return formaterDateDonnee({
       date: zone.dateMiseAJour,
-      nature: "producteur",
+      nature: 'producteur',
     });
   }
   return null;
@@ -106,9 +103,9 @@ function libelleJour(jour: JourPrevisionsAffiche, index: number): string {
     return "aujourd'hui";
   }
   if (index === 1) {
-    return "demain";
+    return 'demain';
   }
-  return "après-demain";
+  return 'après-demain';
 }
 
 function renderVueHoraire(jour: JourPrevisionsAffiche): JSX.Element {
@@ -116,7 +113,7 @@ function renderVueHoraire(jour: JourPrevisionsAffiche): JSX.Element {
     <ul className={styles.list}>
       {jour.heures.map((c) => {
         const heure = obtenirHeureCreneau(c);
-        const hh = `${String(heure).padStart(2, "0")}:00`;
+        const hh = `${String(heure).padStart(2, '0')}:00`;
         const indispo = estCreneauIndisponible(c);
         return (
           <li key={hh} className={styles.itemCard}>
@@ -127,11 +124,11 @@ function renderVueHoraire(jour: JourPrevisionsAffiche): JSX.Element {
               <p className={styles.metaText}>Données indisponibles</p>
             ) : (
               <div className={styles.metricsRow}>
-                <span>Temp. : {formatMesure(c.temperatureC, "°C")}</span>
-                <span>Pluie : {formatMesure(c.pluieMm, "mm")}</span>
-                <span>Vent : {formatMesure(c.ventMoyenKmh, "km/h")}</span>
-                <span>Rafales : {formatMesure(c.rafalesKmh, "km/h")}</span>
-                <span>Soleil : {formatMesure(c.ensoleillement, "")}</span>
+                <span>Temp. : {formatMesure(c.temperatureC, '°C')}</span>
+                <span>Pluie : {formatMesure(c.pluieMm, 'mm')}</span>
+                <span>Vent : {formatMesure(c.ventMoyenKmh, 'km/h')}</span>
+                <span>Rafales : {formatMesure(c.rafalesKmh, 'km/h')}</span>
+                <span>Soleil : {formatMesure(c.ensoleillement, '')}</span>
               </div>
             )}
           </li>
@@ -141,10 +138,7 @@ function renderVueHoraire(jour: JourPrevisionsAffiche): JSX.Element {
   );
 }
 
-function renderVueJour(
-  jour: JourPrevisionsAffiche,
-  index: number,
-): JSX.Element {
+function renderVueJour(jour: JourPrevisionsAffiche, index: number): JSX.Element {
   const { synthese } = jour;
   const estAujourdhui = libelleJour(jour, index) === "aujourd'hui";
 
@@ -152,22 +146,17 @@ function renderVueJour(
     <div className={styles.itemCard}>
       {estAujourdhui && synthese.premiereHeure !== null ? (
         <p className={styles.metaText}>
-          Prévisions à partir de{" "}
-          {String(synthese.premiereHeure).padStart(2, "0")}:00
+          Prévisions à partir de {String(synthese.premiereHeure).padStart(2, '0')}:00
         </p>
       ) : null}
       <div className={styles.metricsRow}>
-        <span>Min : {formatMesure(synthese.temperatureMinC, "°C")}</span>
-        <span>Max : {formatMesure(synthese.temperatureMaxC, "°C")}</span>
-        <span>Pluie : {formatMesure(synthese.pluieTotaleMm, "mm")}</span>
-        <span>Vent max : {formatMesure(synthese.ventMoyenMaxKmh, "km/h")}</span>
-        <span>
-          Rafales max : {formatMesure(synthese.rafalesMaxKmh, "km/h")}
-        </span>
+        <span>Min : {formatMesure(synthese.temperatureMinC, '°C')}</span>
+        <span>Max : {formatMesure(synthese.temperatureMaxC, '°C')}</span>
+        <span>Pluie : {formatMesure(synthese.pluieTotaleMm, 'mm')}</span>
+        <span>Vent max : {formatMesure(synthese.ventMoyenMaxKmh, 'km/h')}</span>
+        <span>Rafales max : {formatMesure(synthese.rafalesMaxKmh, 'km/h')}</span>
       </div>
-      {synthese.partielle ? (
-        <p className={styles.metaText}>Synthèse partielle</p>
-      ) : null}
+      {synthese.partielle ? <p className={styles.metaText}>Synthèse partielle</p> : null}
     </div>
   );
 }
@@ -181,9 +170,7 @@ function renderVueJour(
 export function ForecastDays(props: ForecastDaysProps): JSX.Element {
   const [zoneIndex, setZoneIndex] = useState(0);
   const [jourIndex, setJourIndex] = useState(0);
-  const [vue, setVue] = useState<"horaire" | "jour">(
-    props.vueInitiale ?? "horaire",
-  );
+  const [vue, setVue] = useState<'horaire' | 'jour'>(props.vueInitiale ?? 'horaire');
 
   const zoneActive = props.zones[zoneIndex] ?? props.zones[0];
 
@@ -214,7 +201,7 @@ export function ForecastDays(props: ForecastDaysProps): JSX.Element {
                 key={z.zoneId}
                 type="button"
                 aria-pressed={active}
-                className={`${styles.toggleButton} ${active ? styles.toggleButtonActive : ""}`}
+                className={`${styles.toggleButton} ${active ? styles.toggleButtonActive : ''}`}
                 onClick={() => {
                   setZoneIndex(idx);
                   setJourIndex(0);
@@ -234,43 +221,35 @@ export function ForecastDays(props: ForecastDaysProps): JSX.Element {
         <div data-testid="prevision-zone">
           <Card title={`Prévisions — ${nomZone}`}>
             <div className={styles.section}>
-              {dateMaj ? (
-                <p className={styles.metaText}>MAJ : {dateMaj}</p>
-              ) : null}
+              {dateMaj ? <p className={styles.metaText}>MAJ : {dateMaj}</p> : null}
 
               {zoneActive.message ? (
                 <AlertBanner tone="warning">
-                  <span data-testid="message-secteur-previsions">
-                    {zoneActive.message}
-                  </span>
+                  <span data-testid="message-secteur-previsions">{zoneActive.message}</span>
                 </AlertBanner>
               ) : null}
 
               <div className={styles.controlsRow} role="group" aria-label="Vue">
                 <button
                   type="button"
-                  aria-pressed={vue === "horaire"}
-                  className={`${styles.toggleButton} ${vue === "horaire" ? styles.toggleButtonActive : ""}`}
-                  onClick={() => setVue("horaire")}
+                  aria-pressed={vue === 'horaire'}
+                  className={`${styles.toggleButton} ${vue === 'horaire' ? styles.toggleButtonActive : ''}`}
+                  onClick={() => setVue('horaire')}
                 >
                   Heure par heure
                 </button>
                 <button
                   type="button"
-                  aria-pressed={vue === "jour"}
-                  className={`${styles.toggleButton} ${vue === "jour" ? styles.toggleButtonActive : ""}`}
-                  onClick={() => setVue("jour")}
+                  aria-pressed={vue === 'jour'}
+                  className={`${styles.toggleButton} ${vue === 'jour' ? styles.toggleButtonActive : ''}`}
+                  onClick={() => setVue('jour')}
                 >
                   Par jour
                 </button>
               </div>
 
               {zoneActive.jours.length > 0 ? (
-                <div
-                  className={styles.controlsRow}
-                  role="tablist"
-                  aria-label="Jours"
-                >
+                <div className={styles.controlsRow} role="tablist" aria-label="Jours">
                   {zoneActive.jours.map((j, idx) => {
                     const label = libelleJour(j, idx);
                     const active = idx === jourIndex;
@@ -280,7 +259,7 @@ export function ForecastDays(props: ForecastDaysProps): JSX.Element {
                         type="button"
                         role="tab"
                         aria-selected={active}
-                        className={`${styles.toggleButton} ${active ? styles.toggleButtonActive : ""}`}
+                        className={`${styles.toggleButton} ${active ? styles.toggleButtonActive : ''}`}
                         onClick={() => setJourIndex(idx)}
                       >
                         {label}
@@ -291,7 +270,7 @@ export function ForecastDays(props: ForecastDaysProps): JSX.Element {
               ) : null}
 
               {jourActif
-                ? vue === "horaire"
+                ? vue === 'horaire'
                   ? renderVueHoraire(jourActif)
                   : renderVueJour(jourActif, jourIndex)
                 : null}

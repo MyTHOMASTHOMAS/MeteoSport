@@ -4,18 +4,18 @@
  *
  * @packageDocumentation
  */
-import type { JSX, MouseEventHandler, ReactNode } from "react";
+import type { JSX, MouseEventHandler, ReactNode } from 'react';
 
-import styles from "./button.module.css";
+import styles from './button.module.css';
 
 /** Variante visuelle du bouton. */
-export type ButtonVariant = "primary" | "secondary" | "danger";
+export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 
 /** Propriétés du composant {@link Button}. */
 export interface ButtonProps {
   readonly children: ReactNode;
   readonly variant?: ButtonVariant;
-  readonly type?: "button" | "submit" | "reset";
+  readonly type?: 'button' | 'submit' | 'reset';
   readonly isDisabled?: boolean;
   readonly isFullWidth?: boolean;
   readonly ariaLabel?: string;
@@ -36,7 +36,7 @@ const VARIANT_CLASS: Readonly<Record<ButtonVariant, string | undefined>> = {
  * @returns Élément bouton JSX.
  */
 export function Button(props: ButtonProps): JSX.Element {
-  const variant = props.variant ?? "primary";
+  const variant = props.variant ?? 'primary';
   const variantClass = VARIANT_CLASS[variant] ?? styles.primary;
   const classes = [
     styles.button,
@@ -45,11 +45,11 @@ export function Button(props: ButtonProps): JSX.Element {
     props.className,
   ]
     .filter((value): value is string => Boolean(value))
-    .join(" ");
+    .join(' ');
 
   return (
     <button
-      type={props.type ?? "button"}
+      type={props.type ?? 'button'}
       className={classes}
       disabled={props.isDisabled ?? false}
       aria-label={props.ariaLabel}

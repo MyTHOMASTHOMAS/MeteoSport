@@ -5,9 +5,9 @@
  *
  * @packageDocumentation
  */
-import type { ZodError } from "zod";
+import type { ZodError } from 'zod';
 
-import { MESSAGE_REQUETE_INVALIDE } from "./app-error.utils.js";
+import { MESSAGE_REQUETE_INVALIDE } from './app-error.utils.js';
 
 /**
  * Extrait un message utilisateur sûr depuis une erreur Zod.
@@ -18,11 +18,8 @@ import { MESSAGE_REQUETE_INVALIDE } from "./app-error.utils.js";
 export function formaterMotifZod(erreur: ZodError): string {
   const premier = erreur.issues[0];
   if (premier !== undefined && premier.message.trim().length > 0) {
-    const champ = premier.path.length > 0 ? String(premier.path[0] ?? "") : "";
-    if (
-      champ.length > 0 &&
-      !premier.message.toLowerCase().includes(champ.toLowerCase())
-    ) {
+    const champ = premier.path.length > 0 ? String(premier.path[0] ?? '') : '';
+    if (champ.length > 0 && !premier.message.toLowerCase().includes(champ.toLowerCase())) {
       return `${champ} : ${premier.message}`;
     }
     return premier.message;

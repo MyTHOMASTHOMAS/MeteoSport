@@ -4,10 +4,7 @@
  *
  * @packageDocumentation
  */
-import type {
-  AlerteSentierEntree,
-  ResultatEtatSentier,
-} from "./trail-status.types.js";
+import type { AlerteSentierEntree, ResultatEtatSentier } from './trail-status.types.js';
 
 /** Coordonnée 2D simple pour le calcul de proximité du départ. */
 export type PointGeoSimple = Readonly<{

@@ -10,19 +10,16 @@ import {
   CONTRAINTE_NIVEAU,
   MODE_RECHERCHE_DISTANCE,
   type ContrainteBloquante,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
-import { determinerContraintesSuggestion } from "./route-suggestion-constraints.helper.js";
+import { determinerContraintesSuggestion } from './route-suggestion-constraints.helper.js';
 import {
   choisirMeilleurCandidat,
   explorerCheminsSuggestion,
   formaterTraceSuggeree,
-} from "./route-suggestion-explorer.helper.js";
-import type {
-  EntreeSuggestionTrace,
-  ResultatSuggestion,
-} from "./trail-graph.types.js";
-import { estSortieAllerRetour } from "./trail-path.helper.js";
+} from './route-suggestion-explorer.helper.js';
+import type { EntreeSuggestionTrace, ResultatSuggestion } from './trail-graph.types.js';
+import { estSortieAllerRetour } from './trail-path.helper.js';
 
 /**
  * Résout la plage cible `[min, max]` selon le mode de recherche.
@@ -31,11 +28,7 @@ import { estSortieAllerRetour } from "./trail-path.helper.js";
  * @returns Bornes de la plage cible et code de contrainte associé.
  */
 function normaliserNiveauSuggestion(valeur: string | null | undefined): string {
-  return (valeur ?? "")
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return (valeur ?? '').trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 }
 
 function resoudrePlageCible(entree: Readonly<EntreeSuggestionTrace>): {
@@ -68,13 +61,8 @@ function resoudrePlageCible(entree: Readonly<EntreeSuggestionTrace>): {
  * @param entree - Graphe, point de départ, mode et critères.
  * @returns Résultat contenant la trace dans la plage ou la trace proche + contraintes.
  */
-export function suggererTrace(
-  entree: Readonly<EntreeSuggestionTrace>,
-): ResultatSuggestion {
-  const allerRetour = estSortieAllerRetour(
-    entree.typeSortie,
-    entree.allerRetour,
-  );
+export function suggererTrace(entree: Readonly<EntreeSuggestionTrace>): ResultatSuggestion {
+  const allerRetour = estSortieAllerRetour(entree.typeSortie, entree.allerRetour);
   const { min, max, contraintePlage } = resoudrePlageCible(entree);
   const dansLaPlage = explorerCheminsSuggestion({
     entree,
@@ -104,10 +92,7 @@ export function suggererTrace(
     borneMaxM: Number.POSITIVE_INFINITY,
   });
   const meilleurProche = choisirMeilleurCandidat(candidatsRepli, min, max);
-  const traceProche =
-    meilleurProche !== null
-      ? formaterTraceSuggeree(meilleurProche, false)
-      : null;
+  const traceProche = meilleurProche !== null ? formaterTraceSuggeree(meilleurProche, false) : null;
 
   const contraintes = determinerContraintesSuggestion({
     entree,

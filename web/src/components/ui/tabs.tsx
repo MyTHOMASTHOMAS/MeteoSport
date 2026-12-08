@@ -3,9 +3,9 @@
  *
  * @packageDocumentation
  */
-import { type JSX, type ReactNode, useId } from "react";
+import { type JSX, type ReactNode, useId } from 'react';
 
-import styles from "./tabs.module.css";
+import styles from './tabs.module.css';
 
 /** Définition d'un onglet dans {@link Tabs}. */
 export interface TabItem {
@@ -30,16 +30,11 @@ export interface TabsProps {
  */
 export function Tabs(props: TabsProps): JSX.Element {
   const baseId = useId();
-  const activeTab =
-    props.items.find((item) => item.id === props.activeId) ?? props.items[0];
+  const activeTab = props.items.find((item) => item.id === props.activeId) ?? props.items[0];
 
   return (
     <div className={styles.container}>
-      <div
-        role="tablist"
-        aria-label={props.ariaLabel}
-        className={styles.tablist}
-      >
+      <div role="tablist" aria-label={props.ariaLabel} className={styles.tablist}>
         {props.items.map((item) => {
           const isSelected = activeTab?.id === item.id;
           const tabId = `${baseId}-tab-${item.id}`;
@@ -54,7 +49,7 @@ export function Tabs(props: TabsProps): JSX.Element {
               aria-controls={panelId}
               className={[styles.tab, isSelected ? styles.tabActive : undefined]
                 .filter((value): value is string => Boolean(value))
-                .join(" ")}
+                .join(' ')}
               onClick={() => props.onChange(item.id)}
             >
               {item.label}

@@ -4,12 +4,12 @@
  *
  * @packageDocumentation
  */
-import { type FormEvent, type JSX, useId, useState } from "react";
+import { type FormEvent, type JSX, useId, useState } from 'react';
 
-import { useAccountData } from "../../../hooks/use-account-data.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import styles from "./auth-features.module.css";
+import { useAccountData } from '../../../hooks/use-account-data.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import styles from './auth-features.module.css';
 
 /** Propriétés du composant {@link PasswordChangeForm}. */
 export interface PasswordChangeFormProps {
@@ -26,9 +26,7 @@ export interface PasswordChangeFormProps {
  * @param props Propriétés du formulaire de changement de mot de passe.
  * @returns Élément formulaire JSX.
  */
-export function PasswordChangeForm(
-  props: PasswordChangeFormProps = {},
-): JSX.Element {
+export function PasswordChangeForm(props: PasswordChangeFormProps = {}): JSX.Element {
   const [isOuvert, setIsOuvert] = useState(!props.repliable);
   if (!isOuvert) {
     return (
@@ -49,29 +47,24 @@ export function PasswordChangeForm(
   );
 }
 
-function FormulaireMotDePasse(props: {
-  readonly onSucces?: () => void;
-}): JSX.Element {
+function FormulaireMotDePasse(props: { readonly onSucces?: () => void }): JSX.Element {
   const currentId = useId();
   const nextId = useId();
-  const { isChangementEnCours, erreur, messageSucces, modifierMotDePasse } =
-    useAccountData();
-  const [motDePasseActuel, setMotDePasseActuel] = useState("");
-  const [nouveauMotDePasse, setNouveauMotDePasse] = useState("");
+  const { isChangementEnCours, erreur, messageSucces, modifierMotDePasse } = useAccountData();
+  const [motDePasseActuel, setMotDePasseActuel] = useState('');
+  const [nouveauMotDePasse, setNouveauMotDePasse] = useState('');
   const [isActuelVisible, setIsActuelVisible] = useState(false);
   const [isNouveauVisible, setIsNouveauVisible] = useState(false);
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const resultat = await modifierMotDePasse({
       motDePasseActuel,
       nouveauMotDePasse,
     });
     if (resultat.ok) {
-      setMotDePasseActuel("");
-      setNouveauMotDePasse("");
+      setMotDePasseActuel('');
+      setNouveauMotDePasse('');
       props.onSucces?.();
     }
   }
@@ -83,9 +76,7 @@ function FormulaireMotDePasse(props: {
         void handleSubmit(event);
       }}
     >
-      {messageSucces ? (
-        <AlertBanner tone="success">{messageSucces}</AlertBanner>
-      ) : null}
+      {messageSucces ? <AlertBanner tone="success">{messageSucces}</AlertBanner> : null}
       {erreur ? <AlertBanner tone="danger">{erreur}</AlertBanner> : null}
       <div className={styles.passwordField}>
         <label className={styles.label} htmlFor={currentId}>
@@ -95,7 +86,7 @@ function FormulaireMotDePasse(props: {
           <input
             id={currentId}
             name="motDePasseActuel"
-            type={isActuelVisible ? "text" : "password"}
+            type={isActuelVisible ? 'text' : 'password'}
             className={styles.passwordInput}
             value={motDePasseActuel}
             autoComplete="current-password"
@@ -106,13 +97,11 @@ function FormulaireMotDePasse(props: {
             type="button"
             className={styles.toggleButton}
             aria-label={
-              isActuelVisible
-                ? "Masquer la saisie actuelle"
-                : "Afficher la saisie actuelle"
+              isActuelVisible ? 'Masquer la saisie actuelle' : 'Afficher la saisie actuelle'
             }
             onClick={() => setIsActuelVisible((prev) => !prev)}
           >
-            {isActuelVisible ? "Masquer" : "👁"}
+            {isActuelVisible ? 'Masquer' : '👁'}
           </button>
         </div>
       </div>
@@ -124,7 +113,7 @@ function FormulaireMotDePasse(props: {
           <input
             id={nextId}
             name="nouveauMotDePasse"
-            type={isNouveauVisible ? "text" : "password"}
+            type={isNouveauVisible ? 'text' : 'password'}
             className={styles.passwordInput}
             value={nouveauMotDePasse}
             autoComplete="new-password"
@@ -135,21 +124,15 @@ function FormulaireMotDePasse(props: {
             type="button"
             className={styles.toggleButton}
             aria-label={
-              isNouveauVisible
-                ? "Masquer la nouvelle saisie"
-                : "Afficher la nouvelle saisie"
+              isNouveauVisible ? 'Masquer la nouvelle saisie' : 'Afficher la nouvelle saisie'
             }
             onClick={() => setIsNouveauVisible((prev) => !prev)}
           >
-            {isNouveauVisible ? "Masquer" : "👁"}
+            {isNouveauVisible ? 'Masquer' : '👁'}
           </button>
         </div>
       </div>
-      <Button
-        type="submit"
-        variant="secondary"
-        isDisabled={isChangementEnCours}
-      >
+      <Button type="submit" variant="secondary" isDisabled={isChangementEnCours}>
         Changer le mot de passe
       </Button>
     </form>

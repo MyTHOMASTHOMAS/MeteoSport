@@ -4,13 +4,13 @@
  *
  * @packageDocumentation
  */
-import type { Activite } from "@meteosport/shared/constants/sport.constants.js";
-import type { ClassementSports } from "@meteosport/shared/types/profile.types.js";
-import { type JSX, useEffect, useState } from "react";
+import type { Activite } from '@meteosport/shared/constants/sport.constants.js';
+import type { ClassementSports } from '@meteosport/shared/types/profile.types.js';
+import { type JSX, useEffect, useState } from 'react';
 
-import { Button } from "../../ui/button.js";
-import { SortableList, type SortableListItem } from "../../ui/sortable-list.js";
-import styles from "./profile-features.module.css";
+import { Button } from '../../ui/button.js';
+import { SortableList, type SortableListItem } from '../../ui/sortable-list.js';
+import styles from './profile-features.module.css';
 
 /** Propriétés du composant {@link FavoriteSportsRanking}. */
 export interface FavoriteSportsRankingProps {
@@ -19,14 +19,12 @@ export interface FavoriteSportsRankingProps {
   /** Indique si une sauvegarde est en cours. */
   readonly isEnCours?: boolean;
   /** Action déclenchée pour enregistrer le nouvel ordre. */
-  readonly onEnregistrer: (
-    classement: ClassementSports,
-  ) => Promise<void> | void;
+  readonly onEnregistrer: (classement: ClassementSports) => Promise<void> | void;
 }
 
 const LIBELLES_SPORTS: Readonly<Record<Activite, string>> = Object.freeze({
-  trail: "Trail",
-  peche: "Pêche",
+  trail: 'Trail',
+  peche: 'Pêche',
 });
 
 function versItems(classement: ClassementSports): readonly SortableListItem[] {
@@ -42,9 +40,7 @@ function versItems(classement: ClassementSports): readonly SortableListItem[] {
  * @param props Propriétés du classement des sports favoris.
  * @returns Élément de classement JSX.
  */
-export function FavoriteSportsRanking(
-  props: FavoriteSportsRankingProps,
-): JSX.Element {
+export function FavoriteSportsRanking(props: FavoriteSportsRankingProps): JSX.Element {
   const [items, setItems] = useState<readonly SortableListItem[]>(() =>
     versItems(props.classement),
   );
@@ -60,17 +56,9 @@ export function FavoriteSportsRanking(
 
   return (
     <div className={styles.section}>
-      <SortableList
-        items={items}
-        ariaLabel="Classement des sports favoris"
-        onChange={setItems}
-      />
+      <SortableList items={items} ariaLabel="Classement des sports favoris" onChange={setItems} />
       <div className={styles.actions}>
-        <Button
-          variant="secondary"
-          isDisabled={props.isEnCours ?? false}
-          onClick={handleSave}
-        >
+        <Button variant="secondary" isDisabled={props.isEnCours ?? false} onClick={handleSave}>
           Appliquer ce classement
         </Button>
       </div>

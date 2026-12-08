@@ -8,31 +8,25 @@
  *
  * @packageDocumentation
  */
-import { schemaDemandeConsentement } from "@meteosport/shared/schemas/profile.schema.js";
+import { schemaDemandeConsentement } from '@meteosport/shared/schemas/profile.schema.js';
 import type {
   Consentement,
   EtatConsentement,
   EvenementConsentement,
-} from "@meteosport/shared/types/profile.types.js";
+} from '@meteosport/shared/types/profile.types.js';
 
-import { genererUuidV4 } from "../../libs/crypto/uuid.lib.js";
-import type {
-  ConsentementStocke,
-  DepotComptes,
-} from "../../types/account-repository.types.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import {
-  ErreurRequeteInvalide,
-  MESSAGE_REQUETE_INVALIDE,
-} from "../../utils/app-error.utils.js";
+import { genererUuidV4 } from '../../libs/crypto/uuid.lib.js';
+import type { ConsentementStocke, DepotComptes } from '../../types/account-repository.types.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import { ErreurRequeteInvalide, MESSAGE_REQUETE_INVALIDE } from '../../utils/app-error.utils.js';
 
 /** Dépendances injectées du service de consentement. */
 export interface DependancesServiceConsentement {
   /** Dépôt des comptes (lecture, recueil et retrait transactionnel). */
   readonly depotComptes: Pick<
     DepotComptes,
-    "lireConsentements" | "recueillirConsentement" | "retirerConsentement"
+    'lireConsentements' | 'recueillirConsentement' | 'retirerConsentement'
   >;
   /** Horloge unique. */
   readonly horloge: Horloge;
@@ -61,10 +55,7 @@ export interface ServiceConsentement {
    * @returns L'état mis à jour du consentement.
    * @throws {ErreurRequeteInvalide} Si le choix explicite est absent ou différent de `true` (`400`).
    */
-  readonly accorderConsentement: (
-    compteId: string,
-    demande: unknown,
-  ) => Promise<Consentement>;
+  readonly accorderConsentement: (compteId: string, demande: unknown) => Promise<Consentement>;
 
   /**
    * Retire le consentement en cours (`DELETE /api/moi/consentement`) :
@@ -89,12 +80,12 @@ function construireHistorique(
   const evenements: EvenementConsentement[] = [];
   for (const consentement of consentements) {
     evenements.push({
-      type: "accord",
+      type: 'accord',
       date: consentement.recueilliLe.toISOString(),
     });
     if (consentement.retireLe !== null) {
       evenements.push({
-        type: "retrait",
+        type: 'retrait',
         date: consentement.retireLe.toISOString(),
       });
     }
@@ -113,12 +104,12 @@ function determinerEtatConsentement(
   consentements: readonly ConsentementStocke[],
 ): EtatConsentement {
   if (consentements.some((consentement) => consentement.retireLe === null)) {
-    return "accorde";
+    return 'accorde';
   }
   if (consentements.length === 0) {
-    return "non_accorde";
+    return 'non_accorde';
   }
-  return "retire";
+  return 'retire';
 }
 
 /**
@@ -130,19 +121,14 @@ function determinerEtatConsentement(
 export function creerServiceConsentement(
   dependances: DependancesServiceConsentement,
 ): ServiceConsentement {
-  const {
-    depotComptes,
-    horloge,
-    journaliseur,
-    genererIdentifiant = genererUuidV4,
-  } = dependances;
+  const { depotComptes, horloge, journaliseur, genererIdentifiant = genererUuidV4 } = dependances;
 
   const lireConsentement = async (compteId: string): Promise<Consentement> => {
     const consentements = await depotComptes.lireConsentements(compteId);
     const etat = determinerEtatConsentement(consentements);
     const historique = construireHistorique(consentements);
     return Object.freeze({
-      accorde: etat === "accorde",
+      accorde: etat === 'accorde',
       etat,
       historique,
     });
@@ -154,41 +140,27 @@ export function creerServiceConsentement(
   ): Promise<Consentement> => {
     const analyse = schemaDemandeConsentement.safeParse(demande);
     if (!analyse.success) {
-      const motif =
-        analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
+      const motif = analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
       throw new ErreurRequeteInvalide(motif);
     }
 
     const existants = await depotComptes.lireConsentements(compteId);
-    const hasActif = existants.some(
-      (consentement) => consentement.retireLe === null,
-    );
+    const hasActif = existants.some((consentement) => consentement.retireLe === null);
     if (!hasActif) {
       await depotComptes.recueillirConsentement(compteId, {
         id: genererIdentifiant(),
         recueilliLe: horloge.maintenant(),
       });
-      journaliseur?.info(
-        { compteId },
-        "Consentement accordé depuis le profil.",
-      );
+      journaliseur?.info({ compteId }, 'Consentement accordé depuis le profil.');
     }
 
     return lireConsentement(compteId);
   };
 
-  const retirerConsentement = async (
-    compteId: string,
-  ): Promise<Consentement> => {
-    const isRetire = await depotComptes.retirerConsentement(
-      compteId,
-      horloge.maintenant(),
-    );
+  const retirerConsentement = async (compteId: string): Promise<Consentement> => {
+    const isRetire = await depotComptes.retirerConsentement(compteId, horloge.maintenant());
     if (isRetire) {
-      journaliseur?.info(
-        { compteId },
-        "Consentement retiré et données de forme effacées.",
-      );
+      journaliseur?.info({ compteId }, 'Consentement retiré et données de forme effacées.');
     }
     return lireConsentement(compteId);
   };

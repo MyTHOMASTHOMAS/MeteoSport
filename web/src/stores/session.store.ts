@@ -4,9 +4,9 @@
  *
  * @packageDocumentation
  */
-import type { EtatSession } from "@meteosport/shared/types/auth.types.js";
+import type { EtatSession } from '@meteosport/shared/types/auth.types.js';
 
-import { creerMagasin } from "./create-store.store.js";
+import { creerMagasin } from './create-store.store.js';
 
 /** État du magasin de session. */
 export interface EtatMagasinSession {

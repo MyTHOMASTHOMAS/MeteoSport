@@ -5,13 +5,10 @@
  *
  * @packageDocumentation
  */
-import type { EtatSentierSignalable } from "@meteosport/shared/constants/trail.constants.js";
+import type { EtatSentierSignalable } from '@meteosport/shared/constants/trail.constants.js';
 
-import type {
-  DepotAdministration,
-  ForcageStocke,
-} from "../../types/admin-repository.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
+import type { DepotAdministration, ForcageStocke } from '../../types/admin-repository.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
 
 /** Dépendances injectées du dépôt de forçages. */
 export interface DependancesTrailForcingRepository {
@@ -22,11 +19,11 @@ export interface DependancesTrailForcingRepository {
 /** Partie forçages du port `DepotAdministration`. */
 export type DepotForcage = Pick<
   DepotAdministration,
-  | "poserForcage"
-  | "leverForcagesSentier"
-  | "listerForcagesSentier"
-  | "lireForcageActif"
-  | "listerForcagesNonLeves"
+  | 'poserForcage'
+  | 'leverForcagesSentier'
+  | 'listerForcagesSentier'
+  | 'lireForcageActif'
+  | 'listerForcagesNonLeves'
 >;
 
 type LigneForcage = {
@@ -88,10 +85,7 @@ export function creerTrailForcingRepository(
     );
   };
 
-  const leverForcagesSentier = async (
-    sentierId: string,
-    retireLe: Date,
-  ): Promise<number> => {
+  const leverForcagesSentier = async (sentierId: string, retireLe: Date): Promise<number> => {
     const r = await accesBdd.query(
       `UPDATE forcage_etat
        SET retire_le = $2
@@ -101,9 +95,7 @@ export function creerTrailForcingRepository(
     return r.rowCount ?? 0;
   };
 
-  const listerForcagesSentier = async (
-    sentierId: string,
-  ): Promise<readonly ForcageStocke[]> => {
+  const listerForcagesSentier = async (sentierId: string): Promise<readonly ForcageStocke[]> => {
     const r = await accesBdd.query<LigneForcage>(
       `SELECT id, sentier_id, etat_force, pose_le, expire_le, retire_le, motif, auteur_id
        FROM forcage_etat
@@ -114,9 +106,7 @@ export function creerTrailForcingRepository(
     return Object.freeze(r.rows.map(mapperForcage));
   };
 
-  const lireForcageActif = async (
-    sentierId: string,
-  ): Promise<ForcageStocke | null> => {
+  const lireForcageActif = async (sentierId: string): Promise<ForcageStocke | null> => {
     const r = await accesBdd.query<LigneForcage>(
       `SELECT id, sentier_id, etat_force, pose_le, expire_le, retire_le, motif, auteur_id
        FROM forcage_etat
@@ -129,9 +119,7 @@ export function creerTrailForcingRepository(
     return ligne === undefined ? null : mapperForcage(ligne);
   };
 
-  const listerForcagesNonLeves = async (): Promise<
-    readonly ForcageStocke[]
-  > => {
+  const listerForcagesNonLeves = async (): Promise<readonly ForcageStocke[]> => {
     const r = await accesBdd.query<LigneForcage>(
       `SELECT id, sentier_id, etat_force, pose_le, expire_le, retire_le, motif, auteur_id
        FROM forcage_etat

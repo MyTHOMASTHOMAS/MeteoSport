@@ -5,8 +5,8 @@
  *
  * @packageDocumentation
  */
-import type { AccesBdd } from "../../types/database.types.js";
-import type { InformationEtatSentierStockee } from "../../types/referential-repository.types.js";
+import type { AccesBdd } from '../../types/database.types.js';
+import type { InformationEtatSentierStockee } from '../../types/referential-repository.types.js';
 
 /**
  * Lit les informations d'état reçues en base pour un sentier.

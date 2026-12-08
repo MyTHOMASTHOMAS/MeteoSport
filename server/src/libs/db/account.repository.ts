@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-import type { RoleCompte } from "@meteosport/shared/constants/role.constants.js";
+import type { RoleCompte } from '@meteosport/shared/constants/role.constants.js';
 
 import type {
   CompteStocke,
@@ -14,11 +14,8 @@ import type {
   IssueCreationCompte,
   JetonReinitialisationStocke,
   NouveauCompte,
-} from "../../types/account-repository.types.js";
-import type {
-  AccesBdd,
-  ExecuteurRequetes,
-} from "../../types/database.types.js";
+} from '../../types/account-repository.types.js';
+import type { AccesBdd, ExecuteurRequetes } from '../../types/database.types.js';
 
 /** Dépendances injectées du dépôt des comptes. */
 export interface DependancesAccountRepository {
@@ -29,20 +26,20 @@ export interface DependancesAccountRepository {
 /** Partie « compte » du port `DepotComptes`. */
 export type DepotComptesCompte = Pick<
   DepotComptes,
-  | "creerCompte"
-  | "lireCompteParId"
-  | "lireCompteParEmail"
-  | "incrementerEchecsConnexion"
-  | "bloquerCompte"
-  | "reinitialiserEchecsConnexion"
-  | "modifierEmpreinteMotDePasse"
-  | "ajouterRole"
-  | "retirerRole"
-  | "remplacerJetonReinitialisation"
-  | "lireJetonParEmpreinte"
-  | "supprimerJetonReinitialisation"
-  | "supprimerSessionsCompte"
-  | "supprimerCompte"
+  | 'creerCompte'
+  | 'lireCompteParId'
+  | 'lireCompteParEmail'
+  | 'incrementerEchecsConnexion'
+  | 'bloquerCompte'
+  | 'reinitialiserEchecsConnexion'
+  | 'modifierEmpreinteMotDePasse'
+  | 'ajouterRole'
+  | 'retirerRole'
+  | 'remplacerJetonReinitialisation'
+  | 'lireJetonParEmpreinte'
+  | 'supprimerJetonReinitialisation'
+  | 'supprimerSessionsCompte'
+  | 'supprimerCompte'
 >;
 
 type LigneCompte = {
@@ -81,10 +78,7 @@ async function lireRoles(
  * @param roles - Rôles déjà lus.
  * @returns Le compte stocké.
  */
-function mapperCompte(
-  ligne: LigneCompte,
-  roles: readonly RoleCompte[],
-): CompteStocke {
+function mapperCompte(ligne: LigneCompte, roles: readonly RoleCompte[]): CompteStocke {
   return Object.freeze({
     id: ligne.id,
     email: ligne.email,
@@ -142,9 +136,7 @@ export function creerAccountRepository(
 ): DepotComptesCompte {
   const { accesBdd } = dependances;
 
-  const creerCompte = async (
-    compte: NouveauCompte,
-  ): Promise<IssueCreationCompte> => {
+  const creerCompte = async (compte: NouveauCompte): Promise<IssueCreationCompte> => {
     try {
       await accesBdd.transaction(async (tx) => {
         await tx.query(
@@ -163,10 +155,10 @@ export function creerAccountRepository(
           ],
         );
         for (const role of compte.roles) {
-          await tx.query(
-            `INSERT INTO compte_role (compte_id, code_role) VALUES ($1, $2)`,
-            [compte.id, role],
-          );
+          await tx.query(`INSERT INTO compte_role (compte_id, code_role) VALUES ($1, $2)`, [
+            compte.id,
+            role,
+          ]);
         }
         for (let i = 0; i < compte.classementSports.length; i += 1) {
           const sport = compte.classementSports[i];
@@ -183,25 +175,21 @@ export function creerAccountRepository(
           await tx.query(
             `INSERT INTO consentement (id, compte_id, recueilli_le, retire_le)
              VALUES ($1, $2, $3, NULL)`,
-            [
-              compte.consentement.id,
-              compte.id,
-              compte.consentement.recueilliLe,
-            ],
+            [compte.consentement.id, compte.id, compte.consentement.recueilliLe],
           );
         }
       });
-      return "cree";
+      return 'cree';
     } catch (cause) {
       const code =
         cause !== null &&
-        typeof cause === "object" &&
-        "code" in cause &&
-        typeof cause.code === "string"
+        typeof cause === 'object' &&
+        'code' in cause &&
+        typeof cause.code === 'string'
           ? (cause as { code: string }).code
-          : "";
-      if (code === "23505") {
-        return "email_deja_utilise";
+          : '';
+      if (code === '23505') {
+        return 'email_deja_utilise';
       }
       throw cause;
     }
@@ -221,9 +209,7 @@ export function creerAccountRepository(
     return mapperCompte(ligne, await lireRoles(accesBdd, id));
   };
 
-  const lireCompteParEmail = async (
-    email: string,
-  ): Promise<CompteStocke | null> => {
+  const lireCompteParEmail = async (email: string): Promise<CompteStocke | null> => {
     const resultat = await accesBdd.query<LigneCompte>(
       `SELECT id, email, mot_de_passe_empreinte, inscrit_le, cgu_version,
               cgu_acceptees_le, echecs_connexion, bloque_jusqu_a
@@ -237,9 +223,7 @@ export function creerAccountRepository(
     return mapperCompte(ligne, await lireRoles(accesBdd, ligne.id));
   };
 
-  const incrementerEchecsConnexion = async (
-    compteId: string,
-  ): Promise<number> => {
+  const incrementerEchecsConnexion = async (compteId: string): Promise<number> => {
     const resultat = await accesBdd.query<{ echecs_connexion: number }>(
       `UPDATE compte
        SET echecs_connexion = echecs_connexion + 1
@@ -249,24 +233,16 @@ export function creerAccountRepository(
     );
     const ligne = resultat.rows[0];
     if (ligne === undefined) {
-      throw new Error("Compte introuvable pour incrémenter les échecs.");
+      throw new Error('Compte introuvable pour incrémenter les échecs.');
     }
     return ligne.echecs_connexion;
   };
 
-  const bloquerCompte = async (
-    compteId: string,
-    jusqua: Date,
-  ): Promise<void> => {
-    await accesBdd.query(
-      `UPDATE compte SET bloque_jusqu_a = $2 WHERE id = $1`,
-      [compteId, jusqua],
-    );
+  const bloquerCompte = async (compteId: string, jusqua: Date): Promise<void> => {
+    await accesBdd.query(`UPDATE compte SET bloque_jusqu_a = $2 WHERE id = $1`, [compteId, jusqua]);
   };
 
-  const reinitialiserEchecsConnexion = async (
-    compteId: string,
-  ): Promise<void> => {
+  const reinitialiserEchecsConnexion = async (compteId: string): Promise<void> => {
     await accesBdd.query(
       `UPDATE compte
        SET echecs_connexion = 0, bloque_jusqu_a = NULL
@@ -279,20 +255,16 @@ export function creerAccountRepository(
     compteId: string,
     empreinte: string,
   ): Promise<void> => {
-    await accesBdd.query(
-      `UPDATE compte SET mot_de_passe_empreinte = $2 WHERE id = $1`,
-      [compteId, empreinte],
-    );
+    await accesBdd.query(`UPDATE compte SET mot_de_passe_empreinte = $2 WHERE id = $1`, [
+      compteId,
+      empreinte,
+    ]);
   };
 
-  const ajouterRole = async (
-    compteId: string,
-    role: RoleCompte,
-  ): Promise<boolean> => {
-    const existe = await accesBdd.query<{ id: string }>(
-      `SELECT id FROM compte WHERE id = $1`,
-      [compteId],
-    );
+  const ajouterRole = async (compteId: string, role: RoleCompte): Promise<boolean> => {
+    const existe = await accesBdd.query<{ id: string }>(`SELECT id FROM compte WHERE id = $1`, [
+      compteId,
+    ]);
     if (existe.rows[0] === undefined) {
       return false;
     }
@@ -305,21 +277,17 @@ export function creerAccountRepository(
     return true;
   };
 
-  const retirerRole = async (
-    compteId: string,
-    role: RoleCompte,
-  ): Promise<boolean> => {
-    const existe = await accesBdd.query<{ id: string }>(
-      `SELECT id FROM compte WHERE id = $1`,
-      [compteId],
-    );
+  const retirerRole = async (compteId: string, role: RoleCompte): Promise<boolean> => {
+    const existe = await accesBdd.query<{ id: string }>(`SELECT id FROM compte WHERE id = $1`, [
+      compteId,
+    ]);
     if (existe.rows[0] === undefined) {
       return false;
     }
-    await accesBdd.query(
-      `DELETE FROM compte_role WHERE compte_id = $1 AND code_role = $2`,
-      [compteId, role],
-    );
+    await accesBdd.query(`DELETE FROM compte_role WHERE compte_id = $1 AND code_role = $2`, [
+      compteId,
+      role,
+    ]);
     return true;
   };
 
@@ -327,10 +295,7 @@ export function creerAccountRepository(
     jeton: JetonReinitialisationStocke,
   ): Promise<void> => {
     await accesBdd.transaction(async (tx) => {
-      await tx.query(
-        `DELETE FROM jeton_reinitialisation WHERE compte_id = $1`,
-        [jeton.compteId],
-      );
+      await tx.query(`DELETE FROM jeton_reinitialisation WHERE compte_id = $1`, [jeton.compteId]);
       await tx.query(
         `INSERT INTO jeton_reinitialisation (id, compte_id, empreinte, expire_le)
          VALUES ($1, $2, $3, $4)`,
@@ -364,28 +329,19 @@ export function creerAccountRepository(
     });
   };
 
-  const supprimerJetonReinitialisation = async (
-    compteId: string,
-  ): Promise<void> => {
-    await accesBdd.query(
-      `DELETE FROM jeton_reinitialisation WHERE compte_id = $1`,
-      [compteId],
-    );
+  const supprimerJetonReinitialisation = async (compteId: string): Promise<void> => {
+    await accesBdd.query(`DELETE FROM jeton_reinitialisation WHERE compte_id = $1`, [compteId]);
   };
 
-  const supprimerSessionsCompte = async (
-    compteId: string,
-    sidConserve?: string,
-  ): Promise<void> => {
+  const supprimerSessionsCompte = async (compteId: string, sidConserve?: string): Promise<void> => {
     await supprimerSessionsSur(accesBdd, compteId, sidConserve);
   };
 
   const supprimerCompte = async (compteId: string): Promise<boolean> => {
     return accesBdd.transaction(async (tx) => {
-      const existe = await tx.query<{ id: string }>(
-        `SELECT id FROM compte WHERE id = $1`,
-        [compteId],
-      );
+      const existe = await tx.query<{ id: string }>(`SELECT id FROM compte WHERE id = $1`, [
+        compteId,
+      ]);
       if (existe.rows[0] === undefined) {
         return false;
       }

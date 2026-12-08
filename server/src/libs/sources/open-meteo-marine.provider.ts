@@ -7,23 +7,22 @@
  *
  * @packageDocumentation
  */
-import { NATURE_DATE_RECEPTION } from "@meteosport/shared/constants/weather.constants.js";
-import { z } from "zod";
+import { NATURE_DATE_RECEPTION } from '@meteosport/shared/constants/weather.constants.js';
+import { z } from 'zod';
 
-import type { Horloge } from "../../types/clock.types.js";
+import type { Horloge } from '../../types/clock.types.js';
 import type {
   ReponseSourceDatee,
   SecteurCollecte,
   SourceExterne,
-} from "../../types/weather-source.types.js";
-import { ErreurCollecteSource, type ClientHttpJson } from "./http-json.lib.js";
+} from '../../types/weather-source.types.js';
+import { ErreurCollecteSource, type ClientHttpJson } from './http-json.lib.js';
 
 /** Code MPD de la source. */
-const SOURCE_ID = "open-meteo-marine";
+const SOURCE_ID = 'open-meteo-marine';
 
 /** Variables horaires marines (`ADR-005`). */
-const HOURLY_VARS =
-  "wave_height,wave_direction,wave_period,sea_level_height_msl";
+const HOURLY_VARS = 'wave_height,wave_direction,wave_period,sea_level_height_msl';
 
 /** Options du fournisseur Marine. */
 export interface OptionsOpenMeteoMarine {
@@ -42,7 +41,7 @@ export interface CreneauMarinOpenMeteo {
   /** Hauteur de houle (m). */
   readonly houleM: number;
   /** Unité de houle. */
-  readonly uniteHoule: "m";
+  readonly uniteHoule: 'm';
   /** Direction de la houle (°). */
   readonly directionHouleDeg: number;
   /** Période de la houle (s). */
@@ -50,7 +49,7 @@ export interface CreneauMarinOpenMeteo {
   /** Hauteur de mer / marée estimée (m), `null` si absente. */
   readonly hauteurMerM: number | null;
   /** Unité de hauteur de mer. */
-  readonly uniteHauteurMer: "m";
+  readonly uniteHauteurMer: 'm';
 }
 
 /** Données Marine converties. */
@@ -74,11 +73,7 @@ const schemaHourlyMarine = z
   })
   .superRefine((hourly, ctx) => {
     const n = hourly.time.length;
-    for (const champ of [
-      "wave_height",
-      "wave_direction",
-      "wave_period",
-    ] as const) {
+    for (const champ of ['wave_height', 'wave_direction', 'wave_period'] as const) {
       if (hourly[champ].length !== n) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -86,13 +81,10 @@ const schemaHourlyMarine = z
         });
       }
     }
-    if (
-      hourly.sea_level_height_msl !== undefined &&
-      hourly.sea_level_height_msl.length !== n
-    ) {
+    if (hourly.sea_level_height_msl !== undefined && hourly.sea_level_height_msl.length !== n) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "série sea_level_height_msl incohérente",
+        message: 'série sea_level_height_msl incohérente',
       });
     }
   });
@@ -109,7 +101,7 @@ const schemaReponseMarine = z.object({
  * @returns URL sans slash final.
  */
 function normaliserBaseUrl(baseUrl: string): string {
-  return baseUrl.replace(/\/+$/u, "");
+  return baseUrl.replace(/\/+$/u, '');
 }
 
 /**
@@ -132,9 +124,9 @@ function localVersUtcIso(timeLocal: string, utcOffsetSeconds: number): string {
   const ancre = Date.parse(ancreTexte);
   if (Number.isNaN(ancre)) {
     throw new ErreurCollecteSource({
-      code: "reponse_illisible",
+      code: 'reponse_illisible',
       sourceId: SOURCE_ID,
-      message: "Horodatage marin illisible.",
+      message: 'Horodatage marin illisible.',
     });
   }
   return new Date(ancre - utcOffsetSeconds * 1_000).toISOString();
@@ -152,8 +144,8 @@ function urlMarine(baseUrl: string, secteur: SecteurCollecte): string {
     latitude: String(secteur.latitude),
     longitude: String(secteur.longitude),
     hourly: HOURLY_VARS,
-    forecast_days: "3",
-    timezone: "Indian/Reunion",
+    forecast_days: '3',
+    timezone: 'Indian/Reunion',
   });
   return `${baseUrl}/v1/marine?${params.toString()}`;
 }
@@ -176,11 +168,11 @@ function convertirCreneaux(
       Object.freeze({
         creneauUtc: localVersUtcIso(hourly.time[i]!, offset),
         houleM: hourly.wave_height[i]!,
-        uniteHoule: "m",
+        uniteHoule: 'm',
         directionHouleDeg: hourly.wave_direction[i]!,
         periodeHouleS: hourly.wave_period[i]!,
         hauteurMerM: mer === undefined ? null : mer,
-        uniteHauteurMer: "m",
+        uniteHauteurMer: 'm',
       }),
     );
   }
@@ -204,9 +196,9 @@ function convertirReponse(
   const parse = schemaReponseMarine.safeParse(brut);
   if (!parse.success) {
     throw new ErreurCollecteSource({
-      code: "reponse_illisible",
+      code: 'reponse_illisible',
       sourceId: SOURCE_ID,
-      message: "Réponse Open-Meteo Marine illisible.",
+      message: 'Réponse Open-Meteo Marine illisible.',
     });
   }
   return Object.freeze({
@@ -216,10 +208,7 @@ function convertirReponse(
     donnees: Object.freeze({
       element: secteur.nom,
       spotId: secteur.id,
-      creneaux: convertirCreneaux(
-        parse.data.hourly,
-        parse.data.utc_offset_seconds,
-      ),
+      creneaux: convertirCreneaux(parse.data.hourly, parse.data.utc_offset_seconds),
     }),
   });
 }
@@ -237,7 +226,7 @@ export function creerOpenMeteoMarineProvider(
 
   return Object.freeze({
     id: SOURCE_ID,
-    typeDonnee: "marines",
+    typeDonnee: 'marines',
     collecter: async (
       secteur: SecteurCollecte,
     ): Promise<ReponseSourceDatee<DonneesOpenMeteoMarine>> => {

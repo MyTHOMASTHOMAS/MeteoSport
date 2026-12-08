@@ -7,10 +7,10 @@
  *
  * @packageDocumentation
  */
-import { comparerChaines } from "../../utils/stable-order.utils.js";
-import { pointDansEmprise } from "../geo/index.js";
+import { comparerChaines } from '../../utils/stable-order.utils.js';
+import { pointDansEmprise } from '../geo/index.js';
 
-import type { PointAvecAltitude, ZoneMeteo } from "./zone-segment.types.js";
+import type { PointAvecAltitude, ZoneMeteo } from './zone-segment.types.js';
 
 /**
  * Indique si une altitude appartient à la plage semi-ouverte `[min ; max[`.
@@ -45,19 +45,10 @@ export function pointAppartientAZone(
   point: Readonly<PointAvecAltitude>,
   zone: Readonly<ZoneMeteo>,
 ): boolean {
-  if (
-    !pointDansEmprise(
-      { lon: point.longitude, lat: point.latitude },
-      zone.emprise,
-    )
-  ) {
+  if (!pointDansEmprise({ lon: point.longitude, lat: point.latitude }, zone.emprise)) {
     return false;
   }
-  return altitudeDansPlageZone(
-    point.altitude,
-    zone.altitudeMin,
-    zone.altitudeMax,
-  );
+  return altitudeDansPlageZone(point.altitude, zone.altitudeMin, zone.altitudeMax);
 }
 
 /**
@@ -102,9 +93,7 @@ export function identifiantZoneDuPoint(
  * @param zones - Zones du découpage.
  * @returns Les seuils triés, sans doublon.
  */
-export function seuilsAltitudeZones(
-  zones: readonly ZoneMeteo[],
-): readonly number[] {
+export function seuilsAltitudeZones(zones: readonly ZoneMeteo[]): readonly number[] {
   const seuils = new Set<number>();
   for (const zone of zones) {
     if (zone.altitudeMin !== null) {

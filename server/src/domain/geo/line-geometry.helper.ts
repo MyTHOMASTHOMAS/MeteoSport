@@ -10,8 +10,8 @@
 import {
   distanceGeodesique,
   type PointGeographique,
-} from "@meteosport/shared/utils/geo-distance.utils.js";
-import type { Coordonnee3d } from "@meteosport/shared/types/common.types.js";
+} from '@meteosport/shared/utils/geo-distance.utils.js';
+import type { Coordonnee3d } from '@meteosport/shared/types/common.types.js';
 
 /** Point 3D nommé (lat/lon/altitude) pour les appels hors GeoJSON. */
 export interface PointAltitude {
@@ -32,7 +32,7 @@ export interface DenivelesTrace {
 }
 
 /** Sens de parcours sur un tracé orienté. */
-export type SensParcoursTrace = "aller" | "retour";
+export type SensParcoursTrace = 'aller' | 'retour';
 
 /**
  * Garde de type : la valeur est une coordonnée GeoJSON `[lon, lat, alt]`
@@ -41,9 +41,7 @@ export type SensParcoursTrace = "aller" | "retour";
  * @param valeur - Coordonnée ou point nommé.
  * @returns `true` si c'est un tableau de coordonnées.
  */
-export function estCoordonnee3d(
-  valeur: unknown,
-): valeur is Readonly<Coordonnee3d> {
+export function estCoordonnee3d(valeur: unknown): valeur is Readonly<Coordonnee3d> {
   return Array.isArray(valeur);
 }
 
@@ -54,18 +52,12 @@ export function estCoordonnee3d(
  * @returns Le point `{ lat, lon, altitude }`.
  * @throws {RangeError} Si la coordonnée est absente ou incomplète.
  */
-export function pointDepuisCoordonnee3d(
-  coordonnee: Readonly<Coordonnee3d>,
-): PointAltitude {
+export function pointDepuisCoordonnee3d(coordonnee: Readonly<Coordonnee3d>): PointAltitude {
   const lon = coordonnee[0];
   const lat = coordonnee[1];
   const altitude = coordonnee[2];
-  if (
-    typeof lon !== "number" ||
-    typeof lat !== "number" ||
-    typeof altitude !== "number"
-  ) {
-    throw new RangeError("Coordonnée 3D [lon, lat, alt] attendue");
+  if (typeof lon !== 'number' || typeof lat !== 'number' || typeof altitude !== 'number') {
+    throw new RangeError('Coordonnée 3D [lon, lat, alt] attendue');
   }
   return { lat, lon, altitude };
 }
@@ -76,9 +68,7 @@ export function pointDepuisCoordonnee3d(
  * @param point - Point à altitude.
  * @returns Le triplet `[lon, lat, alt]`.
  */
-export function coordonnee3dDepuisPoint(
-  point: Readonly<PointAltitude>,
-): Coordonnee3d {
+export function coordonnee3dDepuisPoint(point: Readonly<PointAltitude>): Coordonnee3d {
   return [point.lon, point.lat, point.altitude];
 }
 
@@ -113,15 +103,13 @@ function normaliserSommets(
   return Object.freeze(
     (sommets as readonly PointAltitude[]).map((p, i) => {
       if (
-        typeof p !== "object" ||
+        typeof p !== 'object' ||
         p === null ||
-        typeof p.lat !== "number" ||
-        typeof p.lon !== "number" ||
-        typeof p.altitude !== "number"
+        typeof p.lat !== 'number' ||
+        typeof p.lon !== 'number' ||
+        typeof p.altitude !== 'number'
       ) {
-        throw new RangeError(
-          `sommets[${i}] : point { lat, lon, altitude } attendu`,
-        );
+        throw new RangeError(`sommets[${i}] : point { lat, lon, altitude } attendu`);
       }
       return p;
     }),
@@ -135,10 +123,7 @@ function normaliserSommets(
  * @param b - Second point.
  * @returns La longueur du segment en mètres.
  */
-function longueurSegment3d(
-  a: Readonly<PointAltitude>,
-  b: Readonly<PointAltitude>,
-): number {
+function longueurSegment3d(a: Readonly<PointAltitude>, b: Readonly<PointAltitude>): number {
   const horizontal = distanceGeodesique(
     { lat: a.lat, lon: a.lon } satisfies PointGeographique,
     { lat: b.lat, lon: b.lon } satisfies PointGeographique,
@@ -205,10 +190,10 @@ function cumulerDeniveles(points: readonly PointAltitude[]): DenivelesTrace {
  */
 export function calculerDeniveles(
   sommets: readonly Coordonnee3d[] | readonly PointAltitude[],
-  sens: SensParcoursTrace = "aller",
+  sens: SensParcoursTrace = 'aller',
 ): DenivelesTrace {
   const points = normaliserSommets(sommets);
-  if (sens === "retour") {
+  if (sens === 'retour') {
     return cumulerDeniveles([...points].reverse());
   }
   return cumulerDeniveles(points);
@@ -232,7 +217,7 @@ export function interpolerPointSurTrace(
   const points = normaliserSommets(sommets);
   const premier = points[0];
   if (premier === undefined) {
-    throw new RangeError("Tracé vide : interpolation impossible");
+    throw new RangeError('Tracé vide : interpolation impossible');
   }
   if (points.length === 1 || !(abscisseM > 0)) {
     return Object.freeze({ ...premier });

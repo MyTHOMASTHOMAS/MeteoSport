@@ -6,8 +6,8 @@
  *
  * @packageDocumentation
  */
-import connectPgSimple from "connect-pg-simple";
-import session from "express-session";
+import connectPgSimple from 'connect-pg-simple';
+import session from 'express-session';
 
 /** Options du magasin de sessions PostgreSQL. */
 export interface OptionsMagasinSessions {
@@ -36,11 +36,9 @@ export type MagasinSessions = session.Store & {
  * @returns Le magasin, à passer à `express-session({ store })`.
  * @throws {Error} Si l'URL est vide.
  */
-export function creerMagasinSessions(
-  options: OptionsMagasinSessions,
-): MagasinSessions {
+export function creerMagasinSessions(options: OptionsMagasinSessions): MagasinSessions {
   if (options.urlConnexion.trim().length === 0) {
-    throw new Error("URL de connexion PostgreSQL manquante.");
+    throw new Error('URL de connexion PostgreSQL manquante.');
   }
 
   const constructeurPgStore = connectPgSimple(session);
@@ -48,12 +46,10 @@ export function creerMagasinSessions(
   // promesse : le type MagasinSessions suit le comportement réel.
   const magasin = new constructeurPgStore({
     conString: options.urlConnexion,
-    tableName: "session",
+    tableName: 'session',
     createTableIfMissing: false,
     pruneSessionInterval:
-      options.intervallePurgeSec === undefined
-        ? 60 * 15
-        : options.intervallePurgeSec,
+      options.intervallePurgeSec === undefined ? 60 * 15 : options.intervallePurgeSec,
   }) as unknown as MagasinSessions;
 
   return magasin;

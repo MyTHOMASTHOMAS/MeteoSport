@@ -10,19 +10,19 @@
  */
 
 /** Cumul de pluie horaire. */
-export const TYPE_DONNEE_PLUIE = "pluie" as const;
+export const TYPE_DONNEE_PLUIE = 'pluie' as const;
 
 /** Vent horaire. */
-export const TYPE_DONNEE_VENT = "vent" as const;
+export const TYPE_DONNEE_VENT = 'vent' as const;
 
 /** Rafales de vent horaires. */
-export const TYPE_DONNEE_RAFALES = "rafales" as const;
+export const TYPE_DONNEE_RAFALES = 'rafales' as const;
 
 /** Température horaire. */
-export const TYPE_DONNEE_TEMPERATURE = "temperature" as const;
+export const TYPE_DONNEE_TEMPERATURE = 'temperature' as const;
 
 /** Ensoleillement horaire. */
-export const TYPE_DONNEE_ENSOLEILLEMENT = "ensoleillement" as const;
+export const TYPE_DONNEE_ENSOLEILLEMENT = 'ensoleillement' as const;
 
 /** Types de série météo horaire (contrainte MPD `serie_meteo_type_ck`), réutilisés par `z.enum(...)`. */
 export const TYPES_DONNEE_METEO = Object.freeze([
@@ -37,16 +37,16 @@ export const TYPES_DONNEE_METEO = Object.freeze([
 export type TypeDonneeMeteo = (typeof TYPES_DONNEE_METEO)[number];
 
 /** Hauteur de houle (donnée marine). */
-export const TYPE_DONNEE_HOULE = "houle" as const;
+export const TYPE_DONNEE_HOULE = 'houle' as const;
 
 /** Hauteur de marée (donnée marine). */
-export const TYPE_DONNEE_MAREE = "maree" as const;
+export const TYPE_DONNEE_MAREE = 'maree' as const;
 
 /** Vigilance officielle. */
-export const TYPE_DONNEE_VIGILANCE = "vigilance" as const;
+export const TYPE_DONNEE_VIGILANCE = 'vigilance' as const;
 
 /** État d'un sentier reçu d'une source externe. */
-export const TYPE_DONNEE_ETAT_SENTIER = "etat_sentier" as const;
+export const TYPE_DONNEE_ETAT_SENTIER = 'etat_sentier' as const;
 
 /** Ensemble fermé des types de données externes suivis en fraîcheur, réutilisé par `z.enum(...)`. */
 export const TYPES_DONNEE_EXTERNE = Object.freeze([
@@ -61,13 +61,13 @@ export const TYPES_DONNEE_EXTERNE = Object.freeze([
 export type TypeDonneeExterne = (typeof TYPES_DONNEE_EXTERNE)[number];
 
 /** Zone météo de type commune. */
-export const TYPE_ZONE_COMMUNE = "commune" as const;
+export const TYPE_ZONE_COMMUNE = 'commune' as const;
 
 /** Zone météo de type secteur d'altitude. */
-export const TYPE_ZONE_SECTEUR_ALTITUDE = "secteur_altitude" as const;
+export const TYPE_ZONE_SECTEUR_ALTITUDE = 'secteur_altitude' as const;
 
 /** Zone météo rattachée à une station. */
-export const TYPE_ZONE_STATION = "station" as const;
+export const TYPE_ZONE_STATION = 'station' as const;
 
 /** Types de zone météo (contrainte MPD `zone_meteo_type_ck`), réutilisés par `z.enum(...)`. */
 export const TYPES_ZONE = Object.freeze([
@@ -80,13 +80,13 @@ export const TYPES_ZONE = Object.freeze([
 export type TypeZone = (typeof TYPES_ZONE)[number];
 
 /** Donnée présente et à jour. */
-export const ETAT_FRAICHEUR_COURANTE = "courante" as const;
+export const ETAT_FRAICHEUR_COURANTE = 'courante' as const;
 
 /** Donnée présente mais dépassant son âge maximal : jamais présentée comme courante. */
-export const ETAT_FRAICHEUR_PERIMEE = "perimee" as const;
+export const ETAT_FRAICHEUR_PERIMEE = 'perimee' as const;
 
 /** Donnée absente ou source indisponible : aucune valeur inventée (`R-07`, `REQ-103`). */
-export const ETAT_FRAICHEUR_INDISPONIBLE = "indisponible" as const;
+export const ETAT_FRAICHEUR_INDISPONIBLE = 'indisponible' as const;
 
 /** Ensemble fermé des états de fraîcheur, réutilisé par `z.enum(...)`. */
 export const ETATS_FRAICHEUR = Object.freeze([
@@ -99,31 +99,28 @@ export const ETATS_FRAICHEUR = Object.freeze([
 export type EtatFraicheur = (typeof ETATS_FRAICHEUR)[number];
 
 /** Date fournie par le producteur de la donnée (mise à jour à la source). */
-export const NATURE_DATE_PRODUCTEUR = "producteur" as const;
+export const NATURE_DATE_PRODUCTEUR = 'producteur' as const;
 
 /** Date de réception par MeteoSport, présentée comme telle faute de date producteur. */
-export const NATURE_DATE_RECEPTION = "reception" as const;
+export const NATURE_DATE_RECEPTION = 'reception' as const;
 
 /** Ensemble fermé des natures de date d'une donnée externe (`REQ-104`), réutilisé par `z.enum(...)`. */
-export const NATURES_DATE = Object.freeze([
-  NATURE_DATE_PRODUCTEUR,
-  NATURE_DATE_RECEPTION,
-] as const);
+export const NATURES_DATE = Object.freeze([NATURE_DATE_PRODUCTEUR, NATURE_DATE_RECEPTION] as const);
 
 /** Nature de date admise. */
 export type NatureDate = (typeof NATURES_DATE)[number];
 
 /** Vigilance verte : pas de vigilance particulière. */
-export const VIGILANCE_VERTE = "vert" as const;
+export const VIGILANCE_VERTE = 'vert' as const;
 
 /** Vigilance jaune. */
-export const VIGILANCE_JAUNE = "jaune" as const;
+export const VIGILANCE_JAUNE = 'jaune' as const;
 
 /** Vigilance orange. */
-export const VIGILANCE_ORANGE = "orange" as const;
+export const VIGILANCE_ORANGE = 'orange' as const;
 
 /** Vigilance rouge. */
-export const VIGILANCE_ROUGE = "rouge" as const;
+export const VIGILANCE_ROUGE = 'rouge' as const;
 
 /**
  * Échelle des niveaux de vigilance officiels, par sévérité croissante.
@@ -147,19 +144,19 @@ export const HORIZON_PREVISIONS_JOURS = 3 as const;
 export const CRENEAUX_PAR_JOUR = 24 as const;
 
 /** Point ou tronçon hors du découpage en zones météo (`SPEC-METEO-02`). */
-export const MOTIF_METEO_HORS_ZONE = "hors_zone" as const;
+export const MOTIF_METEO_HORS_ZONE = 'hors_zone' as const;
 
 /** Heure non couverte par la période de prévision de la source (`SPEC-METEO-04` cas limite 3). */
-export const MOTIF_METEO_HORS_PERIODE = "hors_periode" as const;
+export const MOTIF_METEO_HORS_PERIODE = 'hors_periode' as const;
 
 /** Donnée dépassant l'âge maximal paramétré pour son type (`SPEC-METEO-06`). */
-export const MOTIF_METEO_PERIMEE = "perimee" as const;
+export const MOTIF_METEO_PERIMEE = 'perimee' as const;
 
 /** Source indisponible ou aucune donnée reçue (`R-07`, `REQ-103`). */
-export const MOTIF_METEO_SOURCE_INDISPONIBLE = "source_indisponible" as const;
+export const MOTIF_METEO_SOURCE_INDISPONIBLE = 'source_indisponible' as const;
 
 /** Heure de passage non estimable (tronçon sans altitude, `SPEC-CALC-01` cas limite 5). */
-export const MOTIF_METEO_HEURE_NON_ESTIMABLE = "heure_non_estimable" as const;
+export const MOTIF_METEO_HEURE_NON_ESTIMABLE = 'heure_non_estimable' as const;
 
 /** Ensemble fermé des motifs d'indisponibilité d'une météo exposée, réutilisé par `z.enum(...)`. */
 export const MOTIFS_INDISPONIBILITE_METEO = Object.freeze([
@@ -171,20 +168,19 @@ export const MOTIFS_INDISPONIBILITE_METEO = Object.freeze([
 ] as const);
 
 /** Motif d'indisponibilité météo admis. */
-export type MotifIndisponibiliteMeteo =
-  (typeof MOTIFS_INDISPONIBILITE_METEO)[number];
+export type MotifIndisponibiliteMeteo = (typeof MOTIFS_INDISPONIBILITE_METEO)[number];
 
 /** Secteur nommé par une zone météo (prévisions, vigilances). */
-export const SECTEUR_ZONE = "zone" as const;
+export const SECTEUR_ZONE = 'zone' as const;
 
 /** Secteur hors découpage : sentier et portion, ou spot, sans nom de zone. */
-export const SECTEUR_HORS_ZONE = "hors_zone" as const;
+export const SECTEUR_HORS_ZONE = 'hors_zone' as const;
 
 /** Secteur nommé par un spot de pêche (données marines). */
-export const SECTEUR_SPOT = "spot" as const;
+export const SECTEUR_SPOT = 'spot' as const;
 
 /** Secteur nommé par un sentier ou un parcours (état, points d'eau). */
-export const SECTEUR_SENTIER = "sentier" as const;
+export const SECTEUR_SENTIER = 'sentier' as const;
 
 /** Types de secteur d'un message d'indisponibilité (`SPEC-METEO-06`), réutilisés par `z.enum(...)`. */
 export const TYPES_SECTEUR = Object.freeze([

@@ -5,30 +5,24 @@
  *
  * @packageDocumentation
  */
-import { NATURE_DATE_PRODUCTEUR } from "@meteosport/shared/constants/weather.constants.js";
-import type { PageSentier } from "@meteosport/shared/types/referential.types.js";
+import { NATURE_DATE_PRODUCTEUR } from '@meteosport/shared/constants/weather.constants.js';
+import type { PageSentier } from '@meteosport/shared/types/referential.types.js';
 
-import { evaluerEtatSentier } from "../../domain/trail/index.js";
-import type { DepotAdministration } from "../../types/admin-repository.types.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { DepotReferentiel } from "../../types/referential-repository.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import { ErreurIntrouvable } from "../../utils/app-error.utils.js";
-import type { ServiceAlertes } from "../admin/alert.service.js";
+import { evaluerEtatSentier } from '../../domain/trail/index.js';
+import type { DepotAdministration } from '../../types/admin-repository.types.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { DepotReferentiel } from '../../types/referential-repository.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import { ErreurIntrouvable } from '../../utils/app-error.utils.js';
+import type { ServiceAlertes } from '../admin/alert.service.js';
 
 /** Dépendances injectées du service de page d'un sentier (`SRV-SVC-030`). */
 export interface DependancesServicePageSentier {
   readonly horloge: Horloge;
-  readonly depotReferentiel: Pick<
-    DepotReferentiel,
-    "lireSentier" | "listerPointsEau"
-  >;
-  readonly depotAdministration: Pick<
-    DepotAdministration,
-    "listerForcagesSentier"
-  >;
-  readonly depotMeteo: Pick<DepotMeteo, "lireEtatsSentier">;
-  readonly serviceAlertes: Pick<ServiceAlertes, "listerAlertesEnCoursActivite">;
+  readonly depotReferentiel: Pick<DepotReferentiel, 'lireSentier' | 'listerPointsEau'>;
+  readonly depotAdministration: Pick<DepotAdministration, 'listerForcagesSentier'>;
+  readonly depotMeteo: Pick<DepotMeteo, 'lireEtatsSentier'>;
+  readonly serviceAlertes: Pick<ServiceAlertes, 'listerAlertesEnCoursActivite'>;
 }
 
 /** API publique du service de page d'un sentier. */
@@ -45,27 +39,23 @@ export interface ServicePageSentier {
 export function creerServicePageSentier(
   deps: Readonly<DependancesServicePageSentier>,
 ): ServicePageSentier {
-  const obtenirPageSentier = async (
-    sentierId: string,
-  ): Promise<PageSentier> => {
+  const obtenirPageSentier = async (sentierId: string): Promise<PageSentier> => {
     const maintenant = deps.horloge.maintenant();
     const sentier = await deps.depotReferentiel.lireSentier(sentierId);
     if (!sentier) {
-      throw new ErreurIntrouvable("Sentier introuvable.");
+      throw new ErreurIntrouvable('Sentier introuvable.');
     }
 
-    const [pointsEauStockes, forcages, infosEtat, alertesRes] =
-      await Promise.all([
-        deps.depotReferentiel.listerPointsEau(sentierId),
-        deps.depotAdministration.listerForcagesSentier(sentierId),
-        deps.depotMeteo.lireEtatsSentier(sentierId),
-        deps.serviceAlertes.listerAlertesEnCoursActivite(sentierId),
-      ]);
+    const [pointsEauStockes, forcages, infosEtat, alertesRes] = await Promise.all([
+      deps.depotReferentiel.listerPointsEau(sentierId),
+      deps.depotAdministration.listerForcagesSentier(sentierId),
+      deps.depotMeteo.lireEtatsSentier(sentierId),
+      deps.serviceAlertes.listerAlertesEnCoursActivite(sentierId),
+    ]);
 
     const forcageActif = forcages.find(
       (f) =>
-        f.retireLe === null &&
-        (f.expireLe === null || f.expireLe.getTime() > maintenant.getTime()),
+        f.retireLe === null && (f.expireLe === null || f.expireLe.getTime() > maintenant.getTime()),
     );
 
     const etatEval = evaluerEtatSentier({

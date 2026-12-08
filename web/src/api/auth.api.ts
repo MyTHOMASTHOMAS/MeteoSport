@@ -13,13 +13,13 @@ import {
   API_AUTH_REINITIALISATION,
   API_AUTH_REINITIALISATION_CONFIRMATION,
   API_SESSION,
-} from "@meteosport/shared/constants/api-paths.constants.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
 import {
   schemaEtatSession,
   schemaReponseConnexion,
   schemaSessionOuverte,
-} from "@meteosport/shared/schemas/auth.schema.js";
-import { schemaCorpsMessage } from "@meteosport/shared/schemas/common.schema.js";
+} from '@meteosport/shared/schemas/auth.schema.js';
+import { schemaCorpsMessage } from '@meteosport/shared/schemas/common.schema.js';
 import type {
   ConfirmationReinitialisation,
   DemandeConnexion,
@@ -28,11 +28,11 @@ import type {
   EtatSession,
   ReponseConnexion,
   SessionOuverte,
-} from "@meteosport/shared/types/auth.types.js";
-import type { CorpsMessage } from "@meteosport/shared/types/common.types.js";
+} from '@meteosport/shared/types/auth.types.js';
+import type { CorpsMessage } from '@meteosport/shared/types/common.types.js';
 
-import { requeteJson } from "../services/api-client.service.js";
-import type { ResultatHttp } from "../types/http.types.js";
+import { requeteJson } from '../services/api-client.service.js';
+import type { ResultatHttp } from '../types/http.types.js';
 
 /**
  * Lit l'état courant de la session (`GET /api/session`, toujours `200`).
@@ -42,7 +42,7 @@ import type { ResultatHttp } from "../types/http.types.js";
 export function lireSession(): Promise<ResultatHttp<EtatSession>> {
   return requeteJson({
     chemin: API_SESSION,
-    methode: "GET",
+    methode: 'GET',
     schema: schemaEtatSession,
   });
 }
@@ -53,12 +53,10 @@ export function lireSession(): Promise<ResultatHttp<EtatSession>> {
  * @param corps - Identifiant, mot de passe, confirmation, consentement et acceptation CGU.
  * @returns Session ouverte du compte créé.
  */
-export function inscrireCompte(
-  corps: DemandeInscription,
-): Promise<ResultatHttp<SessionOuverte>> {
+export function inscrireCompte(corps: DemandeInscription): Promise<ResultatHttp<SessionOuverte>> {
   return requeteJson({
     chemin: API_AUTH_INSCRIPTION,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaSessionOuverte,
   });
@@ -70,12 +68,10 @@ export function inscrireCompte(
  * @param corps - Identifiant et mot de passe.
  * @returns Session ouverte du compte connecté.
  */
-export function connecterCompte(
-  corps: DemandeConnexion,
-): Promise<ResultatHttp<ReponseConnexion>> {
+export function connecterCompte(corps: DemandeConnexion): Promise<ResultatHttp<ReponseConnexion>> {
   return requeteJson({
     chemin: API_AUTH_CONNEXION,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaReponseConnexion,
   });
@@ -89,7 +85,7 @@ export function connecterCompte(
 export function deconnecterCompte(): Promise<ResultatHttp<CorpsMessage>> {
   return requeteJson({
     chemin: API_AUTH_DECONNEXION,
-    methode: "POST",
+    methode: 'POST',
     schema: schemaCorpsMessage,
   });
 }
@@ -105,7 +101,7 @@ export function demanderReinitialisationMotDePasse(
 ): Promise<ResultatHttp<CorpsMessage>> {
   return requeteJson({
     chemin: API_AUTH_REINITIALISATION,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaCorpsMessage,
   });
@@ -122,7 +118,7 @@ export function confirmerReinitialisationMotDePasse(
 ): Promise<ResultatHttp<CorpsMessage>> {
   return requeteJson({
     chemin: API_AUTH_REINITIALISATION_CONFIRMATION,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaCorpsMessage,
   });

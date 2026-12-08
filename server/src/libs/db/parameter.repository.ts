@@ -5,14 +5,14 @@
  *
  * @packageDocumentation
  */
-import type { DomaineParametre } from "@meteosport/shared/types/admin.types.js";
+import type { DomaineParametre } from '@meteosport/shared/types/admin.types.js';
 
 import type {
   DepotAdministration,
   ModificationParametreStockee,
   ParametreStocke,
-} from "../../types/admin-repository.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
+} from '../../types/admin-repository.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
 
 /** Dépendances injectées du dépôt de paramètres. */
 export interface DependancesParameterRepository {
@@ -23,18 +23,13 @@ export interface DependancesParameterRepository {
 /** Partie paramètres du port `DepotAdministration`. */
 export type DepotParametres = Pick<
   DepotAdministration,
-  | "listerParametres"
-  | "amorcerParametres"
-  | "modifierParametre"
-  | "lireHistoriqueParametre"
+  'listerParametres' | 'amorcerParametres' | 'modifierParametre' | 'lireHistoriqueParametre'
 > & {
   /**
    * Conditions des critères de sécurité enregistrés, pour comparer leurs
    * périodes de cumul à la conservation des pluies (`SPEC-METEO-05` AC-6).
    */
-  readonly listerConditionsCriteres?: () => Promise<
-    readonly Readonly<Record<string, unknown>>[]
-  >;
+  readonly listerConditionsCriteres?: () => Promise<readonly Readonly<Record<string, unknown>>[]>;
 };
 
 /**
@@ -76,9 +71,7 @@ export function creerParameterRepository(
     );
   };
 
-  const amorcerParametres = async (
-    parametres: readonly ParametreStocke[],
-  ): Promise<number> => {
+  const amorcerParametres = async (parametres: readonly ParametreStocke[]): Promise<number> => {
     return accesBdd.transaction(async (tx) => {
       let inseres = 0;
       for (const p of parametres) {
@@ -88,15 +81,7 @@ export function creerParameterRepository(
            ) VALUES ($1, $2, $3::jsonb, $4, $5, $6, $7)
            ON CONFLICT (cle) DO NOTHING
            RETURNING cle`,
-          [
-            p.cle,
-            p.domaine,
-            JSON.stringify(p.valeur),
-            p.unite,
-            p.borneMin,
-            p.borneMax,
-            p.libelle,
-          ],
+          [p.cle, p.domaine, JSON.stringify(p.valeur), p.unite, p.borneMin, p.borneMax, p.libelle],
         );
         if (r.rows[0] !== undefined) {
           inseres += 1;
@@ -181,7 +166,7 @@ export function creerParameterRepository(
         .map((l) => l.condition)
         .filter(
           (c): c is Record<string, unknown> =>
-            typeof c === "object" && c !== null && !Array.isArray(c),
+            typeof c === 'object' && c !== null && !Array.isArray(c),
         ),
     );
   };

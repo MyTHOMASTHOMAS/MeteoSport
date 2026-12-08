@@ -10,10 +10,10 @@
  */
 
 /** Mode d'allure déduit du palier de VMA (`SPEC-CALC-01` AC-5). */
-export type ModeAllure = "randonnee" | "trail";
+export type ModeAllure = 'randonnee' | 'trail';
 
 /** Sens de parcours d'un tronçon. */
-export type SensParcours = "aller" | "retour";
+export type SensParcours = 'aller' | 'retour';
 
 /** Élément de trace générique (manque, défaut, version…). */
 export interface ElementTraceCalcul {

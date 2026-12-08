@@ -9,7 +9,7 @@
  *
  * @packageDocumentation
  */
-import type { ZodIssue, ZodTypeAny, output } from "zod";
+import type { ZodIssue, ZodTypeAny, output } from 'zod';
 
 /** Écart de validation localisé. */
 export interface ProblemeValidation {
@@ -36,10 +36,10 @@ export interface AnalyseEchouee {
 export type ResultatAnalyse<T> = AnalyseReussie<T> | AnalyseEchouee;
 
 /** Libellé du chemin désignant la valeur entière. */
-const CHEMIN_RACINE = "racine";
+const CHEMIN_RACINE = 'racine';
 
 /** Motif renvoyé quand l'argument `schema` n'est pas un schéma Zod. */
-const MOTIF_SCHEMA_INVALIDE = "schéma de validation invalide";
+const MOTIF_SCHEMA_INVALIDE = 'schéma de validation invalide';
 
 /**
  * Convertit un écart Zod en écart localisé.
@@ -48,8 +48,7 @@ const MOTIF_SCHEMA_INVALIDE = "schéma de validation invalide";
  * @returns L'écart avec son chemin pointé (`a.b.0`).
  */
 function versProbleme(issue: Readonly<ZodIssue>): ProblemeValidation {
-  const chemin =
-    issue.path.length === 0 ? CHEMIN_RACINE : issue.path.map(String).join(".");
+  const chemin = issue.path.length === 0 ? CHEMIN_RACINE : issue.path.map(String).join('.');
   return Object.freeze({ chemin, message: issue.message });
 }
 
@@ -62,9 +61,7 @@ function versProbleme(issue: Readonly<ZodIssue>): ProblemeValidation {
 function echec(problemes: readonly ProblemeValidation[]): AnalyseEchouee {
   const premier = problemes[0];
   const motif =
-    premier === undefined
-      ? MOTIF_SCHEMA_INVALIDE
-      : `${premier.chemin} : ${premier.message}`;
+    premier === undefined ? MOTIF_SCHEMA_INVALIDE : `${premier.chemin} : ${premier.message}`;
   return Object.freeze({
     succes: false,
     motif,
@@ -80,9 +77,9 @@ function echec(problemes: readonly ProblemeValidation[]): AnalyseEchouee {
  */
 function estSchema(schema: unknown): schema is ZodTypeAny {
   return (
-    typeof schema === "object" &&
+    typeof schema === 'object' &&
     schema !== null &&
-    typeof (schema as { readonly safeParse?: unknown }).safeParse === "function"
+    typeof (schema as { readonly safeParse?: unknown }).safeParse === 'function'
   );
 }
 

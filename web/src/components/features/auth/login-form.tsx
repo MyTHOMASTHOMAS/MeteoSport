@@ -4,19 +4,19 @@
  *
  * @packageDocumentation
  */
-import { type FormEvent, type JSX, useId, useState } from "react";
+import { type FormEvent, type JSX, useId, useState } from 'react';
 
-import { LABEL_SESSION_EXPIREE } from "../../../constants/labels.constants.js";
+import { LABEL_SESSION_EXPIREE } from '../../../constants/labels.constants.js';
 import {
   MOTIF_SESSION_EXPIREE,
   ROUTE_INSCRIPTION,
   ROUTE_REINITIALISATION_DEMANDE,
-} from "../../../constants/routes.constants.js";
-import { useSession } from "../../../hooks/use-session.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { TextField } from "../../ui/text-field.js";
-import styles from "./auth-features.module.css";
+} from '../../../constants/routes.constants.js';
+import { useSession } from '../../../hooks/use-session.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { TextField } from '../../ui/text-field.js';
+import styles from './auth-features.module.css';
 
 /** Propriétés du composant {@link LoginForm}. */
 export interface LoginFormProps {
@@ -39,20 +39,16 @@ export interface LoginFormProps {
 export function LoginForm(props: LoginFormProps = {}): JSX.Element {
   const passwordId = useId();
   const { isEnCours, erreur, connecter } = useSession();
-  const [identifiant, setIdentifiant] = useState("");
-  const [motDePasse, setMotDePasse] = useState("");
+  const [identifiant, setIdentifiant] = useState('');
+  const [motDePasse, setMotDePasse] = useState('');
   const [isMotDePasseVisible, setIsMotDePasseVisible] = useState(false);
   const [erreurLocale, setErreurLocale] = useState<string | null>(null);
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setErreurLocale(null);
     if (identifiant.trim().length === 0 || motDePasse.length === 0) {
-      setErreurLocale(
-        "Veuillez saisir votre identifiant et votre mot de passe.",
-      );
+      setErreurLocale('Veuillez saisir votre identifiant et votre mot de passe.');
       return;
     }
     const resultat = await connecter({
@@ -77,9 +73,7 @@ export function LoginForm(props: LoginFormProps = {}): JSX.Element {
       {props.motifRedirection === MOTIF_SESSION_EXPIREE ? (
         <AlertBanner tone="warning">{LABEL_SESSION_EXPIREE}</AlertBanner>
       ) : null}
-      {erreurAffichee ? (
-        <AlertBanner tone="danger">{erreurAffichee}</AlertBanner>
-      ) : null}
+      {erreurAffichee ? <AlertBanner tone="danger">{erreurAffichee}</AlertBanner> : null}
       <TextField
         label="Identifiant (e-mail)"
         name="identifiant"
@@ -97,7 +91,7 @@ export function LoginForm(props: LoginFormProps = {}): JSX.Element {
           <input
             id={passwordId}
             name="motDePasse"
-            type={isMotDePasseVisible ? "text" : "password"}
+            type={isMotDePasseVisible ? 'text' : 'password'}
             className={styles.passwordInput}
             value={motDePasse}
             autoComplete="current-password"
@@ -107,21 +101,14 @@ export function LoginForm(props: LoginFormProps = {}): JSX.Element {
           <button
             type="button"
             className={styles.toggleButton}
-            aria-label={
-              isMotDePasseVisible ? "Masquer la saisie" : "Afficher la saisie"
-            }
+            aria-label={isMotDePasseVisible ? 'Masquer la saisie' : 'Afficher la saisie'}
             onClick={() => setIsMotDePasseVisible((prev) => !prev)}
           >
-            {isMotDePasseVisible ? "Masquer" : "👁"}
+            {isMotDePasseVisible ? 'Masquer' : '👁'}
           </button>
         </div>
       </div>
-      <Button
-        type="submit"
-        variant="primary"
-        isFullWidth
-        isDisabled={isEnCours}
-      >
+      <Button type="submit" variant="primary" isFullWidth isDisabled={isEnCours}>
         Se connecter
       </Button>
       <div className={styles.links}>

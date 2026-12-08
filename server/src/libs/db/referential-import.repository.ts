@@ -6,13 +6,10 @@
  *
  * @packageDocumentation
  */
-import type { LigneZ, PointZ } from "@meteosport/shared/types/common.types.js";
+import type { LigneZ, PointZ } from '@meteosport/shared/types/common.types.js';
 
-import { genererUuidStable } from "../crypto/uuid.lib.js";
-import type {
-  AccesBdd,
-  ExecuteurRequetes,
-} from "../../types/database.types.js";
+import { genererUuidStable } from '../crypto/uuid.lib.js';
+import type { AccesBdd, ExecuteurRequetes } from '../../types/database.types.js';
 import type {
   AliasSource,
   BilanEcritureImport,
@@ -24,7 +21,7 @@ import type {
   PointEauStocke,
   SentierAEcrire,
   SpotStocke,
-} from "../../types/referential-repository.types.js";
+} from '../../types/referential-repository.types.js';
 
 /** Dépendances injectées du dépôt d'import. */
 export interface DependancesReferentialImportRepository {
@@ -33,7 +30,7 @@ export interface DependancesReferentialImportRepository {
 }
 
 /** Partie écriture du port `DepotReferentiel`. */
-export type DepotReferentielImport = Pick<DepotReferentiel, "ecrireImport">;
+export type DepotReferentielImport = Pick<DepotReferentiel, 'ecrireImport'>;
 
 /**
  * Sérialise une géométrie GeoJSON pour `ST_SetSRID(ST_GeomFromGeoJSON(…), 4326)`.
@@ -48,7 +45,7 @@ function geoJsonTexte(geometrie: PointZ | LigneZ): string {
 }
 
 /** Expression SQL : géométrie WGS 84 depuis un paramètre GeoJSON. */
-const GEOM_4326 = "ST_SetSRID(ST_GeomFromGeoJSON($PARAM), 4326)";
+const GEOM_4326 = 'ST_SetSRID(ST_GeomFromGeoJSON($PARAM), 4326)';
 
 /**
  * Remplace le marqueur `$PARAM` d'une expression géométrique par `$n`.
@@ -57,7 +54,7 @@ const GEOM_4326 = "ST_SetSRID(ST_GeomFromGeoJSON($PARAM), 4326)";
  * @returns Fragment SQL prêt à injecter.
  */
 function geomDepuisParam(index: number): string {
-  return GEOM_4326.replace("$PARAM", `$${String(index)}`);
+  return GEOM_4326.replace('$PARAM', `$${String(index)}`);
 }
 
 /**
@@ -67,14 +64,8 @@ function geomDepuisParam(index: number): string {
  * @param id - Identifiant.
  * @returns `true` si présente.
  */
-async function activiteExiste(
-  tx: ExecuteurRequetes,
-  id: string,
-): Promise<boolean> {
-  const r = await tx.query<{ id: string }>(
-    `SELECT id FROM activite WHERE id = $1`,
-    [id],
-  );
+async function activiteExiste(tx: ExecuteurRequetes, id: string): Promise<boolean> {
+  const r = await tx.query<{ id: string }>(`SELECT id FROM activite WHERE id = $1`, [id]);
   return r.rows[0] !== undefined;
 }
 
@@ -90,9 +81,7 @@ async function ecrireAlias(
   activiteId: string,
   alias: readonly AliasSource[],
 ): Promise<void> {
-  await tx.query(`DELETE FROM alias_source WHERE activite_id = $1`, [
-    activiteId,
-  ]);
+  await tx.query(`DELETE FROM alias_source WHERE activite_id = $1`, [activiteId]);
   for (const a of alias) {
     await tx.query(
       `INSERT INTO source (
@@ -102,10 +91,10 @@ async function ecrireAlias(
        ON CONFLICT (code_source) DO NOTHING`,
       [
         a.source,
-        "Source externe importée",
-        "Alias référentiel",
+        'Source externe importée',
+        'Alias référentiel',
         "À l'import",
-        "Non précisée",
+        'Non précisée',
         "Déclarée lors de l'import référentiel",
       ],
     );
@@ -129,22 +118,13 @@ async function ecrireCriteres(
   sentierId: string,
   criteres: readonly CritereSecuriteStocke[],
 ): Promise<void> {
-  await tx.query(`DELETE FROM critere_securite WHERE sentier_id = $1`, [
-    sentierId,
-  ]);
+  await tx.query(`DELETE FROM critere_securite WHERE sentier_id = $1`, [sentierId]);
   for (const c of criteres) {
     await tx.query(
       `INSERT INTO critere_securite (
          id, sentier_id, sensibilite, condition, zone_id, valide_recette
        ) VALUES ($1, $2, $3, $4::jsonb, $5, $6)`,
-      [
-        c.id,
-        sentierId,
-        c.sensibilite,
-        JSON.stringify(c.condition),
-        c.zoneId,
-        c.isValideRecette,
-      ],
+      [c.id, sentierId, c.sensibilite, JSON.stringify(c.condition), c.zoneId, c.isValideRecette],
     );
   }
 }
@@ -159,7 +139,7 @@ async function ecrireCriteres(
 async function upsertSentier(
   tx: ExecuteurRequetes,
   sentier: SentierAEcrire,
-): Promise<"ajout" | "maj"> {
+): Promise<'ajout' | 'maj'> {
   const existe = await activiteExiste(tx, sentier.id);
   if (!existe) {
     await tx.query(
@@ -209,7 +189,7 @@ async function upsertSentier(
   }
   await ecrireCriteres(tx, sentier.id, sentier.criteresSecurite);
   await ecrireAlias(tx, sentier.id, sentier.alias);
-  return existe ? "maj" : "ajout";
+  return existe ? 'maj' : 'ajout';
 }
 
 /**
@@ -219,13 +199,8 @@ async function upsertSentier(
  * @param tx - Exécuteur.
  * @param sentier - Sentier dont les jonctions sont à lier.
  */
-async function lierJonctionsSentier(
-  tx: ExecuteurRequetes,
-  sentier: SentierAEcrire,
-): Promise<void> {
-  await tx.query(`DELETE FROM jonction_sentier WHERE sentier_id = $1`, [
-    sentier.id,
-  ]);
+async function lierJonctionsSentier(tx: ExecuteurRequetes, sentier: SentierAEcrire): Promise<void> {
+  await tx.query(`DELETE FROM jonction_sentier WHERE sentier_id = $1`, [sentier.id]);
   for (const jonctionId of sentier.jonctionIds) {
     await tx.query(
       `INSERT INTO jonction_sentier (jonction_id, sentier_id)
@@ -246,11 +221,10 @@ async function lierJonctionsSentier(
 async function upsertJonction(
   tx: ExecuteurRequetes,
   jonction: JonctionStockee,
-): Promise<"ajout" | "maj"> {
-  const r = await tx.query<{ id: string }>(
-    `SELECT id FROM point_jonction WHERE id = $1`,
-    [jonction.id],
-  );
+): Promise<'ajout' | 'maj'> {
+  const r = await tx.query<{ id: string }>(`SELECT id FROM point_jonction WHERE id = $1`, [
+    jonction.id,
+  ]);
   const existe = r.rows[0] !== undefined;
   if (!existe) {
     await tx.query(
@@ -265,7 +239,7 @@ async function upsertJonction(
       [jonction.id, geoJsonTexte(jonction.position)],
     );
   }
-  return existe ? "maj" : "ajout";
+  return existe ? 'maj' : 'ajout';
 }
 
 /**
@@ -279,9 +253,7 @@ async function lierSentiersJonction(
   tx: ExecuteurRequetes,
   jonction: JonctionStockee,
 ): Promise<void> {
-  await tx.query(`DELETE FROM jonction_sentier WHERE jonction_id = $1`, [
-    jonction.id,
-  ]);
+  await tx.query(`DELETE FROM jonction_sentier WHERE jonction_id = $1`, [jonction.id]);
   for (const sentierId of jonction.sentierIds) {
     await tx.query(
       `INSERT INTO jonction_sentier (jonction_id, sentier_id)
@@ -302,11 +274,8 @@ async function lierSentiersJonction(
 async function upsertPointEau(
   tx: ExecuteurRequetes,
   point: PointEauStocke,
-): Promise<"ajout" | "maj"> {
-  const r = await tx.query<{ id: string }>(
-    `SELECT id FROM point_eau WHERE id = $1`,
-    [point.id],
-  );
+): Promise<'ajout' | 'maj'> {
+  const r = await tx.query<{ id: string }>(`SELECT id FROM point_eau WHERE id = $1`, [point.id]);
   const existe = r.rows[0] !== undefined;
   if (!existe) {
     await tx.query(
@@ -324,9 +293,7 @@ async function upsertPointEau(
       [point.id, geoJsonTexte(point.position), point.nom, point.sourceMajLe],
     );
   }
-  await tx.query(`DELETE FROM point_eau_sentier WHERE point_eau_id = $1`, [
-    point.id,
-  ]);
+  await tx.query(`DELETE FROM point_eau_sentier WHERE point_eau_id = $1`, [point.id]);
   for (const sentierId of point.sentierIds) {
     await tx.query(
       `INSERT INTO point_eau_sentier (point_eau_id, sentier_id)
@@ -334,7 +301,7 @@ async function upsertPointEau(
       [point.id, sentierId],
     );
   }
-  return existe ? "maj" : "ajout";
+  return existe ? 'maj' : 'ajout';
 }
 
 /**
@@ -344,10 +311,7 @@ async function upsertPointEau(
  * @param spot - Spot à écrire.
  * @returns `"ajout"` ou `"maj"`.
  */
-async function upsertSpot(
-  tx: ExecuteurRequetes,
-  spot: SpotStocke,
-): Promise<"ajout" | "maj"> {
+async function upsertSpot(tx: ExecuteurRequetes, spot: SpotStocke): Promise<'ajout' | 'maj'> {
   const existe = await activiteExiste(tx, spot.id);
   if (!existe) {
     await tx.query(
@@ -359,12 +323,7 @@ async function upsertSpot(
       `INSERT INTO spot_peche (
          id, type_activite, position, commune, secteur_pluie_zone_id
        ) VALUES ($1, 'spot_peche', ${geomDepuisParam(2)}, $3, $4)`,
-      [
-        spot.id,
-        geoJsonTexte(spot.position),
-        spot.commune,
-        spot.secteurPluieZoneId,
-      ],
+      [spot.id, geoJsonTexte(spot.position), spot.commune, spot.secteurPluieZoneId],
     );
   } else {
     await tx.query(`UPDATE activite SET nom = $2, maj_le = $3 WHERE id = $1`, [
@@ -378,16 +337,11 @@ async function upsertSpot(
          commune = $3,
          secteur_pluie_zone_id = $4
        WHERE id = $1`,
-      [
-        spot.id,
-        geoJsonTexte(spot.position),
-        spot.commune,
-        spot.secteurPluieZoneId,
-      ],
+      [spot.id, geoJsonTexte(spot.position), spot.commune, spot.secteurPluieZoneId],
     );
   }
   await ecrireAlias(tx, spot.id, spot.alias);
-  return existe ? "maj" : "ajout";
+  return existe ? 'maj' : 'ajout';
 }
 
 /**
@@ -400,11 +354,10 @@ async function upsertSpot(
 async function upsertParcours(
   tx: ExecuteurRequetes,
   parcours: ParcoursPiloteStocke,
-): Promise<"ajout" | "maj"> {
-  const r = await tx.query<{ id: string }>(
-    `SELECT id FROM parcours_pilote WHERE id = $1`,
-    [parcours.id],
-  );
+): Promise<'ajout' | 'maj'> {
+  const r = await tx.query<{ id: string }>(`SELECT id FROM parcours_pilote WHERE id = $1`, [
+    parcours.id,
+  ]);
   const existe = r.rows[0] !== undefined;
   if (!existe) {
     await tx.query(`INSERT INTO parcours_pilote (id, nom) VALUES ($1, $2)`, [
@@ -417,9 +370,7 @@ async function upsertParcours(
       parcours.nom,
     ]);
   }
-  await tx.query(`DELETE FROM parcours_sentier WHERE parcours_id = $1`, [
-    parcours.id,
-  ]);
+  await tx.query(`DELETE FROM parcours_sentier WHERE parcours_id = $1`, [parcours.id]);
   for (let i = 0; i < parcours.sentierIds.length; i += 1) {
     const sentierId = parcours.sentierIds[i];
     if (sentierId === undefined) {
@@ -431,7 +382,7 @@ async function upsertParcours(
       [parcours.id, i + 1, sentierId],
     );
   }
-  return existe ? "maj" : "ajout";
+  return existe ? 'maj' : 'ajout';
 }
 
 /**
@@ -445,22 +396,22 @@ async function upsertParcours(
  */
 async function appliquerRetrait(
   tx: ExecuteurRequetes,
-  type: LotImportReferentiel["retraits"][number]["type"],
+  type: LotImportReferentiel['retraits'][number]['type'],
   id: string,
 ): Promise<void> {
-  if (type === "jonction") {
+  if (type === 'jonction') {
     await tx.query(`DELETE FROM point_jonction WHERE id = $1`, [id]);
     return;
   }
-  if (type === "point_eau") {
+  if (type === 'point_eau') {
     await tx.query(`DELETE FROM point_eau WHERE id = $1`, [id]);
     return;
   }
-  if (type === "parcours") {
+  if (type === 'parcours') {
     await tx.query(`DELETE FROM parcours_pilote WHERE id = $1`, [id]);
     return;
   }
-  if (type === "sentier") {
+  if (type === 'sentier') {
     await tx.query(`DELETE FROM critere_securite WHERE sentier_id = $1`, [id]);
     await tx.query(`DELETE FROM alias_source WHERE activite_id = $1`, [id]);
     await tx.query(`DELETE FROM jonction_sentier WHERE sentier_id = $1`, [id]);
@@ -471,7 +422,7 @@ async function appliquerRetrait(
     return;
   }
   // Spot : conservation des alertes rattachées → pas de DELETE activite/spot.
-  if (type === "spot") {
+  if (type === 'spot') {
     await tx.query(`DELETE FROM alias_source WHERE activite_id = $1`, [id]);
   }
 }
@@ -480,14 +431,14 @@ async function appliquerUpserts<T extends { readonly id: string }>(
   tx: ExecuteurRequetes,
   params: {
     readonly elements: readonly T[];
-    readonly fn: (tx: ExecuteurRequetes, item: T) => Promise<"ajout" | "maj">;
+    readonly fn: (tx: ExecuteurRequetes, item: T) => Promise<'ajout' | 'maj'>;
     readonly ajouts: string[];
     readonly misesAJour: string[];
   },
 ): Promise<void> {
   for (const element of params.elements) {
     const issue = await params.fn(tx, element);
-    (issue === "ajout" ? params.ajouts : params.misesAJour).push(element.id);
+    (issue === 'ajout' ? params.ajouts : params.misesAJour).push(element.id);
   }
 }
 
@@ -548,8 +499,7 @@ async function executerLotTransaction(
 }
 
 /** Forme canonique d'un UUID (identifiants déjà conformes au MPD). */
-const MOTIF_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const MOTIF_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
 /**
  * Convertit les identifiants lisibles du fichier d'import (`possession-mafate`,
@@ -563,9 +513,7 @@ function creerConvertisseurIds(): {
 } {
   const correspondances = new Map<string, string>();
   const versBase = (id: string): string => {
-    const uuid = MOTIF_UUID.test(id)
-      ? id
-      : genererUuidStable(`referentiel:${id}`);
+    const uuid = MOTIF_UUID.test(id) ? id : genererUuidStable(`referentiel:${id}`);
     correspondances.set(uuid, id);
     return uuid;
   };
@@ -577,8 +525,7 @@ function convertirLot(
   lot: LotImportReferentiel,
   versBase: (id: string) => string,
 ): LotImportReferentiel {
-  const ids = (liste: readonly string[]): readonly string[] =>
-    Object.freeze(liste.map(versBase));
+  const ids = (liste: readonly string[]): readonly string[] => Object.freeze(liste.map(versBase));
   return Object.freeze({
     sentiers: lot.sentiers.map((s) => ({
       ...s,
@@ -620,14 +567,10 @@ export function creerReferentialImportRepository(
 ): DepotReferentielImport {
   const { accesBdd } = dependances;
 
-  const ecrireImport = async (
-    lot: LotImportReferentiel,
-  ): Promise<BilanEcritureImport> => {
+  const ecrireImport = async (lot: LotImportReferentiel): Promise<BilanEcritureImport> => {
     const { versBase, versFichier } = creerConvertisseurIds();
     const lotBase = convertirLot(lot, versBase);
-    const bilan = await accesBdd.transaction((tx) =>
-      executerLotTransaction(tx, lotBase),
-    );
+    const bilan = await accesBdd.transaction((tx) => executerLotTransaction(tx, lotBase));
     return Object.freeze({
       ajouts: Object.freeze(bilan.ajouts.map(versFichier)),
       misesAJour: Object.freeze(bilan.misesAJour.map(versFichier)),

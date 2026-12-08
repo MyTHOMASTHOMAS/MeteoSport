@@ -8,19 +8,15 @@ import type {
   DemandeConnexion,
   EtatSession,
   ReponseConnexion,
-} from "@meteosport/shared/types/auth.types.js";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/auth.types.js';
+import { useCallback, useState } from 'react';
 
-import {
-  connecterCompte,
-  deconnecterCompte,
-  lireSession,
-} from "../api/auth.api.js";
-import { purgerDonneesLocales } from "../libs/storage/local-data-purge.lib.js";
-import { profileStore } from "../stores/profile.store.js";
-import { sessionStore } from "../stores/session.store.js";
-import type { ResultatHttp } from "../types/http.types.js";
-import { useStore } from "./use-store.hook.js";
+import { connecterCompte, deconnecterCompte, lireSession } from '../api/auth.api.js';
+import { purgerDonneesLocales } from '../libs/storage/local-data-purge.lib.js';
+import { profileStore } from '../stores/profile.store.js';
+import { sessionStore } from '../stores/session.store.js';
+import type { ResultatHttp } from '../types/http.types.js';
+import { useStore } from './use-store.hook.js';
 
 /** Promesse en cours de chargement initial de session (évite les doublons). */
 let chargementSessionEnCours: Promise<EtatSession> | null = null;
@@ -40,9 +36,7 @@ export interface EtatHookSession {
   /** Charge l'état de session depuis `GET /api/session` (toujours `200`). */
   readonly chargerSession: () => Promise<EtatSession>;
   /** Connecte un compte existant et met à jour le magasin de session. */
-  readonly connecter: (
-    corps: DemandeConnexion,
-  ) => Promise<ResultatHttp<ReponseConnexion>>;
+  readonly connecter: (corps: DemandeConnexion) => Promise<ResultatHttp<ReponseConnexion>>;
   /** Déconnecte le compte, vide la mémoire et purge les stockages navigateur. */
   readonly deconnecter: () => Promise<void>;
 }
@@ -57,10 +51,10 @@ function messageEchecConnexion(echec: {
   readonly type: string;
   readonly message?: string;
 }): string {
-  if (echec.type === "hors_connexion") {
-    return "Connexion réseau indisponible.";
+  if (echec.type === 'hors_connexion') {
+    return 'Connexion réseau indisponible.';
   }
-  return echec.message ?? "Identifiant ou mot de passe incorrect.";
+  return echec.message ?? 'Identifiant ou mot de passe incorrect.';
 }
 
 /**
@@ -104,9 +98,7 @@ export function useSession(): EtatHookSession {
   }, []);
 
   const connecter = useCallback(
-    async (
-      corps: DemandeConnexion,
-    ): Promise<ResultatHttp<ReponseConnexion>> => {
+    async (corps: DemandeConnexion): Promise<ResultatHttp<ReponseConnexion>> => {
       setIsEnCours(true);
       setErreur(null);
       try {

@@ -5,8 +5,8 @@
  *
  * @packageDocumentation
  */
-import { calculerEmpreinteCriteres } from "../../domain/gpx/index.js";
-import type { DerniereRechercheSession } from "../../types/gpx-session.types.js";
+import { calculerEmpreinteCriteres } from '../../domain/gpx/index.js';
+import type { DerniereRechercheSession } from '../../types/gpx-session.types.js';
 
 /**
  * Fusionne la recherche mémorisée et la réponse « trajet conseillé » : pour
@@ -27,8 +27,7 @@ export function fusionnerRechercheTrajetConseille(
     precedente === null ||
     precedente === undefined ||
     conseil.trajetChoisi !== null ||
-    calculerEmpreinteCriteres(precedente.criteres) !==
-      calculerEmpreinteCriteres(conseil.criteres)
+    calculerEmpreinteCriteres(precedente.criteres) !== calculerEmpreinteCriteres(conseil.criteres)
   ) {
     return conseil;
   }

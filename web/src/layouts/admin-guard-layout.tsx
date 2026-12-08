@@ -5,23 +5,23 @@
  *
  * @packageDocumentation
  */
-import { ROLE_ADMINISTRATEUR } from "@meteosport/shared/constants/role.constants.js";
-import type { JSX, ReactNode } from "react";
-import { useEffect } from "react";
-import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
+import { ROLE_ADMINISTRATEUR } from '@meteosport/shared/constants/role.constants.js';
+import type { JSX, ReactNode } from 'react';
+import { useEffect } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 
-import { AlertBanner } from "../components/ui/alert-banner.js";
-import { Loader } from "../components/ui/loader.js";
-import { LABEL_CHARGEMENT } from "../constants/labels.constants.js";
+import { AlertBanner } from '../components/ui/alert-banner.js';
+import { Loader } from '../components/ui/loader.js';
+import { LABEL_CHARGEMENT } from '../constants/labels.constants.js';
 import {
   ROUTE_ACCUEIL,
   ROUTE_ADMIN_ALERTES,
   ROUTE_ADMIN_PARAMETRES,
   ROUTE_ADMIN_SENTIERS,
   ROUTE_CONNEXION,
-} from "../constants/routes.constants.js";
-import { useSession } from "../hooks/use-session.hook.js";
-import styles from "./layouts.module.css";
+} from '../constants/routes.constants.js';
+import { useSession } from '../hooks/use-session.hook.js';
+import styles from './layouts.module.css';
 
 /** Propriétés du composant {@link AdminGuardLayout}. */
 export interface AdminGuardLayoutProps {
@@ -35,9 +35,9 @@ interface EntreeAdminNav {
 }
 
 const ENTREES_ADMIN: readonly EntreeAdminNav[] = Object.freeze([
-  Object.freeze({ to: ROUTE_ADMIN_SENTIERS, label: "État des sentiers" }),
-  Object.freeze({ to: ROUTE_ADMIN_ALERTES, label: "Alertes" }),
-  Object.freeze({ to: ROUTE_ADMIN_PARAMETRES, label: "Paramètres" }),
+  Object.freeze({ to: ROUTE_ADMIN_SENTIERS, label: 'État des sentiers' }),
+  Object.freeze({ to: ROUTE_ADMIN_ALERTES, label: 'Alertes' }),
+  Object.freeze({ to: ROUTE_ADMIN_PARAMETRES, label: 'Paramètres' }),
 ]);
 
 /**
@@ -47,9 +47,7 @@ const ENTREES_ADMIN: readonly EntreeAdminNav[] = Object.freeze([
  * @param props Propriétés du garde administrateur.
  * @returns Chargement, redirection, refus d'accès ou espace administrateur JSX.
  */
-export function AdminGuardLayout(
-  props: AdminGuardLayoutProps = {},
-): JSX.Element {
+export function AdminGuardLayout(props: AdminGuardLayoutProps = {}): JSX.Element {
   const { charge, isConnecte, session, chargerSession } = useSession();
   const location = useLocation();
 
@@ -94,12 +92,9 @@ export function AdminGuardLayout(
             key={entree.to}
             to={entree.to}
             className={({ isActive }) =>
-              [
-                styles.adminNavLink,
-                isActive ? styles.adminNavLinkActive : undefined,
-              ]
+              [styles.adminNavLink, isActive ? styles.adminNavLinkActive : undefined]
                 .filter((value): value is string => Boolean(value))
-                .join(" ")
+                .join(' ')
             }
           >
             {entree.label}

@@ -9,33 +9,33 @@ import {
   SENS_PASSAGE_ALLER,
   SENS_PASSAGE_RETOUR,
   type SensPassage,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 import {
   NATURE_DATE_PRODUCTEUR,
   SECTEUR_SENTIER,
   TYPE_DONNEE_ETAT_SENTIER,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { DateDonnee } from "@meteosport/shared/types/common.types.js";
-import type { SentierItineraire } from "@meteosport/shared/types/itinerary.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { DateDonnee } from '@meteosport/shared/types/common.types.js';
+import type { SentierItineraire } from '@meteosport/shared/types/itinerary.types.js';
 
 import {
   evaluerEtatSentier,
   passagesDeclencheurs,
   type PassageDeclencheur,
   type PassageTrajet,
-} from "../../domain/trail/index.js";
-import type { ForcageStocke } from "../../types/admin-repository.types.js";
-import type { SentierStocke } from "../../types/referential-repository.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import type { ServiceAlertes } from "../admin/alert.service.js";
-import { ajouterMessagePanne } from "../meteo/weather-read-format.service.js";
-import type { PassageMeteoEvalue } from "../calc/itinerary-assessment.service.js";
-import { evaluerCriteresCumulSentier } from "./trail-criteria-cumul.service.js";
-import { chargerMeteoZonesCriteres } from "./trail-criteria-zone.service.js";
+} from '../../domain/trail/index.js';
+import type { ForcageStocke } from '../../types/admin-repository.types.js';
+import type { SentierStocke } from '../../types/referential-repository.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import type { ServiceAlertes } from '../admin/alert.service.js';
+import { ajouterMessagePanne } from '../meteo/weather-read-format.service.js';
+import type { PassageMeteoEvalue } from '../calc/itinerary-assessment.service.js';
+import { evaluerCriteresCumulSentier } from './trail-criteria-cumul.service.js';
+import { chargerMeteoZonesCriteres } from './trail-criteria-zone.service.js';
 import {
   evaluerCriteresSentierSurPassages,
   meteoDuPassage,
-} from "./trail-itinerary-mapper.service.js";
+} from './trail-itinerary-mapper.service.js';
 
 function mapperRegleEtat(
   libelle: string,
@@ -84,11 +84,7 @@ function regrouperPassages(
     }
     sensParId
       .get(p.sentierId)!
-      .add(
-        p.sens === SENS_PASSAGE_RETOUR
-          ? SENS_PASSAGE_RETOUR
-          : SENS_PASSAGE_ALLER,
-      );
+      .add(p.sens === SENS_PASSAGE_RETOUR ? SENS_PASSAGE_RETOUR : SENS_PASSAGE_ALLER);
     const parties = meteoDuPassage(evaluationPassages, p.sentierId, idx);
     const liste = passagesParSentier.get(p.sentierId)!;
     if (parties.length === 0) {
@@ -111,14 +107,12 @@ export async function construireSentiersItineraire(params: {
   readonly passages: readonly PassageTrajet[];
   readonly sentiersParId: ReadonlyMap<string, SentierStocke>;
   readonly forcagesTous: readonly ForcageStocke[];
-  readonly alertesMap: Awaited<
-    ReturnType<ServiceAlertes["listerAlertesEnCoursActivites"]>
-  >;
+  readonly alertesMap: Awaited<ReturnType<ServiceAlertes['listerAlertesEnCoursActivites']>>;
   readonly depotMeteo: Pick<
     DepotMeteo,
-    "lireEtatsSentier" | "lireHistoriquePluies" | "estEnPanne"
+    'lireEtatsSentier' | 'lireHistoriquePluies' | 'estEnPanne'
   > &
-    Partial<Pick<DepotMeteo, "lirePrevisions">>;
+    Partial<Pick<DepotMeteo, 'lirePrevisions'>>;
   readonly maintenant: Date;
   readonly dateDepart: Date;
   readonly evaluationPassages?: readonly PassageMeteoEvalue[];
@@ -137,17 +131,13 @@ export async function construireSentiersItineraire(params: {
   for (const id of ordreIds) {
     const stocke = params.sentiersParId.get(id);
     const infosEtat = await params.depotMeteo.lireEtatsSentier(id);
-    const isEtatEnPanne =
-      (await params.depotMeteo.estEnPanne?.("etat_sentiers", id)) ?? false;
-    const forcagesSentier = params.forcagesTous.filter(
-      (f) => f.sentierId === id,
-    );
+    const isEtatEnPanne = (await params.depotMeteo.estEnPanne?.('etat_sentiers', id)) ?? false;
+    const forcagesSentier = params.forcagesTous.filter((f) => f.sentierId === id);
     const alertesAffichees = params.alertesMap.get(id)?.alertes ?? [];
     const fActif = forcagesSentier.find(
       (f) =>
         f.retireLe === null &&
-        (f.expireLe === null ||
-          f.expireLe.getTime() > params.maintenant.getTime()),
+        (f.expireLe === null || f.expireLe.getTime() > params.maintenant.getTime()),
     );
     const passagesSentier = passagesParSentier.get(id) ?? [];
     const meteoZonesDistinctes = await chargerMeteoZonesCriteres({
@@ -168,9 +158,7 @@ export async function construireSentiersItineraire(params: {
         depotMeteo: params.depotMeteo,
         zoneSentier: params.zoneParSentier?.get(id),
         maintenant: params.maintenant,
-        sens: sensParId.get(id)?.has(SENS_PASSAGE_ALLER)
-          ? SENS_PASSAGE_ALLER
-          : SENS_PASSAGE_RETOUR,
+        sens: sensParId.get(id)?.has(SENS_PASSAGE_ALLER) ? SENS_PASSAGE_ALLER : SENS_PASSAGE_RETOUR,
       })),
     ];
 
@@ -219,10 +207,10 @@ export async function construireSentiersItineraire(params: {
       evalEtat.reglesNonEvaluables.length > 0 && nomZoneNonEval
         ? [
             evalEtat.message ?? null,
-            `Règle non évaluable (${evalEtat.reglesNonEvaluables.join(", ")}) sur la zone « ${nomZoneNonEval} » sans prévision`,
+            `Règle non évaluable (${evalEtat.reglesNonEvaluables.join(', ')}) sur la zone « ${nomZoneNonEval} » sans prévision`,
           ]
             .filter(Boolean)
-            .join(" — ")
+            .join(' — ')
         : (evalEtat.message ?? null);
     resultat.push({
       id,
@@ -237,9 +225,7 @@ export async function construireSentiersItineraire(params: {
           : null,
         libelle: evalEtat.libelleEtat,
         aucuneInformation: evalEtat.disponibleParDefaut,
-        forcage: fActif
-          ? { etat: fActif.etatForce, depuis: fActif.poseLe.toISOString() }
-          : null,
+        forcage: fActif ? { etat: fActif.etatForce, depuis: fActif.poseLe.toISOString() } : null,
         reglesDeclenchees: evalEtat.reglesDeclenchees.map((r) =>
           mapperRegleEtat(
             r,
@@ -249,16 +235,12 @@ export async function construireSentiersItineraire(params: {
             declencheurs.get(r),
           ),
         ),
-        reglesNonEvaluables: evalEtat.reglesNonEvaluables.map((r) =>
-          mapperRegleEtat(r, null),
-        ),
+        reglesNonEvaluables: evalEtat.reglesNonEvaluables.map((r) => mapperRegleEtat(r, null)),
         alerte: evalEtat.alertes[0] ?? null,
-        message: ajouterMessagePanne(
-          messageAvecZone,
-          isEtatEnPanne,
-          TYPE_DONNEE_ETAT_SENTIER,
-          { type: SECTEUR_SENTIER, nom: stocke?.nom ?? id },
-        ),
+        message: ajouterMessagePanne(messageAvecZone, isEtatEnPanne, TYPE_DONNEE_ETAT_SENTIER, {
+          type: SECTEUR_SENTIER,
+          nom: stocke?.nom ?? id,
+        }),
       },
       alertes: [...alertesAffichees],
     });

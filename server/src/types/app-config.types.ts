@@ -8,10 +8,10 @@
  *
  * @packageDocumentation
  */
-import type { TypeZone } from "@meteosport/shared/constants/weather.constants.js";
-import type { MultiPolygone } from "@meteosport/shared/types/common.types.js";
+import type { TypeZone } from '@meteosport/shared/constants/weather.constants.js';
+import type { MultiPolygone } from '@meteosport/shared/types/common.types.js';
 
-import type { NiveauJournal } from "./logger.types.js";
+import type { NiveauJournal } from './logger.types.js';
 
 /** Réglages du serveur SMTP local (Mailpit, `ADR-004`). */
 export interface ReglagesSmtp {
@@ -50,7 +50,7 @@ export interface CheminsDonnees {
 /** Réglages techniques validés depuis l'environnement (`config/env.config.ts`). */
 export interface ReglagesTechniques {
   /** Mode d'exécution. */
-  readonly environnement: "development" | "production" | "test";
+  readonly environnement: 'development' | 'production' | 'test';
   /** Chaîne de connexion PostgreSQL (jamais journalisée). */
   readonly urlBaseDeDonnees: string;
   /** Port d'écoute HTTP. */
@@ -98,15 +98,15 @@ export interface ProprietesZoneMeteo {
 /** Polygone GeoJSON (anneau extérieur puis trous éventuels). */
 export interface PolygoneGeoJson {
   /** Type GeoJSON. */
-  readonly type: "Polygon";
+  readonly type: 'Polygon';
   /** Anneaux du polygone. */
-  readonly coordinates: MultiPolygone["coordinates"][number];
+  readonly coordinates: MultiPolygone['coordinates'][number];
 }
 
 /** Zone du découpage météo (`Feature` GeoJSON validée). */
 export interface ZoneDecoupage {
   /** Type GeoJSON. */
-  readonly type: "Feature";
+  readonly type: 'Feature';
   /** Identifiant GeoJSON facultatif (égal à `properties.identifiant`). */
   readonly id?: string;
   /** Propriétés de la zone. */
@@ -121,7 +121,7 @@ export interface ZoneDecoupage {
  */
 export interface DecoupageMeteo {
   /** Type GeoJSON. */
-  readonly type: "FeatureCollection";
+  readonly type: 'FeatureCollection';
   /** Zones du découpage. */
   readonly features: readonly ZoneDecoupage[];
 }
@@ -140,12 +140,7 @@ export interface EnTeteTableRegles {
 
 /** Noms des tables de règles chargées au démarrage. */
 export type NomTableRegles =
-  | "verdict"
-  | "equipement"
-  | "tempsParcours"
-  | "ravitaillement"
-  | "baremePeche"
-  | "comparateur";
+  'verdict' | 'equipement' | 'tempsParcours' | 'ravitaillement' | 'baremePeche' | 'comparateur';
 
 /** Tables de règles validées, indexées par nom (en-têtes au minimum). */
 export type TablesRegles = {

@@ -7,11 +7,8 @@
  *
  * @packageDocumentation
  */
-import type { Point3D, ZoneMeteo } from "./zone-segment.types.js";
-import {
-  identifiantZoneDuPoint,
-  seuilsAltitudeZones,
-} from "./zone-membership.helper.js";
+import type { Point3D, ZoneMeteo } from './zone-segment.types.js';
+import { identifiantZoneDuPoint, seuilsAltitudeZones } from './zone-membership.helper.js';
 
 /**
  * Interpole linéairement un point entre deux extrémités.
@@ -117,20 +114,13 @@ export function coupuresZoneSurSegment(
   let zoneCourante = identifiantZoneDuPoint(debut, zones);
   for (let i = 1; i <= echantillons; i += 1) {
     const t = i / echantillons;
-    const zone = identifiantZoneDuPoint(
-      interpolerSegment3d(debut, fin, t),
-      zones,
-    );
+    const zone = identifiantZoneDuPoint(interpolerSegment3d(debut, fin, t), zones);
     if (zone === zoneCourante) {
       continue;
     }
     const tPrec = (i - 1) / echantillons;
     transitions.push(
-      affinerTransitionZone(
-        { debut, fin, tLo: tPrec, tHi: t },
-        zoneCourante,
-        zones,
-      ),
+      affinerTransitionZone({ debut, fin, tLo: tPrec, tHi: t }, zoneCourante, zones),
     );
     zoneCourante = zone;
   }
@@ -143,12 +133,8 @@ export function coupuresZoneSurSegment(
  * @param coupures - Paramètres intérieurs.
  * @returns Suite croissante incluant les extrémités.
  */
-export function normaliserParametresSegment(
-  coupures: readonly number[],
-): readonly number[] {
-  const tries = [0, ...coupures.filter((t) => t > 0 && t < 1), 1].sort(
-    (a, b) => a - b,
-  );
+export function normaliserParametresSegment(coupures: readonly number[]): readonly number[] {
+  const tries = [0, ...coupures.filter((t) => t > 0 && t < 1), 1].sort((a, b) => a - b);
   const resultat: number[] = [];
   for (const t of tries) {
     const dernier = resultat[resultat.length - 1];
@@ -168,12 +154,8 @@ export function normaliserParametresSegment(
  * @param b - Second point.
  * @returns Une longueur relative positive.
  */
-export function longueurRelative3d(
-  a: Readonly<Point3D>,
-  b: Readonly<Point3D>,
-): number {
-  const metresParDegLon =
-    111_320 * Math.cos(((a.latitude + b.latitude) / 2) * (Math.PI / 180));
+export function longueurRelative3d(a: Readonly<Point3D>, b: Readonly<Point3D>): number {
+  const metresParDegLon = 111_320 * Math.cos(((a.latitude + b.latitude) / 2) * (Math.PI / 180));
   const dx = (b.longitude - a.longitude) * metresParDegLon;
   const dy = (b.latitude - a.latitude) * 110_540;
   const dz = b.altitude - a.altitude;

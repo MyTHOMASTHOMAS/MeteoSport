@@ -6,20 +6,16 @@
  *
  * @packageDocumentation
  */
-import type {
-  ChampForme,
-  Profil,
-  ValeursForme,
-} from "@meteosport/shared/types/profile.types.js";
-import { type FormEvent, type JSX, useEffect, useState } from "react";
+import type { ChampForme, Profil, ValeursForme } from '@meteosport/shared/types/profile.types.js';
+import { type FormEvent, type JSX, useEffect, useState } from 'react';
 
-import { useProfile } from "../../../hooks/use-profile.hook.js";
-import { useSession } from "../../../hooks/use-session.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Badge } from "../../ui/badge.js";
-import { Button } from "../../ui/button.js";
-import { TextField } from "../../ui/text-field.js";
-import styles from "./profile-features.module.css";
+import { useProfile } from '../../../hooks/use-profile.hook.js';
+import { useSession } from '../../../hooks/use-session.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Badge } from '../../ui/badge.js';
+import { Button } from '../../ui/button.js';
+import { TextField } from '../../ui/text-field.js';
+import styles from './profile-features.module.css';
 
 /** Propriétés du composant {@link ProfileForm}. */
 export interface ProfileFormProps {
@@ -34,9 +30,7 @@ export interface ProfileFormProps {
   /** Indique si l'écran est en mode « bienvenue » post-inscription. */
   readonly modeBienvenue?: boolean;
   /** Action d'enregistrement du profil. */
-  readonly onEnregistrer?: (
-    corps: Partial<ValeursForme>,
-  ) => Promise<void> | void;
+  readonly onEnregistrer?: (corps: Partial<ValeursForme>) => Promise<void> | void;
   /** Action « Plus tard » en mode bienvenue. */
   readonly onPlusTard?: () => void;
 }
@@ -55,42 +49,40 @@ const CHAMPS_META: readonly {
   readonly isEntier: boolean;
 }[] = Object.freeze([
   Object.freeze({
-    cle: "age",
-    label: "Âge (ans)",
-    unite: "ans",
+    cle: 'age',
+    label: 'Âge (ans)',
+    unite: 'ans',
     isEntier: true,
   }),
   Object.freeze({
-    cle: "poids",
-    label: "Poids (kg)",
-    unite: "kg",
+    cle: 'poids',
+    label: 'Poids (kg)',
+    unite: 'kg',
     isEntier: false,
   }),
   Object.freeze({
-    cle: "taille",
-    label: "Taille (cm)",
-    unite: "cm",
+    cle: 'taille',
+    label: 'Taille (cm)',
+    unite: 'cm',
     isEntier: false,
   }),
   Object.freeze({
-    cle: "vma",
-    label: "VMA (km/h)",
-    unite: "km/h",
+    cle: 'vma',
+    label: 'VMA (km/h)',
+    unite: 'km/h',
     isEntier: false,
   }),
 ]);
 
 function formaterValeur(valeur: number | null | undefined): string {
-  return valeur === null || valeur === undefined ? "" : String(valeur);
+  return valeur === null || valeur === undefined ? '' : String(valeur);
 }
 
 function parserNombreSaisi(
   texte: string,
   isEntier: boolean,
-):
-  | { readonly ok: true; readonly valeur: number | null }
-  | { readonly ok: false } {
-  const nettoye = texte.trim().replace(",", ".");
+): { readonly ok: true; readonly valeur: number | null } | { readonly ok: false } {
+  const nettoye = texte.trim().replace(',', '.');
   if (nettoye.length === 0) {
     return { ok: true, valeur: null };
   }
@@ -105,25 +97,20 @@ function parserNombreSaisi(
 }
 
 /** Valeur enregistrée d'une donnée de forme, au format français. */
-function ValeurEnregistree(props: {
-  readonly valeur: number | null;
-}): JSX.Element | null {
+function ValeurEnregistree(props: { readonly valeur: number | null }): JSX.Element | null {
   if (props.valeur === null) return null;
   return (
     <span className={styles.readonlyValue}>
-      Valeur enregistrée : {new Intl.NumberFormat("fr-FR").format(props.valeur)}
+      Valeur enregistrée : {new Intl.NumberFormat('fr-FR').format(props.valeur)}
     </span>
   );
 }
 
-function lireOrigineChamp(
-  profil: Profil | null,
-  champ: ChampForme,
-): "saisie" | "par défaut" {
+function lireOrigineChamp(profil: Profil | null, champ: ChampForme): 'saisie' | 'par défaut' {
   if (!profil) {
-    return "par défaut";
+    return 'par défaut';
   }
-  return profil.defautsAppliques.includes(champ) ? "par défaut" : "saisie";
+  return profil.defautsAppliques.includes(champ) ? 'par défaut' : 'saisie';
 }
 
 /**
@@ -138,10 +125,8 @@ export function ProfileForm(props: ProfileFormProps = {}): JSX.Element {
   const hookProfil = useProfile();
 
   const profil = props.profil !== undefined ? props.profil : hookProfil.profil;
-  const identifiant =
-    props.identifiant !== undefined ? props.identifiant : session.identifiant;
-  const consentementActif =
-    props.consentementActif ?? profil?.consentementActif ?? false;
+  const identifiant = props.identifiant !== undefined ? props.identifiant : session.identifiant;
+  const consentementActif = props.consentementActif ?? profil?.consentementActif ?? false;
   const isEnCours = props.isEnCours ?? hookProfil.isEnregistrement;
 
   const [saisies, setSaisies] = useState<SaisiesForme>({
@@ -161,9 +146,7 @@ export function ProfileForm(props: ProfileFormProps = {}): JSX.Element {
     });
   }, [profil?.age, profil?.poids, profil?.taille, profil?.vma]);
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setErreurLocale(null);
 
@@ -171,9 +154,7 @@ export function ProfileForm(props: ProfileFormProps = {}): JSX.Element {
     for (const meta of CHAMPS_META) {
       const resultat = parserNombreSaisi(saisies[meta.cle], meta.isEntier);
       if (!resultat.ok) {
-        setErreurLocale(
-          `Format invalide pour « ${meta.label} » : saisissez un nombre positif.`,
-        );
+        setErreurLocale(`Format invalide pour « ${meta.label} » : saisissez un nombre positif.`);
         return;
       }
       corps[meta.cle] = resultat.valeur;
@@ -195,30 +176,20 @@ export function ProfileForm(props: ProfileFormProps = {}): JSX.Element {
     >
       {identifiant ? (
         <div className={styles.readonlyRow}>
-          <span className={styles.readonlyLabel}>
-            Identifiant (lecture seule)
-          </span>
+          <span className={styles.readonlyLabel}>Identifiant (lecture seule)</span>
           <span className={styles.readonlyValue}>{identifiant}</span>
         </div>
       ) : null}
 
-      {erreurLocale ? (
-        <AlertBanner tone="danger">{erreurLocale}</AlertBanner>
-      ) : null}
+      {erreurLocale ? <AlertBanner tone="danger">{erreurLocale}</AlertBanner> : null}
 
       {consentementActif
         ? CHAMPS_META.map((meta) => {
             const origine = lireOrigineChamp(profil, meta.cle);
             return (
-              <div
-                key={meta.cle}
-                className={styles.fieldBlock}
-                data-champ={meta.cle}
-              >
+              <div key={meta.cle} className={styles.fieldBlock} data-champ={meta.cle}>
                 <div className={styles.fieldHeader}>
-                  <Badge tone={origine === "saisie" ? "success" : "neutral"}>
-                    {origine}
-                  </Badge>
+                  <Badge tone={origine === 'saisie' ? 'success' : 'neutral'}>{origine}</Badge>
                   <ValeurEnregistree valeur={profil?.[meta.cle] ?? null} />
                 </div>
                 <TextField
@@ -227,9 +198,7 @@ export function ProfileForm(props: ProfileFormProps = {}): JSX.Element {
                   type="text"
                   value={saisies[meta.cle]}
                   isDisabled={isEnCours}
-                  onChange={(valeur) =>
-                    setSaisies((prev) => ({ ...prev, [meta.cle]: valeur }))
-                  }
+                  onChange={(valeur) => setSaisies((prev) => ({ ...prev, [meta.cle]: valeur }))}
                 />
               </div>
             );

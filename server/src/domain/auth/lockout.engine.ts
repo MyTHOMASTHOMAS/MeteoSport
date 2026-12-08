@@ -9,7 +9,7 @@
  *
  * @packageDocumentation
  */
-import { ajouterDuree } from "@meteosport/shared/utils/datetime.utils.js";
+import { ajouterDuree } from '@meteosport/shared/utils/datetime.utils.js';
 
 /** État du compteur d'échecs et de la fin de blocage portés par le compte. */
 export interface EtatBlocageCompte {
@@ -48,15 +48,12 @@ export interface DecisionApresEchec {
  * @throws {RangeError} Si `maintenant` est invalide, ou si `bloqueJusquA`
  *   est fourni mais invalide.
  */
-export function estCompteBloque(
-  bloqueJusquA: Date | null,
-  maintenant: Readonly<Date>,
-): boolean {
-  const msMaintenant = horodatageValide(maintenant, "maintenant");
+export function estCompteBloque(bloqueJusquA: Date | null, maintenant: Readonly<Date>): boolean {
+  const msMaintenant = horodatageValide(maintenant, 'maintenant');
   if (bloqueJusquA === null) {
     return false;
   }
-  const msFin = horodatageValide(bloqueJusquA, "bloqueJusquA");
+  const msFin = horodatageValide(bloqueJusquA, 'bloqueJusquA');
   return msFin > msMaintenant;
 }
 
@@ -107,7 +104,7 @@ export function deciderApresEchec(
   validerParametres(parametres);
   if (doitRefuserSansCompter(etat, maintenant)) {
     throw new RangeError(
-      "deciderApresEchec : compte encore bloqué — la tentative ne doit pas incrémenter le compteur",
+      'deciderApresEchec : compte encore bloqué — la tentative ne doit pas incrémenter le compteur',
     );
   }
   const effectif = etatApresExpirationBlocage(etat, maintenant);
@@ -177,10 +174,7 @@ export function doitRefuserSansCompter(
  * @param bloqueJusquA - Fin de blocage ou `null`.
  * @returns L'état figé.
  */
-function figerEtat(
-  echecsConnexion: number,
-  bloqueJusquA: Date | null,
-): EtatBlocageCompte {
+function figerEtat(echecsConnexion: number, bloqueJusquA: Date | null): EtatBlocageCompte {
   return Object.freeze({ echecsConnexion, bloqueJusquA });
 }
 
@@ -191,18 +185,18 @@ function figerEtat(
  * @throws {RangeError} Si le compteur n'est pas un entier ≥ 0 ou si la fin est invalide.
  */
 function validerEtat(etat: Readonly<EtatBlocageCompte>): void {
-  if (etat === null || typeof etat !== "object") {
-    throw new RangeError("etat : objet attendu");
+  if (etat === null || typeof etat !== 'object') {
+    throw new RangeError('etat : objet attendu');
   }
   if (
-    typeof etat.echecsConnexion !== "number" ||
+    typeof etat.echecsConnexion !== 'number' ||
     !Number.isInteger(etat.echecsConnexion) ||
     etat.echecsConnexion < 0
   ) {
-    throw new RangeError("echecsConnexion : entier ≥ 0 attendu");
+    throw new RangeError('echecsConnexion : entier ≥ 0 attendu');
   }
   if (etat.bloqueJusquA !== null) {
-    horodatageValide(etat.bloqueJusquA, "bloqueJusquA");
+    horodatageValide(etat.bloqueJusquA, 'bloqueJusquA');
   }
 }
 
@@ -213,15 +207,15 @@ function validerEtat(etat: Readonly<EtatBlocageCompte>): void {
  * @throws {RangeError} Si le seuil ou la durée est invalide.
  */
 function validerParametres(parametres: Readonly<ParametresBlocage>): void {
-  if (parametres === null || typeof parametres !== "object") {
-    throw new RangeError("parametres : objet attendu");
+  if (parametres === null || typeof parametres !== 'object') {
+    throw new RangeError('parametres : objet attendu');
   }
   if (
-    typeof parametres.seuilEchecs !== "number" ||
+    typeof parametres.seuilEchecs !== 'number' ||
     !Number.isInteger(parametres.seuilEchecs) ||
     parametres.seuilEchecs < 1
   ) {
-    throw new RangeError("seuilEchecs : entier ≥ 1 attendu");
+    throw new RangeError('seuilEchecs : entier ≥ 1 attendu');
   }
   validerDureeMinutes(parametres.dureeBlocageMinutes);
 }
@@ -234,11 +228,11 @@ function validerParametres(parametres: Readonly<ParametresBlocage>): void {
  */
 function validerDureeMinutes(dureeBlocageMinutes: number): void {
   if (
-    typeof dureeBlocageMinutes !== "number" ||
+    typeof dureeBlocageMinutes !== 'number' ||
     !Number.isInteger(dureeBlocageMinutes) ||
     dureeBlocageMinutes < 1
   ) {
-    throw new RangeError("dureeBlocageMinutes : entier ≥ 1 attendu");
+    throw new RangeError('dureeBlocageMinutes : entier ≥ 1 attendu');
   }
 }
 

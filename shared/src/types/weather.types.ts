@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaAlertePrioritaire,
@@ -18,7 +18,7 @@ import type {
   schemaSecteur,
   schemaSyntheseJour,
   schemaVigilance,
-} from "../schemas/weather.schema.js";
+} from '../schemas/weather.schema.js';
 
 /** Créneau horaire de prévision. */
 export type CreneauPrevision = z.infer<typeof schemaCreneauPrevision>;
@@ -51,6 +51,4 @@ export type AlertePrioritaire = z.infer<typeof schemaAlertePrioritaire>;
 export type Secteur = z.infer<typeof schemaSecteur>;
 
 /** Indisponibilité d'une donnée externe pour un secteur. */
-export type IndisponibiliteSecteur = z.infer<
-  typeof schemaIndisponibiliteSecteur
->;
+export type IndisponibiliteSecteur = z.infer<typeof schemaIndisponibiliteSecteur>;

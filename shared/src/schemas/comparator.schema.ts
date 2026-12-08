@@ -7,25 +7,19 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { CRITERES_PECHE } from "../constants/fishing.constants.js";
-import { ACTIVITES } from "../constants/sport.constants.js";
-import {
-  NIVEAUX_VERDICT,
-  VERDICT_FAVORABLE,
-} from "../constants/verdict.constants.js";
-import { schemaIdentifiantReferentiel } from "./common.schema.js";
-import {
-  schemaCreneau,
-  schemaDemandeRecommandation,
-} from "./fishing.schema.js";
+import { CRITERES_PECHE } from '../constants/fishing.constants.js';
+import { ACTIVITES } from '../constants/sport.constants.js';
+import { NIVEAUX_VERDICT, VERDICT_FAVORABLE } from '../constants/verdict.constants.js';
+import { schemaIdentifiantReferentiel } from './common.schema.js';
+import { schemaCreneau, schemaDemandeRecommandation } from './fishing.schema.js';
 import {
   schemaAlertePrioritaire,
   schemaEtatVigilances,
   schemaIndisponibiliteSecteur,
   schemaJourCivil,
-} from "./weather.schema.js";
+} from './weather.schema.js';
 
 /** Longueur maximale d'un nom ou d'un message. */
 const LONGUEUR_MAX_TEXTE = 2000;
@@ -65,9 +59,8 @@ export const schemaEvaluationActivite = z
   })
   .refine(
     (evaluation) =>
-      evaluation.evaluable ===
-      (evaluation.score !== null && evaluation.verdict !== null),
-    { message: "Seule une activité évaluable porte un score et un verdict." },
+      evaluation.evaluable === (evaluation.score !== null && evaluation.verdict !== null),
+    { message: 'Seule une activité évaluable porte un score et un verdict.' },
   );
 
 /**
@@ -91,12 +84,10 @@ export const schemaResultatComparateur = z
     message: schemaTexte.nullable(),
   })
   .refine(
-    (resultat) =>
-      !resultat.aucuneSortieRecommandee ||
-      resultat.activiteRecommandee === null,
+    (resultat) => !resultat.aucuneSortieRecommandee || resultat.activiteRecommandee === null,
     {
       message: "Aucune activité n'est recommandée en double défavorable.",
-      path: ["activiteRecommandee"],
+      path: ['activiteRecommandee'],
     },
   )
   .refine(
@@ -106,10 +97,10 @@ export const schemaResultatComparateur = z
         resultat.peche.verdict !== VERDICT_FAVORABLE),
     {
       message: "Sous vigilance majeure, aucune sortie n'est favorable.",
-      path: ["alertePrioritaire"],
+      path: ['alertePrioritaire'],
     },
   )
   .refine((resultat) => resultat.trail.activite !== resultat.peche.activite, {
-    message: "Les deux activités comparées sont distinctes.",
-    path: ["peche"],
+    message: 'Les deux activités comparées sont distinctes.',
+    path: ['peche'],
   });

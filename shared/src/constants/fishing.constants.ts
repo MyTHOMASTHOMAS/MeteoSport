@@ -6,22 +6,22 @@
  */
 
 /** Critère de vent. */
-export const CRITERE_VENT = "vent" as const;
+export const CRITERE_VENT = 'vent' as const;
 
 /** Critère de houle. */
-export const CRITERE_HOULE = "houle" as const;
+export const CRITERE_HOULE = 'houle' as const;
 
 /** Critère de marée. */
-export const CRITERE_MAREE = "maree" as const;
+export const CRITERE_MAREE = 'maree' as const;
 
 /** Critère solunaire (périodes majeures et mineures). */
-export const CRITERE_SOLUNAIRE = "solunaire" as const;
+export const CRITERE_SOLUNAIRE = 'solunaire' as const;
 
 /** Critère de pluie (récente ou prévue). */
-export const CRITERE_PLUIE = "pluie" as const;
+export const CRITERE_PLUIE = 'pluie' as const;
 
 /** Critère de clarté de l'eau. */
-export const CRITERE_CLARTE = "clarte" as const;
+export const CRITERE_CLARTE = 'clarte' as const;
 
 /** Ensemble fermé des critères de pêche, réutilisé par `z.enum(...)`. */
 export const CRITERES_PECHE = Object.freeze([
@@ -37,13 +37,13 @@ export const CRITERES_PECHE = Object.freeze([
 export type CriterePeche = (typeof CRITERES_PECHE)[number];
 
 /** Marée montante. */
-export const TENDANCE_MAREE_MONTANTE = "montante" as const;
+export const TENDANCE_MAREE_MONTANTE = 'montante' as const;
 
 /** Marée descendante. */
-export const TENDANCE_MAREE_DESCENDANTE = "descendante" as const;
+export const TENDANCE_MAREE_DESCENDANTE = 'descendante' as const;
 
 /** Étale (pleine ou basse mer). */
-export const TENDANCE_MAREE_ETALE = "etale" as const;
+export const TENDANCE_MAREE_ETALE = 'etale' as const;
 
 /** Ensemble fermé des tendances de marée, réutilisé par `z.enum(...)`. */
 export const TENDANCES_MAREE = Object.freeze([
@@ -56,13 +56,13 @@ export const TENDANCES_MAREE = Object.freeze([
 export type TendanceMaree = (typeof TENDANCES_MAREE)[number];
 
 /** Critère évalué à partir de données disponibles et à jour. */
-export const STATUT_CRITERE_EVALUE = "evalue" as const;
+export const STATUT_CRITERE_EVALUE = 'evalue' as const;
 
 /** Critère non évaluable : donnée indisponible ou périmée (`R-07`, `REQ-103`). */
-export const STATUT_CRITERE_INDISPONIBLE = "indisponible" as const;
+export const STATUT_CRITERE_INDISPONIBLE = 'indisponible' as const;
 
 /** Critère retiré du calcul faute de source gratuite (`SPEC-PECHE-02` AC-3). */
-export const STATUT_CRITERE_RETIRE = "retire_sans_source" as const;
+export const STATUT_CRITERE_RETIRE = 'retire_sans_source' as const;
 
 /** Ensemble fermé des statuts d'un critère de pêche, réutilisé par `z.enum(...)`. */
 export const STATUTS_CRITERE_PECHE = Object.freeze([

@@ -11,22 +11,21 @@ interface EquivalenceAliasParametre {
   readonly facteur: number;
 }
 
-const ALIAS_PARAMETRES: Readonly<Record<string, EquivalenceAliasParametre>> =
-  Object.freeze({
-    "age_max.previsions": {
-      cleCanonique: "METEO.age_max_previsions_h",
-      facteur: 1,
-    },
-    "age_max.marines": { cleCanonique: "METEO.age_max_marines_h", facteur: 1 },
-    "age_max.etat_sentiers": {
-      cleCanonique: "METEO.age_max_etat_sentiers_h",
-      facteur: 1,
-    },
-    "age_max.vigilances": {
-      cleCanonique: "METEO.age_max_vigilances_min",
-      facteur: 60,
-    },
-  });
+const ALIAS_PARAMETRES: Readonly<Record<string, EquivalenceAliasParametre>> = Object.freeze({
+  'age_max.previsions': {
+    cleCanonique: 'METEO.age_max_previsions_h',
+    facteur: 1,
+  },
+  'age_max.marines': { cleCanonique: 'METEO.age_max_marines_h', facteur: 1 },
+  'age_max.etat_sentiers': {
+    cleCanonique: 'METEO.age_max_etat_sentiers_h',
+    facteur: 1,
+  },
+  'age_max.vigilances': {
+    cleCanonique: 'METEO.age_max_vigilances_min',
+    facteur: 60,
+  },
+});
 
 /**
  * Résout une clé (ou alias documenté) vers la clé canonique du catalogue et
@@ -45,8 +44,6 @@ export function resoudreAliasParametre(
     return { cleCanonique: cle, valeurConvertie: valeur };
   }
   const valeurConvertie =
-    typeof valeur === "number" && Number.isFinite(valeur)
-      ? valeur * equiv.facteur
-      : valeur;
+    typeof valeur === 'number' && Number.isFinite(valeur) ? valeur * equiv.facteur : valeur;
   return { cleCanonique: equiv.cleCanonique, valeurConvertie };
 }

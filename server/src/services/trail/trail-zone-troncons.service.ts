@@ -5,11 +5,11 @@
  *
  * @packageDocumentation
  */
-import { SENS_PASSAGE_RETOUR } from "@meteosport/shared/constants/trail.constants.js";
+import { SENS_PASSAGE_RETOUR } from '@meteosport/shared/constants/trail.constants.js';
 
-import type { TronconParZone } from "../../domain/meteo/index.js";
-import type { PassageTrajet } from "../../domain/trail/index.js";
-import type { ZonesDuTrajet } from "./trail-zones.service.js";
+import type { TronconParZone } from '../../domain/meteo/index.js';
+import type { PassageTrajet } from '../../domain/trail/index.js';
+import type { ZonesDuTrajet } from './trail-zones.service.js';
 
 /** Passage de trajet enrichi de sa zone effective et d'une portion hors zone. */
 export interface PassageTrajetEtendu extends PassageTrajet {
@@ -21,7 +21,7 @@ export interface PassageTrajetEtendu extends PassageTrajet {
 
 function formaterKm(km: number): string {
   const arrondi = Math.round(km * 100) / 100;
-  return String(arrondi).replace(".", ",");
+  return String(arrondi).replace('.', ',');
 }
 
 function libellePortionKm(debutKm: number, finKm: number): string {
@@ -56,8 +56,7 @@ function construireSousPassage(
     denivelePositifM: estRetour ? partie.descenteM : partie.monteeM,
     deniveleNegatifM: estRetour ? partie.monteeM : partie.descenteM,
     geometrie,
-    portionHorsZone:
-      partie.zoneId === null ? libellePortionKm(debutKm, finKm) : null,
+    portionHorsZone: partie.zoneId === null ? libellePortionKm(debutKm, finKm) : null,
   };
 }
 
@@ -72,8 +71,7 @@ function decouperPassage(
   if (parties.length === 1 && parties[0]!.zoneId !== null) {
     return [{ ...passage, zoneId: parties[0]!.zoneId, portionHorsZone: null }];
   }
-  const sequence =
-    passage.sens === SENS_PASSAGE_RETOUR ? [...parties].reverse() : parties;
+  const sequence = passage.sens === SENS_PASSAGE_RETOUR ? [...parties].reverse() : parties;
   const longueurTotaleM = passage.longueurM;
   let cumulKm = 0;
   const sousPassages: PassageTrajetEtendu[] = [];
@@ -86,9 +84,7 @@ function decouperPassage(
     const debutKm = cumulKm;
     const finKm = cumulKm + partM / 1000;
     cumulKm = finKm;
-    sousPassages.push(
-      construireSousPassage(passage, partie, { debutKm, finKm, partM }),
-    );
+    sousPassages.push(construireSousPassage(passage, partie, { debutKm, finKm, partM }));
   }
 
   return sousPassages.length > 0
@@ -111,8 +107,7 @@ export function expandirPassagesParZones(
   const etendus: PassageTrajetEtendu[] = [];
   for (const p of passages) {
     const parties = zonesTrajet.partiesParSentier?.get(p.sentierId);
-    const zonePrincipaleId =
-      zonesTrajet.zoneParSentier.get(p.sentierId) ?? null;
+    const zonePrincipaleId = zonesTrajet.zoneParSentier.get(p.sentierId) ?? null;
     etendus.push(...decouperPassage(p, parties, zonePrincipaleId));
   }
   return etendus;

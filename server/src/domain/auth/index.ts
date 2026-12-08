@@ -17,7 +17,7 @@ export {
   evaluerAttestationAge,
   messageRobustesseMotDePasse,
   verifierRobustesseMotDePasse,
-} from "./account-rules.engine.js";
+} from './account-rules.engine.js';
 
 export {
   calculerFinBlocage,
@@ -29,4 +29,4 @@ export {
   type DecisionApresEchec,
   type EtatBlocageCompte,
   type ParametresBlocage,
-} from "./lockout.engine.js";
+} from './lockout.engine.js';

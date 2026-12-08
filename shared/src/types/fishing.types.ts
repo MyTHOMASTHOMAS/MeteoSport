@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaCreneau,
@@ -16,17 +16,13 @@ import type {
   schemaPrevisionsSpot,
   schemaRecommandationPeche,
   schemaSpotRecommande,
-} from "../schemas/fishing.schema.js";
+} from '../schemas/fishing.schema.js';
 
 /** Demande de recommandation telle que saisie. */
-export type DemandeRecommandationSaisie = z.input<
-  typeof schemaDemandeRecommandation
->;
+export type DemandeRecommandationSaisie = z.input<typeof schemaDemandeRecommandation>;
 
 /** Demande de recommandation validée. */
-export type DemandeRecommandation = z.output<
-  typeof schemaDemandeRecommandation
->;
+export type DemandeRecommandation = z.output<typeof schemaDemandeRecommandation>;
 
 /** Créneau effectif sur place. */
 export type Creneau = z.infer<typeof schemaCreneau>;

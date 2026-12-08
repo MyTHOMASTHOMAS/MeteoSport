@@ -11,7 +11,7 @@ import type {
   ContexteEvaluationRegles,
   ObservationsRegle,
   OperateurComparaisonRegle,
-} from "./rule-table.types.js";
+} from './rule-table.types.js';
 
 /**
  * Convertit une date injectée en epoch ms ; `undefined` si absente/invalide.
@@ -19,9 +19,7 @@ import type {
  * @param valeur - Date ou chaîne ISO.
  * @returns Epoch ms ou `undefined`.
  */
-export function epochDe(
-  valeur: Date | string | null | undefined,
-): number | undefined {
+export function epochDe(valeur: Date | string | null | undefined): number | undefined {
   if (valeur === null || valeur === undefined) {
     return undefined;
   }
@@ -49,11 +47,7 @@ export function observationsPourZone(
   }
   if (zoneId !== undefined) {
     const parZone = observations[zoneId];
-    if (
-      parZone !== null &&
-      typeof parZone === "object" &&
-      !Array.isArray(parZone)
-    ) {
+    if (parZone !== null && typeof parZone === 'object' && !Array.isArray(parZone)) {
       return parZone as ObservationsRegle;
     }
   }
@@ -67,12 +61,9 @@ export function observationsPourZone(
  * @param donnee - Nom de la donnée.
  * @returns La valeur ou `undefined` si absente.
  */
-export function lireMesure(
-  observations: ObservationsRegle,
-  donnee: string,
-): number | undefined {
+export function lireMesure(observations: ObservationsRegle, donnee: string): number | undefined {
   const brut = observations[donnee];
-  if (typeof brut === "number" && Number.isFinite(brut)) {
+  if (typeof brut === 'number' && Number.isFinite(brut)) {
     return brut;
   }
   return undefined;
@@ -89,17 +80,17 @@ export function lireDateMesure(
   observations: ObservationsRegle,
   donnee: string,
 ): number | undefined {
-  const initiale = donnee[0]?.toUpperCase() ?? "";
+  const initiale = donnee[0]?.toUpperCase() ?? '';
   const reste = donnee.slice(1);
   const cles = [
     `dateMiseAJour${initiale}${reste}`,
     `date${initiale}${reste}`,
-    "dateMiseAJour",
-    "date",
+    'dateMiseAJour',
+    'date',
   ];
   for (const cle of cles) {
     const brut = observations[cle];
-    if (typeof brut === "string" || brut instanceof Date) {
+    if (typeof brut === 'string' || brut instanceof Date) {
       const epoch = epochDe(brut);
       if (epoch !== undefined) {
         return epoch;
@@ -122,10 +113,10 @@ export function comparerSeuil(
   operateur: OperateurComparaisonRegle,
   seuil: number,
 ): boolean {
-  if (operateur === ">=") return valeur >= seuil;
-  if (operateur === ">") return valeur > seuil;
-  if (operateur === "<=") return valeur <= seuil;
-  if (operateur === "<") return valeur < seuil;
+  if (operateur === '>=') return valeur >= seuil;
+  if (operateur === '>') return valeur > seuil;
+  if (operateur === '<=') return valeur <= seuil;
+  if (operateur === '<') return valeur < seuil;
   return valeur === seuil;
 }
 
@@ -154,7 +145,7 @@ export function heureEstimablePour(
   condition: Readonly<ConditionRegle>,
   contexte: Readonly<ContexteEvaluationRegles>,
 ): boolean {
-  if (condition.agregation !== "valeur_a_heure_passage") {
+  if (condition.agregation !== 'valeur_a_heure_passage') {
     return true;
   }
   if (contexte.heurePassageEstimable === false) {
@@ -180,9 +171,7 @@ export function estDonneePerimee(
   if (dateMesure === undefined || instant === undefined) {
     return false;
   }
-  const estPluie =
-    donnee.toLowerCase().includes("pluie") ||
-    donnee.toLowerCase().includes("cumul");
+  const estPluie = donnee.toLowerCase().includes('pluie') || donnee.toLowerCase().includes('cumul');
   const ageMaxH = estPluie
     ? (contexte.ageMaxPluieHeures ?? contexte.ageMaxPrevisionsHeures)
     : contexte.ageMaxPrevisionsHeures;
@@ -198,13 +187,11 @@ export function estDonneePerimee(
  * @param condition - Critère à tester.
  * @returns `true` s'il doit être évalué.
  */
-export function estActifEnService(
-  condition: Readonly<ConditionRegle>,
-): boolean {
-  if (condition.statutValidationRecette === "non_valide") {
+export function estActifEnService(condition: Readonly<ConditionRegle>): boolean {
+  if (condition.statutValidationRecette === 'non_valide') {
     return false;
   }
-  if (condition.statutValidationRecette === "valide") {
+  if (condition.statutValidationRecette === 'valide') {
     return true;
   }
   if (condition.valideALaRecette === false) {
@@ -217,11 +204,10 @@ export function estActifEnService(
 }
 
 /** Alias des données horaires dans les créneaux de prévision. */
-const ALIAS_DONNEES_CRENEAU: Readonly<Record<string, readonly string[]>> =
-  Object.freeze({
-    pluiePassage: Object.freeze(["pluieMmH", "precipitationMmH"]),
-    pluie: Object.freeze(["pluieMmH", "precipitationMmH"]),
-  });
+const ALIAS_DONNEES_CRENEAU: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  pluiePassage: Object.freeze(['pluieMmH', 'precipitationMmH']),
+  pluie: Object.freeze(['pluieMmH', 'precipitationMmH']),
+});
 
 /** Durée d'un créneau horaire de prévision (ms). */
 const DUREE_CRENEAU_MS = 3_600_000;
@@ -249,7 +235,7 @@ function valeurCreneau(
 ): number | undefined {
   for (const cle of [donnee, ...(ALIAS_DONNEES_CRENEAU[donnee] ?? [])]) {
     const v = creneau[cle];
-    if (typeof v === "number" && Number.isFinite(v)) return v;
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
   }
   return undefined;
 }
@@ -269,9 +255,7 @@ type CreneauDate = Readonly<{
 function fenetrePassage(
   contexte: Readonly<ContexteEvaluationRegles>,
 ): { readonly debut: number; readonly fin: number } | undefined {
-  const debut = epochDe(
-    contexte.debutPassage ?? contexte.heurePassage ?? undefined,
-  );
+  const debut = epochDe(contexte.debutPassage ?? contexte.heurePassage ?? undefined);
   if (debut === undefined) return undefined;
   const finBrute = epochDe(contexte.finPassage ?? undefined);
   return {
@@ -288,10 +272,7 @@ function fenetrePassage(
  */
 function creneauxDates(brut: readonly unknown[]): readonly CreneauDate[] {
   return brut
-    .filter(
-      (c): c is Readonly<Record<string, unknown>> =>
-        c !== null && typeof c === "object",
-    )
+    .filter((c): c is Readonly<Record<string, unknown>> => c !== null && typeof c === 'object')
     .map((c) => ({ c, t: epochDe(c.debutIso as string | undefined) }))
     .filter((x): x is CreneauDate => x.t !== undefined);
 }
@@ -319,8 +300,7 @@ export function lireCreneauxPassage(
   const valeurs: number[] = [];
   const dates: number[] = [];
   let isManquant = false;
-  const premiere =
-    Math.floor(fenetre.debut / DUREE_CRENEAU_MS) * DUREE_CRENEAU_MS;
+  const premiere = Math.floor(fenetre.debut / DUREE_CRENEAU_MS) * DUREE_CRENEAU_MS;
   for (let h = premiere; h < fenetre.fin; h += DUREE_CRENEAU_MS) {
     const trouve = creneaux.find((x) => x.t === h);
     const valeur = trouve ? valeurCreneau(trouve.c, donnee) : undefined;

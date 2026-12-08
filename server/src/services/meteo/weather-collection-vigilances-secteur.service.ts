@@ -6,29 +6,20 @@
  *
  * @packageDocumentation
  */
-import { jourReunion } from "@meteosport/shared/utils/datetime.utils.js";
+import { jourReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
-import type { AppConfig } from "../../types/app-config.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import type {
-  ReponseSourceDatee,
-  SecteurCollecte,
-} from "../../types/weather-source.types.js";
-import type {
-  EntreeRegistreSource,
-  ServiceRegistreSources,
-} from "./source-registry.service.js";
-import {
-  finirPanneCollecte,
-  signalerPanneCollecte,
-} from "./weather-collection-outage.service.js";
+import type { AppConfig } from '../../types/app-config.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import type { ReponseSourceDatee, SecteurCollecte } from '../../types/weather-source.types.js';
+import type { EntreeRegistreSource, ServiceRegistreSources } from './source-registry.service.js';
+import { finirPanneCollecte, signalerPanneCollecte } from './weather-collection-outage.service.js';
 import {
   extraireVigilancesZone,
   persisterReponseCollecte,
   resoudreMajLe,
   resoudreNatureDate,
-} from "./weather-collection-persist.service.js";
+} from './weather-collection-persist.service.js';
 
 /** Contexte partagé avec les helpers par secteur des vigilances. */
 export interface ContexteSecteurVigilances {
@@ -53,18 +44,14 @@ export function analyserEchecSource(erreur: unknown): {
   readonly message: string;
 } {
   const obj =
-    erreur !== null && typeof erreur === "object"
-      ? (erreur as Record<string, unknown>)
-      : null;
-  const code = typeof obj?.code === "string" ? obj.code.toLowerCase() : "";
+    erreur !== null && typeof erreur === 'object' ? (erreur as Record<string, unknown>) : null;
+  const code = typeof obj?.code === 'string' ? obj.code.toLowerCase() : '';
   const repriseRaw = obj?.heureReprise;
-  const repriseMs =
-    typeof repriseRaw === "string" ? Date.parse(repriseRaw) : Number.NaN;
+  const repriseMs = typeof repriseRaw === 'string' ? Date.parse(repriseRaw) : Number.NaN;
   return {
-    isQuotaRefuse: code === "quota_refuse",
+    isQuotaRefuse: code === 'quota_refuse',
     heureRepriseMs: Number.isFinite(repriseMs) ? repriseMs : null,
-    message:
-      erreur instanceof Error ? erreur.message : "Erreur de collecte source",
+    message: erreur instanceof Error ? erreur.message : 'Erreur de collecte source',
   };
 }
 
@@ -117,12 +104,7 @@ export async function collecterVigilancesParSecteur(
     appelsEffectues += 1;
     try {
       const rep = await entree.source.collecter(secteur);
-      await enregistrerUnSecteurVigilance(
-        ctx,
-        secteur,
-        dernieresMaj.get(secteur.id) ?? null,
-        rep,
-      );
+      await enregistrerUnSecteurVigilance(ctx, secteur, dernieresMaj.get(secteur.id) ?? null, rep);
       misesAJour += 1;
     } catch (err) {
       const echec = analyserEchecSource(err);
@@ -159,9 +141,7 @@ export async function persisterVigilancesZones(
     ctx.cibles.length > 1 &&
     ctx.cibles
       .slice(1)
-      .some(
-        (s) => (extraireVigilancesZone(reponse.donnees, s.id)?.length ?? 0) > 0,
-      );
+      .some((s) => (extraireVigilancesZone(reponse.donnees, s.id)?.length ?? 0) > 0);
   const aPersister = couvertesMulti ? ctx.cibles : ctx.cibles.slice(0, 1);
   for (const secteur of aPersister) {
     await enregistrerUnSecteurVigilance(

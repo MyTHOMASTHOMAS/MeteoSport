@@ -14,15 +14,15 @@ import {
   SECTEUR_SENTIER,
   TYPE_DONNEE_ETAT_SENTIER,
   TYPE_DONNEE_TEMPERATURE,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { DateDonnee } from "@meteosport/shared/types/common.types.js";
-import type { SentierItineraire } from "@meteosport/shared/types/itinerary.types.js";
-import type { IndisponibiliteSecteur } from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { DateDonnee } from '@meteosport/shared/types/common.types.js';
+import type { SentierItineraire } from '@meteosport/shared/types/itinerary.types.js';
+import type { IndisponibiliteSecteur } from '@meteosport/shared/types/weather.types.js';
 
-import { formulerMessageIndisponibilite } from "../../domain/meteo/index.js";
-import type { SentierStocke } from "../../types/referential-repository.types.js";
-import { formaterIsoReunion } from "../../utils/reunion-datetime.utils.js";
-import type { PassageTrajetEtendu } from "./trail-zone-troncons.service.js";
+import { formulerMessageIndisponibilite } from '../../domain/meteo/index.js';
+import type { SentierStocke } from '../../types/referential-repository.types.js';
+import { formaterIsoReunion } from '../../utils/reunion-datetime.utils.js';
+import type { PassageTrajetEtendu } from './trail-zone-troncons.service.js';
 
 /**
  * Formate une date producteur en fuseau La Réunion (`+04:00`).
@@ -30,9 +30,7 @@ import type { PassageTrajetEtendu } from "./trail-zone-troncons.service.js";
  * @param dateBrute - Date ISO brute optionnelle.
  * @returns Date datée `producteur`, ou `null`.
  */
-export function dateProducteurReunion(
-  dateBrute: string | null | undefined,
-): DateDonnee | null {
+export function dateProducteurReunion(dateBrute: string | null | undefined): DateDonnee | null {
   if (!dateBrute) {
     return null;
   }
@@ -63,9 +61,7 @@ export function sentiersDeZone(
       continue;
     }
     vus.add(p.sentierId);
-    noms.push(
-      sentiersParId.get(p.sentierId)?.nom ?? p.nomSentier ?? p.sentierId,
-    );
+    noms.push(sentiersParId.get(p.sentierId)?.nom ?? p.nomSentier ?? p.sentierId);
   }
   return noms;
 }
@@ -89,13 +85,12 @@ export function ajouterIndisposHorsZone(
       continue;
     }
     const portion = p.portionHorsZone ?? null;
-    const cle = `${p.sentierId}:${portion ?? ""}`;
+    const cle = `${p.sentierId}:${portion ?? ''}`;
     if (vus.has(cle)) {
       continue;
     }
     vus.add(cle);
-    const nomSentier =
-      sentiersParId.get(p.sentierId)?.nom ?? p.nomSentier ?? p.sentierId;
+    const nomSentier = sentiersParId.get(p.sentierId)?.nom ?? p.nomSentier ?? p.sentierId;
     cible.push({
       typeDonnee: TYPE_DONNEE_TEMPERATURE,
       secteur: {
@@ -106,7 +101,7 @@ export function ajouterIndisposHorsZone(
       },
       motif: MOTIF_METEO_HORS_ZONE,
       message: formulerMessageIndisponibilite({
-        typeDonnee: "previsions",
+        typeDonnee: 'previsions',
         secteur: { type: SECTEUR_HORS_ZONE, nom: nomSentier, portion },
         motif: MOTIF_METEO_HORS_ZONE,
       }),
@@ -133,9 +128,7 @@ export function ajouterIndisposEtatsSentiers(
     cible.push({
       typeDonnee: TYPE_DONNEE_ETAT_SENTIER,
       secteur: { type: SECTEUR_SENTIER, id: s.id, nom: s.nom, portion: null },
-      motif: s.etat.miseAJour
-        ? MOTIF_METEO_PERIMEE
-        : MOTIF_METEO_SOURCE_INDISPONIBLE,
+      motif: s.etat.miseAJour ? MOTIF_METEO_PERIMEE : MOTIF_METEO_SOURCE_INDISPONIBLE,
       message: s.etat.message,
       derniereDonnee: s.etat.miseAJour,
     });

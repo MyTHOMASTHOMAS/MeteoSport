@@ -5,15 +5,15 @@
  *
  * @packageDocumentation
  */
-import type { Activite } from "@meteosport/shared/constants/sport.constants.js";
+import type { Activite } from '@meteosport/shared/constants/sport.constants.js';
 
 import type {
   ConsentementStocke,
   DepotComptes,
   ProfilFormeStocke,
   RecueilConsentement,
-} from "../../types/account-repository.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
+} from '../../types/account-repository.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
 
 /** Dépendances injectées du dépôt de profil. */
 export interface DependancesProfileRepository {
@@ -24,13 +24,13 @@ export interface DependancesProfileRepository {
 /** Partie « profil » du port `DepotComptes`. */
 export type DepotComptesProfil = Pick<
   DepotComptes,
-  | "lireProfilForme"
-  | "enregistrerProfilForme"
-  | "lireClassementSports"
-  | "enregistrerClassementSports"
-  | "lireConsentements"
-  | "recueillirConsentement"
-  | "retirerConsentement"
+  | 'lireProfilForme'
+  | 'enregistrerProfilForme'
+  | 'lireClassementSports'
+  | 'enregistrerClassementSports'
+  | 'lireConsentements'
+  | 'recueillirConsentement'
+  | 'retirerConsentement'
 >;
 
 /**
@@ -44,9 +44,7 @@ export function creerProfileRepository(
 ): DepotComptesProfil {
   const { accesBdd } = dependances;
 
-  const lireProfilForme = async (
-    compteId: string,
-  ): Promise<ProfilFormeStocke | null> => {
+  const lireProfilForme = async (compteId: string): Promise<ProfilFormeStocke | null> => {
     const resultat = await accesBdd.query<{
       age: number | null;
       poids: string | number | null;
@@ -84,20 +82,11 @@ export function creerProfileRepository(
          taille = EXCLUDED.taille,
          vma = EXCLUDED.vma,
          modifie_le = EXCLUDED.modifie_le`,
-      [
-        compteId,
-        profil.age,
-        profil.poids,
-        profil.taille,
-        profil.vma,
-        profil.modifieLe,
-      ],
+      [compteId, profil.age, profil.poids, profil.taille, profil.vma, profil.modifieLe],
     );
   };
 
-  const lireClassementSports = async (
-    compteId: string,
-  ): Promise<readonly Activite[]> => {
+  const lireClassementSports = async (compteId: string): Promise<readonly Activite[]> => {
     const resultat = await accesBdd.query<{ code_sport: string }>(
       `SELECT code_sport FROM classement_sport
        WHERE compte_id = $1 ORDER BY rang ASC`,
@@ -111,9 +100,7 @@ export function creerProfileRepository(
     classement: readonly Activite[],
   ): Promise<void> => {
     await accesBdd.transaction(async (tx) => {
-      await tx.query(`DELETE FROM classement_sport WHERE compte_id = $1`, [
-        compteId,
-      ]);
+      await tx.query(`DELETE FROM classement_sport WHERE compte_id = $1`, [compteId]);
       for (let i = 0; i < classement.length; i += 1) {
         const sport = classement[i];
         if (sport === undefined) {
@@ -128,9 +115,7 @@ export function creerProfileRepository(
     });
   };
 
-  const lireConsentements = async (
-    compteId: string,
-  ): Promise<readonly ConsentementStocke[]> => {
+  const lireConsentements = async (compteId: string): Promise<readonly ConsentementStocke[]> => {
     const resultat = await accesBdd.query<{
       id: string;
       recueilli_le: Date;
@@ -162,10 +147,7 @@ export function creerProfileRepository(
     );
   };
 
-  const retirerConsentement = async (
-    compteId: string,
-    retireLe: Date,
-  ): Promise<boolean> => {
+  const retirerConsentement = async (compteId: string, retireLe: Date): Promise<boolean> => {
     return accesBdd.transaction(async (tx) => {
       const maj = await tx.query<{ id: string }>(
         `UPDATE consentement
@@ -177,9 +159,7 @@ export function creerProfileRepository(
       if (maj.rows[0] === undefined) {
         return false;
       }
-      await tx.query(`DELETE FROM profil_forme WHERE compte_id = $1`, [
-        compteId,
-      ]);
+      await tx.query(`DELETE FROM profil_forme WHERE compte_id = $1`, [compteId]);
       return true;
     });
   };

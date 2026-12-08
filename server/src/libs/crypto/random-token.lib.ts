@@ -6,21 +6,15 @@
  *
  * @packageDocumentation
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes } from 'node:crypto';
 
-import type {
-  HacheurMotDePasse,
-  JetonGenere,
-} from "../../types/password-hasher.types.js";
+import type { HacheurMotDePasse, JetonGenere } from '../../types/password-hasher.types.js';
 
 /** Taille minimale d'un jeton aléatoire, en octets (128 bits). */
 export const TAILLE_MIN_JETON_OCTETS = 16;
 
 /** Partie « jetons » du port `HacheurMotDePasse`. */
-export type GenerateurJeton = Pick<
-  HacheurMotDePasse,
-  "genererJeton" | "empreinteJeton"
->;
+export type GenerateurJeton = Pick<HacheurMotDePasse, 'genererJeton' | 'empreinteJeton'>;
 
 /**
  * Calcule l'empreinte SHA-256 hexadécimale d'un jeton.
@@ -29,7 +23,7 @@ export type GenerateurJeton = Pick<
  * @returns L'empreinte hexadécimale sur 64 caractères.
  */
 export function empreinteSha256(jeton: string): string {
-  return createHash("sha256").update(jeton, "utf8").digest("hex");
+  return createHash('sha256').update(jeton, 'utf8').digest('hex');
 }
 
 /**
@@ -40,15 +34,12 @@ export function empreinteSha256(jeton: string): string {
  * @throws {RangeError} Si la taille est inférieure à 16 octets.
  */
 export function genererJetonAleatoire(tailleOctets: number): string {
-  if (
-    !Number.isInteger(tailleOctets) ||
-    tailleOctets < TAILLE_MIN_JETON_OCTETS
-  ) {
+  if (!Number.isInteger(tailleOctets) || tailleOctets < TAILLE_MIN_JETON_OCTETS) {
     throw new RangeError(
       `Taille de jeton invalide : au moins ${TAILLE_MIN_JETON_OCTETS} octets attendus.`,
     );
   }
-  return randomBytes(tailleOctets).toString("base64url");
+  return randomBytes(tailleOctets).toString('base64url');
 }
 
 /**
@@ -59,10 +50,7 @@ export function genererJetonAleatoire(tailleOctets: number): string {
  * @throws {RangeError} Si la taille est inférieure à 16 octets.
  */
 export function creerGenerateurJeton(tailleOctets: number): GenerateurJeton {
-  if (
-    !Number.isInteger(tailleOctets) ||
-    tailleOctets < TAILLE_MIN_JETON_OCTETS
-  ) {
+  if (!Number.isInteger(tailleOctets) || tailleOctets < TAILLE_MIN_JETON_OCTETS) {
     throw new RangeError(
       `Taille de jeton invalide : au moins ${TAILLE_MIN_JETON_OCTETS} octets attendus.`,
     );
@@ -70,9 +58,7 @@ export function creerGenerateurJeton(tailleOctets: number): GenerateurJeton {
   return Object.freeze({
     genererJeton: (): Promise<JetonGenere> => {
       const jeton = genererJetonAleatoire(tailleOctets);
-      return Promise.resolve(
-        Object.freeze({ jeton, empreinte: empreinteSha256(jeton) }),
-      );
+      return Promise.resolve(Object.freeze({ jeton, empreinte: empreinteSha256(jeton) }));
     },
     empreinteJeton: empreinteSha256,
   });

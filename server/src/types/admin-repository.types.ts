@@ -8,8 +8,8 @@
  *
  * @packageDocumentation
  */
-import type { EtatSentierSignalable } from "@meteosport/shared/constants/trail.constants.js";
-import type { DomaineParametre } from "@meteosport/shared/types/admin.types.js";
+import type { EtatSentierSignalable } from '@meteosport/shared/constants/trail.constants.js';
+import type { DomaineParametre } from '@meteosport/shared/types/admin.types.js';
 
 /** Forçage d'état d'un sentier (table `forcage_etat`, `R-08`). */
 export interface ForcageStocke {
@@ -88,18 +88,11 @@ export interface DepotAdministration {
   /** Enregistre un nouveau forçage. */
   readonly poserForcage: (forcage: ForcageStocke) => Promise<void>;
   /** Lève les forçages non levés d'un sentier ; renvoie le nombre levé. */
-  readonly leverForcagesSentier: (
-    sentierId: string,
-    retireLe: Date,
-  ) => Promise<number>;
+  readonly leverForcagesSentier: (sentierId: string, retireLe: Date) => Promise<number>;
   /** Liste les forçages non levés d'un sentier, triés par date de pose. */
-  readonly listerForcagesSentier: (
-    sentierId: string,
-  ) => Promise<readonly ForcageStocke[]>;
+  readonly listerForcagesSentier: (sentierId: string) => Promise<readonly ForcageStocke[]>;
   /** Lit le dernier forçage non levé d'un sentier, ou `null` s'il n'en existe aucun. */
-  readonly lireForcageActif?: (
-    sentierId: string,
-  ) => Promise<ForcageStocke | null>;
+  readonly lireForcageActif?: (sentierId: string) => Promise<ForcageStocke | null>;
   /** Liste les forçages non levés de tous les sentiers. */
   readonly listerForcagesNonLeves: () => Promise<readonly ForcageStocke[]>;
   /** Crée une alerte et ses rattachements en une transaction. */
@@ -113,22 +106,16 @@ export interface DepotAdministration {
   /** Liste toutes les alertes, triées par début puis identifiant. */
   readonly listerAlertes: () => Promise<readonly AlerteStockee[]>;
   /** Liste les alertes rattachées à une activité. */
-  readonly listerAlertesActivite: (
-    activiteId: string,
-  ) => Promise<readonly AlerteStockee[]>;
+  readonly listerAlertesActivite: (activiteId: string) => Promise<readonly AlerteStockee[]>;
   /** Liste tous les paramètres, triés par clé. */
   readonly listerParametres: () => Promise<readonly ParametreStocke[]>;
   /** Insère les paramètres absents sans modifier ceux qui existent ; renvoie le nombre inséré. */
-  readonly amorcerParametres: (
-    parametres: readonly ParametreStocke[],
-  ) => Promise<number>;
+  readonly amorcerParametres: (parametres: readonly ParametreStocke[]) => Promise<number>;
   /**
    * Remplace la valeur d'un paramètre et historise la modification dans la
    * même transaction ; `false` si la clé n'existe pas.
    */
-  readonly modifierParametre: (
-    modification: ModificationParametreStockee,
-  ) => Promise<boolean>;
+  readonly modifierParametre: (modification: ModificationParametreStockee) => Promise<boolean>;
   /** Lit l'historique d'un paramètre, trié par date de modification. */
   readonly lireHistoriqueParametre: (
     cle: string,

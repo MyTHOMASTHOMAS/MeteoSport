@@ -8,8 +8,8 @@
  *
  * @packageDocumentation
  */
-import type { Coordonnee3d } from "@meteosport/shared/types/common.types.js";
-import type { PointGeographique } from "@meteosport/shared/utils/geo-distance.utils.js";
+import type { Coordonnee3d } from '@meteosport/shared/types/common.types.js';
+import type { PointGeographique } from '@meteosport/shared/utils/geo-distance.utils.js';
 
 import {
   calculerLongueur3d,
@@ -17,7 +17,7 @@ import {
   estCoordonnee3d,
   pointDepuisCoordonnee3d,
   type PointAltitude,
-} from "./line-geometry.helper.js";
+} from './line-geometry.helper.js';
 import {
   pointDansAnneau,
   pointDansAnneauStrict,
@@ -27,9 +27,9 @@ import {
   segmentsSeCroisent,
   xyDe,
   type Emprise2d,
-} from "./polygon-geometry.helper.js";
+} from './polygon-geometry.helper.js';
 
-export type { Emprise2d, PolygoneEmprise } from "./polygon-geometry.helper.js";
+export type { Emprise2d, PolygoneEmprise } from './polygon-geometry.helper.js';
 
 /** Segment d'une ligne classé par rapport à une emprise. */
 export interface SegmentDecoupeEmprise {
@@ -46,10 +46,7 @@ export interface SegmentDecoupeEmprise {
  * @returns `{ lon, lat }`.
  */
 function point2d(
-  point:
-    | Readonly<Coordonnee3d>
-    | Readonly<PointAltitude>
-    | Readonly<PointGeographique>,
+  point: Readonly<Coordonnee3d> | Readonly<PointAltitude> | Readonly<PointGeographique>,
 ): { readonly lon: number; readonly lat: number } {
   if (estCoordonnee3d(point)) {
     const p = pointDepuisCoordonnee3d(point);
@@ -67,10 +64,7 @@ function point2d(
  * @throws {RangeError} Si le point est invalide.
  */
 export function pointDansEmprise(
-  point:
-    | Readonly<Coordonnee3d>
-    | Readonly<PointAltitude>
-    | Readonly<PointGeographique>,
+  point: Readonly<Coordonnee3d> | Readonly<PointAltitude> | Readonly<PointGeographique>,
   emprise: Readonly<Emprise2d>,
 ): boolean {
   const p = point2d(point);
@@ -151,10 +145,7 @@ function candidatsIntersection(source: Readonly<Emprise2d>): readonly {
  * @param cible - Emprise cible.
  * @returns `true` si un point intérieur est trouvé.
  */
-function pointInterieurDepuis(
-  source: Readonly<Emprise2d>,
-  cible: Readonly<Emprise2d>,
-): boolean {
+function pointInterieurDepuis(source: Readonly<Emprise2d>, cible: Readonly<Emprise2d>): boolean {
   for (const p of candidatsIntersection(source)) {
     if (pointStrictementDansEmprise(p, cible)) {
       return true;
@@ -170,10 +161,7 @@ function pointInterieurDepuis(
  * @param cible - Emprise couvrante.
  * @returns `true` si chaque sommet de `source` est dans `cible`.
  */
-function sommetsCouvertsPar(
-  source: Readonly<Emprise2d>,
-  cible: Readonly<Emprise2d>,
-): boolean {
+function sommetsCouvertsPar(source: Readonly<Emprise2d>, cible: Readonly<Emprise2d>): boolean {
   for (const polygone of polygonesDe(source)) {
     const exterieur = polygone[0];
     if (exterieur === undefined) {
@@ -196,10 +184,7 @@ function sommetsCouvertsPar(
  * @param b - Seconde emprise.
  * @returns `true` s'il existe une intersection d'intérieurs.
  */
-export function emprisesSeChevauchent(
-  a: Readonly<Emprise2d>,
-  b: Readonly<Emprise2d>,
-): boolean {
+export function emprisesSeChevauchent(a: Readonly<Emprise2d>, b: Readonly<Emprise2d>): boolean {
   if (pointInterieurDepuis(a, b) || pointInterieurDepuis(b, a)) {
     return true;
   }
@@ -226,9 +211,7 @@ function normaliserLigne(
   ligne: readonly Coordonnee3d[] | readonly PointAltitude[],
 ): PointAltitude[] {
   if (Array.isArray(ligne[0])) {
-    return (ligne as readonly Coordonnee3d[]).map((c) =>
-      pointDepuisCoordonnee3d(c),
-    );
+    return (ligne as readonly Coordonnee3d[]).map((c) => pointDepuisCoordonnee3d(c));
   }
   return [...(ligne as readonly PointAltitude[])];
 }
@@ -246,7 +229,7 @@ export function decouperLigneParEmprise(
   emprise: Readonly<Emprise2d>,
 ): readonly SegmentDecoupeEmprise[] {
   if (ligne.length < 2) {
-    throw new RangeError("Une ligne compte au moins deux sommets");
+    throw new RangeError('Une ligne compte au moins deux sommets');
   }
   const points = normaliserLigne(ligne);
   const echantillons: PointAltitude[] = [];

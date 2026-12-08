@@ -10,101 +10,95 @@
  *
  * @packageDocumentation
  */
-import express, { type Express } from "express";
+import express, { type Express } from 'express';
 
 import {
   construireOptionsCookieSession,
   NOM_COOKIE_SESSION,
   PARAMETRES_ARGON2ID,
   TAILLE_JETON_OCTETS,
-} from "./config/index.js";
-import { creerControleurAdminAlerte } from "./controllers/admin-alert.controller.js";
-import { creerControleurAdminParametres } from "./controllers/admin-parameter.controller.js";
-import { creerControleurAdminSentier } from "./controllers/admin-trail.controller.js";
-import { creerControleurAuth } from "./controllers/auth.controller.js";
-import { creerControleurComparateur } from "./controllers/comparator.controller.js";
-import { creerControleurGpx } from "./controllers/gpx.controller.js";
-import { creerControleurCompteMoi } from "./controllers/me-account.controller.js";
-import { creerControleurProfilMoi } from "./controllers/me-profile.controller.js";
-import { creerControleurPeche } from "./controllers/fishing.controller.js";
-import { creerControleurReglagesPublics } from "./controllers/public-settings.controller.js";
-import { creerControleurPageSentier } from "./controllers/trail-page.controller.js";
-import { creerControleurRechercheTrail } from "./controllers/trail-search.controller.js";
-import { creerControleurMeteo } from "./controllers/weather.controller.js";
+} from './config/index.js';
+import { creerControleurAdminAlerte } from './controllers/admin-alert.controller.js';
+import { creerControleurAdminParametres } from './controllers/admin-parameter.controller.js';
+import { creerControleurAdminSentier } from './controllers/admin-trail.controller.js';
+import { creerControleurAuth } from './controllers/auth.controller.js';
+import { creerControleurComparateur } from './controllers/comparator.controller.js';
+import { creerControleurGpx } from './controllers/gpx.controller.js';
+import { creerControleurCompteMoi } from './controllers/me-account.controller.js';
+import { creerControleurProfilMoi } from './controllers/me-profile.controller.js';
+import { creerControleurPeche } from './controllers/fishing.controller.js';
+import { creerControleurReglagesPublics } from './controllers/public-settings.controller.js';
+import { creerControleurPageSentier } from './controllers/trail-page.controller.js';
+import { creerControleurRechercheTrail } from './controllers/trail-search.controller.js';
+import { creerControleurMeteo } from './controllers/weather.controller.js';
 import {
   creerHacheurMotDePasse,
   type HacheurMotDePasseComplet,
-} from "./libs/crypto/argon2-hasher.lib.js";
-import { creerAccountRepository } from "./libs/db/account.repository.js";
-import { creerProfileRepository } from "./libs/db/profile.repository.js";
-import { creerAlertRepository } from "./libs/db/alert.repository.js";
-import { creerParameterRepository } from "./libs/db/parameter.repository.js";
-import { creerReferentialRepository } from "./libs/db/referential.repository.js";
-import {
-  creerMagasinSessions,
-  type MagasinSessions,
-} from "./libs/db/session-store.lib.js";
-import { creerTrailForcingRepository } from "./libs/db/trail-forcing.repository.js";
-import { creerDepotCacheMeteo } from "./libs/db/weather-cache.repository.js";
-import { creerEcrivainXmlGpx } from "./libs/gpx/gpx-xml-writer.lib.js";
-import { creerMiddlewareCompteCourant } from "./middlewares/current-account.middleware.js";
-import { creerMiddlewareErreurs } from "./middlewares/error-handler.middleware.js";
-import { creerMiddlewareCorpsJson } from "./middlewares/json-body.middleware.js";
-import { creerMiddlewareIntrouvable } from "./middlewares/not-found.middleware.js";
-import { creerMiddlewareVerificationOrigine } from "./middlewares/origin-check.middleware.js";
-import { creerMiddlewareSession } from "./middlewares/session.middleware.js";
+} from './libs/crypto/argon2-hasher.lib.js';
+import { creerAccountRepository } from './libs/db/account.repository.js';
+import { creerProfileRepository } from './libs/db/profile.repository.js';
+import { creerAlertRepository } from './libs/db/alert.repository.js';
+import { creerParameterRepository } from './libs/db/parameter.repository.js';
+import { creerReferentialRepository } from './libs/db/referential.repository.js';
+import { creerMagasinSessions, type MagasinSessions } from './libs/db/session-store.lib.js';
+import { creerTrailForcingRepository } from './libs/db/trail-forcing.repository.js';
+import { creerDepotCacheMeteo } from './libs/db/weather-cache.repository.js';
+import { creerEcrivainXmlGpx } from './libs/gpx/gpx-xml-writer.lib.js';
+import { creerMiddlewareCompteCourant } from './middlewares/current-account.middleware.js';
+import { creerMiddlewareErreurs } from './middlewares/error-handler.middleware.js';
+import { creerMiddlewareCorpsJson } from './middlewares/json-body.middleware.js';
+import { creerMiddlewareIntrouvable } from './middlewares/not-found.middleware.js';
+import { creerMiddlewareVerificationOrigine } from './middlewares/origin-check.middleware.js';
+import { creerMiddlewareSession } from './middlewares/session.middleware.js';
 import {
   creerDefinitionsRoutes,
   monterRegistreRoutes,
   type DependancesRegistreRoutes,
-} from "./routes/route-registry.routes.js";
-import { creerServiceAlertes } from "./services/admin/alert.service.js";
-import { creerServiceForcageSentier } from "./services/admin/trail-forcing.service.js";
-import { creerServiceExportCompte } from "./services/auth/account-export.service.js";
-import { creerServiceSuppressionCompte } from "./services/auth/account-deletion.service.js";
-import { creerServiceConnexion } from "./services/auth/login.service.js";
-import { creerServiceChangementMotDePasse } from "./services/auth/password-change.service.js";
-import { creerServiceReinitialisationMotDePasse } from "./services/auth/password-reset.service.js";
-import { creerServiceVerificationMotDePasse } from "./services/auth/password-verification.service.js";
-import { creerServiceConsentement } from "./services/auth/consent.service.js";
-import { creerServiceProfil } from "./services/auth/profile.service.js";
-import { creerServiceInscription } from "./services/auth/registration.service.js";
-import { creerServiceCompteSession } from "./services/auth/session-account.service.js";
-import { creerServiceExplication } from "./services/calc/explanation.service.js";
-import { creerServiceEvaluationItineraire } from "./services/calc/itinerary-assessment.service.js";
+} from './routes/route-registry.routes.js';
+import { creerServiceAlertes } from './services/admin/alert.service.js';
+import { creerServiceForcageSentier } from './services/admin/trail-forcing.service.js';
+import { creerServiceExportCompte } from './services/auth/account-export.service.js';
+import { creerServiceSuppressionCompte } from './services/auth/account-deletion.service.js';
+import { creerServiceConnexion } from './services/auth/login.service.js';
+import { creerServiceChangementMotDePasse } from './services/auth/password-change.service.js';
+import { creerServiceReinitialisationMotDePasse } from './services/auth/password-reset.service.js';
+import { creerServiceVerificationMotDePasse } from './services/auth/password-verification.service.js';
+import { creerServiceConsentement } from './services/auth/consent.service.js';
+import { creerServiceProfil } from './services/auth/profile.service.js';
+import { creerServiceInscription } from './services/auth/registration.service.js';
+import { creerServiceCompteSession } from './services/auth/session-account.service.js';
+import { creerServiceExplication } from './services/calc/explanation.service.js';
+import { creerServiceEvaluationItineraire } from './services/calc/itinerary-assessment.service.js';
 import {
   creerServiceComparateur,
   type DependancesServiceComparateur,
-} from "./services/comp/comparator.service.js";
-import { creerServiceParametres } from "./services/config/parameters.service.js";
+} from './services/comp/comparator.service.js';
+import { creerServiceParametres } from './services/config/parameters.service.js';
 import {
   creerServiceReglagesPublics,
   type DependancesReglagesPublics,
-} from "./services/config/public-settings.service.js";
-import { zonesDepuisDecoupage } from "./services/config/startup-config-zones.service.js";
-import { creerServiceExportGpx } from "./services/gpx/gpx-export.service.js";
-import { creerServiceValidationTrace } from "./services/gpx/track-validation.service.js";
-import type { ServiceRegistreSources } from "./services/meteo/source-registry.service.js";
-import { creerServiceLectureMeteo } from "./services/meteo/weather-read.service.js";
-import { creerServiceRecommandationPeche } from "./services/peche/fishing-recommendation.service.js";
-import { creerServicePageSpot } from "./services/peche/spot-page.service.js";
-import { criteresPecheSansSource } from "./services/peche/fishing-source-criteria.service.js";
-import type { ServiceGrapheSentiers } from "./services/referential/trail-graph.service.js";
-import { creerServiceTrajetConseille } from "./services/trail/advised-route.service.js";
-import { creerServiceSuggestionTrace } from "./services/trail/route-suggestion.service.js";
-import { creerServicePageSentier } from "./services/trail/trail-page.service.js";
-import { creerServiceRechercheTrail } from "./services/trail/trail-search.service.js";
-import type { AppConfig } from "./types/app-config.types.js";
-import type { Horloge } from "./types/clock.types.js";
-import type { AccesBdd } from "./types/database.types.js";
-import type { ClientIaLocale } from "./types/explanation-ai.types.js";
-import type {
-  EcrivainXmlGpx,
-  ValidateurXsdGpx,
-} from "./types/gpx-tools.types.js";
-import type { Journaliseur } from "./types/logger.types.js";
-import type { TransportCourriel } from "./types/mailer.types.js";
-import type { SourceExterne } from "./types/weather-source.types.js";
+} from './services/config/public-settings.service.js';
+import { zonesDepuisDecoupage } from './services/config/startup-config-zones.service.js';
+import { creerServiceExportGpx } from './services/gpx/gpx-export.service.js';
+import { creerServiceValidationTrace } from './services/gpx/track-validation.service.js';
+import type { ServiceRegistreSources } from './services/meteo/source-registry.service.js';
+import { creerServiceLectureMeteo } from './services/meteo/weather-read.service.js';
+import { creerServiceRecommandationPeche } from './services/peche/fishing-recommendation.service.js';
+import { creerServicePageSpot } from './services/peche/spot-page.service.js';
+import { criteresPecheSansSource } from './services/peche/fishing-source-criteria.service.js';
+import type { ServiceGrapheSentiers } from './services/referential/trail-graph.service.js';
+import { creerServiceTrajetConseille } from './services/trail/advised-route.service.js';
+import { creerServiceSuggestionTrace } from './services/trail/route-suggestion.service.js';
+import { creerServicePageSentier } from './services/trail/trail-page.service.js';
+import { creerServiceRechercheTrail } from './services/trail/trail-search.service.js';
+import type { AppConfig } from './types/app-config.types.js';
+import type { Horloge } from './types/clock.types.js';
+import type { AccesBdd } from './types/database.types.js';
+import type { ClientIaLocale } from './types/explanation-ai.types.js';
+import type { EcrivainXmlGpx, ValidateurXsdGpx } from './types/gpx-tools.types.js';
+import type { Journaliseur } from './types/logger.types.js';
+import type { TransportCourriel } from './types/mailer.types.js';
+import type { SourceExterne } from './types/weather-source.types.js';
 
 const DUREE_INACTIVITE_SESSION_JOURS_DEFAUT = 7;
 
@@ -159,10 +153,7 @@ function construireControleurs(
   } = dependances;
 
   // Lecture explicite du port registreSources pour traçabilité IoC (CASE-ARCH-13)
-  if (
-    "lister" in registreSources &&
-    typeof registreSources.lister === "function"
-  ) {
+  if ('lister' in registreSources && typeof registreSources.lister === 'function') {
     registreSources.lister();
   }
 
@@ -277,9 +268,7 @@ function construireControleurs(
     depotAdministration: depotForcage,
     serviceParametres,
     serviceExplication,
-    configValidee: configValidee as unknown as Readonly<
-      Record<string, unknown>
-    >,
+    configValidee: configValidee as unknown as Readonly<Record<string, unknown>>,
   });
 
   const zonesMeteo = zonesDepuisDecoupage({
@@ -370,7 +359,7 @@ function construireControleurs(
     // Formule du score et barème de pêche lus dans les tables de règles,
     // validées au démarrage par leurs schémas (`rule-tables.service.ts`).
     tableComparateur: configValidee.tablesRegles
-      .comparateur as unknown as DependancesServiceComparateur["tableComparateur"],
+      .comparateur as unknown as DependancesServiceComparateur['tableComparateur'],
     baremePeche: configValidee.tablesRegles.baremePeche,
   });
   const serviceValidationTrace = creerServiceValidationTrace({
@@ -395,9 +384,7 @@ function construireControleurs(
     validateurXsdGpx,
     journaliseur,
   });
-  const serviceReglagesPublics = creerServiceReglagesPublics(
-    dependances.reglagesAffichage,
-  );
+  const serviceReglagesPublics = creerServiceReglagesPublics(dependances.reglagesAffichage);
 
   return {
     controleurAuth: creerControleurAuth({
@@ -452,14 +439,14 @@ function construireControleurs(
 
 /** Ports que la Composition Root doit toujours injecter (`CASE-ARCH-13`). */
 const PORTS_OBLIGATOIRES = Object.freeze([
-  "horloge",
-  "configValidee",
-  "registreSources",
-  "transportCourriel",
-  "journaliseur",
-  "clientIA",
-  "validateurXsdGpx",
-  "accesBdd",
+  'horloge',
+  'configValidee',
+  'registreSources',
+  'transportCourriel',
+  'journaliseur',
+  'clientIA',
+  'validateurXsdGpx',
+  'accesBdd',
 ] as const satisfies readonly (keyof DependancesApplication)[]);
 
 /**
@@ -469,9 +456,7 @@ const PORTS_OBLIGATOIRES = Object.freeze([
  * @param dependances - Dépendances reçues.
  * @throws {TypeError} Si un port obligatoire est absent.
  */
-function verifierPortsObligatoires(
-  dependances: Readonly<DependancesApplication>,
-): void {
+function verifierPortsObligatoires(dependances: Readonly<DependancesApplication>): void {
   for (const nom of PORTS_OBLIGATOIRES) {
     if (dependances[nom] === undefined) {
       throw new TypeError(`Port obligatoire non injecté : ${nom}`);
@@ -490,7 +475,7 @@ export function creerApplication(dependances: DependancesApplication): Express {
   const { configValidee, journaliseur, accesBdd } = dependances;
 
   const app = express();
-  app.set("trust proxy", 1);
+  app.set('trust proxy', 1);
 
   const magasinSessions =
     dependances.magasinSessions ??
@@ -538,7 +523,7 @@ export function creerApplication(dependances: DependancesApplication): Express {
   monterRegistreRoutes(routeurApi, definitions);
   app.use(routeurApi);
 
-  app.use("/api", creerMiddlewareIntrouvable());
+  app.use('/api', creerMiddlewareIntrouvable());
   app.use(creerMiddlewareErreurs({ journaliseur }));
 
   return app;

@@ -4,9 +4,9 @@
  *
  * @packageDocumentation
  */
-import type { Request, RequestHandler, Response } from "express";
+import type { Request, RequestHandler, Response } from 'express';
 
-import { MESSAGE_INTROUVABLE } from "../utils/app-error.utils.js";
+import { MESSAGE_INTROUVABLE } from '../utils/app-error.utils.js';
 
 /**
  * Crée le middleware terminal renvoyant `404` `{ message }` sur les routes API

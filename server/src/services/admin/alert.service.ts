@@ -10,25 +10,19 @@
  *
  * @packageDocumentation
  */
-import type { AlerteAffichee } from "@meteosport/shared/types/referential.types.js";
+import type { AlerteAffichee } from '@meteosport/shared/types/referential.types.js';
 
 import {
   alertesActives,
   invitationReglementationLocale,
   type TexteInvitationLittoral,
-} from "../../domain/admin/index.js";
-import { genererUuidV4 } from "../../libs/crypto/uuid.lib.js";
-import type {
-  AlerteStockee,
-  DepotAdministration,
-} from "../../types/admin-repository.types.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import type { DepotReferentiel } from "../../types/referential-repository.types.js";
-import {
-  ErreurIntrouvable,
-  ErreurRequeteInvalide,
-} from "../../utils/app-error.utils.js";
+} from '../../domain/admin/index.js';
+import { genererUuidV4 } from '../../libs/crypto/uuid.lib.js';
+import type { AlerteStockee, DepotAdministration } from '../../types/admin-repository.types.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import type { DepotReferentiel } from '../../types/referential-repository.types.js';
+import { ErreurIntrouvable, ErreurRequeteInvalide } from '../../utils/app-error.utils.js';
 import {
   type AlerteAdminAvecEtat,
   resoudreBornesAlerte,
@@ -36,9 +30,9 @@ import {
   validerUuidAlerte,
   verifierActivitesExistent,
   versAlerteAdmin,
-} from "./alert-validation.service.js";
+} from './alert-validation.service.js';
 
-export type { AlerteAdminAvecEtat } from "./alert-validation.service.js";
+export type { AlerteAdminAvecEtat } from './alert-validation.service.js';
 
 /** Alertes en cours d'une activité et invitation littoral éventuelle (`REQ-027`). */
 export interface ResultatAlertesActivite {
@@ -53,15 +47,15 @@ export interface DependancesServiceAlertes {
   /** Dépôt d'administration (opérations sur `alerte` et `alerte_activite`). */
   readonly depotAdministration: Pick<
     DepotAdministration,
-    | "creerAlerte"
-    | "modifierAlerte"
-    | "retirerAlerte"
-    | "lireAlerte"
-    | "listerAlertes"
-    | "listerAlertesActivite"
+    | 'creerAlerte'
+    | 'modifierAlerte'
+    | 'retirerAlerte'
+    | 'lireAlerte'
+    | 'listerAlertes'
+    | 'listerAlertesActivite'
   >;
   /** Dépôt des référentiels (vérification de l'existence des activités). */
-  readonly depotReferentiel: Pick<DepotReferentiel, "lireSentier" | "lireSpot">;
+  readonly depotReferentiel: Pick<DepotReferentiel, 'lireSentier' | 'lireSpot'>;
   /** Horloge injectée, seule source de l'instant courant. */
   readonly horloge: Horloge;
   /** Journaliseur structuré optionnel. */
@@ -88,10 +82,7 @@ export interface ServiceAlertes {
    * @throws {ErreurRequeteInvalide} Si l'UUID, la demande ou l'état sont invalides (`400`).
    * @throws {ErreurIntrouvable} Si l'alerte ou une activité est introuvable (`404`).
    */
-  readonly modifierAlerte: (
-    alerteId: string,
-    demande: unknown,
-  ) => Promise<AlerteAdminAvecEtat>;
+  readonly modifierAlerte: (alerteId: string, demande: unknown) => Promise<AlerteAdminAvecEtat>;
   /**
    * Retire explicitement une alerte (`retire_le = maintenant`).
    * @param alerteId - Identifiant de l'alerte à retirer.
@@ -109,9 +100,7 @@ export interface ServiceAlertes {
    * @param activiteId - Identifiant du sentier ou du spot de pêche.
    * @returns Alertes affichables en cours et invitation littoral éventuelle.
    */
-  readonly listerAlertesEnCoursActivite: (
-    activiteId: string,
-  ) => Promise<ResultatAlertesActivite>;
+  readonly listerAlertesEnCoursActivite: (activiteId: string) => Promise<ResultatAlertesActivite>;
   /**
    * Lit les alertes en cours pour un ensemble d'activités (`SPEC-ADMIN-04`).
    * @param activiteIds - Identifiants de sentiers ou spots.
@@ -128,9 +117,7 @@ export interface ServiceAlertes {
  * @param dependances - Dépôts, horloge et journaliseur injectés.
  * @returns L'instance figée du service.
  */
-export function creerServiceAlertes(
-  dependances: DependancesServiceAlertes,
-): ServiceAlertes {
+export function creerServiceAlertes(dependances: DependancesServiceAlertes): ServiceAlertes {
   const {
     depotAdministration,
     depotReferentiel,
@@ -139,19 +126,13 @@ export function creerServiceAlertes(
     genererIdentifiant = genererUuidV4,
   } = dependances;
 
-  const creerAlerte = async (
-    demande: unknown,
-  ): Promise<AlerteAdminAvecEtat> => {
+  const creerAlerte = async (demande: unknown): Promise<AlerteAdminAvecEtat> => {
     const donnees = validerDemandeAlerte(demande);
     await verifierActivitesExistent(depotReferentiel, donnees.activiteIds);
 
     const maintenant = horloge.maintenant();
-    const debutInitial =
-      donnees.debut === undefined ? maintenant : new Date(donnees.debut);
-    const { debut, expireLe } = resoudreBornesAlerte(
-      debutInitial,
-      donnees.expireLe,
-    );
+    const debutInitial = donnees.debut === undefined ? maintenant : new Date(donnees.debut);
+    const { debut, expireLe } = resoudreBornesAlerte(debutInitial, donnees.expireLe);
 
     const alerte: AlerteStockee = Object.freeze({
       id: genererIdentifiant(),
@@ -164,7 +145,7 @@ export function creerServiceAlertes(
     await depotAdministration.creerAlerte(alerte);
     journaliseur?.info(
       { alerteId: alerte.id, nombreActivites: alerte.activiteIds.length },
-      "Alerte créée.",
+      'Alerte créée.',
     );
     return versAlerteAdmin(alerte, maintenant);
   };
@@ -173,10 +154,7 @@ export function creerServiceAlertes(
     alerteIdBrut: string,
     demande: unknown,
   ): Promise<AlerteAdminAvecEtat> => {
-    const alerteId = validerUuidAlerte(
-      alerteIdBrut,
-      "L'identifiant de l'alerte est invalide.",
-    );
+    const alerteId = validerUuidAlerte(alerteIdBrut, "L'identifiant de l'alerte est invalide.");
     const donnees = validerDemandeAlerte(demande);
 
     const existante = await depotAdministration.lireAlerte(alerteId);
@@ -184,19 +162,13 @@ export function creerServiceAlertes(
       throw new ErreurIntrouvable("L'alerte demandée est introuvable.");
     }
     if (existante.retireLe !== null) {
-      throw new ErreurRequeteInvalide(
-        "Une alerte retirée ne peut plus être modifiée.",
-      );
+      throw new ErreurRequeteInvalide('Une alerte retirée ne peut plus être modifiée.');
     }
 
     await verifierActivitesExistent(depotReferentiel, donnees.activiteIds);
 
-    const debutCible =
-      donnees.debut === undefined ? existante.debut : new Date(donnees.debut);
-    const { debut, expireLe } = resoudreBornesAlerte(
-      debutCible,
-      donnees.expireLe,
-    );
+    const debutCible = donnees.debut === undefined ? existante.debut : new Date(donnees.debut);
+    const { debut, expireLe } = resoudreBornesAlerte(debutCible, donnees.expireLe);
 
     const miseAJour: AlerteStockee = Object.freeze({
       id: alerteId,
@@ -212,16 +184,13 @@ export function creerServiceAlertes(
     }
     journaliseur?.info(
       { alerteId, nombreActivites: miseAJour.activiteIds.length },
-      "Alerte modifiée.",
+      'Alerte modifiée.',
     );
     return versAlerteAdmin(miseAJour, horloge.maintenant());
   };
 
   const retirerAlerte = async (alerteIdBrut: string): Promise<void> => {
-    const alerteId = validerUuidAlerte(
-      alerteIdBrut,
-      "L'identifiant de l'alerte est invalide.",
-    );
+    const alerteId = validerUuidAlerte(alerteIdBrut, "L'identifiant de l'alerte est invalide.");
     const existante = await depotAdministration.lireAlerte(alerteId);
     if (existante === null) {
       throw new ErreurIntrouvable("L'alerte demandée est introuvable.");
@@ -230,7 +199,7 @@ export function creerServiceAlertes(
       return;
     }
     await depotAdministration.retirerAlerte(alerteId, horloge.maintenant());
-    journaliseur?.info({ alerteId }, "Alerte retirée.");
+    journaliseur?.info({ alerteId }, 'Alerte retirée.');
   };
 
   const listerAlertes = async (): Promise<readonly AlerteAdminAvecEtat[]> => {
@@ -242,8 +211,7 @@ export function creerServiceAlertes(
   const listerAlertesEnCoursActivite = async (
     activiteId: string,
   ): Promise<ResultatAlertesActivite> => {
-    const candidates =
-      await depotAdministration.listerAlertesActivite(activiteId);
+    const candidates = await depotAdministration.listerAlertesActivite(activiteId);
     const actives = alertesActives({
       alertes: candidates,
       instant: horloge.maintenant(),
@@ -271,8 +239,7 @@ export function creerServiceAlertes(
         activiteId,
         Object.freeze({
           alertes: actives,
-          invitationReglementationLocale:
-            invitationReglementationLocale(actives),
+          invitationReglementationLocale: invitationReglementationLocale(actives),
         }),
       );
     }

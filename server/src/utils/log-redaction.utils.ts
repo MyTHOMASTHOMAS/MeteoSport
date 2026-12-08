@@ -9,32 +9,32 @@
  */
 
 /** Valeur substituée à toute donnée sensible. */
-export const MARQUE_MASQUAGE = "[MASQUÉ]";
+export const MARQUE_MASQUAGE = '[MASQUÉ]';
 
 /** Profondeur maximale explorée ; au-delà, la valeur est remplacée. */
 export const PROFONDEUR_MAX_MASQUAGE = 12;
 
 /** Fragments de nom de champ (normalisé) désignant une donnée sensible. */
 const FRAGMENTS_SENSIBLES = Object.freeze([
-  "password",
-  "motdepasse",
-  "passwd",
-  "hash",
-  "hache",
-  "token",
-  "jeton",
-  "cookie",
-  "authorization",
-  "secret",
-  "apikey",
-  "cleapi",
-  "sessionid",
-  "credential",
+  'password',
+  'motdepasse',
+  'passwd',
+  'hash',
+  'hache',
+  'token',
+  'jeton',
+  'cookie',
+  'authorization',
+  'secret',
+  'apikey',
+  'cleapi',
+  'sessionid',
+  'credential',
 ] as const);
 
 /** Noms de champ (normalisés) sensibles en totalité. */
 const NOMS_SENSIBLES = Object.freeze(
-  new Set(["sid", "empreinte", "empreintemotdepasse", "sess", "rawbody"]),
+  new Set(['sid', 'empreinte', 'empreintemotdepasse', 'sess', 'rawbody']),
 );
 
 /** Identifiants intégrés à une adresse (`schema://utilisateur:secret@hôte`). */
@@ -44,9 +44,7 @@ const MOTIF_IDENTIFIANTS_URL = /([a-z][a-z0-9+.-]*:\/\/[^:/\s@]+:)[^@\s/]+@/giu;
 const MOTIF_BEARER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gu;
 
 /** Types d'erreur dont le message peut recopier le corps reçu. */
-const ERREURS_RECOPIANT_LE_CORPS = Object.freeze(
-  new Set(["SyntaxError", "entity.parse.failed"]),
-);
+const ERREURS_RECOPIANT_LE_CORPS = Object.freeze(new Set(['SyntaxError', 'entity.parse.failed']));
 
 /**
  * Indique si un nom de champ désigne une donnée sensible (casse, tirets et
@@ -56,7 +54,7 @@ const ERREURS_RECOPIANT_LE_CORPS = Object.freeze(
  * @returns `true` si la valeur du champ doit être masquée.
  */
 export function isChampSensible(nom: string): boolean {
-  const normalise = nom.toLowerCase().replace(/[-_\s]/gu, "");
+  const normalise = nom.toLowerCase().replace(/[-_\s]/gu, '');
   if (NOMS_SENSIBLES.has(normalise)) {
     return true;
   }
@@ -86,19 +84,14 @@ function enfant(parcours: Parcours): Parcours {
   return { vus: parcours.vus, profondeur: parcours.profondeur + 1 };
 }
 
-function isEnregistrementSimple(
-  valeur: object,
-): valeur is Readonly<Record<string, unknown>> {
+function isEnregistrementSimple(valeur: object): valeur is Readonly<Record<string, unknown>> {
   const prototype: unknown = Object.getPrototypeOf(valeur);
   return prototype === Object.prototype || prototype === null;
 }
 
-function masquerErreur(
-  erreur: Error,
-  parcours: Parcours,
-): Readonly<Record<string, unknown>> {
+function masquerErreur(erreur: Error, parcours: Parcours): Readonly<Record<string, unknown>> {
   const champs = erreur as unknown as Readonly<Record<string, unknown>>;
-  const type = typeof champs["type"] === "string" ? champs["type"] : undefined;
+  const type = typeof champs['type'] === 'string' ? champs['type'] : undefined;
   const recopieCorps =
     ERREURS_RECOPIANT_LE_CORPS.has(erreur.name) ||
     (type !== undefined && ERREURS_RECOPIANT_LE_CORPS.has(type));
@@ -117,17 +110,13 @@ function masquerEnregistrement(
 ): Readonly<Record<string, unknown>> {
   const copie: Record<string, unknown> = {};
   for (const [cle, valeur] of Object.entries(objet)) {
-    copie[cle] = isChampSensible(cle)
-      ? MARQUE_MASQUAGE
-      : masquerValeur(valeur, enfant(parcours));
+    copie[cle] = isChampSensible(cle) ? MARQUE_MASQUAGE : masquerValeur(valeur, enfant(parcours));
   }
   return Object.freeze(copie);
 }
 
 function masquerDate(valeur: Date): string {
-  return Number.isNaN(valeur.getTime())
-    ? "[Date invalide]"
-    : valeur.toISOString();
+  return Number.isNaN(valeur.getTime()) ? '[Date invalide]' : valeur.toISOString();
 }
 
 function isBinaire(valeur: object): boolean {
@@ -137,9 +126,7 @@ function isBinaire(valeur: object): boolean {
 function masquerInstance(valeur: object, parcours: Parcours): unknown {
   if (Array.isArray(valeur)) {
     return Object.freeze(
-      valeur.map((element: unknown) =>
-        masquerValeur(element, enfant(parcours)),
-      ),
+      valeur.map((element: unknown) => masquerValeur(element, enfant(parcours))),
     );
   }
   if (valeur instanceof Error) {
@@ -149,7 +136,7 @@ function masquerInstance(valeur: object, parcours: Parcours): unknown {
     return masquerDate(valeur);
   }
   if (isBinaire(valeur)) {
-    return "[Binaire]";
+    return '[Binaire]';
   }
   if (valeur instanceof Map) {
     const entrees = [...(valeur as Map<unknown, unknown>).entries()];
@@ -161,35 +148,32 @@ function masquerInstance(valeur: object, parcours: Parcours): unknown {
   if (valeur instanceof Set) {
     return masquerValeur([...valeur], parcours);
   }
-  return masquerEnregistrement(
-    isEnregistrementSimple(valeur) ? valeur : { ...valeur },
-    parcours,
-  );
+  return masquerEnregistrement(isEnregistrementSimple(valeur) ? valeur : { ...valeur }, parcours);
 }
 
 function masquerObjet(valeur: object, parcours: Parcours): unknown {
   if (parcours.vus.has(valeur)) {
-    return "[Circulaire]";
+    return '[Circulaire]';
   }
   parcours.vus.add(valeur);
   return masquerInstance(valeur, parcours);
 }
 
 function masquerValeur(valeur: unknown, parcours: Parcours): unknown {
-  if (typeof valeur === "string") {
+  if (typeof valeur === 'string') {
     return masquerTexte(valeur);
   }
-  if (typeof valeur === "function" || typeof valeur === "symbol") {
+  if (typeof valeur === 'function' || typeof valeur === 'symbol') {
     return `[${typeof valeur}]`;
   }
-  if (typeof valeur === "bigint") {
+  if (typeof valeur === 'bigint') {
     return valeur.toString();
   }
-  if (valeur === null || typeof valeur !== "object") {
+  if (valeur === null || typeof valeur !== 'object') {
     return valeur;
   }
   if (parcours.profondeur >= PROFONDEUR_MAX_MASQUAGE) {
-    return "[Profondeur maximale]";
+    return '[Profondeur maximale]';
   }
   return masquerObjet(valeur, parcours);
 }

@@ -12,13 +12,10 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { ROLES_COMPTE } from "../constants/role.constants.js";
-import {
-  schemaChoixConsentement,
-  schemaClassementSports,
-} from "./profile.schema.js";
+import { ROLES_COMPTE } from '../constants/role.constants.js';
+import { schemaChoixConsentement, schemaClassementSports } from './profile.schema.js';
 
 /** Longueur maximale d'une adresse électronique (MPD `compte.email VARCHAR(254)`). */
 const LONGUEUR_MAX_IDENTIFIANT = 254;
@@ -30,11 +27,10 @@ const LONGUEUR_MAX_MOT_DE_PASSE = 1024;
 const LONGUEUR_MAX_JETON = 512;
 
 /** Message de refus d'un identifiant invalide. */
-const MESSAGE_IDENTIFIANT =
-  "L'identifiant doit être une adresse électronique valide.";
+const MESSAGE_IDENTIFIANT = "L'identifiant doit être une adresse électronique valide.";
 
 /** Message de refus d'un mot de passe absent. */
-const MESSAGE_MOT_DE_PASSE_REQUIS = "Le mot de passe est obligatoire.";
+const MESSAGE_MOT_DE_PASSE_REQUIS = 'Le mot de passe est obligatoire.';
 
 /** Identifiant du compte : adresse électronique, non modifiable en v1 (`SPEC-AUTH-01`). */
 export const schemaIdentifiantCompte = z
@@ -55,7 +51,7 @@ export const schemaMotDePasseSaisi = z
   })
   .min(1, { message: MESSAGE_MOT_DE_PASSE_REQUIS })
   .max(LONGUEUR_MAX_MOT_DE_PASSE, {
-    message: "Le mot de passe est trop long.",
+    message: 'Le mot de passe est trop long.',
   });
 
 /** Règles de robustesse du mot de passe, issues du paramétrage technique (`SPEC-AUTH-04`). */
@@ -83,7 +79,7 @@ export function creerSchemaMotDePasseRobuste(
     })
     .min(longueurMinimale, { message: messageRobustesse })
     .max(LONGUEUR_MAX_MOT_DE_PASSE, {
-      message: "Le mot de passe est trop long.",
+      message: 'Le mot de passe est trop long.',
     });
 }
 
@@ -98,8 +94,7 @@ const schemaAttestationAge = z.literal(true, {
 /** Acceptation des conditions générales d'utilisation, obligatoire (`SPEC-AUTH-01` AC-2). */
 const schemaAcceptationCgu = z.literal(true, {
   errorMap: () => ({
-    message:
-      "L'acceptation des conditions générales d'utilisation (CGU) est obligatoire.",
+    message: "L'acceptation des conditions générales d'utilisation (CGU) est obligatoire.",
   }),
 });
 
@@ -112,9 +107,7 @@ const schemaAcceptationCgu = z.literal(true, {
  * @returns Schéma Zod de la demande d'inscription.
  * @throws {ZodError} Si `regles` ne respecte pas `schemaReglesMotDePasse`.
  */
-export function creerSchemaInscription(
-  regles: Readonly<z.infer<typeof schemaReglesMotDePasse>>,
-) {
+export function creerSchemaInscription(regles: Readonly<z.infer<typeof schemaReglesMotDePasse>>) {
   return z.object({
     identifiant: schemaIdentifiantCompte,
     motDePasse: creerSchemaMotDePasseRobuste(regles),
@@ -137,8 +130,7 @@ export const schemaDemandeReinitialisation = z.object({
 });
 
 /** Message de refus d'un lien de réinitialisation illisible. */
-const MESSAGE_JETON =
-  "Lien de réinitialisation invalide ou expiré : refaites une demande.";
+const MESSAGE_JETON = 'Lien de réinitialisation invalide ou expiré : refaites une demande.';
 
 /** Jeton de réinitialisation transmis par le lien (base64url). */
 export const schemaJetonReinitialisation = z
@@ -167,11 +159,10 @@ export function creerSchemaConfirmationReinitialisation(
     })
     .refine(
       (demande) =>
-        demande.motDePasse === undefined ||
-        demande.motDePasse === demande.nouveauMotDePasse,
+        demande.motDePasse === undefined || demande.motDePasse === demande.nouveauMotDePasse,
       {
-        message: "La ressaisie ne correspond pas au nouveau mot de passe.",
-        path: ["motDePasse"],
+        message: 'La ressaisie ne correspond pas au nouveau mot de passe.',
+        path: ['motDePasse'],
       },
     );
 }
@@ -213,12 +204,12 @@ export const schemaSessionOuverte = z.object({
     .array(z.enum(ROLES_COMPTE))
     .min(1)
     .refine((roles) => new Set(roles).size === roles.length, {
-      message: "Rôle en double.",
+      message: 'Rôle en double.',
     }),
 });
 
 /** État de session : réponse de `GET /api/session`. */
-export const schemaEtatSession = z.discriminatedUnion("connecte", [
+export const schemaEtatSession = z.discriminatedUnion('connecte', [
   schemaSessionAbsente,
   schemaSessionOuverte,
 ]);

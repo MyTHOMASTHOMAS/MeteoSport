@@ -4,18 +4,15 @@
  *
  * @packageDocumentation
  */
-import type {
-  AlerteAdmin,
-  DemandeAlerte,
-} from "@meteosport/shared/types/admin.types.js";
-import { type FormEvent, type JSX, useState } from "react";
+import type { AlerteAdmin, DemandeAlerte } from '@meteosport/shared/types/admin.types.js';
+import { type FormEvent, type JSX, useState } from 'react';
 
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { Card } from "../../ui/card.js";
-import { CheckboxField } from "../../ui/checkbox-field.js";
-import { TextField } from "../../ui/text-field.js";
-import styles from "./admin-features.module.css";
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { Card } from '../../ui/card.js';
+import { CheckboxField } from '../../ui/checkbox-field.js';
+import { TextField } from '../../ui/text-field.js';
+import styles from './admin-features.module.css';
 
 /** Propriétés du composant {@link AdminAlertForm}. */
 export interface AdminAlertFormProps {
@@ -26,10 +23,7 @@ export interface AdminAlertFormProps {
   /** Message d'erreur serveur éventuel. */
   readonly erreur?: string | null;
   /** Callback de soumission du formulaire. */
-  readonly onSoumettre: (
-    corps: DemandeAlerte,
-    alerteId?: string,
-  ) => Promise<void> | void;
+  readonly onSoumettre: (corps: DemandeAlerte, alerteId?: string) => Promise<void> | void;
   /** Callback d'annulation en mode édition. */
   readonly onAnnuler?: () => void;
 }
@@ -41,8 +35,7 @@ interface ErreursAlerte {
   readonly expireLe?: string;
 }
 
-const MOTIF_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const MOTIF_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const LONGUEUR_MAX_CONTENU = 2000;
 
 function validerDatesAlerte(
@@ -56,18 +49,14 @@ function validerDatesAlerte(
 
   const debutMs = debutTrim.length > 0 ? Date.parse(debutTrim) : null;
   if (debutTrim.length > 0 && Number.isNaN(debutMs)) {
-    erreurs.debut = "Date de début ISO invalide.";
+    erreurs.debut = 'Date de début ISO invalide.';
   }
 
   if (!isSansEcheance) {
     const expireMs = Date.parse(expireTrim);
     if (expireTrim.length === 0 || Number.isNaN(expireMs)) {
       erreurs.expireLe = "Date d'échéance ISO invalide.";
-    } else if (
-      debutMs !== null &&
-      !Number.isNaN(debutMs) &&
-      expireMs <= debutMs
-    ) {
+    } else if (debutMs !== null && !Number.isNaN(debutMs) && expireMs <= debutMs) {
       erreurs.expireLe = "L'échéance doit suivre le début de l'alerte.";
     }
   }
@@ -89,17 +78,13 @@ function validerFormulaireAlerte(saisie: {
   } = {};
 
   if (saisie.activiteIds.length === 0) {
-    erreurs.activiteIds = "Une alerte est rattachée à au moins une activité.";
+    erreurs.activiteIds = 'Une alerte est rattachée à au moins une activité.';
   }
   if (saisie.contenu.trim().length > LONGUEUR_MAX_CONTENU) {
-    erreurs.contenu = "Le contenu ne doit pas dépasser 2000 caractères.";
+    erreurs.contenu = 'Le contenu ne doit pas dépasser 2000 caractères.';
   }
 
-  const errDates = validerDatesAlerte(
-    saisie.debut,
-    saisie.expireLe,
-    saisie.sansEcheance,
-  );
+  const errDates = validerDatesAlerte(saisie.debut, saisie.expireLe, saisie.sansEcheance);
   if (errDates.debut) {
     erreurs.debut = errDates.debut;
   }
@@ -123,38 +108,34 @@ export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
   const [activiteIds, setActiviteIds] = useState<readonly string[]>(
     initiale ? [...initiale.activiteIds] : [],
   );
-  const [nouvelId, setNouvelId] = useState("");
+  const [nouvelId, setNouvelId] = useState('');
   const [erreurId, setErreurId] = useState<string | undefined>(undefined);
-  const [contenu, setContenu] = useState(initiale?.contenu ?? "");
-  const [debut, setDebut] = useState(initiale?.debut ?? "");
-  const [sansEcheance, setSansEcheance] = useState(
-    initiale ? initiale.expireLe === null : true,
-  );
-  const [expireLe, setExpireLe] = useState(initiale?.expireLe ?? "");
+  const [contenu, setContenu] = useState(initiale?.contenu ?? '');
+  const [debut, setDebut] = useState(initiale?.debut ?? '');
+  const [sansEcheance, setSansEcheance] = useState(initiale ? initiale.expireLe === null : true);
+  const [expireLe, setExpireLe] = useState(initiale?.expireLe ?? '');
   const [erreurs, setErreurs] = useState<ErreursAlerte>({});
 
   function handleAjouterActivite(): void {
     const idTrim = nouvelId.trim();
     if (!MOTIF_UUID.test(idTrim)) {
-      setErreurId("Identifiant UUID invalide.");
+      setErreurId('Identifiant UUID invalide.');
       return;
     }
     if (activiteIds.includes(idTrim)) {
-      setErreurId("Cette activité est déjà rattachée.");
+      setErreurId('Cette activité est déjà rattachée.');
       return;
     }
     setErreurId(undefined);
     setActiviteIds((prev) => [...prev, idTrim]);
-    setNouvelId("");
+    setNouvelId('');
   }
 
   function handleRetirerActivite(idCible: string): void {
     setActiviteIds((prev) => prev.filter((id) => id !== idCible));
   }
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const validation = validerFormulaireAlerte({
       activiteIds,
@@ -172,20 +153,14 @@ export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
       activiteIds: [...activiteIds],
       expireLe: sansEcheance ? null : new Date(expireLe.trim()).toISOString(),
       contenu: contenu.trim(),
-      ...(debut.trim().length > 0
-        ? { debut: new Date(debut.trim()).toISOString() }
-        : {}),
+      ...(debut.trim().length > 0 ? { debut: new Date(debut.trim()).toISOString() } : {}),
     };
 
     await props.onSoumettre(corps, initiale?.id);
   }
 
   return (
-    <Card
-      title={
-        initiale ? "Modifier une alerte" : "Créer une alerte d'administration"
-      }
-    >
+    <Card title={initiale ? 'Modifier une alerte' : "Créer une alerte d'administration"}>
       <form
         className={styles.form}
         onSubmit={(event) => {
@@ -194,9 +169,7 @@ export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
         noValidate
         data-testid="admin-alert-form"
       >
-        {props.erreur ? (
-          <AlertBanner tone="danger">{props.erreur}</AlertBanner>
-        ) : null}
+        {props.erreur ? <AlertBanner tone="danger">{props.erreur}</AlertBanner> : null}
 
         <div className={styles.inlineAddRow}>
           <div className={styles.inlineAddField}>
@@ -208,11 +181,7 @@ export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
               error={erreurId ?? erreurs.activiteIds}
             />
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleAjouterActivite}
-          >
+          <Button type="button" variant="secondary" onClick={handleAjouterActivite}>
             Ajouter
           </Button>
         </div>
@@ -276,7 +245,7 @@ export function AdminAlertForm(props: AdminAlertFormProps): JSX.Element {
         <div className={styles.actionsRow}>
           <Button type="submit" isDisabled={props.isEnCours}>
             {props.isEnCours
-              ? "Enregistrement..."
+              ? 'Enregistrement...'
               : initiale
                 ? "Mettre à jour l'alerte"
                 : "Créer l'alerte"}

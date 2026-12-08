@@ -73,16 +73,13 @@ function radians(degres: number): number {
  * @returns Le point inchangé.
  * @throws {RangeError} Si le point est absent ou ses coordonnées hors bornes.
  */
-function pointValide(
-  point: Readonly<PointGeographique>,
-  nom: string,
-): PointGeographique {
-  if (typeof point !== "object" || point === null) {
+function pointValide(point: Readonly<PointGeographique>, nom: string): PointGeographique {
+  if (typeof point !== 'object' || point === null) {
     throw new RangeError(`${nom} : point { lat, lon } attendu`);
   }
   const { lat, lon } = point;
-  const latOk = typeof lat === "number" && Math.abs(lat) <= 90;
-  const lonOk = typeof lon === "number" && Math.abs(lon) <= 180;
+  const latOk = typeof lat === 'number' && Math.abs(lat) <= 90;
+  const lonOk = typeof lon === 'number' && Math.abs(lon) <= 180;
   if (!latOk || !lonOk) {
     throw new RangeError(`${nom} : coordonnées WGS 84 invalides`);
   }
@@ -96,17 +93,12 @@ function pointValide(
  * @param b - Second point.
  * @returns La distance en mètres.
  */
-function distanceHaversine(
-  a: Readonly<PointGeographique>,
-  b: Readonly<PointGeographique>,
-): number {
+function distanceHaversine(a: Readonly<PointGeographique>, b: Readonly<PointGeographique>): number {
   const dLat = radians(b.lat - a.lat);
   const dLon = radians(b.lon - a.lon);
   const h =
     Math.sin(dLat / 2) ** 2 +
-    Math.cos(radians(a.lat)) *
-      Math.cos(radians(b.lat)) *
-      Math.sin(dLon / 2) ** 2;
+    Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(dLon / 2) ** 2;
   return 2 * RAYON_MOYEN_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
@@ -139,31 +131,18 @@ function reduirePaire(
  * @param lambda - Écart de longitude sur la sphère auxiliaire.
  * @returns Les grandeurs de l'itération, dont la nouvelle valeur de lambda.
  */
-function iterationVincenty(
-  p: Readonly<PaireReduite>,
-  lambda: number,
-): EtatVincenty {
+function iterationVincenty(p: Readonly<PaireReduite>, lambda: number): EtatVincenty {
   const sinL = Math.sin(lambda);
   const cosL = Math.cos(lambda);
-  const sinSigma = Math.hypot(
-    p.cosU2 * sinL,
-    p.cosU1 * p.sinU2 - p.sinU1 * p.cosU2 * cosL,
-  );
+  const sinSigma = Math.hypot(p.cosU2 * sinL, p.cosU1 * p.sinU2 - p.sinU1 * p.cosU2 * cosL);
   const cosSigma = p.sinU1 * p.sinU2 + p.cosU1 * p.cosU2 * cosL;
   const sigma = Math.atan2(sinSigma, cosSigma);
   const sinAlpha = sinSigma === 0 ? 0 : (p.cosU1 * p.cosU2 * sinL) / sinSigma;
   const cos2Alpha = 1 - sinAlpha * sinAlpha;
-  const cos2SigmaM =
-    cos2Alpha === 0 ? 0 : cosSigma - (2 * p.sinU1 * p.sinU2) / cos2Alpha;
-  const c =
-    (APLATISSEMENT / 16) *
-    cos2Alpha *
-    (4 + APLATISSEMENT * (4 - 3 * cos2Alpha));
+  const cos2SigmaM = cos2Alpha === 0 ? 0 : cosSigma - (2 * p.sinU1 * p.sinU2) / cos2Alpha;
+  const c = (APLATISSEMENT / 16) * cos2Alpha * (4 + APLATISSEMENT * (4 - 3 * cos2Alpha));
   const correction =
-    sigma +
-    c *
-      sinSigma *
-      (cos2SigmaM + c * cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM));
+    sigma + c * sinSigma * (cos2SigmaM + c * cosSigma * (-1 + 2 * cos2SigmaM * cos2SigmaM));
   const nouveauLambda = p.l + (1 - c) * APLATISSEMENT * sinAlpha * correction;
   return {
     sinSigma,
@@ -185,18 +164,12 @@ function longueurGeodesique(e: Readonly<EtatVincenty>): number {
   const a2 = DEMI_GRAND_AXE_M * DEMI_GRAND_AXE_M;
   const b2 = DEMI_PETIT_AXE_M * DEMI_PETIT_AXE_M;
   const uCarre = (e.cos2Alpha * (a2 - b2)) / b2;
-  const coefA =
-    1 +
-    (uCarre / 16384) * (4096 + uCarre * (-768 + uCarre * (320 - 175 * uCarre)));
-  const coefB =
-    (uCarre / 1024) * (256 + uCarre * (-128 + uCarre * (74 - 47 * uCarre)));
+  const coefA = 1 + (uCarre / 16384) * (4096 + uCarre * (-768 + uCarre * (320 - 175 * uCarre)));
+  const coefB = (uCarre / 1024) * (256 + uCarre * (-128 + uCarre * (74 - 47 * uCarre)));
   const c2 = e.cos2SigmaM * e.cos2SigmaM;
   const terme =
     e.cosSigma * (-1 + 2 * c2) -
-    (coefB / 6) *
-      e.cos2SigmaM *
-      (-3 + 4 * e.sinSigma * e.sinSigma) *
-      (-3 + 4 * c2);
+    (coefB / 6) * e.cos2SigmaM * (-3 + 4 * e.sinSigma * e.sinSigma) * (-3 + 4 * c2);
   const deltaSigma = coefB * e.sinSigma * (e.cos2SigmaM + (coefB / 4) * terme);
   return DEMI_PETIT_AXE_M * coefA * (e.sigma - deltaSigma);
 }
@@ -213,8 +186,8 @@ export function distanceGeodesique(
   a: Readonly<PointGeographique>,
   b: Readonly<PointGeographique>,
 ): number {
-  const pa = pointValide(a, "a");
-  const pb = pointValide(b, "b");
+  const pa = pointValide(a, 'a');
+  const pb = pointValide(b, 'b');
   const paire = reduirePaire(pa, pb);
   let etat = iterationVincenty(paire, paire.l);
   for (let i = 0; i < ITERATIONS_MAX; i += 1) {
@@ -238,9 +211,7 @@ export function distanceGeodesique(
  * @returns La longueur en mètres (0 pour moins de deux points).
  * @throws {RangeError} Si un point est absent ou hors bornes WGS 84.
  */
-export function longueurPolyligne(
-  points: readonly PointGeographique[],
-): number {
+export function longueurPolyligne(points: readonly PointGeographique[]): number {
   const valides = points.map((point, i) => pointValide(point, `points[${i}]`));
   let total = 0;
   for (let i = 1; i < valides.length; i += 1) {

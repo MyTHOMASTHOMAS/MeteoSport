@@ -5,11 +5,11 @@
  *
  * @packageDocumentation
  */
-import type { TypeZone } from "@meteosport/shared/constants/weather.constants.js";
-import type { MultiPolygone } from "@meteosport/shared/types/common.types.js";
+import type { TypeZone } from '@meteosport/shared/constants/weather.constants.js';
+import type { MultiPolygone } from '@meteosport/shared/types/common.types.js';
 
-import type { AccesBdd } from "../../types/database.types.js";
-import type { ZoneMeteoStockee } from "../../types/weather-repository.types.js";
+import type { AccesBdd } from '../../types/database.types.js';
+import type { ZoneMeteoStockee } from '../../types/weather-repository.types.js';
 
 /** Sous-dépôt de lecture des zones météo en base. */
 export interface DepotZonesMeteo {

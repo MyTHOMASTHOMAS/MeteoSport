@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import {
   abonnerConnectivite,
@@ -12,8 +12,8 @@ import {
   obtenirEtatConnectivite,
   reessayer as reessayerService,
   verifierSante as verifierSanteService,
-} from "../services/connectivity.service.js";
-import type { StatutConnectivite } from "../types/connectivity.types.js";
+} from '../services/connectivity.service.js';
+import type { StatutConnectivite } from '../types/connectivity.types.js';
 
 /** Interface publique retournée par `useConnectivity`. */
 export interface EtatHookConnectivite {
@@ -74,9 +74,9 @@ export function useConnectivity(onReprise?: () => void): EtatHookConnectivite {
   return {
     statut: etat.statut,
     dernierControleIso: etat.dernierControleIso,
-    isEnLigne: etat.statut === "en_ligne",
-    isHorsConnexion: etat.statut === "hors_connexion",
-    isServiceIndisponible: etat.statut === "service_indisponible",
+    isEnLigne: etat.statut === 'en_ligne',
+    isHorsConnexion: etat.statut === 'hors_connexion',
+    isServiceIndisponible: etat.statut === 'service_indisponible',
     isVerificationEnCours,
     reessayer,
     verifierSante,

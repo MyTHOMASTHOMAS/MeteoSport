@@ -5,14 +5,14 @@
  *
  * @packageDocumentation
  */
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import {
   abonnerInstallation,
   declencherInstallation,
   initialiserInstallationPwa,
   obtenirEtatInstallation,
-} from "../services/installation.service.js";
+} from '../services/installation.service.js';
 
 /** Interface publique retournée par `useInstallPrompt`. */
 export interface EtatHookInstallation {

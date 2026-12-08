@@ -16,25 +16,22 @@ import {
   TYPE_DONNEE_TEMPERATURE,
   TYPE_DONNEE_VIGILANCE,
   type MotifIndisponibiliteMeteo,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { SentierItineraire } from "@meteosport/shared/types/itinerary.types.js";
-import type { IndisponibiliteSecteur } from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { SentierItineraire } from '@meteosport/shared/types/itinerary.types.js';
+import type { IndisponibiliteSecteur } from '@meteosport/shared/types/weather.types.js';
 
-import {
-  formulerMessageIndisponibilite,
-  formulerMessagePanne,
-} from "../../domain/meteo/index.js";
-import type { SentierStocke } from "../../types/referential-repository.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import type { ResultatEvaluationItineraire } from "../calc/itinerary-assessment.service.js";
-import { etatDeFraicheur } from "../meteo/weather-read-format.service.js";
-import type { PassageTrajetEtendu } from "./trail-zone-troncons.service.js";
+import { formulerMessageIndisponibilite, formulerMessagePanne } from '../../domain/meteo/index.js';
+import type { SentierStocke } from '../../types/referential-repository.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import type { ResultatEvaluationItineraire } from '../calc/itinerary-assessment.service.js';
+import { etatDeFraicheur } from '../meteo/weather-read-format.service.js';
+import type { PassageTrajetEtendu } from './trail-zone-troncons.service.js';
 import {
   ajouterIndisposEtatsSentiers,
   ajouterIndisposHorsZone,
   dateProducteurReunion,
   sentiersDeZone,
-} from "./trail-indisponibilites-zones.service.js";
+} from './trail-indisponibilites-zones.service.js';
 
 /** Paramètres de construction des indisponibilités d'un trajet. */
 export interface EntreeIndisponibilitesTrajet {
@@ -44,9 +41,7 @@ export interface EntreeIndisponibilitesTrajet {
   readonly sentiersParId: ReadonlyMap<string, SentierStocke>;
   readonly sentiersItineraire: readonly SentierItineraire[];
   readonly evaluation: ResultatEvaluationItineraire;
-  readonly depotMeteo: Partial<
-    Pick<DepotMeteo, "estEnPanne" | "estPlafondAtteint">
-  >;
+  readonly depotMeteo: Partial<Pick<DepotMeteo, 'estEnPanne' | 'estPlafondAtteint'>>;
   readonly sourceEauDisponible: boolean;
 }
 
@@ -62,44 +57,31 @@ async function construireIndispoPrevisionZone(
   zoneId: string,
 ): Promise<IndisponibiliteSecteur | null> {
   const prevZones = entree.evaluation.etatZones?.previsionsParZone ?? {};
-  const passagesZone = entree.evaluation.passages.filter(
-    (p) => p.zoneId === zoneId,
-  );
-  const indispoPassage = passagesZone.find(
-    (p) => !p.disponible || p.indisponible,
-  );
+  const passagesZone = entree.evaluation.passages.filter((p) => p.zoneId === zoneId);
+  const indispoPassage = passagesZone.find((p) => !p.disponible || p.indisponible);
   const [enPanne, plafond] = await Promise.all([
-    entree.depotMeteo.estEnPanne?.("previsions", zoneId) ??
-      Promise.resolve(false),
-    entree.depotMeteo.estPlafondAtteint?.("previsions", zoneId) ??
-      Promise.resolve(false),
+    entree.depotMeteo.estEnPanne?.('previsions', zoneId) ?? Promise.resolve(false),
+    entree.depotMeteo.estPlafondAtteint?.('previsions', zoneId) ?? Promise.resolve(false),
   ]);
   if (!indispoPassage && !(enPanne && !plafond)) {
     return null;
   }
   const nomZone = entree.nomsZone.get(zoneId) ?? zoneId;
-  const dependants = sentiersDeZone(
-    zoneId,
-    entree.passages,
-    entree.sentiersParId,
-  );
+  const dependants = sentiersDeZone(zoneId, entree.passages, entree.sentiersParId);
   const secteur = {
     type: SECTEUR_ZONE,
     id: zoneId,
     nom: nomZone,
     portion: null,
   };
-  const brutMaj =
-    indispoPassage?.dateMiseAJour ?? prevZones[zoneId]?.dateMiseAJour;
-  const dateMaj = dateProducteurReunion(
-    brutMaj instanceof Date ? brutMaj.toISOString() : brutMaj,
-  );
+  const brutMaj = indispoPassage?.dateMiseAJour ?? prevZones[zoneId]?.dateMiseAJour;
+  const dateMaj = dateProducteurReunion(brutMaj instanceof Date ? brutMaj.toISOString() : brutMaj);
   if (!indispoPassage) {
     return {
       typeDonnee: TYPE_DONNEE_TEMPERATURE,
       secteur,
       motif: MOTIF_METEO_SOURCE_INDISPONIBLE,
-      message: formulerMessagePanne("previsions", {
+      message: formulerMessagePanne('previsions', {
         type: SECTEUR_ZONE,
         nom: nomZone,
         dependants,
@@ -109,15 +91,15 @@ async function construireIndispoPrevisionZone(
   }
   const motif = indispoPassage.motif ?? MOTIF_METEO_SOURCE_INDISPONIBLE;
   const msgBase = formulerMessageIndisponibilite({
-    typeDonnee: "previsions",
+    typeDonnee: 'previsions',
     secteur: { type: SECTEUR_ZONE, nom: nomZone, dependants },
     motif,
   });
-  const suffixe = motif === MOTIF_METEO_PERIMEE ? " (donnée périmée)" : "";
+  const suffixe = motif === MOTIF_METEO_PERIMEE ? ' (donnée périmée)' : '';
   const panneTexte =
     enPanne && !plafond
-      ? ` ${formulerMessagePanne("previsions", { type: SECTEUR_ZONE, nom: nomZone })}`
-      : "";
+      ? ` ${formulerMessagePanne('previsions', { type: SECTEUR_ZONE, nom: nomZone })}`
+      : '';
   return {
     typeDonnee: TYPE_DONNEE_TEMPERATURE,
     secteur,
@@ -174,11 +156,11 @@ function construireIndispoVigilanceZone(
     secteur: { type: SECTEUR_ZONE, nom: nomZone, dependants },
     motif,
   });
-  const suffixe = etat === ETAT_FRAICHEUR_PERIMEE ? " (donnée périmée)" : "";
+  const suffixe = etat === ETAT_FRAICHEUR_PERIMEE ? ' (donnée périmée)' : '';
   const panneTxt =
     vigZone.enPanne && !vigZone.plafondAtteint
       ? ` ${formulerMessagePanne(TYPE_DONNEE_VIGILANCE, { type: SECTEUR_ZONE, nom: nomZone })}`
-      : "";
+      : '';
   return {
     typeDonnee: TYPE_DONNEE_VIGILANCE,
     secteur,
@@ -202,11 +184,7 @@ export async function construireIndisponibilitesTrajet(
   readonly messagePointsEau: string | null;
 }> {
   const indisponibilites: IndisponibiliteSecteur[] = [];
-  ajouterIndisposHorsZone(
-    entree.passages,
-    entree.sentiersParId,
-    indisponibilites,
-  );
+  ajouterIndisposHorsZone(entree.passages, entree.sentiersParId, indisponibilites);
 
   const vigsZones = entree.evaluation.etatZones?.vigilancesParZone ?? {};
   for (const zoneId of entree.zoneIds) {
@@ -235,7 +213,7 @@ export async function construireIndisponibilitesTrajet(
   if (!entree.sourceEauDisponible && entree.sentiersItineraire.length > 0) {
     const noms = entree.sentiersItineraire.map((s) => s.nom);
     messagePointsEau = formulerMessageIndisponibilite({
-      typeDonnee: "points_eau",
+      typeDonnee: 'points_eau',
       secteur: {
         type: SECTEUR_SENTIER,
         nom: noms[0]!,

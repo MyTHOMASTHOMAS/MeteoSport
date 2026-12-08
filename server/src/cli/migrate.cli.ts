@@ -9,15 +9,9 @@
  *
  * @packageDocumentation
  */
-import { urlRequise } from "../config/env-fields.config.js";
-import {
-  executerMigrations,
-  type SensMigration,
-} from "../libs/db/migration-runner.lib.js";
-import {
-  lireEnvironnementBrut,
-  lireRepertoireCourant,
-} from "../libs/env/env-reader.lib.js";
+import { urlRequise } from '../config/env-fields.config.js';
+import { executerMigrations, type SensMigration } from '../libs/db/migration-runner.lib.js';
+import { lireEnvironnementBrut, lireRepertoireCourant } from '../libs/env/env-reader.lib.js';
 
 /** Options d'exécution de la commande de migration. */
 export interface OptionsCliMigration {
@@ -37,11 +31,10 @@ export interface OptionsCliMigration {
  */
 function resoudreUrlBdd(): string {
   const env = lireEnvironnementBrut();
-  const analyse = urlRequise("DATABASE_URL").safeParse(env.DATABASE_URL);
+  const analyse = urlRequise('DATABASE_URL').safeParse(env.DATABASE_URL);
   if (!analyse.success) {
     throw new Error(
-      analyse.error.issues[0]?.message ??
-        "Variable d'environnement DATABASE_URL invalide.",
+      analyse.error.issues[0]?.message ?? "Variable d'environnement DATABASE_URL invalide.",
     );
   }
   return analyse.data;
@@ -57,10 +50,8 @@ function resoudreDossierMigrations(dossierExplicite?: string): string {
   if (dossierExplicite !== undefined && dossierExplicite.trim().length > 0) {
     return dossierExplicite.trim();
   }
-  const cwd = lireRepertoireCourant().replaceAll("\\", "/");
-  return cwd.endsWith("/server")
-    ? `${cwd}/migrations`
-    : `${cwd}/server/migrations`;
+  const cwd = lireRepertoireCourant().replaceAll('\\', '/');
+  return cwd.endsWith('/server') ? `${cwd}/migrations` : `${cwd}/server/migrations`;
 }
 
 /**
@@ -73,7 +64,7 @@ function resoudreDossierMigrations(dossierExplicite?: string): string {
 function lireNombrePositif(brut: string | undefined): number {
   const parsed = brut !== undefined ? Number(brut) : Number.NaN;
   if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error("Option --count : entier strictement positif attendu.");
+    throw new Error('Option --count : entier strictement positif attendu.');
   }
   return parsed;
 }
@@ -87,7 +78,7 @@ function lireNombrePositif(brut: string | undefined): number {
  */
 function lireDossierObligatoire(brut: string | undefined): string {
   if (brut === undefined || brut.trim().length === 0) {
-    throw new Error("Option --dir : chemin de dossier attendu.");
+    throw new Error('Option --dir : chemin de dossier attendu.');
   }
   return brut;
 }
@@ -99,30 +90,28 @@ function lireDossierObligatoire(brut: string | undefined): string {
  * @returns Options typées de migration.
  * @throws {Error} Si un argument ou une option est invalide.
  */
-export function analyserArgumentsMigration(
-  args: readonly string[],
-): OptionsCliMigration {
-  let sens: SensMigration = "up";
+export function analyserArgumentsMigration(args: readonly string[]): OptionsCliMigration {
+  let sens: SensMigration = 'up';
   let nombre: number | undefined;
   let dossierMigrations: string | undefined;
 
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
-    if (arg === "up" || arg === "down") {
+    if (arg === 'up' || arg === 'down') {
       sens = arg;
       continue;
     }
-    if (arg === "--count") {
+    if (arg === '--count') {
       nombre = lireNombrePositif(args[i + 1]);
       i += 1;
       continue;
     }
-    if (arg === "--dir") {
+    if (arg === '--dir') {
       dossierMigrations = lireDossierObligatoire(args[i + 1]);
       i += 1;
       continue;
     }
-    throw new Error(`Argument inconnu : ${arg ?? ""}`);
+    throw new Error(`Argument inconnu : ${arg ?? ''}`);
   }
 
   return Object.freeze({ sens, nombre, dossierMigrations });
@@ -139,9 +128,7 @@ export async function executerCliMigrations(
   options: OptionsCliMigration = {},
 ): Promise<readonly string[]> {
   const urlConnexion = resoudreUrlBdd();
-  const dossierMigrations = resoudreDossierMigrations(
-    options.dossierMigrations,
-  );
+  const dossierMigrations = resoudreDossierMigrations(options.dossierMigrations);
   return executerMigrations({
     urlConnexion,
     dossierMigrations,
@@ -156,19 +143,14 @@ export async function executerCliMigrations(
 async function main(): Promise<void> {
   const options = analyserArgumentsMigration(process.argv.slice(2));
   const appliquees = await executerCliMigrations(options);
-  console.log(
-    `Migrations (${options.sens ?? "up"}) terminées : ${appliquees.length} exécutée(s).`,
-  );
+  console.log(`Migrations (${options.sens ?? 'up'}) terminées : ${appliquees.length} exécutée(s).`);
   for (const nom of appliquees) {
     console.log(` - ${nom}`);
   }
 }
 
-const scriptCourant = process.argv[1]?.replaceAll("\\", "/") ?? "";
-if (
-  scriptCourant.endsWith("cli/migrate.cli.ts") ||
-  scriptCourant.endsWith("cli/migrate.cli.js")
-) {
+const scriptCourant = process.argv[1]?.replaceAll('\\', '/') ?? '';
+if (scriptCourant.endsWith('cli/migrate.cli.ts') || scriptCourant.endsWith('cli/migrate.cli.js')) {
   main().catch((erreur: unknown) => {
     const message = erreur instanceof Error ? erreur.message : String(erreur);
     console.error(`Échec de la migration : ${message}`);

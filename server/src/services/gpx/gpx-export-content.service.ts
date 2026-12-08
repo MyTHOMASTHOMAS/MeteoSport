@@ -10,23 +10,17 @@ import {
   NATURE_DATE_PRODUCTEUR,
   VIGILANCE_ROUGE,
   type NiveauVigilance,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { RappelValidation } from "@meteosport/shared/types/gpx.types.js";
-import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { RappelValidation } from '@meteosport/shared/types/gpx.types.js';
+import type { Trajet } from '@meteosport/shared/types/itinerary.types.js';
 
-import { distancePointLigne } from "../../domain/geo/index.js";
-import type {
-  RappelValidationGpx,
-  SentierDocumentGpx,
-} from "../../domain/gpx/index.js";
-import type { TraceValideSession } from "../../types/http.types.js";
-import type {
-  PointEauStocke,
-  SentierStocke,
-} from "../../types/referential-repository.types.js";
-import type { ServiceParametres } from "../config/parameters.service.js";
-import type { VerificateurSourcePointsEau } from "../../types/gpx-session.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
+import { distancePointLigne } from '../../domain/geo/index.js';
+import type { RappelValidationGpx, SentierDocumentGpx } from '../../domain/gpx/index.js';
+import type { TraceValideSession } from '../../types/http.types.js';
+import type { PointEauStocke, SentierStocke } from '../../types/referential-repository.types.js';
+import type { ServiceParametres } from '../config/parameters.service.js';
+import type { VerificateurSourcePointsEau } from '../../types/gpx-session.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
 
 const MS_PAR_JOUR = 86_400_000;
 const DEFAUT_PLAFOND_POINTS = 500;
@@ -50,7 +44,7 @@ function lireNombreParam(
   defaut: number,
 ): number {
   const val = jeu[cle];
-  return typeof val === "number" && Number.isFinite(val) ? val : defaut;
+  return typeof val === 'number' && Number.isFinite(val) ? val : defaut;
 }
 
 /**
@@ -60,7 +54,7 @@ function lireNombreParam(
  * @returns Valeur de type `Promise<ParametresExportGpx>`.
  */
 export async function chargerParametresGpx(
-  serviceParametres?: Pick<ServiceParametres, "lireJeuCourant">,
+  serviceParametres?: Pick<ServiceParametres, 'lireJeuCourant'>,
 ): Promise<ParametresExportGpx> {
   if (!serviceParametres) {
     return {
@@ -71,33 +65,23 @@ export async function chargerParametresGpx(
       ageMaxSourcePointsEauJ: DEFAUT_AGE_MAX_EAU_JOURS,
     };
   }
-  const jeu = (await serviceParametres.lireJeuCourant()) as Readonly<
-    Record<string, unknown>
-  >;
+  const jeu = (await serviceParametres.lireJeuCourant()) as Readonly<Record<string, unknown>>;
   return {
-    plafondPoints: lireNombreParam(
-      jeu,
-      "GPX.plafond_points",
-      DEFAUT_PLAFOND_POINTS,
-    ),
-    toleranceEcartM: lireNombreParam(
-      jeu,
-      "GPX.tolerance_ecart_m",
-      DEFAUT_TOLERANCE_ECART_M,
-    ),
+    plafondPoints: lireNombreParam(jeu, 'GPX.plafond_points', DEFAUT_PLAFOND_POINTS),
+    toleranceEcartM: lireNombreParam(jeu, 'GPX.tolerance_ecart_m', DEFAUT_TOLERANCE_ECART_M),
     toleranceDistancePct: lireNombreParam(
       jeu,
-      "GPX.tolerance_distance_pct",
+      'GPX.tolerance_distance_pct',
       DEFAUT_TOLERANCE_DISTANCE_PCT,
     ),
     distanceMaxPointEauM: lireNombreParam(
       jeu,
-      "CALC.distance_max_point_eau_m",
+      'CALC.distance_max_point_eau_m',
       DEFAUT_DISTANCE_MAX_EAU_M,
     ),
     ageMaxSourcePointsEauJ: lireNombreParam(
       jeu,
-      "REF.age_max_source_points_eau_j",
+      'REF.age_max_source_points_eau_j',
       DEFAUT_AGE_MAX_EAU_JOURS,
     ),
   };
@@ -117,9 +101,7 @@ export function mapperRappelRelecture(
   dateDonnee: string,
 ): RappelValidation {
   const niveau: NiveauVigilance =
-    rappel.alertePrioritaire?.niveau === VIGILANCE_ROUGE
-      ? VIGILANCE_ROUGE
-      : "orange";
+    rappel.alertePrioritaire?.niveau === VIGILANCE_ROUGE ? VIGILANCE_ROUGE : 'orange';
   return {
     verdict: rappel.verdict,
     sentiersDesactives: [...rappel.sentiersDesactives],
@@ -202,18 +184,15 @@ export async function evaluerDisponibilitePointsEau(
     | VerificateurSourcePointsEau
     | {
         readonly verifier?: VerificateurSourcePointsEau;
-        readonly estEnPanne?: DepotMeteo["estEnPanne"];
+        readonly estEnPanne?: DepotMeteo['estEnPanne'];
         readonly sentierIds?: readonly string[];
       },
 ): Promise<boolean> {
-  const opts =
-    typeof options === "function" ? { verifier: options } : (options ?? {});
+  const opts = typeof options === 'function' ? { verifier: options } : (options ?? {});
   if (opts.estEnPanne) {
     const pannes = await Promise.all([
-      opts.estEnPanne("points_eau", "*"),
-      ...(opts.sentierIds ?? []).map((id) =>
-        opts.estEnPanne!("points_eau", id),
-      ),
+      opts.estEnPanne('points_eau', '*'),
+      ...(opts.sentierIds ?? []).map((id) => opts.estEnPanne!('points_eau', id)),
     ]);
     if (pannes.some((p) => p)) {
       return true;
@@ -232,9 +211,7 @@ export async function evaluerDisponibilitePointsEau(
       return true;
     }
   }
-  return pointsProches.some((pe) =>
-    estDatePerimee(pe.sourceMajLe, maintenant, ageMaxJours),
-  );
+  return pointsProches.some((pe) => estDatePerimee(pe.sourceMajLe, maintenant, ageMaxJours));
 }
 
 /**
@@ -265,7 +242,7 @@ export function mapperSentiersDocument(
       points: s.trace.coordinates.map(([lon, lat, alt]) => ({
         lon: lon ?? 0,
         lat: lat ?? 0,
-        ele: typeof alt === "number" && Number.isFinite(alt) ? alt : null,
+        ele: typeof alt === 'number' && Number.isFinite(alt) ? alt : null,
       })),
     });
   }

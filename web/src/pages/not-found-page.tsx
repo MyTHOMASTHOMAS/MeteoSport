@@ -3,12 +3,12 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
-import { Link, useInRouterContext } from "react-router-dom";
+import type { JSX } from 'react';
+import { Link, useInRouterContext } from 'react-router-dom';
 
-import { Card } from "../components/ui/card.js";
-import { ROUTE_ACCUEIL } from "../constants/routes.constants.js";
-import styles from "./pages.module.css";
+import { Card } from '../components/ui/card.js';
+import { ROUTE_ACCUEIL } from '../constants/routes.constants.js';
+import styles from './pages.module.css';
 
 /**
  * Écran affiché lorsqu'aucune route ne correspond à l'URL demandée.

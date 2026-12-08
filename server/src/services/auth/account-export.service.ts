@@ -10,31 +10,28 @@
  *
  * @packageDocumentation
  */
-import { schemaExportCompte } from "@meteosport/shared/schemas/account-export.schema.js";
-import type { ExportCompte } from "@meteosport/shared/types/account-export.types.js";
+import { schemaExportCompte } from '@meteosport/shared/schemas/account-export.schema.js';
+import type { ExportCompte } from '@meteosport/shared/types/account-export.types.js';
 import type {
   EtatConsentement,
   EvenementConsentement,
   ValeursForme,
-} from "@meteosport/shared/types/profile.types.js";
+} from '@meteosport/shared/types/profile.types.js';
 
 import type {
   ConsentementStocke,
   DepotComptes,
   ProfilFormeStocke,
-} from "../../types/account-repository.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import { ErreurNonAuthentifie } from "../../utils/app-error.utils.js";
+} from '../../types/account-repository.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import { ErreurNonAuthentifie } from '../../utils/app-error.utils.js';
 
 /** Dépendances injectées du service d'export des données personnelles. */
 export interface DependancesServiceExportCompte {
   /** Dépôt des comptes (compte, profil de forme, classement et consentements). */
   readonly depotComptes: Pick<
     DepotComptes,
-    | "lireCompteParId"
-    | "lireProfilForme"
-    | "lireClassementSports"
-    | "lireConsentements"
+    'lireCompteParId' | 'lireProfilForme' | 'lireClassementSports' | 'lireConsentements'
   >;
   /** Journaliseur structuré optionnel. */
   readonly journaliseur?: Journaliseur;
@@ -73,12 +70,12 @@ function determinerEtatConsentement(
   consentements: readonly ConsentementStocke[],
 ): EtatConsentement {
   if (consentements.some((consentement) => consentement.retireLe === null)) {
-    return "accorde";
+    return 'accorde';
   }
   if (consentements.length === 0) {
-    return "non_accorde";
+    return 'non_accorde';
   }
-  return "retire";
+  return 'retire';
 }
 
 /**
@@ -93,12 +90,12 @@ function construireHistorique(
   const evenements: EvenementConsentement[] = [];
   for (const consentement of consentements) {
     evenements.push({
-      type: "accord",
+      type: 'accord',
       date: consentement.recueilliLe.toISOString(),
     });
     if (consentement.retireLe !== null) {
       evenements.push({
-        type: "retrait",
+        type: 'retrait',
         date: consentement.retireLe.toISOString(),
       });
     }
@@ -118,7 +115,7 @@ function resoudreDonneesFormeExport(
   etat: EtatConsentement,
   profil: ProfilFormeStocke | null,
 ): ValeursForme {
-  if (etat !== "accorde" || profil === null) {
+  if (etat !== 'accorde' || profil === null) {
     return DONNEES_FORME_NULL;
   }
   return Object.freeze({
@@ -170,7 +167,7 @@ export function creerServiceExportCompte(
       classementSports: [...classement],
     });
 
-    journaliseur?.info({ compteId }, "Export des données personnelles généré.");
+    journaliseur?.info({ compteId }, 'Export des données personnelles généré.');
     return Object.freeze(exportValide);
   };
 

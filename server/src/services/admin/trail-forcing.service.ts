@@ -9,39 +9,33 @@
  *
  * @packageDocumentation
  */
-import type { EtatSentierSignalable } from "@meteosport/shared/constants/trail.constants.js";
-import type { Forcage } from "@meteosport/shared/types/admin.types.js";
+import type { EtatSentierSignalable } from '@meteosport/shared/constants/trail.constants.js';
+import type { Forcage } from '@meteosport/shared/types/admin.types.js';
 
-import { forcageEnVigueur } from "../../domain/admin/index.js";
-import { genererUuidV4 } from "../../libs/crypto/uuid.lib.js";
-import type {
-  DepotAdministration,
-  ForcageStocke,
-} from "../../types/admin-repository.types.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import type { DepotReferentiel } from "../../types/referential-repository.types.js";
-import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
+import { forcageEnVigueur } from '../../domain/admin/index.js';
+import { genererUuidV4 } from '../../libs/crypto/uuid.lib.js';
+import type { DepotAdministration, ForcageStocke } from '../../types/admin-repository.types.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import type { DepotReferentiel } from '../../types/referential-repository.types.js';
+import { ErreurRequeteInvalide } from '../../utils/app-error.utils.js';
 import {
   selectionnerForcageActif,
   validerDemandeForcage,
   validerUuidForcage,
   verifierSentierExiste,
   versForcageAdmin,
-} from "./trail-forcing-validation.service.js";
+} from './trail-forcing-validation.service.js';
 
 /** Dépendances injectées du service de forçage de l'état d'un sentier. */
 export interface DependancesServiceForcageSentier {
   /** Dépôt d'administration (opérations sur `forcage_etat`). */
   readonly depotAdministration: Pick<
     DepotAdministration,
-    | "poserForcage"
-    | "leverForcagesSentier"
-    | "listerForcagesSentier"
-    | "listerForcagesNonLeves"
+    'poserForcage' | 'leverForcagesSentier' | 'listerForcagesSentier' | 'listerForcagesNonLeves'
   >;
   /** Dépôt des référentiels (vérification de l'existence du sentier). */
-  readonly depotReferentiel: Pick<DepotReferentiel, "lireSentier">;
+  readonly depotReferentiel: Pick<DepotReferentiel, 'lireSentier'>;
   /** Horloge injectée, seule source de l'instant courant. */
   readonly horloge: Horloge;
   /** Journaliseur structuré optionnel. */
@@ -79,9 +73,7 @@ export interface ServiceForcageSentier {
    * @throws {ErreurRequeteInvalide} Si l'entrée ou l'échéance est invalide (`400`).
    * @throws {ErreurIntrouvable} Si le sentier est absent du référentiel (`404`).
    */
-  readonly forcerEtatSentier: (
-    entree: Readonly<EntreeForcageSentier>,
-  ) => Promise<Forcage>;
+  readonly forcerEtatSentier: (entree: Readonly<EntreeForcageSentier>) => Promise<Forcage>;
   /**
    * Lève le forçage en cours sur un sentier (`retire_le = maintenant`).
    * @param sentierId - Identifiant du sentier cible.
@@ -89,9 +81,7 @@ export interface ServiceForcageSentier {
    * @throws {ErreurRequeteInvalide} Si l'identifiant du sentier est invalide (`400`).
    * @throws {ErreurIntrouvable} Si le sentier est absent du référentiel (`404`).
    */
-  readonly retirerForcageSentier: (
-    sentierId: string,
-  ) => Promise<ResultatRetraitForcage>;
+  readonly retirerForcageSentier: (sentierId: string) => Promise<ResultatRetraitForcage>;
   /**
    * Lit le forçage en vigueur sur un sentier (vue administration), ou `null`.
    * @param sentierId - Identifiant du sentier cible.
@@ -104,16 +94,12 @@ export interface ServiceForcageSentier {
    * @param sentierId - Identifiant du sentier cible.
    * @returns L'état forcé en vigueur ou `null`.
    */
-  readonly lireEtatForceEnVigueur: (
-    sentierId: string,
-  ) => Promise<EtatSentierSignalable | null>;
+  readonly lireEtatForceEnVigueur: (sentierId: string) => Promise<EtatSentierSignalable | null>;
   /**
    * Liste les états forcés en vigueur par sentier pour les vues utilisateur (`AC-5`).
    * @returns Table `sentierId -> EtatSentierSignalable`.
    */
-  readonly listerEtatsForcesEnVigueur: () => Promise<
-    ReadonlyMap<string, EtatSentierSignalable>
-  >;
+  readonly listerEtatsForcesEnVigueur: () => Promise<ReadonlyMap<string, EtatSentierSignalable>>;
 }
 
 /**
@@ -133,23 +119,17 @@ export function creerServiceForcageSentier(
     genererIdentifiant = genererUuidV4,
   } = dependances;
 
-  const forcerEtatSentier = async (
-    entree: Readonly<EntreeForcageSentier>,
-  ): Promise<Forcage> => {
+  const forcerEtatSentier = async (entree: Readonly<EntreeForcageSentier>): Promise<Forcage> => {
     const sentierId = validerUuidForcage(
       entree.sentierId,
       "L'identifiant du sentier est invalide.",
     );
-    const auteurId = validerUuidForcage(
-      entree.auteurId,
-      "L'identifiant de l'auteur est invalide.",
-    );
+    const auteurId = validerUuidForcage(entree.auteurId, "L'identifiant de l'auteur est invalide.");
     const donnees = validerDemandeForcage(entree.demande);
     await verifierSentierExiste(depotReferentiel, sentierId);
 
     const maintenant = horloge.maintenant();
-    const expireLe =
-      donnees.expireLe === null ? null : new Date(donnees.expireLe);
+    const expireLe = donnees.expireLe === null ? null : new Date(donnees.expireLe);
     if (expireLe !== null && expireLe.getTime() <= maintenant.getTime()) {
       throw new ErreurRequeteInvalide(
         "L'échéance du forçage doit être postérieure à l'instant courant.",
@@ -180,32 +160,19 @@ export function creerServiceForcageSentier(
     return versForcageAdmin(forcage);
   };
 
-  const retirerForcageSentier = async (
-    sentierIdBrut: string,
-  ): Promise<ResultatRetraitForcage> => {
-    const sentierId = validerUuidForcage(
-      sentierIdBrut,
-      "L'identifiant du sentier est invalide.",
-    );
+  const retirerForcageSentier = async (sentierIdBrut: string): Promise<ResultatRetraitForcage> => {
+    const sentierId = validerUuidForcage(sentierIdBrut, "L'identifiant du sentier est invalide.");
     await verifierSentierExiste(depotReferentiel, sentierId);
     const nombreLeves = await depotAdministration.leverForcagesSentier(
       sentierId,
       horloge.maintenant(),
     );
-    journaliseur?.info(
-      { sentierId, nombreLeves },
-      "Forçage d'état retiré d'un sentier.",
-    );
+    journaliseur?.info({ sentierId, nombreLeves }, "Forçage d'état retiré d'un sentier.");
     return Object.freeze({ sentierId, retire: nombreLeves > 0, nombreLeves });
   };
 
-  const lireForcageEnVigueur = async (
-    sentierIdBrut: string,
-  ): Promise<Forcage | null> => {
-    const sentierId = validerUuidForcage(
-      sentierIdBrut,
-      "L'identifiant du sentier est invalide.",
-    );
+  const lireForcageEnVigueur = async (sentierIdBrut: string): Promise<Forcage | null> => {
+    const sentierId = validerUuidForcage(sentierIdBrut, "L'identifiant du sentier est invalide.");
     const forcages = await depotAdministration.listerForcagesSentier(sentierId);
     const actif = selectionnerForcageActif(forcages, horloge.maintenant());
     return actif === null ? null : versForcageAdmin(actif);

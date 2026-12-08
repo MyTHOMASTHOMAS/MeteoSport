@@ -5,23 +5,20 @@
  *
  * @packageDocumentation
  */
-import { MENTION_INDICATIF_NON_CALIBRE } from "@meteosport/shared/schemas/assessment.schema.js";
+import { MENTION_INDICATIF_NON_CALIBRE } from '@meteosport/shared/schemas/assessment.schema.js';
 import {
   ISSUE_REGLE_DECLENCHEE,
   ISSUE_REGLE_NON_EVALUABLE,
   VERDICT_A_RISQUE,
   type NiveauVerdict,
-} from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
 
 import type {
   AlertePrioritaireVerdict,
   CritereVerdict,
   ResultatVerdict,
-} from "./calculation-engines.types.js";
-import type {
-  EtatSentierVerdict,
-  PassageVerdict,
-} from "./verdict-context.helper.js";
+} from './calculation-engines.types.js';
+import type { EtatSentierVerdict, PassageVerdict } from './verdict-context.helper.js';
 
 /**
  * Critères issus de l'état des sentiers (fermeture / indisponible).
@@ -29,13 +26,11 @@ import type {
  * @param etats - États injectés.
  * @returns Critères (sans auteur / motif R-08).
  */
-export function criteresEtatsSentiers(
-  etats: readonly EtatSentierVerdict[],
-): CritereVerdict[] {
+export function criteresEtatsSentiers(etats: readonly EtatSentierVerdict[]): CritereVerdict[] {
   const criteres: CritereVerdict[] = [];
   for (const etat of etats) {
-    const code = String(etat.etat ?? "").toLowerCase();
-    if (code === "ferme" || code === "fermé") {
+    const code = String(etat.etat ?? '').toLowerCase();
+    if (code === 'ferme' || code === 'fermé') {
       const forcage = etat.forcage;
       criteres.push({
         libelle: `fermeture ${etat.sentier}`,
@@ -44,14 +39,11 @@ export function criteresEtatsSentiers(
         issue: ISSUE_REGLE_DECLENCHEE,
         statut: ISSUE_REGLE_DECLENCHEE,
         estForcageAdmin: forcage?.estForcageAdmin === true,
-        dateForcage:
-          typeof forcage?.dateForcage === "string"
-            ? forcage.dateForcage
-            : undefined,
+        dateForcage: typeof forcage?.dateForcage === 'string' ? forcage.dateForcage : undefined,
       });
       continue;
     }
-    if (code === "indisponible" || code === "inconnu") {
+    if (code === 'indisponible' || code === 'inconnu') {
       criteres.push({
         libelle: `état / statut d'ouverture ${etat.sentier}`,
         sentier: etat.sentier,
@@ -83,31 +75,22 @@ export interface EntreeAssemblageVerdict {
 export function assemblerResultatVerdict(
   entree: Readonly<EntreeAssemblageVerdict>,
 ): ResultatVerdict {
-  const {
-    verdict,
-    criteres,
-    verdictIncomplet,
-    etats,
-    passages,
-    alertes,
-    messages,
-  } = entree;
+  const { verdict, criteres, verdictIncomplet, etats, passages, alertes, messages } = entree;
   const nonPilotes = etats.filter((e) => e.estPilote === false);
   const pilotes = etats.filter((e) => e.estPilote === true);
-  const mentionIndicatif =
-    nonPilotes.length > 0 ? MENTION_INDICATIF_NON_CALIBRE : null;
+  const mentionIndicatif = nonPilotes.length > 0 ? MENTION_INDICATIF_NON_CALIBRE : null;
   const messagesFinaux = [...messages];
-  if (verdictIncomplet) messagesFinaux.push("verdict incomplet");
+  if (verdictIncomplet) messagesFinaux.push('verdict incomplet');
 
   const heuresPassage = passages.map((p) => ({
     identifiant: p.identifiant,
     troncon: p.troncon ?? p.identifiant,
     zone: p.zone,
-    heurePassage: typeof p.heurePassage === "string" ? p.heurePassage : null,
+    heurePassage: typeof p.heurePassage === 'string' ? p.heurePassage : null,
   }));
   const cumuls: Record<string, number> = {};
   for (const c of criteres) {
-    if (typeof c.cumulRetenuMm === "number" && typeof c.zone === "string") {
+    if (typeof c.cumulRetenuMm === 'number' && typeof c.zone === 'string') {
       cumuls[c.zone] = c.cumulRetenuMm;
     }
   }
@@ -121,9 +104,7 @@ export function assemblerResultatVerdict(
     criteres,
     criteresDeclenches: criteres,
     criteresEnCause: criteres,
-    criteresNonEvaluables: criteres.filter(
-      (c) => c.issue === ISSUE_REGLE_NON_EVALUABLE,
-    ),
+    criteresNonEvaluables: criteres.filter((c) => c.issue === ISSUE_REGLE_NON_EVALUABLE),
     problemes: criteres,
     verdictIncomplet,
     incomplet: verdictIncomplet,

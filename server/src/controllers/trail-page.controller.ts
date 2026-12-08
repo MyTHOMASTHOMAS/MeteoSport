@@ -5,17 +5,17 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { schemaIdentifiantReferentiel } from "@meteosport/shared/schemas/common.schema.js";
+import { schemaIdentifiantReferentiel } from '@meteosport/shared/schemas/common.schema.js';
 
-import type { ServicePageSentier } from "../services/trail/trail-page.service.js";
-import { ErreurRequeteInvalide } from "../utils/app-error.utils.js";
+import type { ServicePageSentier } from '../services/trail/trail-page.service.js';
+import { ErreurRequeteInvalide } from '../utils/app-error.utils.js';
 
 /** Dépendances injectées du contrôleur de la page d'un sentier (`SRV-CTL-005`). */
 export interface DependancesControleurPageSentier {
   /** Service d'assemblage de la page d'un sentier. */
-  readonly servicePageSentier: Pick<ServicePageSentier, "obtenirPageSentier">;
+  readonly servicePageSentier: Pick<ServicePageSentier, 'obtenirPageSentier'>;
 }
 
 /** Gestionnaires Express exposés par le contrôleur de la page d'un sentier. */
@@ -50,7 +50,7 @@ export function creerControleurPageSentier(
   const { servicePageSentier } = dependances;
 
   const lirePageSentier = envelopperAsync(async (req, res) => {
-    const brut: unknown = Reflect.get(req.params, "id");
+    const brut: unknown = Reflect.get(req.params, 'id');
     const analyse = schemaIdentifiantReferentiel.safeParse(brut);
     if (!analyse.success) {
       throw new ErreurRequeteInvalide("L'identifiant du sentier est invalide.");

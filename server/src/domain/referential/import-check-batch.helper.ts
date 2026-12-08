@@ -8,13 +8,13 @@
  *
  * @packageDocumentation
  */
-import { refuserDoublonsIdentifiants } from "./import-check-coherence.helper.js";
+import { refuserDoublonsIdentifiants } from './import-check-coherence.helper.js';
 import type {
   DetailRefusImport,
   JonctionImportBrute,
   SentierImportBrut,
   SpotImportBrut,
-} from "./import-check.types.js";
+} from './import-check.types.js';
 
 /**
  * Collecte les paires alias → élément depuis sentiers et spots du fichier.
@@ -33,7 +33,7 @@ export function collecterPairesAlias(
     aliasSource: string | undefined,
     aliases: readonly string[] | undefined,
   ): void => {
-    if (typeof aliasSource === "string") {
+    if (typeof aliasSource === 'string') {
       paires.push({ alias: aliasSource, elementId });
     }
     for (const a of aliases ?? []) {
@@ -41,12 +41,12 @@ export function collecterPairesAlias(
     }
   };
   for (const s of sentiers) {
-    if (typeof s.id === "string") {
+    if (typeof s.id === 'string') {
       ajouter(s.id, s.aliasSource, s.aliases);
     }
   }
   for (const s of spots) {
-    if (typeof s.id === "string") {
+    if (typeof s.id === 'string') {
       ajouter(s.id, s.aliasSource, s.aliases);
     }
   }
@@ -64,7 +64,7 @@ export function indexerJonctions(
 ): ReadonlyMap<string, JonctionImportBrute> {
   const map = new Map<string, JonctionImportBrute>();
   for (const j of jonctions) {
-    if (typeof j.id === "string") {
+    if (typeof j.id === 'string') {
       map.set(j.id, j);
     }
   }

@@ -5,10 +5,7 @@
  *
  * @packageDocumentation
  */
-import type {
-  PalierVmaCalcul,
-  ParametresCalcul,
-} from "../../domain/calc/index.js";
+import type { PalierVmaCalcul, ParametresCalcul } from '../../domain/calc/index.js';
 
 /**
  * Lit un nombre fini dans le jeu de paramètres selon une liste de clés.
@@ -23,7 +20,7 @@ function lireNombreParam(
 ): number | undefined {
   for (const cle of cles) {
     const val = brut[cle];
-    if (typeof val === "number" && Number.isFinite(val)) {
+    if (typeof val === 'number' && Number.isFinite(val)) {
       return val;
     }
   }
@@ -36,34 +33,30 @@ function lireNombreParam(
  * @param brut - Valeur brute du paramètre `paliers.vma`.
  * @returns Liste figée de paliers typés, ou `undefined`.
  */
-function normaliserPaliers(
-  brut: unknown,
-): readonly PalierVmaCalcul[] | undefined {
+function normaliserPaliers(brut: unknown): readonly PalierVmaCalcul[] | undefined {
   if (!Array.isArray(brut)) return undefined;
   return brut
-    .filter((p): p is Readonly<Record<string, unknown>> =>
-      Boolean(p && typeof p === "object"),
-    )
+    .filter((p): p is Readonly<Record<string, unknown>> => Boolean(p && typeof p === 'object'))
     .map((p) => {
       const id =
-        typeof p.identifiant === "string" && p.identifiant.length > 0
+        typeof p.identifiant === 'string' && p.identifiant.length > 0
           ? p.identifiant
-          : typeof p.niveau === "string" && p.niveau.length > 0
+          : typeof p.niveau === 'string' && p.niveau.length > 0
             ? p.niveau
-            : "";
+            : '';
       return {
         ...p,
         identifiant: id,
         vminInclusive:
-          typeof p.vminInclusive === "number"
+          typeof p.vminInclusive === 'number'
             ? p.vminInclusive
-            : typeof p.min === "number"
+            : typeof p.min === 'number'
               ? p.min
               : (p.vmaMinKmh as number | undefined),
         vmaxExclusive:
-          typeof p.vmaxExclusive === "number"
+          typeof p.vmaxExclusive === 'number'
             ? p.vmaxExclusive
-            : typeof p.max === "number"
+            : typeof p.max === 'number'
               ? p.max
               : (p.vmaMaxKmh as number | undefined),
       };
@@ -79,12 +72,11 @@ function normaliserPaliers(
 export function normaliserParametresCalcul(
   brut: Readonly<Record<string, unknown>>,
 ): Readonly<ParametresCalcul> {
-  const paliers =
-    brut["paliers.vma"] ?? brut["TRAIL.paliers_vma"] ?? brut.paliersVma;
-  const facteurVma = lireNombreParam(brut, ["vitesse.facteur_vma"]);
+  const paliers = brut['paliers.vma'] ?? brut['TRAIL.paliers_vma'] ?? brut.paliersVma;
+  const facteurVma = lireNombreParam(brut, ['vitesse.facteur_vma']);
   const allureRandoDirecte = lireNombreParam(brut, [
-    "CALC.pourcentage_vma_allure_randonnee",
-    "pourcentageAllureRandonnee",
+    'CALC.pourcentage_vma_allure_randonnee',
+    'pourcentageAllureRandonnee',
   ]);
   const pourcentageAllureRandonnee =
     facteurVma !== undefined
@@ -94,21 +86,14 @@ export function normaliserParametresCalcul(
       : allureRandoDirecte;
   return Object.freeze({
     ...brut,
-    vmaDefaut: lireNombreParam(brut, [
-      "vma.defaut_kmh",
-      "CALC.vma_defaut_kmh",
-      "vmaDefaut",
-    ]),
-    ageDefaut: lireNombreParam(brut, ["CALC.age_defaut_ans", "ageDefaut"]),
-    poidsDefaut: lireNombreParam(brut, ["CALC.poids_defaut_kg", "poidsDefaut"]),
-    tailleDefaut: lireNombreParam(brut, [
-      "CALC.taille_defaut_cm",
-      "tailleDefaut",
-    ]),
+    vmaDefaut: lireNombreParam(brut, ['vma.defaut_kmh', 'CALC.vma_defaut_kmh', 'vmaDefaut']),
+    ageDefaut: lireNombreParam(brut, ['CALC.age_defaut_ans', 'ageDefaut']),
+    poidsDefaut: lireNombreParam(brut, ['CALC.poids_defaut_kg', 'poidsDefaut']),
+    tailleDefaut: lireNombreParam(brut, ['CALC.taille_defaut_cm', 'tailleDefaut']),
     pourcentageAllureRandonnee,
     pourcentageAllureTrail: lireNombreParam(brut, [
-      "CALC.pourcentage_vma_allure_trail",
-      "pourcentageAllureTrail",
+      'CALC.pourcentage_vma_allure_trail',
+      'pourcentageAllureTrail',
     ]),
     paliersVma: normaliserPaliers(paliers),
   });

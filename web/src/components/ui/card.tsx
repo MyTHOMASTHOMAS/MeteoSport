@@ -3,9 +3,9 @@
  *
  * @packageDocumentation
  */
-import type { JSX, ReactNode } from "react";
+import type { JSX, ReactNode } from 'react';
 
-import styles from "./card.module.css";
+import styles from './card.module.css';
 
 /** Propriétés du composant {@link Card}. */
 export interface CardProps {
@@ -24,7 +24,7 @@ export interface CardProps {
 export function Card(props: CardProps): JSX.Element {
   const classes = [styles.card, props.className]
     .filter((value): value is string => Boolean(value))
-    .join(" ");
+    .join(' ');
 
   return (
     <section className={classes}>

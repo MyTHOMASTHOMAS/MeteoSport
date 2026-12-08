@@ -11,7 +11,7 @@ import {
   instantReunion,
   jourReunion,
   versFuseauReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
+} from '@meteosport/shared/utils/datetime.utils.js';
 
 /** Prévision horaire brute acceptée (ISO ou heure locale courte). */
 export interface PrevisionHoraireBrute {
@@ -56,14 +56,11 @@ type CleCreneau = `${string}|${number}`;
  * @param valeur - Instant candidat.
  * @returns Horodatage, ou `null` si invalide.
  */
-export function parserMs(
-  valeur: string | Date | null | undefined,
-): number | null {
-  if (valeur === null || valeur === undefined || valeur === "") {
+export function parserMs(valeur: string | Date | null | undefined): number | null {
+  if (valeur === null || valeur === undefined || valeur === '') {
     return null;
   }
-  const ms =
-    valeur instanceof Date ? valeur.getTime() : Date.parse(String(valeur));
+  const ms = valeur instanceof Date ? valeur.getTime() : Date.parse(String(valeur));
   return Number.isFinite(ms) ? ms : null;
 }
 
@@ -74,12 +71,12 @@ export function parserMs(
  * @returns Nombre fini ou `null`.
  */
 export function mesureOuNull(valeur: unknown): number | null {
-  return typeof valeur === "number" && Number.isFinite(valeur) ? valeur : null;
+  return typeof valeur === 'number' && Number.isFinite(valeur) ? valeur : null;
 }
 
 /** Complète un entier sur deux chiffres. */
 function pad2(valeur: number): string {
-  return String(valeur).padStart(2, "0");
+  return String(valeur).padStart(2, '0');
 }
 
 /**
@@ -100,12 +97,9 @@ export function debutCreneauLocal(jour: string, heure: number): Date {
  * @param horizonJours - Nombre de jours (≥ 1).
  * @returns Jours `AAAA-MM-JJ` dans l'ordre.
  */
-export function joursDeLHorizon(
-  instant: Readonly<Date>,
-  horizonJours: number,
-): readonly string[] {
+export function joursDeLHorizon(instant: Readonly<Date>, horizonJours: number): readonly string[] {
   const jours: string[] = [];
-  const midi = instantReunion(jourReunion(instant), "12:00");
+  const midi = instantReunion(jourReunion(instant), '12:00');
   for (let i = 0; i < horizonJours; i += 1) {
     jours.push(jourReunion(ajouterDuree(midi, i * 24 * 60)));
   }
@@ -136,10 +130,7 @@ export function indexerPrevisions(
     if (heureLocale === null) {
       continue;
     }
-    const cibles =
-      joursDeclares !== undefined && joursDeclares.length > 0
-        ? joursDeclares
-        : [];
+    const cibles = joursDeclares !== undefined && joursDeclares.length > 0 ? joursDeclares : [];
     for (const jour of cibles) {
       index.set(`${jour}|${heureLocale}`, prev);
     }
@@ -154,7 +145,7 @@ export function indexerPrevisions(
  * @returns Heure 0…23, ou `null`.
  */
 function lireHeureCourte(brut: string | undefined): number | null {
-  if (typeof brut !== "string") {
+  if (typeof brut !== 'string') {
     return null;
   }
   const m = /^(\d{1,2})(?::|h)(\d{2})?/iu.exec(brut.trim());

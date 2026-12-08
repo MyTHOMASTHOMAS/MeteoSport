@@ -14,16 +14,13 @@ import {
   type ResultatTempsParcours,
   type TrajetCalcul,
   type TronconCalcul,
-} from "../../domain/calc/index.js";
-import {
-  calculerMeteoAuPassage,
-  type MeteoPartiePassage,
-} from "../../domain/meteo/index.js";
+} from '../../domain/calc/index.js';
+import { calculerMeteoAuPassage, type MeteoPartiePassage } from '../../domain/meteo/index.js';
 import type {
   ContexteCalculComplet,
   EntreeContexteCalcul,
   PaquetZoneContexte,
-} from "./calculation-context.service.js";
+} from './calculation-context.service.js';
 
 const MS_PAR_HEURE = 3_600_000;
 
@@ -42,9 +39,9 @@ export interface PassageItineraireEntree {
 
 /** Entrée d'évaluation d'un itinéraire. */
 export interface EntreeEvaluationItineraire {
-  readonly profil?: EntreeContexteCalcul["profil"];
+  readonly profil?: EntreeContexteCalcul['profil'];
   readonly trajet?: Readonly<TrajetCalcul>;
-  readonly troncons?: TrajetCalcul["troncons"];
+  readonly troncons?: TrajetCalcul['troncons'];
   readonly passages?: readonly PassageItineraireEntree[];
   readonly heureDepart?: string;
   readonly allerRetour?: boolean;
@@ -54,10 +51,10 @@ export interface EntreeEvaluationItineraire {
   readonly pointsEau?: readonly Record<string, unknown>[];
   /** Source des points d'eau en panne pour un sentier du trajet (`P-18`). */
   readonly isSourcePointsEauEnPanne?: boolean;
-  readonly pointSoleil?: EntreeContexteCalcul["pointSoleil"];
-  readonly sentierConsulte?: EntreeContexteCalcul["sentierConsulte"];
-  readonly tablesRegles?: EntreeContexteCalcul["tablesRegles"];
-  readonly parametres?: EntreeContexteCalcul["parametres"];
+  readonly pointSoleil?: EntreeContexteCalcul['pointSoleil'];
+  readonly sentierConsulte?: EntreeContexteCalcul['sentierConsulte'];
+  readonly tablesRegles?: EntreeContexteCalcul['tablesRegles'];
+  readonly parametres?: EntreeContexteCalcul['parametres'];
   readonly nomsReferentiel?: readonly string[];
 }
 
@@ -134,8 +131,7 @@ export function evaluerMeteoPassage(
       ? new Date(debutMs + 1000).toISOString()
       : finBrute;
   const zoneId = passage.zoneId ?? null;
-  const paquetSource =
-    zoneId !== null ? contexte.previsionsParZone[zoneId] : undefined;
+  const paquetSource = zoneId !== null ? contexte.previsionsParZone[zoneId] : undefined;
   const previsionsParZone =
     zoneId !== null && paquetSource !== undefined
       ? { [zoneId]: ciblerPaquetSurCreneau(paquetSource, debut) }
@@ -172,7 +168,7 @@ export function evaluerMeteoPassage(
  * @returns Chaîne ISO.
  */
 function instantIso(valeur: string | Readonly<Date>): string {
-  return typeof valeur === "string" ? valeur : valeur.toISOString();
+  return typeof valeur === 'string' ? valeur : valeur.toISOString();
 }
 
 /**
@@ -191,7 +187,7 @@ function reporterTemps(
   const chronometres: TronconCalcul[] = [];
   for (const [index, troncon] of troncons.entries()) {
     const minutes = tempsParcours.tempsParTroncon[index]?.tempsMinutes;
-    if (typeof minutes !== "number" || !Number.isFinite(minutes)) {
+    if (typeof minutes !== 'number' || !Number.isFinite(minutes)) {
       return null;
     }
     chronometres.push({ ...troncon, tempsEstimeMinutes: minutes });
@@ -253,18 +249,14 @@ export function resoudrePassagesItineraire(
         })
       : null;
 
-  const passagesEntree = (heuresPassage?.passages ?? []).map(
-    (p: PassageTroncon) => ({
-      tronconId: p.identifiant,
-      zoneId:
-        trajet.troncons.find((t) => t.identifiant === p.identifiant)?.zoneId ??
-        entree.zoneId ??
-        null,
-      sens: p.sens,
-      heurePassageDebut: instantIso(p.entree),
-      heurePassageFin: instantIso(p.sortie),
-    }),
-  );
+  const passagesEntree = (heuresPassage?.passages ?? []).map((p: PassageTroncon) => ({
+    tronconId: p.identifiant,
+    zoneId:
+      trajet.troncons.find((t) => t.identifiant === p.identifiant)?.zoneId ?? entree.zoneId ?? null,
+    sens: p.sens,
+    heurePassageDebut: instantIso(p.entree),
+    heurePassageFin: instantIso(p.sortie),
+  }));
   return { tempsParcours, heuresPassage, passagesEntree, trajet };
 }
 
@@ -278,16 +270,16 @@ export function collecterZonesEntree(
   entree: Readonly<EntreeEvaluationItineraire>,
 ): readonly string[] {
   const ids = new Set<string>(entree.zoneIds ?? []);
-  if (typeof entree.zoneId === "string" && entree.zoneId.length > 0) {
+  if (typeof entree.zoneId === 'string' && entree.zoneId.length > 0) {
     ids.add(entree.zoneId);
   }
   for (const p of entree.passages ?? []) {
-    if (typeof p.zoneId === "string" && p.zoneId.length > 0) {
+    if (typeof p.zoneId === 'string' && p.zoneId.length > 0) {
       ids.add(p.zoneId);
     }
   }
   for (const t of entree.trajet?.troncons ?? entree.troncons ?? []) {
-    if (typeof t.zoneId === "string" && t.zoneId.length > 0) {
+    if (typeof t.zoneId === 'string' && t.zoneId.length > 0) {
       ids.add(t.zoneId);
     }
   }

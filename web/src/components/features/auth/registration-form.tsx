@@ -5,25 +5,24 @@
  * @fileExemption Formulaire d'inscription guidé en 4 étapes avec consultation des documents légaux (`WEB-FT-002`)
  * @packageDocumentation
  */
-import { schemaIdentifiantCompte } from "@meteosport/shared/schemas/auth.schema.js";
-import { schemaClassementSports } from "@meteosport/shared/schemas/profile.schema.js";
-import type { Activite } from "@meteosport/shared/constants/sport.constants.js";
-import { type FormEvent, type JSX, useId, useState } from "react";
+import { schemaIdentifiantCompte } from '@meteosport/shared/schemas/auth.schema.js';
+import { schemaClassementSports } from '@meteosport/shared/schemas/profile.schema.js';
+import type { Activite } from '@meteosport/shared/constants/sport.constants.js';
+import { type FormEvent, type JSX, useId, useState } from 'react';
 
-import { useAuthForms } from "../../../hooks/use-auth-forms.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { CheckboxField } from "../../ui/checkbox-field.js";
-import { RadioGroup } from "../../ui/radio-group.js";
-import { SortableList, type SortableListItem } from "../../ui/sortable-list.js";
-import { Stepper, type StepperStep } from "../../ui/stepper.js";
-import { TextField } from "../../ui/text-field.js";
-import styles from "./auth-features.module.css";
-import { LegalDocuments, type TypeDocumentLegal } from "./legal-documents.js";
+import { useAuthForms } from '../../../hooks/use-auth-forms.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { CheckboxField } from '../../ui/checkbox-field.js';
+import { RadioGroup } from '../../ui/radio-group.js';
+import { SortableList, type SortableListItem } from '../../ui/sortable-list.js';
+import { Stepper, type StepperStep } from '../../ui/stepper.js';
+import { TextField } from '../../ui/text-field.js';
+import styles from './auth-features.module.css';
+import { LegalDocuments, type TypeDocumentLegal } from './legal-documents.js';
 
 /** Étapes du parcours d'inscription. */
-export type EtapeInscription =
-  "identifiants" | "cgu" | "consentement" | "sports";
+export type EtapeInscription = 'identifiants' | 'cgu' | 'consentement' | 'sports';
 
 /** Propriétés du composant {@link RegistrationForm}. */
 export interface RegistrationFormProps {
@@ -34,25 +33,25 @@ export interface RegistrationFormProps {
 }
 
 const ETAPES: readonly StepperStep[] = Object.freeze([
-  Object.freeze({ id: "identifiants", label: "Identifiants" }),
-  Object.freeze({ id: "cgu", label: "Âge et CGU" }),
-  Object.freeze({ id: "consentement", label: "Consentement" }),
-  Object.freeze({ id: "sports", label: "Classement des sports" }),
+  Object.freeze({ id: 'identifiants', label: 'Identifiants' }),
+  Object.freeze({ id: 'cgu', label: 'Âge et CGU' }),
+  Object.freeze({ id: 'consentement', label: 'Consentement' }),
+  Object.freeze({ id: 'sports', label: 'Classement des sports' }),
 ]);
 
 const SPORTS_INITIAUX: readonly SortableListItem[] = Object.freeze([
-  Object.freeze({ id: "trail", label: "Trail" }),
-  Object.freeze({ id: "peche", label: "Pêche" }),
+  Object.freeze({ id: 'trail', label: 'Trail' }),
+  Object.freeze({ id: 'peche', label: 'Pêche' }),
 ]);
 
 const OPTIONS_CONSENTEMENT = Object.freeze([
   Object.freeze({
-    value: "accorde",
+    value: 'accorde',
     label: "J'accepte que mes données de forme soient enregistrées",
   }),
   Object.freeze({
-    value: "refuse",
-    label: "Je refuse (utiliser les valeurs par défaut)",
+    value: 'refuse',
+    label: 'Je refuse (utiliser les valeurs par défaut)',
   }),
 ]);
 
@@ -72,11 +71,9 @@ function verifierEtape(params: {
   if (params.etapeIndex === 0) {
     const check = schemaIdentifiantCompte.safeParse(params.identifiant);
     if (!check.success) {
-      return check.error.issues[0]?.message ?? "Identifiant invalide.";
+      return check.error.issues[0]?.message ?? 'Identifiant invalide.';
     }
-    return params.motDePasse.length === 0
-      ? "Le mot de passe est obligatoire."
-      : null;
+    return params.motDePasse.length === 0 ? 'Le mot de passe est obligatoire.' : null;
   }
   if (params.etapeIndex === 1) {
     return !params.attestationAge || !params.acceptationCgu
@@ -97,28 +94,24 @@ function verifierEtape(params: {
  * @param props Propriétés du formulaire d'inscription.
  * @returns Élément formulaire d'inscription JSX.
  */
-export function RegistrationForm(
-  props: RegistrationFormProps = {},
-): JSX.Element {
+export function RegistrationForm(props: RegistrationFormProps = {}): JSX.Element {
   const passwordId = useId();
   const { isEnCours, erreurGenerale, soumettreInscription } = useAuthForms();
 
   const [etapeIndex, setEtapeIndex] = useState(() =>
-    indexDepuisEtape(props.etapeInitiale ?? "identifiants"),
+    indexDepuisEtape(props.etapeInitiale ?? 'identifiants'),
   );
-  const [documentOuvert, setDocumentOuvert] =
-    useState<TypeDocumentLegal | null>(null);
+  const [documentOuvert, setDocumentOuvert] = useState<TypeDocumentLegal | null>(null);
 
-  const [identifiant, setIdentifiant] = useState("");
-  const [motDePasse, setMotDePasse] = useState("");
+  const [identifiant, setIdentifiant] = useState('');
+  const [motDePasse, setMotDePasse] = useState('');
   const [isMotDePasseVisible, setIsMotDePasseVisible] = useState(false);
 
   const [attestationAge, setAttestationAge] = useState(false);
   const [acceptationCgu, setAcceptationCgu] = useState(false);
   const [consentement, setConsentement] = useState<boolean | null>(null);
 
-  const [sports, setSports] =
-    useState<readonly SortableListItem[]>(SPORTS_INITIAUX);
+  const [sports, setSports] = useState<readonly SortableListItem[]>(SPORTS_INITIAUX);
   const [isOrdreConfirme, setIsOrdreConfirme] = useState(false);
   const [erreurLocale, setErreurLocale] = useState<string | null>(null);
 
@@ -137,21 +130,17 @@ export function RegistrationForm(
     }
   }
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setErreurLocale(null);
     if (!isOrdreConfirme) {
-      setErreurLocale("Veuillez confirmer cet ordre pour créer votre compte.");
+      setErreurLocale('Veuillez confirmer cet ordre pour créer votre compte.');
       return;
     }
     const ordreIds = sports.map((item) => item.id) as Activite[];
     const checkClassement = schemaClassementSports.safeParse(ordreIds);
     if (!checkClassement.success) {
-      setErreurLocale(
-        checkClassement.error.issues[0]?.message ?? "Classement invalide.",
-      );
+      setErreurLocale(checkClassement.error.issues[0]?.message ?? 'Classement invalide.');
       return;
     }
     const resultat = await soumettreInscription({
@@ -187,9 +176,7 @@ export function RegistrationForm(
       }}
     >
       <Stepper steps={ETAPES} currentIndex={etapeIndex} />
-      {erreurAffichee ? (
-        <AlertBanner tone="danger">{erreurAffichee}</AlertBanner>
-      ) : null}
+      {erreurAffichee ? <AlertBanner tone="danger">{erreurAffichee}</AlertBanner> : null}
 
       {etapeIndex === 0 ? (
         <fieldset className={styles.stepGroup}>
@@ -210,7 +197,7 @@ export function RegistrationForm(
               <input
                 id={passwordId}
                 name="motDePasse"
-                type={isMotDePasseVisible ? "text" : "password"}
+                type={isMotDePasseVisible ? 'text' : 'password'}
                 className={styles.passwordInput}
                 value={motDePasse}
                 autoComplete="new-password"
@@ -220,14 +207,10 @@ export function RegistrationForm(
               <button
                 type="button"
                 className={styles.toggleButton}
-                aria-label={
-                  isMotDePasseVisible
-                    ? "Masquer la saisie"
-                    : "Afficher la saisie"
-                }
+                aria-label={isMotDePasseVisible ? 'Masquer la saisie' : 'Afficher la saisie'}
                 onClick={() => setIsMotDePasseVisible((prev) => !prev)}
               >
-                {isMotDePasseVisible ? "Masquer" : "👁"}
+                {isMotDePasseVisible ? 'Masquer' : '👁'}
               </button>
             </div>
           </div>
@@ -240,10 +223,7 @@ export function RegistrationForm(
       ) : null}
 
       {etapeIndex === 1 ? (
-        <fieldset
-          className={styles.stepGroup}
-          data-testid="registration-step-cgu"
-        >
+        <fieldset className={styles.stepGroup} data-testid="registration-step-cgu">
           <CheckboxField
             label="J'atteste avoir 15 ans ou plus"
             isChecked={attestationAge}
@@ -257,7 +237,7 @@ export function RegistrationForm(
           <button
             type="button"
             className={styles.linkButton}
-            onClick={() => setDocumentOuvert("cgu")}
+            onClick={() => setDocumentOuvert('cgu')}
           >
             Lire les conditions d&apos;utilisation (CGU)
           </button>
@@ -277,19 +257,13 @@ export function RegistrationForm(
           <RadioGroup
             legend="Consentement aux données de forme physique"
             options={OPTIONS_CONSENTEMENT}
-            value={
-              consentement === null
-                ? undefined
-                : consentement
-                  ? "accorde"
-                  : "refuse"
-            }
-            onChange={(valeur) => setConsentement(valeur === "accorde")}
+            value={consentement === null ? undefined : consentement ? 'accorde' : 'refuse'}
+            onChange={(valeur) => setConsentement(valeur === 'accorde')}
           />
           <button
             type="button"
             className={styles.linkButton}
-            onClick={() => setDocumentOuvert("politique")}
+            onClick={() => setDocumentOuvert('politique')}
           >
             Lire la politique de confidentialité
           </button>

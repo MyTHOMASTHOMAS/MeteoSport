@@ -8,13 +8,13 @@
  *
  * @packageDocumentation
  */
-import type { PrecacheEntry } from "workbox-precaching";
+import type { PrecacheEntry } from 'workbox-precaching';
 import {
   cleanupOutdatedCaches,
   createHandlerBoundToURL,
   precacheAndRoute,
-} from "workbox-precaching";
-import { NavigationRoute, registerRoute } from "workbox-routing";
+} from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
 
 interface ServiceWorkerExtendableEvent {
   readonly waitUntil: (promise: Promise<unknown>) => void;
@@ -37,19 +37,16 @@ declare const self: ServiceWorkerScopeMinimal;
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
-const navigationRoute = new NavigationRoute(
-  createHandlerBoundToURL("/index.html"),
-  {
-    denylist: [/^\/api\//],
-  },
-);
+const navigationRoute = new NavigationRoute(createHandlerBoundToURL('/index.html'), {
+  denylist: [/^\/api\//],
+});
 
 registerRoute(navigationRoute);
 
-self.addEventListener("install", () => {
+self.addEventListener('install', () => {
   void self.skipWaiting();
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });

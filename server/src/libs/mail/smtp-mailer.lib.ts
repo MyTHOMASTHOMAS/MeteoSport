@@ -6,9 +6,9 @@
  *
  * @packageDocumentation
  */
-import { createTransport, type Transporter } from "nodemailer";
+import { createTransport, type Transporter } from 'nodemailer';
 
-import type { Courriel, TransportCourriel } from "../../types/mailer.types.js";
+import type { Courriel, TransportCourriel } from '../../types/mailer.types.js';
 
 /** Réglages SMTP injectés (issus de la configuration validée). */
 export interface OptionsTransportSmtp {
@@ -40,17 +40,9 @@ export interface TransportSmtp extends TransportCourriel {
  * @returns Le transport figé, avec hook `synchroniser` / `attendreEnvoi`.
  * @throws {RangeError} Si le port n'est pas un entier dans `[1 ; 65535]`.
  */
-export function creerTransportSmtp(
-  options: OptionsTransportSmtp,
-): TransportSmtp {
-  if (
-    !Number.isInteger(options.port) ||
-    options.port < 1 ||
-    options.port > 65_535
-  ) {
-    throw new RangeError(
-      "Port SMTP invalide : entier dans l'intervalle [1 ; 65535] attendu.",
-    );
+export function creerTransportSmtp(options: OptionsTransportSmtp): TransportSmtp {
+  if (!Number.isInteger(options.port) || options.port < 1 || options.port > 65_535) {
+    throw new RangeError("Port SMTP invalide : entier dans l'intervalle [1 ; 65535] attendu.");
   }
 
   const transporteur: Transporter = createTransport({

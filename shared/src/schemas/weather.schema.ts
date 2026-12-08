@@ -11,7 +11,7 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
 import {
   CRENEAUX_PAR_JOUR,
@@ -21,13 +21,13 @@ import {
   NIVEAUX_VIGILANCE,
   TYPES_DONNEE_EXTERNE,
   TYPES_SECTEUR,
-} from "../constants/weather.constants.js";
+} from '../constants/weather.constants.js';
 import {
   schemaDateDonnee,
   schemaDateHeureIso,
   schemaFraicheur,
   schemaIdentifiantReferentiel,
-} from "./common.schema.js";
+} from './common.schema.js';
 
 /** Longueur maximale d'un nom de zone, de commune ou de secteur (MPD `VARCHAR(200)`). */
 const LONGUEUR_MAX_NOM = 200;
@@ -45,9 +45,7 @@ const schemaNom = z.string().trim().min(1).max(LONGUEUR_MAX_NOM);
 const schemaMessage = z.string().trim().min(1).max(LONGUEUR_MAX_MESSAGE);
 
 /** Jour civil `AAAA-MM-JJ` (heure de La Réunion). */
-export const schemaJourCivil = z
-  .string()
-  .date("Jour invalide : format AAAA-MM-JJ attendu.");
+export const schemaJourCivil = z.string().date('Jour invalide : format AAAA-MM-JJ attendu.');
 
 /** Heure locale d'un créneau (0 à 23, heure de La Réunion). */
 export const schemaHeureLocale = z.number().int().min(0).max(DERNIERE_HEURE);
@@ -69,11 +67,11 @@ const formeMesuresHoraires = {
 
 /** Clés des mesures horaires. */
 const CLES_MESURES = Object.freeze([
-  "temperatureC",
-  "pluieMm",
-  "ventMoyenKmh",
-  "rafalesKmh",
-  "ensoleillement",
+  'temperatureC',
+  'pluieMm',
+  'ventMoyenKmh',
+  'rafalesKmh',
+  'ensoleillement',
 ] as const satisfies readonly (keyof typeof formeMesuresHoraires)[]);
 
 /**
@@ -100,7 +98,7 @@ export const schemaCreneauPrevision = z
     ...formeMesuresHoraires,
   })
   .refine((creneau) => creneau.disponible || toutesMesuresAbsentes(creneau), {
-    message: "Une heure indisponible ne porte aucune valeur.",
+    message: 'Une heure indisponible ne porte aucune valeur.',
   });
 
 /**
@@ -124,8 +122,8 @@ export const schemaSyntheseJour = z
       synthese.temperatureMaxC === null ||
       synthese.temperatureMinC <= synthese.temperatureMaxC,
     {
-      message: "La température minimale dépasse la maximale.",
-      path: ["temperatureMinC"],
+      message: 'La température minimale dépasse la maximale.',
+      path: ['temperatureMinC'],
     },
   );
 
@@ -154,9 +152,8 @@ export const schemaPrevisionsZone = z
       previsions.fraicheur.etat === ETAT_FRAICHEUR_COURANTE ||
       (previsions.jours.length === 0 && previsions.message !== null),
     {
-      message:
-        "Une prévision non courante n'expose aucune valeur et porte un message.",
-      path: ["jours"],
+      message: "Une prévision non courante n'expose aucune valeur et porte un message.",
+      path: ['jours'],
     },
   );
 
@@ -187,7 +184,7 @@ export const schemaMeteoPassage = z
         : meteo.motifIndisponibilite !== null && toutesMesuresAbsentes(meteo),
     {
       message:
-        "Une météo disponible est datée ; une météo indisponible est motivée et sans valeur.",
+        'Une météo disponible est datée ; une météo indisponible est motivée et sans valeur.',
     },
   );
 
@@ -217,14 +214,10 @@ export const schemaEtatVigilances = z
     dateMiseAJour: schemaDateHeureIso.nullable().optional(),
     panne: z.boolean().optional(),
   })
-  .refine(
-    (etat) =>
-      etat.fraicheur.etat === ETAT_FRAICHEUR_COURANTE || etat.message !== null,
-    {
-      message: "Des vigilances non confirmées portent un message.",
-      path: ["message"],
-    },
-  );
+  .refine((etat) => etat.fraicheur.etat === ETAT_FRAICHEUR_COURANTE || etat.message !== null, {
+    message: 'Des vigilances non confirmées portent un message.',
+    path: ['message'],
+  });
 
 /** Alerte prioritaire affichée en cas de vigilance officielle majeure (`R-19`). */
 export const schemaAlertePrioritaire = z.object({

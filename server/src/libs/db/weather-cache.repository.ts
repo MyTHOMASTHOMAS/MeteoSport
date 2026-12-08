@@ -7,15 +7,15 @@
  *
  * @packageDocumentation
  */
-import type { EtatSentierSignalable } from "@meteosport/shared/constants/trail.constants.js";
+import type { EtatSentierSignalable } from '@meteosport/shared/constants/trail.constants.js';
 import {
   NATURE_DATE_PRODUCTEUR,
   NATURE_DATE_RECEPTION,
   type NatureDate,
   type TypeDonneeMeteo,
-} from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
 
-import type { AccesBdd } from "../../types/database.types.js";
+import type { AccesBdd } from '../../types/database.types.js';
 import type {
   CreneauMarinStocke,
   DepotMeteo,
@@ -27,21 +27,18 @@ import type {
   RelevePluieStocke,
   VigilanceStockee,
   ZoneMeteoStockee,
-} from "../../types/weather-repository.types.js";
+} from '../../types/weather-repository.types.js';
 
 import {
   creerSourceOutageRepository,
   type DepotPannesSources,
-} from "./source-outage.repository.js";
+} from './source-outage.repository.js';
 import {
   enregistrerDonneesMarinesEnLot,
   enregistrerPrevisionsEnLot,
   enregistrerRelevesPluieEnLot,
-} from "./weather-cache-batch.repository.js";
-import {
-  creerWeatherZonesRepository,
-  type DepotZonesMeteo,
-} from "./weather-zones.repository.js";
+} from './weather-cache-batch.repository.js';
+import { creerWeatherZonesRepository, type DepotZonesMeteo } from './weather-zones.repository.js';
 
 /** Dépendances injectées du dépôt cache météo. */
 export interface DependancesDepotCacheMeteo {
@@ -50,10 +47,7 @@ export interface DependancesDepotCacheMeteo {
 }
 
 /** Partie cache du port `DepotMeteo` (hors compteurs de quota). */
-export type DepotCacheMeteo = Omit<
-  DepotMeteo,
-  "lireCompteurAppels" | "incrementerCompteurAppels"
-> &
+export type DepotCacheMeteo = Omit<DepotMeteo, 'lireCompteurAppels' | 'incrementerCompteurAppels'> &
   DepotPannesSources &
   DepotZonesMeteo;
 
@@ -74,9 +68,7 @@ function natureOuDefaut(nature: NatureDate | undefined): NatureDate {
  * @returns Nature typée.
  */
 function natureLue(brute: string): NatureDate {
-  return brute === NATURE_DATE_RECEPTION
-    ? NATURE_DATE_RECEPTION
-    : NATURE_DATE_PRODUCTEUR;
+  return brute === NATURE_DATE_RECEPTION ? NATURE_DATE_RECEPTION : NATURE_DATE_PRODUCTEUR;
 }
 
 /**
@@ -108,7 +100,7 @@ function clausesPeriode(
     index += 1;
   }
   return {
-    sql: parts.length === 0 ? "" : ` AND ${parts.join(" AND ")}`,
+    sql: parts.length === 0 ? '' : ` AND ${parts.join(' AND ')}`,
     valeurs,
     suivant: index,
   };
@@ -121,14 +113,10 @@ function clausesPeriode(
  * @param dependances - Accès BDD injecté.
  * @returns Le dépôt figé (hors quotas).
  */
-export function creerDepotCacheMeteo(
-  dependances: DependancesDepotCacheMeteo,
-): DepotCacheMeteo {
+export function creerDepotCacheMeteo(dependances: DependancesDepotCacheMeteo): DepotCacheMeteo {
   const { accesBdd } = dependances;
 
-  const remplacerZonesMeteo = async (
-    zones: readonly ZoneMeteoStockee[],
-  ): Promise<void> => {
+  const remplacerZonesMeteo = async (zones: readonly ZoneMeteoStockee[]): Promise<void> => {
     await accesBdd.transaction(async (tx) => {
       await tx.query(`DELETE FROM zone_meteo`);
       for (const zone of zones) {
@@ -200,10 +188,7 @@ export function creerDepotCacheMeteo(
     vigilances: readonly VigilanceStockee[],
   ): Promise<void> => {
     await accesBdd.transaction(async (tx) => {
-      await tx.query(
-        `DELETE FROM vigilance WHERE zone_id = $1 AND source = $2`,
-        [zoneId, source],
-      );
+      await tx.query(`DELETE FROM vigilance WHERE zone_id = $1 AND source = $2`, [zoneId, source]);
       for (const v of vigilances) {
         await tx.query(
           `INSERT INTO vigilance (
@@ -224,9 +209,7 @@ export function creerDepotCacheMeteo(
     });
   };
 
-  const lireVigilances = async (
-    zoneId: string,
-  ): Promise<readonly VigilanceStockee[]> => {
+  const lireVigilances = async (zoneId: string): Promise<readonly VigilanceStockee[]> => {
     const r = await accesBdd.query<{
       id: string;
       zone_id: string;
@@ -292,8 +275,7 @@ export function creerDepotCacheMeteo(
           creneau: l.creneau,
           houle: l.houle === null ? null : Number(l.houle),
           vent: l.vent === null ? null : Number(l.vent),
-          hauteurMaree:
-            l.hauteur_maree === null ? null : Number(l.hauteur_maree),
+          hauteurMaree: l.hauteur_maree === null ? null : Number(l.hauteur_maree),
           source: l.source,
           majLe: l.maj_le,
           natureDate: natureLue(l.nature_date),
@@ -302,9 +284,7 @@ export function creerDepotCacheMeteo(
     );
   };
 
-  const enregistrerEtatSentier = async (
-    etat: EtatSentierRecuStocke,
-  ): Promise<void> => {
+  const enregistrerEtatSentier = async (etat: EtatSentierRecuStocke): Promise<void> => {
     await accesBdd.query(
       `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le, nature_date)
        VALUES ($1, $2, $3, $4, $5)
@@ -312,19 +292,11 @@ export function creerDepotCacheMeteo(
          etat = EXCLUDED.etat,
          maj_le = EXCLUDED.maj_le,
          nature_date = EXCLUDED.nature_date`,
-      [
-        etat.sentierId,
-        etat.source,
-        etat.etat,
-        etat.majLe,
-        natureOuDefaut(etat.natureDate),
-      ],
+      [etat.sentierId, etat.source, etat.etat, etat.majLe, natureOuDefaut(etat.natureDate)],
     );
   };
 
-  const lireEtatsSentier = async (
-    sentierId: string,
-  ): Promise<readonly EtatSentierRecuStocke[]> => {
+  const lireEtatsSentier = async (sentierId: string): Promise<readonly EtatSentierRecuStocke[]> => {
     const r = await accesBdd.query<{
       sentier_id: string;
       source: string;
@@ -349,9 +321,7 @@ export function creerDepotCacheMeteo(
     );
   };
 
-  const enregistrerRelevesPluie = async (
-    releves: readonly RelevePluieStocke[],
-  ): Promise<void> => {
+  const enregistrerRelevesPluie = async (releves: readonly RelevePluieStocke[]): Promise<void> => {
     await enregistrerRelevesPluieEnLot(accesBdd, releves);
   };
 
@@ -389,10 +359,7 @@ export function creerDepotCacheMeteo(
   };
 
   const purgerHistoriquePluies = async (avant: Date): Promise<number> => {
-    const r = await accesBdd.query(
-      `DELETE FROM historique_pluie WHERE creneau < $1`,
-      [avant],
-    );
+    const r = await accesBdd.query(`DELETE FROM historique_pluie WHERE creneau < $1`, [avant]);
     return r.rowCount ?? 0;
   };
 
@@ -418,15 +385,7 @@ export function creerDepotCacheMeteo(
              position = EXCLUDED.position,
              nom = EXCLUDED.nom,
              source_maj_le = EXCLUDED.source_maj_le`,
-          [
-            p.id,
-            p.nom,
-            p.longitude,
-            p.latitude,
-            p.altitude,
-            sentierId,
-            sourceMajLe,
-          ],
+          [p.id, p.nom, p.longitude, p.latitude, p.altitude, sentierId, sourceMajLe],
         );
         await tx.query(
           `INSERT INTO point_eau_sentier (point_eau_id, sentier_id)
@@ -437,20 +396,12 @@ export function creerDepotCacheMeteo(
     });
   };
 
-  const consignerInfoSansCorrespondance = async (
-    info: InfoSansCorrespondance,
-  ): Promise<void> => {
+  const consignerInfoSansCorrespondance = async (info: InfoSansCorrespondance): Promise<void> => {
     await accesBdd.query(
       `INSERT INTO info_sans_correspondance (
          id, source, alias, contenu, recue_le
        ) VALUES ($1, $2, $3, $4::jsonb, $5)`,
-      [
-        info.id,
-        info.source,
-        info.alias,
-        JSON.stringify(info.contenu),
-        info.recueLe,
-      ],
+      [info.id, info.source, info.alias, JSON.stringify(info.contenu), info.recueLe],
     );
   };
 

@@ -5,23 +5,20 @@
  *
  * @packageDocumentation
  */
-import type { CriterePeche } from "@meteosport/shared/constants/fishing.constants.js";
-import type { Activite } from "@meteosport/shared/constants/sport.constants.js";
+import type { CriterePeche } from '@meteosport/shared/constants/fishing.constants.js';
+import type { Activite } from '@meteosport/shared/constants/sport.constants.js';
 import type {
   EvaluationActivite,
   ResultatComparateur,
-} from "@meteosport/shared/types/comparator.types.js";
-import type { JSX } from "react";
+} from '@meteosport/shared/types/comparator.types.js';
+import type { JSX } from 'react';
 
-import {
-  libelleVerdict,
-  tonVerdict,
-} from "../../../utils/verdict-display.utils.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Badge, type BadgeTone } from "../../ui/badge.js";
-import { Card } from "../../ui/card.js";
-import { FreshnessNotice } from "../meteo/freshness-notice.js";
-import styles from "./comp-features.module.css";
+import { libelleVerdict, tonVerdict } from '../../../utils/verdict-display.utils.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Badge, type BadgeTone } from '../../ui/badge.js';
+import { Card } from '../../ui/card.js';
+import { FreshnessNotice } from '../meteo/freshness-notice.js';
+import styles from './comp-features.module.css';
 
 /** Propriétés du composant {@link ComparatorResult}. */
 export interface ComparatorResultProps {
@@ -30,71 +27,56 @@ export interface ComparatorResultProps {
 }
 
 const LIBELLES_ACTIVITE: Readonly<Record<Activite, string>> = {
-  trail: "Trail",
-  peche: "Pêche",
+  trail: 'Trail',
+  peche: 'Pêche',
 };
 
 const LIBELLES_CRITERE_PECHE: Readonly<Record<CriterePeche, string>> = {
-  vent: "Vent",
-  houle: "Houle",
-  maree: "Marée",
-  solunaire: "Période solunaire",
-  pluie: "Pluie",
+  vent: 'Vent',
+  houle: 'Houle',
+  maree: 'Marée',
+  solunaire: 'Période solunaire',
+  pluie: 'Pluie',
   clarte: "Clarté de l'eau",
 };
 
 function tonBadgeActivite(evaluation: EvaluationActivite): BadgeTone {
   if (!evaluation.evaluable || evaluation.verdict === null) {
-    return "neutral";
+    return 'neutral';
   }
   const ton = tonVerdict(evaluation.verdict);
-  if (ton === "succes") {
-    return "success";
+  if (ton === 'succes') {
+    return 'success';
   }
-  if (ton === "danger") {
-    return "danger";
+  if (ton === 'danger') {
+    return 'danger';
   }
-  return "warning";
+  return 'warning';
 }
 
-function renderEvaluation(
-  evaluation: EvaluationActivite,
-  isRecommandee: boolean,
-): JSX.Element {
+function renderEvaluation(evaluation: EvaluationActivite, isRecommandee: boolean): JSX.Element {
   const titre = LIBELLES_ACTIVITE[evaluation.activite];
   const badgeTexte =
     evaluation.evaluable && evaluation.verdict !== null
       ? libelleVerdict(evaluation.verdict)
-      : "Non évaluable";
+      : 'Non évaluable';
 
   return (
     <Card
       key={evaluation.activite}
       title={titre}
-      headerAction={
-        <Badge tone={tonBadgeActivite(evaluation)}>{badgeTexte}</Badge>
-      }
+      headerAction={<Badge tone={tonBadgeActivite(evaluation)}>{badgeTexte}</Badge>}
     >
-      <div
-        className={styles.section}
-        data-testid={`comparator-activity-${evaluation.activite}`}
-      >
+      <div className={styles.section} data-testid={`comparator-activity-${evaluation.activite}`}>
         <div className={styles.metricsRow}>
-          {isRecommandee ? (
-            <Badge tone="success">Activité recommandée</Badge>
-          ) : null}
-          {evaluation.incomplet ? (
-            <Badge tone="warning">Évaluation incomplète</Badge>
-          ) : null}
-          {evaluation.score !== null ? (
-            <span>Score : {evaluation.score}/100</span>
-          ) : null}
+          {isRecommandee ? <Badge tone="success">Activité recommandée</Badge> : null}
+          {evaluation.incomplet ? <Badge tone="warning">Évaluation incomplète</Badge> : null}
+          {evaluation.score !== null ? <span>Score : {evaluation.score}/100</span> : null}
         </div>
 
         {evaluation.meilleurCandidat ? (
           <p className={styles.metaText}>
-            Meilleur candidat :{" "}
-            <strong>{evaluation.meilleurCandidat.nom}</strong> (
+            Meilleur candidat : <strong>{evaluation.meilleurCandidat.nom}</strong> (
             {evaluation.meilleurCandidat.distanceKm.toFixed(1)} km)
           </p>
         ) : null}
@@ -111,10 +93,8 @@ function renderEvaluation(
 
         {evaluation.criteresRetires.length > 0 ? (
           <p className={styles.metaText}>
-            Critères retirés faute de source :{" "}
-            {evaluation.criteresRetires
-              .map((c) => LIBELLES_CRITERE_PECHE[c])
-              .join(", ")}
+            Critères retirés faute de source :{' '}
+            {evaluation.criteresRetires.map((c) => LIBELLES_CRITERE_PECHE[c]).join(', ')}
           </p>
         ) : null}
       </div>
@@ -142,10 +122,7 @@ export function ComparatorResult(props: ComparatorResultProps): JSX.Element {
 
       {resultat.aucuneSortieRecommandee ? (
         <AlertBanner tone="warning" title="Aucune sortie recommandée">
-          <p>
-            {resultat.message ??
-              "Aucune des deux activités n'est favorable sur ce créneau."}
-          </p>
+          <p>{resultat.message ?? "Aucune des deux activités n'est favorable sur ce créneau."}</p>
         </AlertBanner>
       ) : activiteRecommandee ? (
         <AlertBanner
@@ -160,14 +137,8 @@ export function ComparatorResult(props: ComparatorResultProps): JSX.Element {
       ) : null}
 
       <div className={styles.grid}>
-        {renderEvaluation(
-          resultat.trail,
-          activiteRecommandee === resultat.trail.activite,
-        )}
-        {renderEvaluation(
-          resultat.peche,
-          activiteRecommandee === resultat.peche.activite,
-        )}
+        {renderEvaluation(resultat.trail, activiteRecommandee === resultat.trail.activite)}
+        {renderEvaluation(resultat.peche, activiteRecommandee === resultat.peche.activite)}
       </div>
 
       {resultat.indisponibilites.length > 0 ? (

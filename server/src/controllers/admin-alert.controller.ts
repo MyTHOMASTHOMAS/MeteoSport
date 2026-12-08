@@ -6,19 +6,19 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { schemaUuid } from "@meteosport/shared/schemas/common.schema.js";
+import { schemaUuid } from '@meteosport/shared/schemas/common.schema.js';
 
-import type { ServiceAlertes } from "../services/admin/alert.service.js";
-import { ErreurRequeteInvalide } from "../utils/app-error.utils.js";
+import type { ServiceAlertes } from '../services/admin/alert.service.js';
+import { ErreurRequeteInvalide } from '../utils/app-error.utils.js';
 
 /** Dépendances injectées du contrôleur d'administration des alertes. */
 export interface DependancesControleurAdminAlerte {
   /** Service métier de gestion des alertes. */
   readonly serviceAlertes: Pick<
     ServiceAlertes,
-    "listerAlertes" | "creerAlerte" | "modifierAlerte" | "retirerAlerte"
+    'listerAlertes' | 'creerAlerte' | 'modifierAlerte' | 'retirerAlerte'
   >;
 }
 
@@ -42,7 +42,7 @@ export interface ControleurAdminAlerte {
  * @throws {ErreurRequeteInvalide} Si l'identifiant est absent ou mal formé (`400`).
  */
 function extraireAlerteId(req: Request): string {
-  const brut: unknown = Reflect.get(req.params, "id");
+  const brut: unknown = Reflect.get(req.params, 'id');
   const analyse = schemaUuid.safeParse(brut);
   if (!analyse.success) {
     throw new ErreurRequeteInvalide("L'identifiant de l'alerte est invalide.");
@@ -61,8 +61,8 @@ function composerContenuDepuisTitreEtTexte(
   titre: string | undefined,
   texte: string | undefined,
 ): string {
-  const titrePropre = titre?.trim() ?? "";
-  const textePropre = texte?.trim() ?? "";
+  const titrePropre = titre?.trim() ?? '';
+  const textePropre = texte?.trim() ?? '';
   if (titrePropre.length === 0) {
     return textePropre;
   }
@@ -82,17 +82,17 @@ function composerContenuDepuisTitreEtTexte(
  * @returns `true` si la normalisation `{ titre, texte } -> { contenu }` s'applique.
  */
 function shouldNormaliserTitreEtTexte(brut: object): boolean {
-  const contenu: unknown = Reflect.get(brut, "contenu");
+  const contenu: unknown = Reflect.get(brut, 'contenu');
   if (contenu !== undefined) {
     return false;
   }
-  const titre: unknown = Reflect.get(brut, "titre");
-  const texte: unknown = Reflect.get(brut, "texte");
+  const titre: unknown = Reflect.get(brut, 'titre');
+  const texte: unknown = Reflect.get(brut, 'texte');
   if (titre === undefined && texte === undefined) {
     return false;
   }
-  const titreValide = titre === undefined || typeof titre === "string";
-  const texteValide = texte === undefined || typeof texte === "string";
+  const titreValide = titre === undefined || typeof titre === 'string';
+  const texteValide = texte === undefined || typeof texte === 'string';
   return titreValide && texteValide;
 }
 
@@ -105,21 +105,21 @@ function shouldNormaliserTitreEtTexte(brut: object): boolean {
  * @returns Le corps normalisé prêt pour `ServiceAlertes`.
  */
 function normaliserDemandeAlerte(brut: unknown): unknown {
-  if (brut === null || typeof brut !== "object" || Array.isArray(brut)) {
+  if (brut === null || typeof brut !== 'object' || Array.isArray(brut)) {
     return brut;
   }
   if (!shouldNormaliserTitreEtTexte(brut)) {
     return brut;
   }
-  const titre = Reflect.get(brut, "titre") as string | undefined;
-  const texte = Reflect.get(brut, "texte") as string | undefined;
+  const titre = Reflect.get(brut, 'titre') as string | undefined;
+  const texte = Reflect.get(brut, 'texte') as string | undefined;
   const copie: Record<string, unknown> = {};
   for (const [cle, valeur] of Object.entries(brut)) {
-    if (cle !== "titre" && cle !== "texte") {
+    if (cle !== 'titre' && cle !== 'texte') {
       copie[cle] = valeur;
     }
   }
-  copie["contenu"] = composerContenuDepuisTitreEtTexte(titre, texte);
+  copie['contenu'] = composerContenuDepuisTitreEtTexte(titre, texte);
   return Object.freeze(copie);
 }
 

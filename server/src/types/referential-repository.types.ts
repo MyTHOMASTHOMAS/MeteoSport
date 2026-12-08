@@ -8,7 +8,7 @@
  *
  * @packageDocumentation
  */
-import type { LigneZ, PointZ } from "@meteosport/shared/types/common.types.js";
+import type { LigneZ, PointZ } from '@meteosport/shared/types/common.types.js';
 
 /** Rectangle de recherche en longitude / latitude WGS 84 (bornes incluses). */
 export interface EmpriseRecherche {
@@ -129,15 +129,14 @@ export interface ActiviteDesignee {
   /** Identifiant de l'activité. */
   readonly activiteId: string;
   /** Nature de l'activité. */
-  readonly typeActivite: "sentier" | "spot_peche";
+  readonly typeActivite: 'sentier' | 'spot_peche';
 }
 
 /** Sentier à écrire par un import (mesures déjà calculées par `domain/`). */
-export type SentierAEcrire = Omit<SentierStocke, "estPanelPilote">;
+export type SentierAEcrire = Omit<SentierStocke, 'estPanelPilote'>;
 
 /** Nature d'un élément retiré par un import. */
-export type TypeElementReferentiel =
-  "sentier" | "jonction" | "point_eau" | "spot" | "parcours";
+export type TypeElementReferentiel = 'sentier' | 'jonction' | 'point_eau' | 'spot' | 'parcours';
 
 /** Élément retiré par un import (forçages et alertes rattachés conservés). */
 export interface RetraitReferentiel {
@@ -194,29 +193,19 @@ export interface DepotReferentiel {
   /** Liste toutes les jonctions, triées par identifiant. */
   readonly listerJonctions: () => Promise<readonly JonctionStockee[]>;
   /** Liste les points d'eau d'un sentier, ou tous sans argument. */
-  readonly listerPointsEau: (
-    sentierId?: string,
-  ) => Promise<readonly PointEauStocke[]>;
+  readonly listerPointsEau: (sentierId?: string) => Promise<readonly PointEauStocke[]>;
   /** Lit un spot, `null` s'il n'existe pas. */
   readonly lireSpot: (id: string) => Promise<SpotStocke | null>;
   /** Liste tous les spots, triés par identifiant. */
   readonly listerSpots: () => Promise<readonly SpotStocke[]>;
   /** Lit un parcours pilote, `null` s'il n'existe pas. */
-  readonly lireParcoursPilote: (
-    id: string,
-  ) => Promise<ParcoursPiloteStocke | null>;
+  readonly lireParcoursPilote: (id: string) => Promise<ParcoursPiloteStocke | null>;
   /** Liste tous les parcours pilotes, triés par identifiant. */
-  readonly listerParcoursPilotes: () => Promise<
-    readonly ParcoursPiloteStocke[]
-  >;
+  readonly listerParcoursPilotes: () => Promise<readonly ParcoursPiloteStocke[]>;
   /** Résout un alias de source, `null` s'il est inconnu. */
-  readonly resoudreAlias: (
-    alias: AliasSource,
-  ) => Promise<ActiviteDesignee | null>;
+  readonly resoudreAlias: (alias: AliasSource) => Promise<ActiviteDesignee | null>;
   /** Écrit un lot d'import en une transaction (tout ou rien). */
-  readonly ecrireImport: (
-    lot: LotImportReferentiel,
-  ) => Promise<BilanEcritureImport>;
+  readonly ecrireImport: (lot: LotImportReferentiel) => Promise<BilanEcritureImport>;
   /** Lit les informations d'état reçues d'un sentier (`etat_sentier_recu`). */
   readonly lireInformationsEtatSentier?: (
     sentierId: string,

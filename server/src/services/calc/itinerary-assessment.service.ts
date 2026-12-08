@@ -22,46 +22,46 @@ import {
   type ResultatTempsParcours,
   type ResultatVerdict,
   type TrajetCalcul,
-} from "../../domain/calc/index.js";
-import { construireFaits } from "../../domain/explanation/index.js";
+} from '../../domain/calc/index.js';
+import { construireFaits } from '../../domain/explanation/index.js';
 import {
   creerServiceContexteCalcul,
   type DependancesContexteCalcul,
   type EtatVigilanceZoneContexte,
   type PaquetZoneContexte,
   type ServiceContexteCalcul,
-} from "./calculation-context.service.js";
-import type { ResultatCumulPluies } from "../../domain/meteo/index.js";
-import type { VigilanceStockee } from "../../types/weather-repository.types.js";
+} from './calculation-context.service.js';
+import type { ResultatCumulPluies } from '../../domain/meteo/index.js';
+import type { VigilanceStockee } from '../../types/weather-repository.types.js';
 import {
   creerServiceExplication,
   type ResultatExplication,
   type ServiceExplication,
-} from "./explanation.service.js";
+} from './explanation.service.js';
 import {
   collecterZonesEntree,
   evaluerMeteoPassage,
   resoudrePassagesItineraire,
   type EntreeEvaluationItineraire,
   type PassageMeteoEvalue,
-} from "./itinerary-assessment-passage.service.js";
+} from './itinerary-assessment-passage.service.js';
 import {
   enrichirNomsVerdict,
   enrichirTrajetEvaluation,
-} from "./itinerary-assessment-enrich.service.js";
+} from './itinerary-assessment-enrich.service.js';
 
 export type {
   EntreeEvaluationItineraire,
   PassageItineraireEntree,
   PassageMeteoEvalue,
-} from "./itinerary-assessment-passage.service.js";
+} from './itinerary-assessment-passage.service.js';
 
 /** Résultat complet de l'évaluation d'un itinéraire (`SHD-SCH-006`/`007`). */
 export interface ResultatEvaluationItineraire {
   readonly itineraire: Readonly<{
     readonly heureDepart: string | null;
     readonly allerRetour: boolean;
-    readonly troncons: TrajetCalcul["troncons"];
+    readonly troncons: TrajetCalcul['troncons'];
   }>;
   readonly resultats: Readonly<{
     readonly niveau: ResultatNiveauUtilisateur;
@@ -82,9 +82,7 @@ export interface ResultatEvaluationItineraire {
   readonly etatZones?: Readonly<{
     readonly previsionsParZone?: Readonly<Record<string, PaquetZoneContexte>>;
     readonly vigilances?: readonly VigilanceStockee[];
-    readonly vigilancesParZone?: Readonly<
-      Record<string, EtatVigilanceZoneContexte>
-    >;
+    readonly vigilancesParZone?: Readonly<Record<string, EtatVigilanceZoneContexte>>;
     readonly cumulPluieParZone?: Readonly<Record<string, ResultatCumulPluies>>;
     readonly maintenant?: Date;
   }>;
@@ -124,10 +122,8 @@ export interface ServiceEvaluationItineraire {
 export function creerServiceEvaluationItineraire(
   dependances: Readonly<DependancesEvaluationItineraire>,
 ): ServiceEvaluationItineraire {
-  const serviceContexte =
-    dependances.serviceContexte ?? creerServiceContexteCalcul(dependances);
-  const serviceExplication =
-    dependances.serviceExplication ?? creerServiceExplication({});
+  const serviceContexte = dependances.serviceContexte ?? creerServiceContexteCalcul(dependances);
+  const serviceExplication = dependances.serviceExplication ?? creerServiceExplication({});
 
   const evaluer = async (
     entree: Readonly<EntreeEvaluationItineraire>,
@@ -149,20 +145,19 @@ export function creerServiceEvaluationItineraire(
       parametres: entree.parametres,
     });
 
-    const { tempsParcours, heuresPassage, passagesEntree, trajet } =
-      resoudrePassagesItineraire(entree, contexte);
-    const passages = Object.freeze(
-      passagesEntree.flatMap((p) => evaluerMeteoPassage(contexte, p)),
+    const { tempsParcours, heuresPassage, passagesEntree, trajet } = resoudrePassagesItineraire(
+      entree,
+      contexte,
     );
+    const passages = Object.freeze(passagesEntree.flatMap((p) => evaluerMeteoPassage(contexte, p)));
 
-    const { trajet: trajetEnrichi, tablesRegles: tablesEnrichies } =
-      enrichirTrajetEvaluation({
-        trajet,
-        tempsParcours,
-        passages,
-        parametres: contexte.parametres,
-        tablesRegles: contexte.tablesRegles,
-      });
+    const { trajet: trajetEnrichi, tablesRegles: tablesEnrichies } = enrichirTrajetEvaluation({
+      trajet,
+      tempsParcours,
+      passages,
+      parametres: contexte.parametres,
+      tablesRegles: contexte.tablesRegles,
+    });
 
     const contexteEnrichi = Object.freeze({
       ...contexte,
@@ -181,14 +176,10 @@ export function creerServiceEvaluationItineraire(
     const niveau = calculerNiveauUtilisateur(contexteEnrichi);
     const quantites = calculerQuantites(contexteEnrichi);
     const equipement = calculerEquipement(contexteEnrichi);
-    const pointsEau =
-      entree.pointsEau !== undefined
-        ? calculerPointsEau(contexteEnrichi)
-        : null;
+    const pointsEau = entree.pointsEau !== undefined ? calculerPointsEau(contexteEnrichi) : null;
     const verdict = enrichirNomsVerdict(
       calculerVerdict(contexteEnrichi),
-      entree.troncons as
-        readonly Readonly<Record<string, unknown>>[] | undefined,
+      entree.troncons as readonly Readonly<Record<string, unknown>>[] | undefined,
     );
     const faits = construireFaits({ verdict });
     const explication = await serviceExplication.expliquer(faits, {
@@ -214,8 +205,8 @@ export function creerServiceEvaluationItineraire(
       }),
       passages,
       ageMaxEtatSentiersH: nombreParametre(
-        contexte.parametres["METEO.age_max_etat_sentiers_h"] ??
-          contexte.parametres["age_max.etat_sentiers"],
+        contexte.parametres['METEO.age_max_etat_sentiers_h'] ??
+          contexte.parametres['age_max.etat_sentiers'],
       ),
       etatZones: Object.freeze({
         previsionsParZone: contexte.previsionsParZone,
@@ -223,8 +214,7 @@ export function creerServiceEvaluationItineraire(
         vigilancesParZone: contexte.vigilancesParZone as
           Readonly<Record<string, EtatVigilanceZoneContexte>> | undefined,
         cumulPluieParZone: contexte.cumulPluieParZone,
-        maintenant:
-          contexte.maintenant instanceof Date ? contexte.maintenant : undefined,
+        maintenant: contexte.maintenant instanceof Date ? contexte.maintenant : undefined,
       }),
     });
   };
@@ -259,10 +249,10 @@ function sourcePointsEauDuParcours(
 } {
   const dates = (points ?? [])
     .map((p) => p.dateMiseAJourSource)
-    .filter((d): d is string => typeof d === "string" && d.length > 0)
+    .filter((d): d is string => typeof d === 'string' && d.length > 0)
     .sort((a, b) => Date.parse(b) - Date.parse(a));
-  const heures = Number(parametres["age_max.points_eau"]);
-  const jours = Number(parametres["REF.age_max_source_points_eau_j"]);
+  const heures = Number(parametres['age_max.points_eau']);
+  const jours = Number(parametres['REF.age_max_source_points_eau_j']);
   const ageMaxPointsEauJours =
     Number.isFinite(heures) && heures > 0
       ? heures / 24
@@ -271,7 +261,7 @@ function sourcePointsEauDuParcours(
         : parametres.ageMaxPointsEauJours;
   return {
     sourcePointsEau: {
-      etat: isEnPanne ? "indisponible" : "courante",
+      etat: isEnPanne ? 'indisponible' : 'courante',
       ...(dates[0] === undefined ? {} : { dateMiseAJour: dates[0] }),
     },
     parametres: Object.freeze({ ...parametres, ageMaxPointsEauJours }),
@@ -285,7 +275,5 @@ function sourcePointsEauDuParcours(
  * @returns Le nombre, ou `undefined`.
  */
 function nombreParametre(brut: unknown): number | undefined {
-  return typeof brut === "number" && Number.isFinite(brut) && brut > 0
-    ? brut
-    : undefined;
+  return typeof brut === 'number' && Number.isFinite(brut) && brut > 0 ? brut : undefined;
 }

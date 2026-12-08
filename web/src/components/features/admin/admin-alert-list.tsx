@@ -4,16 +4,16 @@
  *
  * @packageDocumentation
  */
-import type { AlerteAdmin } from "@meteosport/shared/types/admin.types.js";
-import { type JSX, useState } from "react";
+import type { AlerteAdmin } from '@meteosport/shared/types/admin.types.js';
+import { type JSX, useState } from 'react';
 
-import { Badge } from "../../ui/badge.js";
-import { Button } from "../../ui/button.js";
-import { Card } from "../../ui/card.js";
-import { EmptyState } from "../../ui/empty-state.js";
-import { Loader } from "../../ui/loader.js";
-import { Modal } from "../../ui/modal.js";
-import styles from "./admin-features.module.css";
+import { Badge } from '../../ui/badge.js';
+import { Button } from '../../ui/button.js';
+import { Card } from '../../ui/card.js';
+import { EmptyState } from '../../ui/empty-state.js';
+import { Loader } from '../../ui/loader.js';
+import { Modal } from '../../ui/modal.js';
+import styles from './admin-features.module.css';
 
 /** Propriétés du composant {@link AdminAlertList}. */
 export interface AdminAlertListProps {
@@ -37,9 +37,7 @@ export interface AdminAlertListProps {
  * @returns Élément liste JSX.
  */
 export function AdminAlertList(props: AdminAlertListProps): JSX.Element {
-  const [alerteARetirer, setAlerteARetirer] = useState<AlerteAdmin | null>(
-    null,
-  );
+  const [alerteARetirer, setAlerteARetirer] = useState<AlerteAdmin | null>(null);
 
   if (props.isChargement) {
     return <Loader label="Chargement des alertes..." />;
@@ -71,22 +69,16 @@ export function AdminAlertList(props: AdminAlertListProps): JSX.Element {
           return (
             <li key={alerte.id} className={styles.itemCard}>
               <div className={styles.headerRow}>
-                <span className={styles.itemTitle}>
-                  {alerte.contenu || "(Sans message)"}
-                </span>
-                <Badge tone={estRetiree ? "neutral" : "warning"}>
-                  {estRetiree ? "Retirée" : "Active"}
+                <span className={styles.itemTitle}>{alerte.contenu || '(Sans message)'}</span>
+                <Badge tone={estRetiree ? 'neutral' : 'warning'}>
+                  {estRetiree ? 'Retirée' : 'Active'}
                 </Badge>
               </div>
               <p className={styles.metaText}>
                 Début : {alerte.debut}
-                {alerte.expireLe
-                  ? ` · Échéance : ${alerte.expireLe}`
-                  : " · Sans échéance"}
+                {alerte.expireLe ? ` · Échéance : ${alerte.expireLe}` : ' · Sans échéance'}
               </p>
-              <p className={styles.metaText}>
-                Activités rattachées : {alerte.activiteIds.length}
-              </p>
+              <p className={styles.metaText}>Activités rattachées : {alerte.activiteIds.length}</p>
               <div className={styles.actionsRow}>
                 {props.onModifier ? (
                   <Button
@@ -144,10 +136,7 @@ export function AdminAlertList(props: AdminAlertListProps): JSX.Element {
           </div>
         }
       >
-        <p>
-          Voulez-vous retirer cette alerte ? Elle ne sera plus affichée aux
-          utilisateurs.
-        </p>
+        <p>Voulez-vous retirer cette alerte ? Elle ne sera plus affichée aux utilisateurs.</p>
       </Modal>
     </Card>
   );

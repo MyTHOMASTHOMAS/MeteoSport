@@ -19,7 +19,7 @@ export {
   type ResultatRelectureTelechargement,
   type ResultatValidationTrace,
   type SentierValidationGpx,
-} from "./validated-track.engine.js";
+} from './validated-track.engine.js';
 
 export {
   projeterWgs84VersUtm40Sud,
@@ -28,7 +28,7 @@ export {
   type ParametresSimplificationGpx,
   type PointTraceSimplifiable,
   type ResultatSimplificationGpx,
-} from "./track-simplification.engine.js";
+} from './track-simplification.engine.js';
 
 export {
   AVERTISSEMENT_R09_POINTS_EAU,
@@ -43,4 +43,4 @@ export {
   type ProductionDocumentGpx,
   type SentierDocumentGpx,
   type TraceValideDocumentGpx,
-} from "./gpx-document.engine.js";
+} from './gpx-document.engine.js';

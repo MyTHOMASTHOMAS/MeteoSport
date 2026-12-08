@@ -8,26 +8,23 @@
  *
  * @packageDocumentation
  */
-import {
-  SECTEUR_SPOT,
-  SECTEUR_ZONE,
-} from "@meteosport/shared/constants/weather.constants.js";
+import { SECTEUR_SPOT, SECTEUR_ZONE } from '@meteosport/shared/constants/weather.constants.js';
 import type {
   AlertePrioritaire,
   EtatVigilances,
   IndisponibiliteSecteur,
-} from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/types/weather.types.js';
 
-import { formulerMessageIndisponibilite } from "../../domain/meteo/index.js";
+import { formulerMessageIndisponibilite } from '../../domain/meteo/index.js';
 import {
   construireEtatVigilances,
   dedoublonnerIndisponibilites,
   type VigilancesZoneResolvees,
-} from "../peche/fishing-data.service.js";
-import { formaterIsoReunion } from "../peche/fishing-geo.service.js";
+} from '../peche/fishing-data.service.js';
+import { formaterIsoReunion } from '../peche/fishing-geo.service.js';
 
 /** Nom du secteur d'un spot situé hors de toute zone météo. */
-const SECTEUR_SANS_ZONE = "secteur sans zone météo";
+const SECTEUR_SANS_ZONE = 'secteur sans zone météo';
 
 /** Vigilances fusionnées de toutes les zones des candidats évalués. */
 export interface VigilancesFusionnees {
@@ -50,7 +47,7 @@ export function fusionnerVigilances(
   if (!premiere) {
     return {
       etat: {
-        fraicheur: { etat: "indisponible", dateDonnee: null },
+        fraicheur: { etat: 'indisponible', dateDonnee: null },
         vigilances: [],
         message: null,
       },
@@ -82,7 +79,7 @@ function ramenerAuSecteur(
   if (indisponibilite.secteur.type !== SECTEUR_SPOT) {
     return indisponibilite;
   }
-  const zone = zoneParSpot.get(indisponibilite.secteur.id ?? "") ?? null;
+  const zone = zoneParSpot.get(indisponibilite.secteur.id ?? '') ?? null;
   const nom = zone ?? SECTEUR_SANS_ZONE;
   return {
     ...indisponibilite,
@@ -95,9 +92,7 @@ function ramenerAuSecteur(
   };
 }
 
-function normaliserDateReunion(
-  dateIso: string | null | undefined,
-): string | null {
+function normaliserDateReunion(dateIso: string | null | undefined): string | null {
   if (!dateIso) {
     return null;
   }
@@ -135,8 +130,6 @@ export function indisponibilitesParSecteur(
   zoneParSpot: ReadonlyMap<string, string | null>,
 ): readonly IndisponibiliteSecteur[] {
   return dedoublonnerIndisponibilites(
-    liste.map((item) =>
-      formaterDateIndisponibilite(ramenerAuSecteur(item, zoneParSpot)),
-    ),
+    liste.map((item) => formaterDateIndisponibilite(ramenerAuSecteur(item, zoneParSpot))),
   );
 }

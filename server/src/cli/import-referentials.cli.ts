@@ -10,23 +10,20 @@
  *
  * @packageDocumentation
  */
-import { urlRequise } from "../config/env-fields.config.js";
-import {
-  CHEMINS_DONNEES_DEFAUT,
-  schemaDecoupageMeteo,
-} from "../config/index.js";
-import { creerHorlogeSysteme } from "../libs/clock/system-clock.lib.js";
-import { creerAccesBdd } from "../libs/db/pg-pool.lib.js";
-import { creerLecteurEnvironnement } from "../libs/env/env-reader.lib.js";
-import { creerLecteurFichiersDonnees } from "../libs/fs/data-file-reader.lib.js";
-import { creerEcrivainRapports } from "../libs/fs/report-writer.lib.js";
-import { creerJournaliseurStructure } from "../libs/logging/structured-logger.lib.js";
+import { urlRequise } from '../config/env-fields.config.js';
+import { CHEMINS_DONNEES_DEFAUT, schemaDecoupageMeteo } from '../config/index.js';
+import { creerHorlogeSysteme } from '../libs/clock/system-clock.lib.js';
+import { creerAccesBdd } from '../libs/db/pg-pool.lib.js';
+import { creerLecteurEnvironnement } from '../libs/env/env-reader.lib.js';
+import { creerLecteurFichiersDonnees } from '../libs/fs/data-file-reader.lib.js';
+import { creerEcrivainRapports } from '../libs/fs/report-writer.lib.js';
+import { creerJournaliseurStructure } from '../libs/logging/structured-logger.lib.js';
 import {
   creerServiceImportReferentiels,
   type CompteRenduImport,
-} from "../services/referential/referential-import.service.js";
-import type { AccesBdd } from "../types/database.types.js";
-import type { LecteurDonneesDemarrage } from "../types/file-store.types.js";
+} from '../services/referential/referential-import.service.js';
+import type { AccesBdd } from '../types/database.types.js';
+import type { LecteurDonneesDemarrage } from '../types/file-store.types.js';
 
 /** Options d'exécution de l'import des référentiels. */
 export interface OptionsCliImportReferentiels {
@@ -42,14 +39,11 @@ export interface OptionsCliImportReferentiels {
 
 /** Résout un chemin relatif au répertoire courant si nécessaire. */
 function resoudreChemin(cheminRelatifOuAbsolu: string, cwd: string): string {
-  if (
-    cheminRelatifOuAbsolu.startsWith("/") ||
-    /^[A-Za-z]:[/\\]/.test(cheminRelatifOuAbsolu)
-  ) {
+  if (cheminRelatifOuAbsolu.startsWith('/') || /^[A-Za-z]:[/\\]/.test(cheminRelatifOuAbsolu)) {
     return cheminRelatifOuAbsolu;
   }
-  if (cwd.endsWith("/server") && cheminRelatifOuAbsolu.startsWith("server/")) {
-    return `${cwd}/${cheminRelatifOuAbsolu.slice("server/".length)}`;
+  if (cwd.endsWith('/server') && cheminRelatifOuAbsolu.startsWith('server/')) {
+    return `${cwd}/${cheminRelatifOuAbsolu.slice('server/'.length)}`;
   }
   return `${cwd}/${cheminRelatifOuAbsolu}`;
 }
@@ -76,20 +70,14 @@ async function chargerZonesMeteo(
   const analyse = schemaDecoupageMeteo.safeParse(brut);
   if (!analyse.success) {
     throw new Error(
-      analyse.error.issues[0]?.message ??
-        "Fichier GeoJSON des zones météo invalide.",
+      analyse.error.issues[0]?.message ?? 'Fichier GeoJSON des zones météo invalide.',
     );
   }
-  return Object.freeze(
-    analyse.data.features.map((f) => f.properties.identifiant),
-  );
+  return Object.freeze(analyse.data.features.map((f) => f.properties.identifiant));
 }
 
 /** Valide la valeur d'une option de chemin en ligne de commande. */
-function lireCheminOption(
-  valeur: string | undefined,
-  messageErreur: string,
-): string {
+function lireCheminOption(valeur: string | undefined, messageErreur: string): string {
   if (valeur === undefined || valeur.trim().length === 0) {
     throw new Error(messageErreur);
   }
@@ -101,9 +89,7 @@ function isArgumentPositionnel(
   arg: string | undefined,
   cheminFichier: string | undefined,
 ): arg is string {
-  return (
-    arg !== undefined && !arg.startsWith("--") && cheminFichier === undefined
-  );
+  return arg !== undefined && !arg.startsWith('--') && cheminFichier === undefined;
 }
 
 /**
@@ -122,18 +108,15 @@ export function analyserArgumentsImportReferentiels(
 
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
-    if (arg === "--rapport") {
-      cheminRapport = lireCheminOption(
-        args[i + 1],
-        "Option --rapport : chemin de sortie attendu.",
-      );
+    if (arg === '--rapport') {
+      cheminRapport = lireCheminOption(args[i + 1], 'Option --rapport : chemin de sortie attendu.');
       i += 1;
       continue;
     }
-    if (arg === "--zones") {
+    if (arg === '--zones') {
       cheminZonesGeojson = lireCheminOption(
         args[i + 1],
-        "Option --zones : chemin GeoJSON attendu.",
+        'Option --zones : chemin GeoJSON attendu.',
       );
       i += 1;
       continue;
@@ -142,14 +125,11 @@ export function analyserArgumentsImportReferentiels(
       cheminFichier = arg;
       continue;
     }
-    throw new Error(`Argument invalide : ${arg ?? ""}`);
+    throw new Error(`Argument invalide : ${arg ?? ''}`);
   }
 
   return Object.freeze({
-    cheminFichier: lireCheminOption(
-      cheminFichier,
-      "Chemin du fichier JSON d'import obligatoire.",
-    ),
+    cheminFichier: lireCheminOption(cheminFichier, "Chemin du fichier JSON d'import obligatoire."),
     cheminRapport,
     cheminZonesGeojson,
   });
@@ -163,11 +143,10 @@ function obtenirAccesBdd(
   if (accesExterne !== undefined) {
     return accesExterne;
   }
-  const url = urlRequise("DATABASE_URL").safeParse(env.DATABASE_URL);
+  const url = urlRequise('DATABASE_URL').safeParse(env.DATABASE_URL);
   if (!url.success) {
     throw new Error(
-      url.error.issues[0]?.message ??
-        "Variable d'environnement DATABASE_URL invalide.",
+      url.error.issues[0]?.message ?? "Variable d'environnement DATABASE_URL invalide.",
     );
   }
   return creerAccesBdd({ urlConnexion: url.data });
@@ -199,7 +178,7 @@ export async function executerCliImportReferentiels(
 ): Promise<CompteRenduImport> {
   const lecteurEnv = creerLecteurEnvironnement();
   const env = lecteurEnv.lireEnvironnementBrut();
-  const cwd = lecteurEnv.lireRepertoireCourant().replaceAll("\\", "/");
+  const cwd = lecteurEnv.lireRepertoireCourant().replaceAll('\\', '/');
   const lecteurDonnees = creerLecteurComplet();
 
   const zonesMeteo = await chargerZonesMeteo(
@@ -210,7 +189,7 @@ export async function executerCliImportReferentiels(
   const accesExterne = options.accesBdd;
   const accesBdd = obtenirAccesBdd(accesExterne, env);
   const horloge = creerHorlogeSysteme();
-  const journaliseur = creerJournaliseurStructure({ niveau: "info" });
+  const journaliseur = creerJournaliseurStructure({ niveau: 'info' });
   const rapportsDir = env.REPORTS_DIR ?? CHEMINS_DONNEES_DEFAUT.rapports;
   const cheminRapport = resoudreChemin(
     options.cheminRapport ?? `${rapportsDir}/import-referentials.json`,
@@ -241,7 +220,7 @@ export async function executerCliImportReferentiels(
  */
 function afficherCompteRendu(compteRendu: CompteRenduImport): void {
   console.log(
-    `Import référentiels (${compteRendu.ok ? "SUCCÈS" : "PARTIEL/REFUS"}) : ` +
+    `Import référentiels (${compteRendu.ok ? 'SUCCÈS' : 'PARTIEL/REFUS'}) : ` +
       `ajoutés=${compteRendu.ajoutes}, misAJour=${compteRendu.misAJour}, refusés=${compteRendu.refuses}`,
   );
   if (compteRendu.motif !== undefined) {
@@ -264,10 +243,10 @@ async function main(): Promise<void> {
   }
 }
 
-const scriptCourant = process.argv[1]?.replaceAll("\\", "/") ?? "";
+const scriptCourant = process.argv[1]?.replaceAll('\\', '/') ?? '';
 if (
-  scriptCourant.endsWith("cli/import-referentials.cli.ts") ||
-  scriptCourant.endsWith("cli/import-referentials.cli.js")
+  scriptCourant.endsWith('cli/import-referentials.cli.ts') ||
+  scriptCourant.endsWith('cli/import-referentials.cli.js')
 ) {
   main().catch((erreur: unknown) => {
     const message = erreur instanceof Error ? erreur.message : String(erreur);

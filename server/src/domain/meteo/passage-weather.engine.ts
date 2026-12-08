@@ -6,23 +6,20 @@
  *
  * @packageDocumentation
  */
-import { parserMs } from "./forecast-window-creneau.helper.js";
+import { parserMs } from './forecast-window-creneau.helper.js';
 import {
   resoudrePartiePassage,
   type ContexteMeteoPassage,
   type MeteoPartiePassage,
-} from "./passage-weather-resolve.helper.js";
-import {
-  decouperPassageParCreneaux,
-  repartirLongueurs,
-} from "./passage-weather-split.helper.js";
+} from './passage-weather-resolve.helper.js';
+import { decouperPassageParCreneaux, repartirLongueurs } from './passage-weather-split.helper.js';
 
 export type {
   ContexteMeteoPassage,
   MesuresPassage,
   MeteoPartiePassage,
   PaquetZonePassage,
-} from "./passage-weather.types.js";
+} from './passage-weather.types.js';
 
 /**
  * Calcule la météo au passage : une partie par créneau parcouru.
@@ -41,9 +38,7 @@ export function calculerMeteoAuPassage(
   const finMs = parserMs(contexte.heurePassageFin);
   const instantMs = parserMs(contexte.instant);
   if (debutMs === null || finMs === null || instantMs === null) {
-    throw new RangeError(
-      "instants de passage / horloge : dates valides attendues",
-    );
+    throw new RangeError('instants de passage / horloge : dates valides attendues');
   }
   const plages = decouperPassageParCreneaux(debutMs, finMs);
   const longueurs = repartirLongueurs(plages, contexte.longueurKm);

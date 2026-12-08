@@ -6,45 +6,38 @@
  *
  * @packageDocumentation
  */
-import { jourReunion } from "@meteosport/shared/utils/datetime.utils.js";
+import { jourReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
 import {
   CODE_SOURCE_OPEN_METEO_FORECAST,
   CODE_SOURCE_OPEN_METEO_MARINE,
-} from "../../config/index.js";
-import type { AppConfig } from "../../types/app-config.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import type {
-  SecteurCollecte,
-  TypeDonneeSource,
-} from "../../types/weather-source.types.js";
+} from '../../config/index.js';
+import type { AppConfig } from '../../types/app-config.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import type { SecteurCollecte, TypeDonneeSource } from '../../types/weather-source.types.js';
 
-import type { EntreeRegistreSource } from "./source-registry.service.js";
+import type { EntreeRegistreSource } from './source-registry.service.js';
 
 /** Millisecondes dans une heure. */
 const MS_PAR_HEURE = 3_600_000;
 
 /** Groupes de sources partageant un même compteur quotidien (`ADR-005`). */
-const GROUPES_PARTAGE_QUOTA: Readonly<Record<string, readonly string[]>> =
-  Object.freeze({
-    openMeteoForecast: [
-      CODE_SOURCE_OPEN_METEO_FORECAST,
-      CODE_SOURCE_OPEN_METEO_MARINE,
-      "openMeteoForecast",
-      "openMeteoMarine",
-    ],
-    openMeteoMarine: [
-      CODE_SOURCE_OPEN_METEO_FORECAST,
-      CODE_SOURCE_OPEN_METEO_MARINE,
-      "openMeteoForecast",
-      "openMeteoMarine",
-    ],
-    "open-meteo": [
-      CODE_SOURCE_OPEN_METEO_FORECAST,
-      CODE_SOURCE_OPEN_METEO_MARINE,
-    ],
-  });
+const GROUPES_PARTAGE_QUOTA: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  openMeteoForecast: [
+    CODE_SOURCE_OPEN_METEO_FORECAST,
+    CODE_SOURCE_OPEN_METEO_MARINE,
+    'openMeteoForecast',
+    'openMeteoMarine',
+  ],
+  openMeteoMarine: [
+    CODE_SOURCE_OPEN_METEO_FORECAST,
+    CODE_SOURCE_OPEN_METEO_MARINE,
+    'openMeteoForecast',
+    'openMeteoMarine',
+  ],
+  'open-meteo': [CODE_SOURCE_OPEN_METEO_FORECAST, CODE_SOURCE_OPEN_METEO_MARINE],
+});
 
 /**
  * Retourne la requête SQL de lecture de `MAX(maj_le)` selon le type de donnée.
@@ -53,19 +46,19 @@ const GROUPES_PARTAGE_QUOTA: Readonly<Record<string, readonly string[]>> =
  * @returns Requête SQL paramétrée `($1=source, $2=secteurId)` ou `null`.
  */
 function requeteMajParType(typeDonnee: TypeDonneeSource): string | null {
-  if (typeDonnee === "previsions") {
+  if (typeDonnee === 'previsions') {
     return `SELECT MAX(maj_le) AS maj_le FROM serie_meteo WHERE source = $1 AND zone_id = $2`;
   }
-  if (typeDonnee === "vigilances") {
+  if (typeDonnee === 'vigilances') {
     return `SELECT MAX(maj_le) AS maj_le FROM vigilance WHERE source = $1 AND zone_id = $2`;
   }
-  if (typeDonnee === "marines") {
+  if (typeDonnee === 'marines') {
     return `SELECT MAX(maj_le) AS maj_le FROM donnees_marines WHERE source = $1 AND spot_id = $2`;
   }
-  if (typeDonnee === "etat_sentiers") {
+  if (typeDonnee === 'etat_sentiers') {
     return `SELECT MAX(maj_le) AS maj_le FROM etat_sentier_recu WHERE source = $1 AND sentier_id = $2`;
   }
-  if (typeDonnee === "points_eau") {
+  if (typeDonnee === 'points_eau') {
     // point_eau ne garde pas sa source : seule la date du sentier compte.
     return `SELECT MAX(pe.source_maj_le) AS maj_le
             FROM point_eau pe
@@ -95,10 +88,7 @@ export async function lireDerniereMajSecteur(
   if (requete === null) {
     return null;
   }
-  const r = await accesBdd.query<{ maj_le: Date | string | null }>(requete, [
-    sourceId,
-    secteurId,
-  ]);
+  const r = await accesBdd.query<{ maj_le: Date | string | null }>(requete, [sourceId, secteurId]);
   const brut = r.rows[0]?.maj_le;
   if (brut === null || brut === undefined) {
     return null;
@@ -123,10 +113,7 @@ export function estCollecteDue(
   if (derniereMaj === null) {
     return true;
   }
-  return (
-    maintenant.getTime() >=
-    derniereMaj.getTime() + frequenceHeures * MS_PAR_HEURE
-  );
+  return maintenant.getTime() >= derniereMaj.getTime() + frequenceHeures * MS_PAR_HEURE;
 }
 
 /**
@@ -135,9 +122,7 @@ export function estCollecteDue(
  * @param entree - Entrée du registre des sources.
  * @returns Ensemble des identifiants de sources liés par quota.
  */
-export function listerSourcesPartagees(
-  entree: EntreeRegistreSource,
-): readonly string[] {
+export function listerSourcesPartagees(entree: EntreeRegistreSource): readonly string[] {
   const groupe = GROUPES_PARTAGE_QUOTA[entree.cleQuota] ?? [];
   const explicites = entree.partageQuotaAvec ?? [];
   return Object.freeze([...new Set([entree.id, ...groupe, ...explicites])]);
@@ -155,11 +140,11 @@ function listerClesPlafond(entree: EntreeRegistreSource): readonly string[] {
     `quotas.${entree.cleQuota.toLowerCase()}.plafond_jour`,
   );
   if (
-    entree.cleQuota === "open-meteo" ||
+    entree.cleQuota === 'open-meteo' ||
     entree.id === CODE_SOURCE_OPEN_METEO_FORECAST ||
     entree.id === CODE_SOURCE_OPEN_METEO_MARINE
   ) {
-    cles.push("quotas.open-meteo.plafond_jour");
+    cles.push('quotas.open-meteo.plafond_jour');
   }
   return cles;
 }
@@ -179,7 +164,7 @@ export function resoudrePlafondQuotidien(
 ): number | null {
   for (const cle of listerClesPlafond(entree)) {
     const val = parametres?.[cle];
-    if (typeof val === "number" && Number.isFinite(val) && val >= 0) {
+    if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
       return val;
     }
   }
@@ -202,7 +187,7 @@ export function resoudrePlafondQuotidien(
  */
 export async function aQuotaDisponible(
   entree: EntreeRegistreSource,
-  depot: Pick<DepotMeteo, "lireCompteurAppels">,
+  depot: Pick<DepotMeteo, 'lireCompteurAppels'>,
   plafond: number | null,
   maintenant: Readonly<Date>,
 ): Promise<boolean> {
@@ -231,18 +216,14 @@ export async function listerSecteurs(
   typeDonnee: TypeDonneeSource,
   configValidee: Partial<AppConfig> | undefined,
 ): Promise<readonly SecteurCollecte[]> {
-  if (
-    typeDonnee === "marines" ||
-    typeDonnee === "etat_sentiers" ||
-    typeDonnee === "points_eau"
-  ) {
+  if (typeDonnee === 'marines' || typeDonnee === 'etat_sentiers' || typeDonnee === 'points_eau') {
     const requete =
-      typeDonnee === "marines"
+      typeDonnee === 'marines'
         ? `SELECT s.id, a.nom, ST_Y(s.position) AS lat, ST_X(s.position) AS lon
            FROM spot_peche s JOIN activite a ON a.id = s.id ORDER BY s.id ASC`
         : `SELECT s.id, a.nom, ST_Y(ST_StartPoint(s.trace)) AS lat, ST_X(ST_StartPoint(s.trace)) AS lon
            FROM sentier s JOIN activite a ON a.id = s.id ORDER BY s.id ASC`;
-    const typeSecteur = typeDonnee === "marines" ? "spot" : "sentier";
+    const typeSecteur = typeDonnee === 'marines' ? 'spot' : 'sentier';
     const r = await accesBdd.query<{
       id: string;
       nom: string;
@@ -280,17 +261,14 @@ async function listerZones(
   // Seules les zones du découpage courant sont collectées : une zone retirée
   // du découpage, encore en table, ne l'est plus (`SPEC-METEO-01`).
   const actives = new Set(
-    (configValidee?.decoupageMeteo?.features ?? []).map(
-      (f) => f.properties.identifiant,
-    ),
+    (configValidee?.decoupageMeteo?.features ?? []).map((f) => f.properties.identifiant),
   );
-  const lignes =
-    actives.size === 0 ? r.rows : r.rows.filter((l) => actives.has(l.zone_id));
+  const lignes = actives.size === 0 ? r.rows : r.rows.filter((l) => actives.has(l.zone_id));
   if (lignes.length > 0) {
     return Object.freeze(
       lignes.map((l) =>
         Object.freeze({
-          type: "zone" as const,
+          type: 'zone' as const,
           id: l.zone_id,
           nom: l.nom,
           latitude: Number(l.lat),
@@ -304,7 +282,7 @@ async function listerZones(
     features.map((f) => {
       const point = centroideApprox(f.geometry);
       return Object.freeze({
-        type: "zone" as const,
+        type: 'zone' as const,
         id: f.properties.identifiant,
         nom: f.properties.nom,
         latitude: point.lat,
@@ -318,21 +296,14 @@ function centroideApprox(geometry: unknown): {
   readonly lat: number;
   readonly lon: number;
 } {
-  if (geometry === null || typeof geometry !== "object") {
+  if (geometry === null || typeof geometry !== 'object') {
     return { lat: -21.1, lon: 55.5 };
   }
   const g = geometry as { type?: unknown; coordinates?: unknown };
   const anneau =
-    g.type === "Polygon"
-      ? (
-          g.coordinates as readonly (readonly (readonly [number, number])[])[]
-        )[0]
-      : (
-          g.coordinates as readonly (readonly (readonly (readonly [
-            number,
-            number,
-          ])[])[])[]
-        )[0]?.[0];
+    g.type === 'Polygon'
+      ? (g.coordinates as readonly (readonly (readonly [number, number])[])[])[0]
+      : (g.coordinates as readonly (readonly (readonly (readonly [number, number])[])[])[])[0]?.[0];
   if (anneau === undefined || anneau.length === 0) {
     return { lat: -21.1, lon: 55.5 };
   }
