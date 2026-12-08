@@ -466,6 +466,8 @@ function arriveeEstimee(
   corps: unknown,
 ): { jour: string; heure: string } | null {
   const cles = [
+    "heureArriveeEstimee",
+    "heure_arrivee_estimee",
     "heureArrivee",
     "heure_arrivee",
     "arriveeEstimee",
@@ -474,6 +476,7 @@ function arriveeEstimee(
     "heureFin",
   ];
   const candidats: unknown[] = [];
+  const candidatsFallback: unknown[] = [];
   const visites = new Set<unknown>();
 
   const visiter = (n: unknown, profondeur: number): void => {
@@ -492,17 +495,17 @@ function arriveeEstimee(
     }
     const o = n as Record<string, unknown>;
     for (const c of cles) {
-      if (c in o) candidats.push(o[c]);
+      if (c in o && o[c] != null) candidats.push(o[c]);
     }
-    // Dernier passage
+    // Dernier passage (repli si pas d'heure d'arrivée globale)
     if ("heurePassage" in o || "finPassage" in o || "finIso" in o) {
-      candidats.push(o.finPassage ?? o.finIso ?? o.heurePassage);
+      candidatsFallback.push(o.finPassage ?? o.finIso ?? o.heurePassage);
     }
     for (const v of Object.values(o)) visiter(v, profondeur + 1);
   };
   visiter(corps, 0);
 
-  for (const c of candidats) {
+  for (const c of [...candidats, ...candidatsFallback]) {
     if (c == null) continue;
     const texte = enTexte(c);
     const d = new Date(texte);
@@ -593,7 +596,7 @@ function signalApresMinuit(corps: unknown): boolean {
       if (/minuit|midnight|journ[eé]e|journee/.test(joint)) return true;
     }
   }
-  return /apr[eè]s\s+minuit|hors\s+du\s+cadre|sortie\s+[aà]\s+la\s+journ|apres_minuit|after.?midnight|horscadre/.test(
+  return /apr[eè]s\s+minuit|hors\s+du\s+cadre|sortie\s+[aà]\s+la\s+journ|apres_minuit|after.?midnight|horscadre|arriveeapresminuit":\s*true/.test(
     t,
   );
 }

@@ -92,6 +92,37 @@ function resoudreUrlBdd(): string {
   return analyse.data;
 }
 
+async function amorcerUnCompte(
+  compte: (typeof COMPTES_DEMONSTRATION)[number],
+  inscription: ReturnType<typeof creerServiceInscription>,
+  roles: ReturnType<typeof creerServiceRoleAdmin>,
+): Promise<ResultatAmorcageCompte> {
+  let isCree = true;
+  try {
+    await inscription.inscrire({
+      identifiant: compte.identifiant,
+      motDePasse: compte.motDePasse,
+      attestationAge: true,
+      acceptationCgu: true,
+      consentement: true,
+      classementSports: compte.classementSports,
+    });
+  } catch (erreur: unknown) {
+    if (!(erreur instanceof ErreurConflit)) {
+      throw erreur;
+    }
+    isCree = false;
+  }
+  const etat = compte.administrateur
+    ? await roles.ajouterRoleAdministrateur(compte.identifiant)
+    : undefined;
+  return Object.freeze({
+    identifiant: compte.identifiant,
+    isCree,
+    roles: etat?.roles ?? [],
+  });
+}
+
 /**
  * Crée les comptes de démonstration absents et donne le rôle administrateur
  * au compte prévu.
@@ -121,32 +152,7 @@ export async function amorcerComptesDemonstration(
 
     const resultats: ResultatAmorcageCompte[] = [];
     for (const compte of COMPTES_DEMONSTRATION) {
-      let isCree = true;
-      try {
-        await inscription.inscrire({
-          identifiant: compte.identifiant,
-          motDePasse: compte.motDePasse,
-          attestationAge: true,
-          acceptationCgu: true,
-          consentement: true,
-          classementSports: compte.classementSports,
-        });
-      } catch (erreur: unknown) {
-        if (!(erreur instanceof ErreurConflit)) {
-          throw erreur;
-        }
-        isCree = false;
-      }
-      const etat = compte.administrateur
-        ? await roles.ajouterRoleAdministrateur(compte.identifiant)
-        : undefined;
-      resultats.push(
-        Object.freeze({
-          identifiant: compte.identifiant,
-          isCree,
-          roles: etat?.roles ?? [],
-        }),
-      );
+      resultats.push(await amorcerUnCompte(compte, inscription, roles));
     }
     return Object.freeze(resultats);
   } finally {

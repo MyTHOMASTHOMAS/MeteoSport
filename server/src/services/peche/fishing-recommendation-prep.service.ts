@@ -127,12 +127,12 @@ export async function preparerSpotPourClassement(args: {
     args.marineRetiree
       ? Promise.resolve<readonly CreneauMarinStocke[]>([])
       : args.depotMeteo.lireDonneesMarines(spot.id),
-    lireVigilancesSecteur(
-      args.depotMeteo,
+    lireVigilancesSecteur({
+      depotMeteo: args.depotMeteo,
       zoneId,
       maintenant,
-      seuils.ageMaxVigilancesH,
-    ),
+      ageMaxVigilancesH: seuils.ageMaxVigilancesH,
+    }),
     lireCumulPluieZone(args.depotMeteo, zoneId, maintenant, {
       fenetreHeures: seuils.fenetrePluieH,
       ageMaxHeures: seuils.ageMaxPrevisionsH,
@@ -184,8 +184,12 @@ export async function preparerSpotPourClassement(args: {
     finDate.getTime(),
   );
   const coeffSolunaire = Math.round(
-    calculerPhaseLune(debutDate, { latitude: lat, longitude: lon })
-      .partieEclairee * 100,
+    Math.abs(
+      2 *
+        calculerPhaseLune(debutDate, { latitude: lat, longitude: lon })
+          .partieEclairee -
+        1,
+    ) * 100,
   );
   const dateMeteo = fraicheurMeteo.date;
   const dateMarines = args.marineRetiree ? null : fraicheurMarines.date;

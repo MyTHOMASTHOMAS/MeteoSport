@@ -10,6 +10,7 @@ import type { LigneZ, PointZ } from "@meteosport/shared/types/common.types.js";
 
 import type { Horloge } from "../../types/clock.types.js";
 import type { AccesBdd } from "../../types/database.types.js";
+import { lireInformationsEtatSentierBdd } from "./referential-trail-status.repository.js";
 import type {
   ActiviteDesignee,
   AliasSource,
@@ -515,6 +516,9 @@ export function creerReferentialRepository(
     });
   };
 
+  const lireInformationsEtatSentier = (sentierId: string) =>
+    lireInformationsEtatSentierBdd(accesBdd, sentierId);
+
   return Object.freeze({
     lireSentier,
     listerSentiers,
@@ -526,5 +530,6 @@ export function creerReferentialRepository(
     lireParcoursPilote,
     listerParcoursPilotes,
     resoudreAlias,
+    lireInformationsEtatSentier,
   });
 }

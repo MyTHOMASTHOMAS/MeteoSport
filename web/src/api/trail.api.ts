@@ -12,18 +12,23 @@ import {
   API_TRAIL_TRAJET_CONSEILLE,
   PARAM_ID,
 } from "@meteosport/shared/constants/api-paths.constants.js";
-import { schemaReponseItineraire } from "@meteosport/shared/schemas/itinerary.schema.js";
+import {
+  schemaItineraire,
+  schemaReponseItineraire,
+} from "@meteosport/shared/schemas/itinerary.schema.js";
 import { schemaPageSentier } from "@meteosport/shared/schemas/referential.schema.js";
 import type { ReponseItineraire } from "@meteosport/shared/types/itinerary.types.js";
 import type { PageSentier } from "@meteosport/shared/types/referential.types.js";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { requeteJson } from "../services/api-client.service.js";
 import type { ResultatHttp } from "../types/http.types.js";
 
-/** Schéma typé de réponse d'itinéraire. */
-const schemaItineraireType =
-  schemaReponseItineraire as z.ZodType<ReponseItineraire>;
+/** Schéma typé de réponse d'itinéraire (accepte enveloppé `{ itineraire }` ou direct `Itineraire`). */
+const schemaItineraireType = z.union([
+  schemaReponseItineraire,
+  schemaItineraire.transform((itineraire) => ({ itineraire })),
+]) as z.ZodType<ReponseItineraire>;
 
 /**
  * Recherche un itinéraire entre un départ et une arrivée (`POST /api/trail/recherche`).

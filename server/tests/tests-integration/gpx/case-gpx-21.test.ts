@@ -164,7 +164,9 @@ function estContenuGpx(texte: string): boolean {
 }
 
 function inviteReconnecter(texte: string): boolean {
-  return /reconnect|se\s+connecter|session\s+expir/i.test(texte);
+  return /reconnect|se\s+connecter|connectez[-\s]?vous|session\s+expir/i.test(
+    texte,
+  );
 }
 
 function inviteValiderTrace(texte: string): boolean {
@@ -353,6 +355,19 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
         [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_VALIDATION_ISO],
       );
     }
+    const finHistMs = new Date(INSTANT_VALIDATION_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, INSTANT_VALIDATION_ISO],
+      );
+    }
 
     await accesBdd.query(
       `INSERT INTO activite (id, type_activite, nom, maj_le)
@@ -532,6 +547,36 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
 
     // Quand — A demande le fichier 1 minute avant l'échéance (10 079 min)
     avancerHorloge(instantA);
+    const decalageHeuresAMs =
+      Math.round(
+        (instantA.getTime() - instantValidation.getTime()) / 3_600_000,
+      ) * 3_600_000;
+    await accesBdd.query(
+      `UPDATE etat_sentier_recu SET maj_le = $1::timestamptz`,
+      [instantA.toISOString()],
+    );
+    await accesBdd.query(
+      `UPDATE serie_meteo
+          SET creneau = creneau + ($2 * interval '1 millisecond'),
+              maj_le = $1::timestamptz`,
+      [instantA.toISOString(), decalageHeuresAMs],
+    );
+    const finHistAMs = Math.floor(instantA.getTime() / 3_600_000) * 3_600_000;
+    await accesBdd.query(`DELETE FROM historique_pluie WHERE zone_id = $1`, [
+      ZONE_SECTEUR,
+    ]);
+    for (let k = 0; k <= 49; k += 1) {
+      const creneauHist = new Date(finHistAMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, instantA.toISOString()],
+      );
+    }
     const dlA = await telecharger(clientA);
     // Alors — le fichier est remis
     expect(dlA.statut).toBe(200);

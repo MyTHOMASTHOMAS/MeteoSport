@@ -96,6 +96,10 @@ export interface DepotAdministration {
   readonly listerForcagesSentier: (
     sentierId: string,
   ) => Promise<readonly ForcageStocke[]>;
+  /** Lit le dernier forçage non levé d'un sentier, ou `null` s'il n'en existe aucun. */
+  readonly lireForcageActif?: (
+    sentierId: string,
+  ) => Promise<ForcageStocke | null>;
   /** Liste les forçages non levés de tous les sentiers. */
   readonly listerForcagesNonLeves: () => Promise<readonly ForcageStocke[]>;
   /** Crée une alerte et ses rattachements en une transaction. */

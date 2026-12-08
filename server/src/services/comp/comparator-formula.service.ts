@@ -1,4 +1,6 @@
 /**
+ * @pendingAudit Sous-module extrait pour respecter `SPEC-ARCH-07` (à homologuer
+ * dans `tdd/docs/signature/`).
  * Sous-module du service comparateur [SRV-SVC-033] : formule du score
  * comparatif lue dans la table de règles `comparateur` (`ADR-008`,
  * `SPEC-COMP-01`..`03`), avec des valeurs de repli quand aucune table n'est

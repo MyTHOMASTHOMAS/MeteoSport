@@ -284,6 +284,19 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
         [ZONE_SECTEUR, creneau, pluieMm, SOURCE_METEO, INSTANT_ISO],
       );
     }
+    const finHistMs = new Date(INSTANT_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, INSTANT_ISO],
+      );
+    }
   }
 
   /**
@@ -429,7 +442,7 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
 
   /** Recherche départ Le Brûlé limitée à 8 km — Données / Gherkin. */
   async function rechercherDepuisLeBrule(client: ClientTest): Promise<unknown> {
-    const reponse = await client.fetch("/api/trail/recherche", {
+    const reponse = await client.fetch("/api/trail/suggestion", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -438,14 +451,11 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
           longitude: PT_BRULE.lon,
           libelle: "Le Brûlé",
         },
-        arrivee: {
-          latitude: PT_ARRIVEE.lat,
-          longitude: PT_ARRIVEE.lon,
-        },
         heureDepart: INSTANT_ISO,
         heureModifiee: false,
         typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
-        distanceMaxKm: DISTANCE_MAX_KM,
+        mode: "distance",
+        distanceKm: DISTANCE_MAX_KM,
         deniveleAccepte: 1500,
       }),
     });
@@ -470,7 +480,7 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
     await accesBdd.query(`DELETE FROM sentier`);
     await accesBdd.query(`DELETE FROM activite`);
 
-    const reponse = await client.fetch("/api/trail/recherche", {
+    const reponse = await client.fetch("/api/trail/suggestion", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -479,14 +489,11 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
           longitude: PT_BRULE.lon,
           libelle: "Le Brûlé",
         },
-        arrivee: {
-          latitude: PT_ARRIVEE.lat,
-          longitude: PT_ARRIVEE.lon,
-        },
         heureDepart: INSTANT_ISO,
         heureModifiee: false,
         typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
-        distanceMaxKm: DISTANCE_MAX_KM,
+        mode: "distance",
+        distanceKm: DISTANCE_MAX_KM,
         deniveleAccepte: 1500,
       }),
     });

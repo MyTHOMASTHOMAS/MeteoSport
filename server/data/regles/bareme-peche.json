@@ -12,7 +12,7 @@
     "defavorableMinM": 2.5
   },
   "maree": {
-    "tendancesFavorables": ["montante"]
+    "tendancesFavorables": ["montante", "etale"]
   },
   "solunaire": {
     "coefficientMinFavorable": 60

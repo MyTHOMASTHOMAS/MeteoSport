@@ -25,10 +25,8 @@ import { fusionnerRechercheTrajetConseille } from "../services/gpx/track-search-
 import type { ServiceTrajetConseille } from "../services/trail/advised-route.service.js";
 import type { ServiceSuggestionTrace } from "../services/trail/route-suggestion.service.js";
 import type { ServiceRechercheTrail } from "../services/trail/trail-search.service.js";
-import {
-  ErreurRequeteInvalide,
-  MESSAGE_REQUETE_INVALIDE,
-} from "../utils/app-error.utils.js";
+import { formaterMotifZod } from "../utils/zod-error.utils.js";
+import { ErreurRequeteInvalide } from "../utils/app-error.utils.js";
 
 /** Dépendances injectées du contrôleur de recherche trail (`SRV-CTL-004`). */
 export interface DependancesControleurRechercheTrail {
@@ -196,9 +194,7 @@ export function creerControleurRechercheTrail(
   const rechercher = envelopperAsync(async (req, res) => {
     const corps = schemaCriteresRecherche.safeParse(req.body as unknown);
     if (!corps.success) {
-      throw new ErreurRequeteInvalide(
-        corps.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE,
-      );
+      throw new ErreurRequeteInvalide(formaterMotifZod(corps.error));
     }
     const profil = await lireProfilSession(req, serviceProfil);
     const itineraire = await serviceRechercheTrail.rechercher(corps.data, {
@@ -214,9 +210,7 @@ export function creerControleurRechercheTrail(
   const suggerer = envelopperAsync(async (req, res) => {
     const corps = schemaDemandeSuggestion.safeParse(req.body as unknown);
     if (!corps.success) {
-      throw new ErreurRequeteInvalide(
-        corps.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE,
-      );
+      throw new ErreurRequeteInvalide(formaterMotifZod(corps.error));
     }
     const profil = await lireProfilSession(req, serviceProfil);
     const itineraire = await serviceSuggestionTrace.suggerer(corps.data, {
@@ -232,9 +226,7 @@ export function creerControleurRechercheTrail(
   const ajuster = envelopperAsync(async (req, res) => {
     const corps = schemaDemandeAjustement.safeParse(req.body as unknown);
     if (!corps.success) {
-      throw new ErreurRequeteInvalide(
-        corps.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE,
-      );
+      throw new ErreurRequeteInvalide(formaterMotifZod(corps.error));
     }
     const profil = await lireProfilSession(req, serviceProfil);
     const itineraire = await serviceRechercheTrail.ajuster(corps.data, {
@@ -250,22 +242,49 @@ export function creerControleurRechercheTrail(
   const recommanderTrajetConseille = envelopperAsync(async (req, res) => {
     const corps = schemaDemandeTrajetConseille.safeParse(req.body as unknown);
     if (!corps.success) {
-      throw new ErreurRequeteInvalide(
-        corps.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE,
-      );
+      throw new ErreurRequeteInvalide(formaterMotifZod(corps.error));
     }
     const profil = await lireProfilSession(req, serviceProfil);
-    const itineraire = await serviceTrajetConseille.recommander(corps.data, {
+    const dataConseil = corps.data as CriteresRecherche & {
+      readonly sentierRemplaceId?: string;
+      readonly sentierRemplacantId?: string;
+    };
+    let trajetReference = null;
+    if (
+      dataConseil.sentierRemplaceId !== undefined &&
+      dataConseil.sentierRemplacantId !== undefined
+    ) {
+      const ajuste = await serviceRechercheTrail.ajuster(
+        {
+          criteres: dataConseil,
+          sentierRemplaceId: dataConseil.sentierRemplaceId,
+          sentierRemplacantId: dataConseil.sentierRemplacantId,
+        },
+        { profil },
+      );
+      trajetReference = ajuste.trajetChoisi;
+    }
+    const itineraire = await serviceTrajetConseille.recommander(dataConseil, {
       profil,
+      trajetReference,
     });
     const precedente: unknown = Reflect.get(req.session, "derniereRecherche");
     await memoriserRechercheEtPurgerTraceValide(
       req,
       fusionnerRechercheTrajetConseille(
         precedente as DerniereRechercheSession | undefined,
-        construireDerniereRecherche(corps.data, itineraire, profil),
+        construireDerniereRecherche(dataConseil, itineraire, profil),
       ),
     );
+    if (itineraire.trajetConseille === null && !itineraire.trajetChoisi) {
+      res.status(200).json({
+        message:
+          itineraire.messageTrajetConseille ??
+          "Le trajet demandé est praticable.",
+        trajetConseille: null,
+      });
+      return;
+    }
     res.status(200).json(itineraire);
   });
 

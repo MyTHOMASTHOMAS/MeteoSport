@@ -153,6 +153,45 @@ function libelleItineraire(contexte: Readonly<ContexteCalcul>): string {
   return "parcours";
 }
 
+function convertirCandidatPointEau(
+  candidat: CandidatPointEau,
+  id: string,
+): PointEauAffiche {
+  const source = candidat.source;
+  const dateExterne =
+    source?.type === "externe" && typeof source.dateMiseAJour === "string"
+      ? source.dateMiseAJour
+      : null;
+  return {
+    identifiant: id,
+    nom: candidat.nom,
+    distanceAuTraceM: candidat.distanceAuTraceM,
+    sentier: candidat.sentier,
+    statutSentier: candidat.statutSentier,
+    dateMiseAJourSource: dateExterne,
+    source,
+  };
+}
+
+function filtrerEtDedoublonnerPointsEau(
+  candidats: readonly CandidatPointEau[],
+  rayon: number,
+): PointEauAffiche[] {
+  const vus = new Set<string>();
+  const retenus: PointEauAffiche[] = [];
+  for (const candidat of candidats) {
+    const id = String(candidat.identifiant ?? candidat.id ?? "");
+    const distance = candidat.distanceAuTraceM;
+    const horsRayon = typeof distance === "number" && distance > rayon;
+    if (id.length === 0 || horsRayon || vus.has(id)) {
+      continue;
+    }
+    vus.add(id);
+    retenus.push(convertirCandidatPointEau(candidat, id));
+  }
+  return retenus;
+}
+
 /**
  * Sélectionne et déduplique les points d'eau du parcours.
  *
@@ -199,37 +238,7 @@ export function calculerPointsEau(
   const rayon = lireRayonMaxM(contexte);
   const candidats = ((contexte as Readonly<Record<string, unknown>>)
     .pointsEau ?? []) as readonly CandidatPointEau[];
-  const vus = new Set<string>();
-  const retenus: PointEauAffiche[] = [];
-
-  for (const candidat of candidats) {
-    const id = String(candidat.identifiant ?? candidat.id ?? "");
-    if (id.length === 0) {
-      continue;
-    }
-    const distance = candidat.distanceAuTraceM;
-    if (typeof distance === "number" && distance > rayon) {
-      continue;
-    }
-    if (vus.has(id)) {
-      continue;
-    }
-    vus.add(id);
-    const source = candidat.source;
-    const dateExterne =
-      source?.type === "externe" && typeof source.dateMiseAJour === "string"
-        ? source.dateMiseAJour
-        : null;
-    retenus.push({
-      identifiant: id,
-      nom: candidat.nom,
-      distanceAuTraceM: distance,
-      sentier: candidat.sentier,
-      statutSentier: candidat.statutSentier,
-      dateMiseAJourSource: dateExterne,
-      source,
-    });
-  }
+  const retenus = filtrerEtDedoublonnerPointsEau(candidats, rayon);
 
   if (retenus.length === 0) {
     const message =

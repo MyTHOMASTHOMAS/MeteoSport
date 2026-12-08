@@ -370,6 +370,20 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
         verdict: Object.freeze({
           identifiant: "verdict-test-gpx-03",
           version: "test-1",
+          lignes: Object.freeze([
+            Object.freeze({
+              donnee: "pluie",
+              operateur: ">=",
+              seuil: 15,
+              resultat: VERDICT_DEFAVORABLE,
+            }),
+            Object.freeze({
+              donnee: "vent",
+              operateur: ">=",
+              seuil: 50,
+              resultat: VERDICT_A_RISQUE,
+            }),
+          ]),
         }),
         securiteSentier: Object.freeze({
           identifiant: "securite-test-gpx-03",
@@ -692,11 +706,54 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
     expect(reponse.status).toBeLessThan(400);
   }
 
+  async function desactiverS2PourConseille(): Promise<void> {
+    const zoneCritereS2 = `${ZONE_SECTEUR}-radier-s2`;
+    await accesBdd.query(
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, 'Secteur radier S2', 'secteur_altitude', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 2000, 3000)
+       ON CONFLICT (zone_id) DO NOTHING`,
+      [zoneCritereS2, GEOJSON_EMPRISE_REUNION],
+    );
+    for (const creneau of CRENEAUX_HORAIRES) {
+      await accesBdd.query(
+        `INSERT INTO serie_meteo (zone_id, creneau, type_donnee, valeur, source, maj_le)
+         VALUES
+           ($1, $2::timestamptz, 'pluie', 50, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'vent', 10, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'temperature', 22, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'ensoleillement', 60, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau, type_donnee) DO UPDATE
+           SET valeur = EXCLUDED.valeur, source = EXCLUDED.source, maj_le = EXCLUDED.maj_le`,
+        [zoneCritereS2, creneau, SOURCE_METEO, MAJ_SOURCES_ISO],
+      );
+    }
+    await accesBdd.query(
+      `INSERT INTO critere_securite (
+         id, sentier_id, sensibilite, condition, zone_id, valide_recette
+       ) VALUES ($1, $2, $3, $4::jsonb, $5, TRUE)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        ID_CRITERE_RADIER,
+        ID_S2,
+        "radier submersible",
+        JSON.stringify({
+          donnee: "pluie",
+          agregation: "valeur_a_heure_passage",
+          operateur: ">",
+          seuil: 10,
+          unite: "mm",
+          resultat: "desactive",
+        }),
+        zoneCritereS2,
+      ],
+    );
+  }
+
   async function configurerMeteoPourVerdict(niveau: string): Promise<void> {
     // Données source simulée : les moteurs CALC produisent le verdict (pas le test)
     const charge =
       niveau === VERDICT_DEFAVORABLE
-        ? Object.freeze({ pluieMm: 80, ventKmh: 90, cumulRisque: 3 })
+        ? Object.freeze({ pluieMm: 20, ventKmh: 15, cumulRisque: 3 })
         : niveau === VERDICT_A_RISQUE
           ? Object.freeze({ pluieMm: 40, ventKmh: 55, cumulRisque: 1 })
           : Object.freeze({ pluieMm: 0, ventKmh: 10, cumulRisque: 0 });
@@ -779,6 +836,22 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
     });
     expect(reponseRecherche.status).toBe(200);
 
+    if (
+      situation.preparer === "s2_desactive_et_r11" ||
+      situation.preparer === "ouverts_favorable_r11"
+    ) {
+      const ajustement = await client.fetch("/api/trail/ajustement", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          ...corpsRecherche,
+          sentierRemplaceId: ID_S1,
+          sentierRemplacantId: ID_S4,
+        }),
+      });
+      expect(ajustement.status).toBe(200);
+    }
+
     if (situation.typeTrace === TYPE_TRAJET_CONSEILLE) {
       const reponseConseille = await client.fetch(
         "/api/trail/trajet-conseille",
@@ -806,9 +879,11 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
         await configurerMeteoPourVerdict(VERDICT_A_RISQUE);
         break;
       case "ouverts_a_risque":
+        await desactiverS2PourConseille();
         await configurerMeteoPourVerdict(VERDICT_A_RISQUE);
         break;
       case "ouverts_defavorable":
+        await desactiverS2PourConseille();
         await configurerMeteoPourVerdict(VERDICT_DEFAVORABLE);
         break;
       case "ouverts_vigilance":

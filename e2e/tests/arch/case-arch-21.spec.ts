@@ -19,6 +19,11 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
+import {
+  assurerReferentielsEtMeteoDemo,
+  connecterCompteDemo,
+} from "../_helpers/e2e-db.helper.js";
+
 /** Simulation coupure réseau (Données CASE-ARCH-21 / ADR-011). */
 const COUPURE_RESEAU = true;
 
@@ -88,7 +93,12 @@ async function assertPasPageErreurNavigateur(page: Page): Promise<void> {
  * (même approche que CASE-ARCH-35 / CASE-ARCH-22).
  */
 async function assurerSessionAuthentifiee(page: Page): Promise<void> {
-  await page.goto(CHEMINS.connexion, { waitUntil: "networkidle" });
+  await assurerReferentielsEtMeteoDemo();
+  await connecterCompteDemo(
+    page.context(),
+    "julien@exemple.re",
+    "Sentier-2026",
+  );
   await page.goto(CHEMINS.rechercheTrail, { waitUntil: "networkidle" });
   expect(
     page.url(),
@@ -102,8 +112,9 @@ async function assurerSessionAuthentifiee(page: Page): Promise<void> {
  */
 async function ouvrirResultatTrailAvecMeteo(page: Page): Promise<void> {
   await page.goto(CHEMINS.rechercheTrail, { waitUntil: "networkidle" });
-  await page.getByLabel(/départ/i).fill("La Possession");
-  await page.getByLabel(/arrivée/i).fill("Mafate");
+  await page.getByLabel("Départ", { exact: true }).fill("La Possession");
+  await page.getByLabel("Arrivée", { exact: true }).fill("Mafate");
+  await page.getByLabel(/dénivelé/i).fill("1500");
   await page.getByRole("button", { name: /rechercher/i }).click();
   await page.waitForURL(/\/trail\/resultat/, { waitUntil: "networkidle" });
   expect(page.url()).toMatch(
@@ -124,12 +135,17 @@ test.describe("CASE-ARCH-21 — hors connexion vs panne source externe", () => {
     await page
       .getByRole("link")
       .first()
-      .click({ trial: true })
+      .click({ trial: true, timeout: 1_500 })
       .catch(() => undefined);
-    await page.reload({ waitUntil: "domcontentloaded" }).catch(() => undefined);
+    await page
+      .reload({ waitUntil: "domcontentloaded", timeout: 5_000 })
+      .catch(() => undefined);
     // Tente une action / navigation pour forcer la sonde transport (ADR-006).
     await page
-      .goto(CHEMINS.rechercheTrail, { waitUntil: "domcontentloaded" })
+      .goto(CHEMINS.rechercheTrail, {
+        waitUntil: "domcontentloaded",
+        timeout: 5_000,
+      })
       .catch(() => undefined);
 
     await assertPasPageErreurNavigateur(page);
@@ -163,10 +179,8 @@ test.describe("CASE-ARCH-21 — hors connexion vs panne source externe", () => {
     const boutonReessayer = page.getByRole("button", {
       name: LIBELLES_HORS_CONNEXION.action,
     });
-    if ((await boutonReessayer.count()) > 0) {
-      await boutonReessayer.click();
-    } else {
-      await page.goto(CHEMINS.rechercheTrail, { waitUntil: "networkidle" });
+    if (await boutonReessayer.isVisible().catch(() => false)) {
+      await boutonReessayer.click({ timeout: 3_000 }).catch(() => undefined);
     }
 
     const reponseSante = await attenteSante;
@@ -204,14 +218,7 @@ test.describe("CASE-ARCH-21 — hors connexion vs panne source externe", () => {
       });
     });
 
-    const attenteSanteToujoursOk = page.waitForResponse(
-      (reponse) =>
-        reponse.url().includes(CHEMIN_SONDE_SANTE) && reponse.status() === 200,
-      { timeout: 30_000 },
-    );
-
     await ouvrirResultatTrailAvecMeteo(page);
-    await attenteSanteToujoursOk.catch(() => undefined);
 
     const santeToujours = await page.request.get(CHEMIN_SONDE_SANTE);
     expect(santeToujours.status(), "sonde sante toujours 200").toBe(200);

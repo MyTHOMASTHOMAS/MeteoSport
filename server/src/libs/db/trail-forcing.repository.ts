@@ -25,6 +25,7 @@ export type DepotForcage = Pick<
   | "poserForcage"
   | "leverForcagesSentier"
   | "listerForcagesSentier"
+  | "lireForcageActif"
   | "listerForcagesNonLeves"
 >;
 
@@ -113,6 +114,21 @@ export function creerTrailForcingRepository(
     return Object.freeze(r.rows.map(mapperForcage));
   };
 
+  const lireForcageActif = async (
+    sentierId: string,
+  ): Promise<ForcageStocke | null> => {
+    const r = await accesBdd.query<LigneForcage>(
+      `SELECT id, sentier_id, etat_force, pose_le, expire_le, retire_le, motif, auteur_id
+       FROM forcage_etat
+       WHERE sentier_id = $1 AND retire_le IS NULL
+       ORDER BY pose_le DESC
+       LIMIT 1`,
+      [sentierId],
+    );
+    const ligne = r.rows[0];
+    return ligne === undefined ? null : mapperForcage(ligne);
+  };
+
   const listerForcagesNonLeves = async (): Promise<
     readonly ForcageStocke[]
   > => {
@@ -129,6 +145,7 @@ export function creerTrailForcingRepository(
     poserForcage,
     leverForcagesSentier,
     listerForcagesSentier,
+    lireForcageActif,
     listerForcagesNonLeves,
   });
 }

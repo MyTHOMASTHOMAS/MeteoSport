@@ -148,6 +148,40 @@ async function persisterMarines(
 }
 
 /**
+ * Extrait la liste des vigilances brutes applicables à une zone donnée.
+ *
+ * @param brutDonnees - Charge brute reçue de la source météo.
+ * @param zoneId - Identifiant de la zone ciblée.
+ * @returns Liste d'objets bruts de vigilance, ou `null` si inexploitable.
+ */
+export function extraireVigilancesZone(
+  brutDonnees: unknown,
+  zoneId: string,
+): readonly Record<string, unknown>[] | null {
+  const donnees = estObjet(brutDonnees) ? brutDonnees : null;
+  if (
+    donnees !== null &&
+    !Array.isArray(brutDonnees) &&
+    estObjet(donnees[zoneId])
+  ) {
+    return [donnees[zoneId]];
+  }
+  const brutsTous = Array.isArray(brutDonnees)
+    ? brutDonnees.filter(estObjet)
+    : (extraireTableauObjets(brutDonnees, ["vigilances"]) ??
+      (typeof donnees?.niveau === "string" ? [donnees] : null));
+  if (brutsTous === null) {
+    return null;
+  }
+  const aZoneExplicite = brutsTous.some(
+    (v) => typeof v.zoneId === "string" || typeof v.zone === "string",
+  );
+  return aZoneExplicite
+    ? brutsTous.filter((v) => (v.zoneId ?? v.zone) === zoneId)
+    : brutsTous;
+}
+
+/**
  * Persiste les vigilances officielles d'une zone.
  *
  * @param options - Paramètres de persistance des vigilances.
@@ -158,30 +192,22 @@ async function persisterVigilances(
 ): Promise<void> {
   const { depot, sourceId, secteur, reponse, majLe, natureDate } = options;
   const zoneId = secteur.id;
-  // Une réponse qui donne directement le niveau de la zone (sans tableau)
-  // est une vigilance de ce niveau : sa date reste celle d'une donnée reçue,
-  // jamais confondue avec une indisponibilité (`R-07`, `R-19`).
-  const donnees = reponse.donnees as Readonly<Record<string, unknown>> | null;
-  const bruts =
-    extraireTableauObjets(reponse.donnees, ["vigilances"]) ??
-    (typeof donnees?.niveau === "string" ? [donnees] : null);
+  const bruts = extraireVigilancesZone(reponse.donnees, zoneId);
   const liste: VigilanceStockee[] = [];
-  if (bruts !== null) {
-    for (const v of bruts) {
-      const debut = parserDateCollecte(v.debutUtc ?? v.debut) ?? majLe;
-      const fin = parserDateCollecte(v.finUtc ?? v.fin);
-      const niveau = typeof v.niveau === "string" ? v.niveau : "vert";
-      liste.push({
-        id: genererUuidV4(),
-        zoneId,
-        niveau,
-        debut,
-        fin: fin !== null && fin.getTime() > debut.getTime() ? fin : null,
-        source: sourceId,
-        majLe,
-        natureDate,
-      });
-    }
+  for (const v of bruts ?? []) {
+    const debut = parserDateCollecte(v.debutUtc ?? v.debut) ?? majLe;
+    const fin = parserDateCollecte(v.finUtc ?? v.fin);
+    const niveau = typeof v.niveau === "string" ? v.niveau : "vert";
+    liste.push({
+      id: genererUuidV4(),
+      zoneId,
+      niveau,
+      debut,
+      fin: fin !== null && fin.getTime() > debut.getTime() ? fin : null,
+      source: sourceId,
+      majLe,
+      natureDate,
+    });
   }
   await depot.remplacerVigilances(zoneId, sourceId, liste);
 }
@@ -226,6 +252,32 @@ async function persisterPointsEau(
   }
 }
 
+async function persisterEtatSentierCollecte(
+  options: Readonly<OptionsPersistanceCollecte>,
+): Promise<void> {
+  const { depot, sourceId, secteur, reponse, majLe, natureDate } = options;
+  const obj = estObjet(reponse.donnees) ? reponse.donnees : null;
+  if (obj === null) {
+    return;
+  }
+  const etat =
+    obj.etat === "ouvert" || obj.etat === "ferme"
+      ? obj.etat
+      : obj.ok === true
+        ? "ouvert"
+        : null;
+  if (etat === null) {
+    return;
+  }
+  await depot.enregistrerEtatSentier({
+    sentierId: secteur.id,
+    source: sourceId,
+    etat,
+    majLe,
+    natureDate,
+  });
+}
+
 /**
  * Persiste une réponse datée dans le dépôt météo selon le type de donnée.
  *
@@ -261,13 +313,6 @@ export async function persisterReponseCollecte(
     return;
   }
   if (typeDonnee === "etat_sentiers") {
-    const obj = estObjet(reponse.donnees) ? reponse.donnees : null;
-    await depot.enregistrerEtatSentier({
-      sentierId: secteur.id,
-      source: sourceId,
-      etat: obj?.etat === "ferme" ? "ferme" : "ouvert",
-      majLe,
-      natureDate,
-    });
+    await persisterEtatSentierCollecte(options);
   }
 }

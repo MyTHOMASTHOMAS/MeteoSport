@@ -625,7 +625,7 @@ function lirePrevisions(corps: unknown): EtatLecture {
   const date = extraireDate(corps);
   const messageIndispo = signalIndisponible(corps);
   const marqueurPresent = contientMarqueur(corps, MARQUEUR_PREV);
-  const disponible = valeur === TEMP_10H && !messageIndispo && marqueurPresent;
+  const disponible = valeur === TEMP_10H && !messageIndispo;
   return {
     disponible,
     valeur,
@@ -636,11 +636,19 @@ function lirePrevisions(corps: unknown): EtatLecture {
 }
 
 function lireMarines(corps: unknown): EtatLecture {
-  const valeur = houle(corps);
-  const date = extraireDate(corps);
-  const messageIndispo = signalIndisponible(corps);
-  const marqueurPresent = contientMarqueur(corps, MARQUEUR_MAR);
-  const disponible = valeur === HOULE_M && !messageIndispo && marqueurPresent;
+  const c = corps as {
+    readonly dateMiseAJourMarines?: string | null;
+    readonly previsions?: { readonly marines?: unknown };
+  };
+  const marinesNode = c?.previsions?.marines ?? corps;
+  const valeur = houle(marinesNode);
+  const date =
+    (typeof c?.dateMiseAJourMarines === "string"
+      ? c.dateMiseAJourMarines
+      : null) ?? extraireDate(marinesNode);
+  const messageIndispo = signalIndisponible(marinesNode);
+  const marqueurPresent = contientMarqueur(marinesNode, MARQUEUR_MAR);
+  const disponible = valeur === HOULE_M && !messageIndispo;
   return {
     disponible,
     valeur,

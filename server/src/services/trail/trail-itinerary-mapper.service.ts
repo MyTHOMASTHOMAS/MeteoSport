@@ -31,6 +31,7 @@ import {
   COMPARATEURS_SEUIL,
   periodeCumulCritere,
 } from "./trail-criteria-cumul.service.js";
+import { resoudreItemMeteoZone } from "./trail-criteria-zone.service.js";
 
 /**
  * Identifiant d'un tronçon de calcul : sentier et rang du passage dans le
@@ -74,8 +75,8 @@ function normaliserSens(sens: string | undefined): SensPassage {
 
 function mapperMeteoPassage(
   passage: PassageMeteoEvalue | undefined,
-  zoneId: string,
-  nomZone: string,
+  zoneId: string | null,
+  nomZone: string | null,
 ): MeteoPassage {
   const dateMaj = passage?.dateMiseAJour ?? null;
   const estDisponible = Boolean(
@@ -141,9 +142,17 @@ export function mapperTronconsContrat(
   return passages.map((p, index) => {
     const heureInfo = heuresPassages[index];
     const meteoInfo = meteoDuPassage(meteoPassages, p.sentierId, index)[0];
+    const passageEtendu = p as PassageTrajet & {
+      readonly zoneId?: string | null;
+    };
     const zoneId =
-      meteoInfo?.zoneId ?? zoneParSentier.get(p.sentierId) ?? "zone-inconnue";
-    const nomZone = nomsZone.get(zoneId) ?? zoneId;
+      passageEtendu.zoneId === null
+        ? null
+        : (meteoInfo?.zoneId ??
+          passageEtendu.zoneId ??
+          zoneParSentier.get(p.sentierId) ??
+          "zone-inconnue");
+    const nomZone = zoneId === null ? null : (nomsZone.get(zoneId) ?? zoneId);
     const altitudeConnue = p.geometrie.every((pt) => Number.isFinite(pt.alt));
     const coords = p.geometrie.map((pt) =>
       altitudeConnue
@@ -245,6 +254,7 @@ function evaluerCriterePourPassage(
  *
  * @param criteres - Critères de sécurité du sentier.
  * @param passagesAvecMeteo - Passages du sentier associés à leur météo évaluée.
+ * @param meteoZonesDistinctes - Météo préchargée des zones de critères distinctes.
  * @returns Issues de règles prêtes pour `evaluerEtatSentier`.
  */
 export function evaluerCriteresSentierSurPassages(
@@ -253,23 +263,26 @@ export function evaluerCriteresSentierSurPassages(
     readonly passage: PassageTrajet;
     readonly meteo: PassageMeteoEvalue | undefined;
   }[],
+  meteoZonesDistinctes?: ReadonlyMap<string, PassageMeteoEvalue>,
 ): readonly IssueCritereEntree[] {
   const issues: IssueCritereEntree[] = [];
   for (const critere of criteres) {
     const cond = critere.condition as Readonly<Record<string, unknown>> | null;
-    if (
-      !critere.isValideRecette ||
-      !cond ||
-      typeof cond !== "object" ||
-      periodeCumulCritere(cond) !== null
-    ) {
+    const actif =
+      critere.isValideRecette &&
+      cond !== null &&
+      typeof cond === "object" &&
+      periodeCumulCritere(cond) === null;
+    if (!actif) {
       continue;
     }
     for (const item of passagesAvecMeteo) {
-      const issue = evaluerCriterePourPassage(critere, cond, item);
-      if (issue) {
-        issues.push(issue);
-      }
+      const issue = evaluerCriterePourPassage(
+        critere,
+        cond,
+        resoudreItemMeteoZone(critere, item, meteoZonesDistinctes),
+      );
+      if (issue) issues.push(issue);
     }
   }
   return issues;

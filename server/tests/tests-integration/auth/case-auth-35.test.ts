@@ -325,7 +325,7 @@ function preparerProfilCalcul(
         vma: nombre(stocke.vma) ?? null,
       },
       parametres,
-    }) as unknown as Parameters<typeof appliquerDefautsProfil>[0],
+    }),
   );
 }
 

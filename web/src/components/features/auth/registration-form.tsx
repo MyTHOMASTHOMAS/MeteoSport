@@ -222,8 +222,8 @@ export function RegistrationForm(
                 className={styles.toggleButton}
                 aria-label={
                   isMotDePasseVisible
-                    ? "Masquer le mot de passe"
-                    : "Afficher le mot de passe"
+                    ? "Masquer la saisie"
+                    : "Afficher la saisie"
                 }
                 onClick={() => setIsMotDePasseVisible((prev) => !prev)}
               >

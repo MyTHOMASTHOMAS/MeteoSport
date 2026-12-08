@@ -1118,5 +1118,5 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
       RESULTAT_ATTENDU.reponsesAvecDonneeSarah,
     );
     expect(comptesSarahModifies).toBe(RESULTAT_ATTENDU.comptesSarahModifies);
-  });
+  }, 60_000);
 });

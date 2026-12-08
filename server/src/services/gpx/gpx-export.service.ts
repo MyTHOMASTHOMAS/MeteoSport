@@ -199,7 +199,11 @@ export function creerServiceExportGpx(
       pointsProches,
       maintenant,
       params.ageMaxSourcePointsEauJ,
-      deps.verifierSourcePointsEau,
+      {
+        verifier: deps.verifierSourcePointsEau,
+        estEnPanne: deps.depotMeteo.estEnPanne,
+        sentierIds: traceValide.aretes.map((a) => a.sentierId),
+      },
     );
 
     const etatsParId = new Map(

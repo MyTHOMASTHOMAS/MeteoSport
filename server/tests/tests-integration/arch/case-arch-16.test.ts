@@ -452,6 +452,17 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
         [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_FIXE],
       );
     }
+    const basePluieMs =
+      Math.floor(Date.parse(INSTANT_FIXE) / 3_600_000) * 3_600_000;
+    for (let h = 1; h <= 48; h += 1) {
+      const creneau = new Date(basePluieMs - h * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO NOTHING`,
+        [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_FIXE],
+      );
+    }
     await accesBdd.query(
       `INSERT INTO activite (id, type_activite, nom, maj_le)
        VALUES ($1, 'sentier', 'S1', $2::timestamptz)

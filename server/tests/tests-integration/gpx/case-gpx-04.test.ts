@@ -32,8 +32,8 @@ import type { AccesBdd } from "../../../src/types/database.types.js";
 const HEURE_DEPART_06H_ISO = "2027-01-16T06:00:00.000+04:00";
 /** Nouvelle heure — situations 3 et 4 : 07h00. */
 const HEURE_DEPART_07H_ISO = "2027-01-16T07:00:00.000+04:00";
-/** Heure de la validation — Données CASE : 15/01/2027 à 20h00 (La Réunion). */
-const INSTANT_VALIDATION_ISO = "2027-01-15T20:00:00.000+04:00";
+/** Heure de la validation — jour même avant 06h00 (La Réunion, R-18). */
+const INSTANT_VALIDATION_ISO = "2027-01-16T05:00:00.000+04:00";
 
 const COMPTE_JULIEN = Object.freeze({
   identifiant: "julien@exemple.re",
@@ -105,7 +105,6 @@ const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 const PT_S3_M = Object.freeze({ lon: 55.352, lat: -20.955, alt: 250 });
 const PT_S6_M = Object.freeze({ lon: 55.34, lat: -20.928, alt: 150 });
-const PT_ALT = Object.freeze({ lon: 55.345, lat: -20.925, alt: 200 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -288,6 +287,19 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
         [zoneId, creneau, pluieMm, SOURCE_METEO, INSTANT_VALIDATION_ISO],
       );
     }
+    const finHistMs = new Date(INSTANT_VALIDATION_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [zoneId, creneauHist, SOURCE_METEO, INSTANT_VALIDATION_ISO],
+      );
+    }
   }
 
   async function preparerReferentiel(avecS2Desactive: boolean): Promise<void> {
@@ -328,7 +340,7 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
          ($1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 1900, 100, 0),
          ($3, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), 1900, 100, 0),
          ($5, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($6), 4326), 2800, 100, 0),
-         ($7, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($8), 4326), 1400, 100, 0)
+         ($7, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($8), 4326), 2500, 100, 0)
        ON CONFLICT (id) DO NOTHING`,
       [
         ID_S1,
@@ -338,7 +350,7 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
         ID_S3,
         geoJsonLineStringZ([PT_J1, PT_S3_M, PT_MAFATE]),
         ID_S6,
-        geoJsonLineStringZ([PT_POSSESSION, PT_S6_M, PT_ALT]),
+        geoJsonLineStringZ([PT_POSSESSION, PT_S6_M, PT_J1]),
       ],
     );
 
@@ -373,6 +385,7 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
          ($2, $4),
          ($2, $5),
          ($2, $6),
+         ($2, $7),
          ($3, $5),
          ($3, $6)
        ON CONFLICT DO NOTHING`,

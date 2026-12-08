@@ -263,6 +263,15 @@ function cumulDepuisHistorique(
   return total;
 }
 
+function cumulDepuisEntreePluie(
+  entree: Dict | undefined,
+): number | null | undefined {
+  if (!entree) return undefined;
+  const cumul = entree.cumul48hMm ?? entree.cumulMm;
+  if (typeof cumul === "number" && Number.isFinite(cumul)) return cumul;
+  return entree.fraiche === false ? null : undefined;
+}
+
 /**
  * Cumul de pluie récente (mm) pour une zone.
  *
@@ -276,15 +285,28 @@ export function cumulPluieRecenteZone(
   zone: string,
   fenetreHeures: number,
 ): number | null {
-  const parZone = (contexte as Dict).pluieRecenteParZone as
+  const dict = contexte as Dict;
+  const parZone = dict.pluieRecenteParZone as
     Readonly<Record<string, Dict>> | null | undefined;
   if (parZone === null) return null;
-  const entree =
-    parZone && typeof parZone === "object" ? parZone[zone] : undefined;
-  if (entree) {
-    const cumul = entree.cumul48hMm ?? entree.cumulMm;
-    if (typeof cumul === "number" && Number.isFinite(cumul)) return cumul;
-    if (entree.fraiche === false) return null;
+  const direct = cumulDepuisEntreePluie(
+    parZone && typeof parZone === "object" ? parZone[zone] : undefined,
+  );
+  if (direct !== undefined) return direct;
+  const cumulZones = dict.cumulPluieParZone as
+    | Readonly<
+        Record<
+          string,
+          Readonly<{ disponible?: boolean; cumulMm?: number | null }>
+        >
+      >
+    | undefined;
+  const entreeCumul = cumulZones?.[zone];
+  if (entreeCumul !== undefined) {
+    return entreeCumul.disponible === true &&
+      typeof entreeCumul.cumulMm === "number"
+      ? entreeCumul.cumulMm
+      : null;
   }
   return cumulDepuisHistorique(contexte, zone, fenetreHeures);
 }

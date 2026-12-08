@@ -838,8 +838,17 @@ function lireEtat(info: Record<string, unknown> | null): string {
 
 function lireDate(info: Record<string, unknown> | null): string | null {
   if (!info) return null;
+  const etatObj =
+    info.etat !== null &&
+    typeof info.etat === "object" &&
+    !Array.isArray(info.etat)
+      ? (info.etat as Record<string, unknown>)
+      : null;
+  const miseAJour = etatObj?.miseAJour as { date?: string } | null | undefined;
   return normaliserIso(
-    (info.dateInfoEtat ??
+    (miseAJour?.date ??
+      etatObj?.date ??
+      info.dateInfoEtat ??
       info.dateEtat ??
       info.date ??
       info.dateInformation ??
@@ -933,6 +942,13 @@ function contientInfoInternePaul(corps: unknown, idPaul: string): boolean {
   if (texte.includes(PAUL.identifiant)) return true;
   if (sansAccents(texte).includes("paul@exemple")) return true;
 
+  const MOTIFS_INDISPO_METEO = new Set([
+    "hors_zone",
+    "hors_periode",
+    "perimee",
+    "source_indisponible",
+    "heure_non_estimable",
+  ]);
   const visiter = (valeur: unknown): boolean => {
     if (valeur === null || valeur === undefined) return false;
     if (Array.isArray(valeur)) return valeur.some(visiter);
@@ -945,7 +961,8 @@ function contientInfoInternePaul(corps: unknown, idPaul: string): boolean {
           c === "auteur" ||
           c === "auteur_id" ||
           c === "auteurid" ||
-          c === "motif"
+          (c === "motif" &&
+            !(typeof contenu === "string" && MOTIFS_INDISPO_METEO.has(contenu)))
         ) {
           return true;
         }

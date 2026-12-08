@@ -97,11 +97,13 @@ export function creerServiceRechercheTrail(
       ref.graphe,
       criteres.depart,
       deps.distanceRattachementMaxM,
+      "depart",
     );
     const arr = resoudrePointSurGraphe(
       ref.graphe,
       criteres.arrivee,
       deps.distanceRattachementMaxM,
+      "arrivee",
     );
 
     const contraintesGeo: Contrainte[] = [];
@@ -214,11 +216,13 @@ export function creerServiceRechercheTrail(
       ref.graphe,
       criteres.depart,
       deps.distanceRattachementMaxM,
+      "depart",
     );
     const arr = resoudrePointSurGraphe(
       ref.graphe,
       criteres.arrivee,
       deps.distanceRattachementMaxM,
+      "arrivee",
     );
     if (!dep.noeudId || !arr.noeudId) {
       throw new ErreurRequeteInvalide(

@@ -727,7 +727,11 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     }
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
-    if (typeof sid === "string" && /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)) ids.push(sid);
+    if (
+      typeof sid === "string" &&
+      /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)
+    )
+      ids.push(sid);
     if (
       typeof o.id === "string" &&
       /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(o.id) &&
@@ -834,7 +838,10 @@ function infoSentier(
     }
   }
   if (trouves.length === 0) return null;
-  const vue: Record<string, unknown> = Object.assign({}, ...trouves);
+  const vue: Record<string, unknown> = {};
+  for (const trouve of trouves) {
+    Object.assign(vue, trouve);
+  }
   const etat = vue.etat;
   if (etat != null && typeof etat === "object" && !Array.isArray(etat)) {
     const e = etat as Record<string, unknown>;

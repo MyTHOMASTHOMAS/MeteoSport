@@ -333,9 +333,10 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
          quotas, conditions_utilisation, justification_fiabilite
        ) VALUES
          ($1, 'Source états sentiers test', 'État ouverture sentiers', 'horaire', NULL, 'Licence ouverte test', 'Source test'),
-         ($2, 'Open-Meteo', 'Prévisions horaires météo', 'horaire', '10000 appels/j', 'CC BY 4.0', 'Source test')
+         ($2, 'Open-Meteo', 'Prévisions horaires météo', 'horaire', '10000 appels/j', 'CC BY 4.0', 'Source test'),
+         ($3, 'Points eau test', 'Disponibilité points d''eau', 'quotidienne', NULL, 'Licence ouverte test', 'Source test')
        ON CONFLICT (code_source) DO NOTHING`,
-      [SOURCE_ETATS_SENTIERS, SOURCE_METEO],
+      [SOURCE_ETATS_SENTIERS, SOURCE_METEO, sourcePointsEau.id],
     );
 
     await accesBdd.query(
@@ -358,6 +359,19 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
                source = EXCLUDED.source,
                maj_le = EXCLUDED.maj_le`,
         [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_FRAIS_ISO],
+      );
+    }
+    const finHistMs = new Date(INSTANT_FRAIS_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, INSTANT_FRAIS_ISO],
       );
     }
   }
@@ -728,11 +742,41 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
     const instantPerime = new Date(majMs + ageMaxMs + 60_000);
     horloge.fixer(instantPerime.toISOString());
     // « La première situation » : seuls les points d'eau sont périmés ; l'état
-    // des sentiers reste à jour (reçu de nouveau à l'instant avancé).
+    // des sentiers et la météo restent à jour (reçus à l'instant avancé).
+    const decalageHeuresMs =
+      Math.round(
+        (instantPerime.getTime() - new Date(INSTANT_FRAIS_ISO).getTime()) /
+          3_600_000,
+      ) * 3_600_000;
     await accesBdd.query(
       `UPDATE etat_sentier_recu SET maj_le = $1::timestamptz`,
       [instantPerime.toISOString()],
     );
+    await accesBdd.query(
+      `UPDATE serie_meteo
+          SET creneau = creneau + ($2 * interval '1 millisecond'),
+              maj_le = $1::timestamptz`,
+      [instantPerime.toISOString(), decalageHeuresMs],
+    );
+    const finHistPerimeMs =
+      Math.floor(instantPerime.getTime() / 3_600_000) * 3_600_000;
+    await accesBdd.query(`DELETE FROM historique_pluie WHERE zone_id = $1`, [
+      ZONE_SECTEUR,
+    ]);
+    for (let k = 0; k <= 49; k += 1) {
+      const creneauHist = new Date(
+        finHistPerimeMs - k * 3_600_000,
+      ).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, instantPerime.toISOString()],
+      );
+    }
 
     const dl3 = await client3.fetch("/api/gpx/telechargement", {
       method: "GET",
@@ -781,6 +825,15 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
     expect(lireIssueValidation(await validation4.json())).toMatch(/valid/i);
 
     sourcePointsEau.etreEnPanne(MAJ_SOURCE_POINTS_EAU_ISO);
+    await accesBdd.query(
+      `INSERT INTO panne_source (source, type_donnee, secteur_id, depuis, motif)
+       VALUES
+         ($1, 'points_eau', $2, $4::timestamptz, 'panne'),
+         ($1, 'points_eau', $3, $4::timestamptz, 'panne')
+       ON CONFLICT (source, secteur_id) DO UPDATE
+         SET depuis = EXCLUDED.depuis, motif = EXCLUDED.motif`,
+      [sourcePointsEau.id, ID_S1, ID_S2, MAJ_SOURCE_POINTS_EAU_ISO],
+    );
 
     const dl4 = await client4.fetch("/api/gpx/telechargement", {
       method: "GET",

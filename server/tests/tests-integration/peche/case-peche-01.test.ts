@@ -894,7 +894,10 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
       // Seules les zones du découpage courant sont lues : celui du test
       // couvre les trois spots de La Réunion dans `OUEST-COTIER`.
       decoupageMeteo: decoupageRectangles([
-        { identifiant: ZONE_OUEST_COTIER, emprise: [55.2, -21.4, 55.85, -20.85] },
+        {
+          identifiant: ZONE_OUEST_COTIER,
+          emprise: [55.2, -21.4, 55.85, -20.85],
+        },
       ]),
     });
 

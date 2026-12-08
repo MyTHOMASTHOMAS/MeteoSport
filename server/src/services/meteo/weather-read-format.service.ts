@@ -14,6 +14,7 @@ import {
   MOTIF_METEO_SOURCE_INDISPONIBLE,
   TYPE_DONNEE_ENSOLEILLEMENT,
   TYPE_DONNEE_PLUIE,
+  TYPE_DONNEE_RAFALES,
   TYPE_DONNEE_TEMPERATURE,
   TYPE_DONNEE_VENT,
   NATURE_DATE_PRODUCTEUR,
@@ -26,6 +27,7 @@ import {
   heureReunion,
   jourReunion,
 } from "@meteosport/shared/utils/datetime.utils.js";
+import { creerServiceParametres } from "../config/parameters.service.js";
 
 import {
   formulerMessageIndisponibilite,
@@ -37,7 +39,6 @@ import {
 import type { Horloge } from "../../types/clock.types.js";
 import type { AccesBdd } from "../../types/database.types.js";
 import type { PrevisionHoraireStockee } from "../../types/weather-repository.types.js";
-import { creerServiceParametres } from "../config/parameters.service.js";
 
 /** Fournisseur de paramètres : service S0 ou snapshot clé-valeur. */
 export type SourceParametresLecture =
@@ -146,6 +147,9 @@ function appliquerMesureCreneau(
       return;
     case TYPE_DONNEE_VENT:
       entree.ventMoyenKmh = ligne.valeur;
+      return;
+    case TYPE_DONNEE_RAFALES:
+      entree.rafalesKmh = ligne.valeur;
       return;
     case TYPE_DONNEE_ENSOLEILLEMENT:
       entree.ensoleillement = ligne.valeur;

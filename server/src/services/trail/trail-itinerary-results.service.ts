@@ -26,7 +26,11 @@ import {
 import {
   NATURE_DATE_PRODUCTEUR,
   NIVEAUX_VIGILANCE,
+  TYPE_DONNEE_ENSOLEILLEMENT,
+  TYPE_DONNEE_PLUIE,
+  TYPE_DONNEE_RAFALES,
   TYPE_DONNEE_TEMPERATURE,
+  TYPE_DONNEE_VENT,
   TYPES_DONNEE_METEO,
   VIGILANCE_ROUGE,
   type NiveauVigilance,
@@ -50,9 +54,11 @@ import type {
 import type { DateDonnee } from "@meteosport/shared/types/common.types.js";
 import type { SentierItineraire } from "@meteosport/shared/types/itinerary.types.js";
 import type { PointEau } from "@meteosport/shared/types/referential.types.js";
+import type { IndisponibiliteSecteur } from "@meteosport/shared/types/weather.types.js";
 
 import type { PointEauStocke } from "../../types/referential-repository.types.js";
 import type { ResultatEvaluationItineraire } from "../calc/itinerary-assessment.service.js";
+import { formaterIsoReunion } from "../../utils/reunion-datetime.utils.js";
 
 const TYPES_DONNEE_SET: ReadonlySet<string> = new Set(TYPES_DONNEE_METEO);
 const NIVEAUX_VERDICT_SET: ReadonlySet<string> = new Set(NIVEAUX_VERDICT);
@@ -73,6 +79,13 @@ function normaliserNiveauVerdict(valeur: string | undefined): NiveauVerdict {
 function normaliserTypeDonnee(valeur: string | undefined): TypeDonneeMeteo {
   if (valeur !== undefined && TYPES_DONNEE_SET.has(valeur)) {
     return valeur as TypeDonneeMeteo;
+  }
+  const t = (valeur ?? "").toLowerCase();
+  if (t.includes("pluie")) return TYPE_DONNEE_PLUIE;
+  if (t.includes("rafale")) return TYPE_DONNEE_RAFALES;
+  if (t.includes("vent")) return TYPE_DONNEE_VENT;
+  if (t.includes("uv") || t.includes("ensoleil")) {
+    return TYPE_DONNEE_ENSOLEILLEMENT;
   }
   return TYPE_DONNEE_TEMPERATURE;
 }
@@ -98,7 +111,8 @@ function mapperVerdict(
       gravite: normaliserNiveauVerdict(c.niveau),
       portee,
       zoneId: c.zone ?? null,
-      nomZone: c.zone ?? null,
+      nomZone:
+        typeof c["nomZone"] === "string" ? c["nomZone"] : (c.zone ?? null),
       sentierId: c.sentier ?? null,
       commune: c.commune ?? null,
       heurePassage: c.heurePassage ?? null,
@@ -144,6 +158,14 @@ function mapperVerdict(
   const incomplet = v.verdictIncomplet || aNonEvaluable || aSentierInconnu;
   const indicatifNonCalibre = isMixteHorsPanel || v.mentionIndicatif !== null;
   const alerteBrute = v.alertePrioritaire ?? v.alertes[0] ?? null;
+  const vigStockee = evaluation.etatZones?.vigilances?.find(
+    (vig) =>
+      vig.niveau === (alerteBrute?.niveau ?? vig.niveau) &&
+      (!alerteBrute?.commune || vig.zoneId === alerteBrute.commune),
+  );
+  const dateVigIso = vigStockee?.majLe
+    ? formaterIsoReunion(vigStockee.majLe)
+    : heureDepartIso;
   const niveauAlerte = NIVEAUX_VIGILANCE.includes(
     alerteBrute?.niveau as NiveauVigilance,
   )
@@ -154,13 +176,15 @@ function mapperVerdict(
         message: alerteBrute.libelle,
         vigilances: [
           {
-            zoneId: null,
+            zoneId: vigStockee?.zoneId ?? null,
             commune: alerteBrute.commune ?? null,
             niveau: niveauAlerte,
-            phenomene: null,
+            phenomene:
+              (vigStockee as { readonly phenomene?: string | null } | undefined)
+                ?.phenomene ?? null,
             majeure: true,
             dateDonnee: {
-              date: heureDepartIso,
+              date: dateVigIso,
               nature: NATURE_DATE_PRODUCTEUR,
             },
           },
@@ -169,7 +193,7 @@ function mapperVerdict(
     : null;
 
   let valeur = normaliserNiveauVerdict(v.verdict);
-  if (aSentierBloquant || incomplet || alertePrioritaire !== null) {
+  if (aSentierBloquant || alertePrioritaire !== null) {
     valeur = VERDICT_A_RISQUE;
   }
 
@@ -192,6 +216,8 @@ export interface OptionsMapperResultatsCalcul {
   readonly pointsEauStockes: readonly PointEauStocke[];
   readonly estMixteHorsPanel: boolean;
   readonly sentiersItineraire?: readonly SentierItineraire[];
+  readonly indisponibilites?: readonly IndisponibiliteSecteur[];
+  readonly messagePointsEau?: string | null;
 }
 
 /**
@@ -292,7 +318,8 @@ export function mapperResultatsCalcul(
       avertissement: AVERTISSEMENT_POINTS_EAU,
       message:
         pointsMap.length === 0
-          ? (pointsEau?.messageAbsence ??
+          ? (options.messagePointsEau ??
+            pointsEau?.messageAbsence ??
             pointsEau?.message ??
             "Aucun point d'eau disponible sur ce parcours.")
           : null,
@@ -306,11 +333,14 @@ export function mapperResultatsCalcul(
     explicationVerdict: {
       texte: [
         explication.texte,
-        ...sentiersItineraire.flatMap((s) =>
-          s.etat.reglesDeclenchees.map(
+        ...sentiersItineraire.flatMap((s) => [
+          ...(s.etat.etat === "ferme" || s.etat.etat === "desactive"
+            ? [`${s.nom} : ${s.etat.libelle}`]
+            : []),
+          ...s.etat.reglesDeclenchees.map(
             (r: { readonly libelle: string }) => `${s.nom} : ${r.libelle}`,
           ),
-        ),
+        ]),
       ]
         .filter(Boolean)
         .join(" — "),
@@ -318,7 +348,7 @@ export function mapperResultatsCalcul(
     },
     explicationTrajetConseille: null,
     valeursParDefaut: [],
-    indisponibilites: [],
+    indisponibilites: [...(options.indisponibilites ?? [])],
   };
 }
 

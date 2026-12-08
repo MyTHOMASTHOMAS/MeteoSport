@@ -51,7 +51,7 @@ export function lireValeurDonnee(
   passage: Readonly<PassageEquipement>,
 ): number | null {
   const cle = donnee.toLowerCase();
-  if (cle === "pluie" || cle === "pluiemmh") {
+  if (cle === "pluie" || cle === "pluiemm" || cle === "pluiemmh") {
     return nombreOuNull(passage.pluieMmh);
   }
   if (cle === "indiceuv" || cle === "uv") {

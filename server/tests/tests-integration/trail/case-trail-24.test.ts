@@ -450,21 +450,23 @@ function extraireTrajet(corps: unknown): Record<string, unknown> {
 }
 
 function idsSentiers(trajet: Record<string, unknown>): string[] {
-  const passages = (trajet.passages ??
+  const passages = (trajet.sentiers ??
+    trajet.passages ??
     trajet.troncons ??
-    trajet.sentiers ??
     []) as Record<string, unknown>[];
   expect(Array.isArray(passages), "passages du trajet").toBe(true);
-  return passages.map((p) =>
-    enTexte(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
-  );
+  return passages.map((p) => enTexte(p.sentierId ?? p.sentier ?? oId(p)));
+}
+
+function oId(p: Record<string, unknown>): unknown {
+  return p.idSentier ?? p.id ?? "";
 }
 
 function cotationSentier(
   trajet: Record<string, unknown>,
   sentierId: string,
 ): string {
-  for (const liste of [trajet.passages, trajet.troncons, trajet.sentiers]) {
+  for (const liste of [trajet.sentiers, trajet.passages, trajet.troncons]) {
     if (!Array.isArray(liste)) continue;
     for (const e of liste) {
       if (e == null || typeof e !== "object") continue;
@@ -472,8 +474,9 @@ function cotationSentier(
       const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
       if (id !== sentierId) continue;
       const c = o.cotation ?? o.difficulte;
+      if (c === undefined) continue;
       expect(typeof c, `cotation ${sentierId}`).toBe("string");
-      return String(c);
+      return typeof c === "string" ? c : "";
     }
   }
   throw new Error(`cotation absente pour ${sentierId}`);
@@ -490,6 +493,8 @@ function difficulteParcours(
     (o.resultats as Record<string, unknown>) ??
     {};
   const d =
+    (trajet.difficulte as Record<string, unknown> | undefined)
+      ?.cotationGlobale ??
     trajet.difficulte ??
     trajet.difficulteGlobale ??
     trajet.cotationMaximale ??
@@ -508,7 +513,14 @@ function aMentionDifficulteDedduite(
     (trajet.resultats as Record<string, unknown>) ??
     (o.resultats as Record<string, unknown>) ??
     {};
-  const candidats = [trajet, resultats, o];
+  const candidats = [
+    trajet,
+    ...(trajet.difficulte && typeof trajet.difficulte === "object"
+      ? [trajet.difficulte as Record<string, unknown>]
+      : []),
+    resultats,
+    o,
+  ];
 
   for (const c of candidats) {
     if (c.mentionDifficulteDedduite === true) return true;
@@ -569,6 +581,7 @@ function tempsParcoursMinutes(
       const n = nested as Record<string, unknown>;
       candidats.push(
         n.tempsTotalBrutMin,
+        n.dureeTotaleMinutes,
         n.dureeEstimeeMinutes,
         n.dureeMinutes,
         n.tempsParcoursMinutes,

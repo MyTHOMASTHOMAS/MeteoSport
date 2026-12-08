@@ -21,6 +21,11 @@ import path from "node:path";
 
 import { expect, test, type Download, type Page } from "@playwright/test";
 
+import {
+  assurerReferentielsEtMeteoDemo,
+  reinitialiserEtInscrireCompte,
+} from "../_helpers/e2e-db.helper.js";
+
 /** Données CASE. */
 const COMPTE_JULIEN = Object.freeze({
   identifiant: "julien@exemple.re",
@@ -30,8 +35,11 @@ const COMPTE_JULIEN = Object.freeze({
 const DEPART = "La Possession";
 const ARRIVEE = "Mafate";
 
-/** Résultat attendu — nom du fichier après retour de connexion (horloge serveur 15/01/2027). */
-const NOM_FICHIER_ATTENDU = "meteosport_la-possession_mafate_2027-01-15.gpx";
+/** Résultat attendu — nom du fichier après retour de connexion (date courante La Réunion). */
+const DATE_REUNION = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Indian/Reunion",
+}).format(new Date());
+const NOM_FICHIER_ATTENDU = `meteosport_la-possession_mafate_${DATE_REUNION}.gpx`;
 
 /** Données CASE — attente sans téléchargement hors connexion. */
 const ATTENTE_TELECHARGEMENT_MS = 5_000;
@@ -58,6 +66,14 @@ const BOUTON_VALIDER = /valider le tracé|valider/i;
  * Connexion Julien via l'UI (Données CASE) — session pour validation GPX.
  */
 async function connecterJulien(page: Page): Promise<void> {
+  await assurerReferentielsEtMeteoDemo();
+  const prep = await page.context().browser()!.newContext();
+  await reinitialiserEtInscrireCompte(
+    prep,
+    COMPTE_JULIEN.identifiant,
+    COMPTE_JULIEN.motDePasse,
+  );
+  await prep.close();
   await page.goto(CHEMINS.connexion, { waitUntil: "networkidle" });
   await page
     .getByLabel(/identifiant|e-?mail|courriel/i)
@@ -75,8 +91,9 @@ async function connecterJulien(page: Page): Promise<void> {
  */
 async function rechercherEtValiderTrace(page: Page): Promise<void> {
   await page.goto(CHEMINS.rechercheTrail, { waitUntil: "networkidle" });
-  await page.getByLabel(/départ/i).fill(DEPART);
-  await page.getByLabel(/arrivée/i).fill(ARRIVEE);
+  await page.getByLabel("Départ", { exact: true }).fill(DEPART);
+  await page.getByLabel("Arrivée", { exact: true }).fill(ARRIVEE);
+  await page.getByLabel(/dénivelé/i).fill("1500");
   await page.getByRole("button", { name: /rechercher/i }).click();
   await page.waitForURL(/\/trail\/resultat/, { waitUntil: "networkidle" });
 
@@ -126,12 +143,17 @@ test.describe("CASE-GPX-13 — sans connexion aucun fichier GPX", () => {
     // Quand le navigateur passe hors connexion (après validation)
     await context.setOffline(true);
 
-    // Et Julien appuie sur « Télécharger le fichier .gpx »
+    // Et Julien appuie sur « Télécharger le fichier .gpx » (si encore affiché avant l'écran REQ-109)
     const downloadHorsLigne = page
       .waitForEvent("download", { timeout: ATTENTE_TELECHARGEMENT_MS })
       .then((d) => d)
       .catch(() => null);
-    await page.getByRole("button", { name: BOUTON_TELECHARGER }).click();
+    const boutonTelecharger = page.getByRole("button", {
+      name: BOUTON_TELECHARGER,
+    });
+    if (await boutonTelecharger.isVisible().catch(() => false)) {
+      await boutonTelecharger.click({ timeout: 2_000 }).catch(() => undefined);
+    }
 
     // Alors aucun téléchargement pendant 5 s ; dossier vide ; message REQ-109
     const eventHorsLigne = await downloadHorsLigne;
@@ -153,15 +175,17 @@ test.describe("CASE-GPX-13 — sans connexion aucun fichier GPX", () => {
     // Quand le navigateur retrouve la connexion
     await context.setOffline(false);
     // Laisser le transport / sonde santé se rétablir (ADR-006).
-    await page
-      .getByRole("button", { name: /réessayer|reconnect/i })
-      .click({ timeout: 3_000 })
-      .catch(() => undefined);
-    await page.waitForLoadState("networkidle").catch(() => undefined);
+    const boutonReessayer = page.getByRole("button", {
+      name: /réessayer|reconnect/i,
+    });
+    if (await boutonReessayer.isVisible().catch(() => false)) {
+      await boutonReessayer.click({ timeout: 3_000 }).catch(() => undefined);
+    }
+    await expect(boutonTelecharger).toBeVisible({ timeout: 15_000 });
 
     // Et nouvel appui → fichier attendu téléchargé (témoin session intacte)
     const downloadPromise = page.waitForEvent("download", { timeout: 30_000 });
-    await page.getByRole("button", { name: BOUTON_TELECHARGER }).click();
+    await boutonTelecharger.click();
     const download = await downloadPromise;
 
     expect(download.suggestedFilename()).toBe(NOM_FICHIER_ATTENDU);

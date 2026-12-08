@@ -25,6 +25,11 @@ import type {
 } from "../../types/referential-repository.types.js";
 
 import { ordonnerJonctionsSurTrace } from "./trail-graph-junction-order.service.js";
+import {
+  construirePointResolu,
+  resoudrePointNommeSurGraphe,
+  type RolePointRecherche,
+} from "./trail-point-name.service.js";
 
 /** Distance maximale par défaut (m) pour rattacher un point saisi au graphe. */
 export const DISTANCE_RATTACHEMENT_DEFAUT_M = 2000;
@@ -212,31 +217,23 @@ export async function chargerGrapheTrail(
  * @param graphe - Graphe des sentiers.
  * @param point - Point saisi ou identifiant référentiel.
  * @param distanceMaxM - Distance maximale de rattachement en mètres.
+ * @param role - Rôle éventuel (`"depart"` ou `"arrivee"`).
  * @returns Résultat de résolution et nœud de graphe associé.
  */
 export function resoudrePointSurGraphe(
   graphe: GrapheSentiers,
   point: PointRecherche,
   distanceMaxM: number = DISTANCE_RATTACHEMENT_DEFAUT_M,
+  role?: RolePointRecherche,
 ): PointResoluGraphe {
   if (point.type === "reference") {
     const noeud = graphe.noeuds.get(point.id);
     if (noeud) {
-      return {
-        horsReferentiel: false,
-        noeudId: noeud.id,
-        sentierId: null,
-        rattache: {
-          horsReferentiel: false,
-          contrainte: null,
-          jonctionId: noeud.id,
-          noeudId: noeud.id,
-          sentierId: null,
-          distanceM: 0,
-          pointProjete: { lon: noeud.lon, lat: noeud.lat, alt: noeud.alt },
-        },
-        coordonnees: { lon: noeud.lon, lat: noeud.lat, alt: noeud.alt },
-      };
+      return construirePointResolu(noeud.id, null, {
+        lon: noeud.lon,
+        lat: noeud.lat,
+        alt: noeud.alt,
+      });
     }
     const sentier = graphe.sentiers.get(point.id);
     if (sentier) {
@@ -244,21 +241,15 @@ export function resoudrePointSurGraphe(
       const coord = n
         ? { lon: n.lon, lat: n.lat, alt: n.alt }
         : (sentier.geometrie[0] ?? null);
-      return {
-        horsReferentiel: false,
-        noeudId: sentier.jonctionDepartId,
-        sentierId: sentier.id,
-        rattache: {
-          horsReferentiel: false,
-          contrainte: null,
-          jonctionId: sentier.jonctionDepartId,
-          noeudId: sentier.jonctionDepartId,
-          sentierId: sentier.id,
-          distanceM: 0,
-          pointProjete: coord,
-        },
-        coordonnees: coord,
-      };
+      return construirePointResolu(sentier.jonctionDepartId, sentier.id, coord);
+    }
+    const parNom = resoudrePointNommeSurGraphe(graphe, point.id, role);
+    if (parNom !== null) {
+      return construirePointResolu(
+        parNom.noeudId,
+        parNom.sentierId,
+        parNom.coordonnees,
+      );
     }
     return {
       horsReferentiel: true,

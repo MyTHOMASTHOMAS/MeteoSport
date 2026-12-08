@@ -95,6 +95,21 @@ async function ecrireAlias(
   ]);
   for (const a of alias) {
     await tx.query(
+      `INSERT INTO source (
+         code_source, producteur, donnees_fournies, frequence_maj,
+         quotas, conditions_utilisation, justification_fiabilite
+       ) VALUES ($1, $2, $3, $4, NULL, $5, $6)
+       ON CONFLICT (code_source) DO NOTHING`,
+      [
+        a.source,
+        "Source externe importée",
+        "Alias référentiel",
+        "À l'import",
+        "Non précisée",
+        "Déclarée lors de l'import référentiel",
+      ],
+    );
+    await tx.query(
       `INSERT INTO alias_source (source, alias, activite_id)
        VALUES ($1, $2, $3)`,
       [a.source, a.alias, activiteId],

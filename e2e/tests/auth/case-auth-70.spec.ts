@@ -19,6 +19,8 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { supprimerComptesTest } from "../_helpers/e2e-db.helper.js";
+
 /** Données CASE. */
 const IDENTIFIANT = "julien@exemple.re";
 const ANCIEN_MOT_DE_PASSE = "Sentier-2026";
@@ -142,6 +144,7 @@ function extraireLienReinitialisation(
 }
 
 async function preparerCompteSansSession(browser: Browser): Promise<void> {
+  await supprimerComptesTest([IDENTIFIANT]);
   const context = await browser.newContext();
   const inscription = await context.request.post(CHEMIN_INSCRIPTION_API, {
     data: {

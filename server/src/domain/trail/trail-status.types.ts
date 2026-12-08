@@ -15,6 +15,7 @@ export type InformationEtatSource = Readonly<{
   etat?: string | null;
   date?: string | Date | null;
   dateInfoEtat?: string | Date | null;
+  majLe?: string | Date | null;
   recuLe?: string | Date | null;
   horodatage?: string | Date | null;
   aJour?: boolean;
@@ -75,7 +76,9 @@ export type SentierEtatEntree = Readonly<{
 export type ForcageEtatEntree = ForcageTemporel &
   Readonly<{
     etat?: string;
+    etatForce?: string;
     date?: string | Date | null;
+    poseLe?: string | Date | null;
     creeLe?: string | Date | null;
   }>;
 

@@ -5,11 +5,8 @@
  * @packageDocumentation
  */
 import {
-  SENS_PASSAGE_ALLER,
-  SENS_PASSAGE_RETOUR,
   TYPE_SORTIE_ALLER_RETOUR,
   TYPE_TRAJET_CONSEILLE,
-  type TypeSortie,
 } from "@meteosport/shared/constants/trail.constants.js";
 import type {
   Itineraire,
@@ -21,15 +18,14 @@ import type { CriteresRecherche } from "@meteosport/shared/types/trail-search.ty
 import {
   choisirTrajetConseille,
   type CandidatTrajetConseille,
-  type PassageTrajet,
-  type TrajetChoisi,
 } from "../../domain/trail/index.js";
 import type { Horloge } from "../../types/clock.types.js";
-import type {
-  DepotReferentiel,
-  ParcoursPiloteStocke,
-  SentierStocke,
-} from "../../types/referential-repository.types.js";
+import type { DepotReferentiel } from "../../types/referential-repository.types.js";
+import {
+  construirePassagesParcours,
+  resoudreTrajetDirectSiAbsent,
+  trajetNecessiteConseil,
+} from "./advised-route-direct.service.js";
 import {
   chargerGrapheTrail,
   resoudrePointSurGraphe,
@@ -73,70 +69,6 @@ export interface ServiceTrajetConseille {
     readonly trajetReference: Trajet | null;
     readonly profil?: Readonly<Record<string, unknown>> | null;
   }) => Promise<ResultatServiceTrajetConseille>;
-}
-
-function construirePassagesParcours(
-  parcours: ParcoursPiloteStocke,
-  sentiersParId: ReadonlyMap<string, SentierStocke>,
-  typeSortie: TypeSortie,
-): TrajetChoisi | null {
-  const passagesAller: PassageTrajet[] = [];
-  for (const sid of parcours.sentierIds) {
-    const s = sentiersParId.get(sid);
-    if (!s) {
-      return null;
-    }
-    const coords = s.trace.coordinates as readonly (readonly [
-      number,
-      number,
-      number,
-    ])[];
-    const geometrie = coords.map(([lon, lat, alt]) => ({ lon, lat, alt }));
-    passagesAller.push({
-      sentierId: s.id,
-      nomSentier: s.nom,
-      sens: SENS_PASSAGE_ALLER,
-      departId: s.jonctionIds[0] ?? `${s.id}:depart`,
-      arriveeId: s.jonctionIds[1] ?? `${s.id}:arrivee`,
-      longueurM: s.longueurMetres,
-      denivelePositifM: s.denivelePositifM,
-      deniveleNegatifM: s.deniveleNegatifM,
-      cotation: s.cotationOfficielle,
-      dansPanelPilote: s.estPanelPilote,
-      geometrie,
-    });
-  }
-  if (passagesAller.length === 0) {
-    return null;
-  }
-
-  const allerRetour = typeSortie === TYPE_SORTIE_ALLER_RETOUR;
-  const passagesRetour: PassageTrajet[] = allerRetour
-    ? [...passagesAller].reverse().map((p) => ({
-        ...p,
-        sens: SENS_PASSAGE_RETOUR,
-        departId: p.arriveeId,
-        arriveeId: p.departId,
-        denivelePositifM: p.deniveleNegatifM,
-        deniveleNegatifM: p.denivelePositifM,
-        geometrie: [...p.geometrie].reverse(),
-      }))
-    : [];
-
-  const passages = [...passagesAller, ...passagesRetour];
-  return {
-    type: TYPE_TRAJET_CONSEILLE,
-    departId: passagesAller[0]!.departId,
-    arriveeId: passagesAller[passagesAller.length - 1]!.arriveeId,
-    typeSortie,
-    allerRetour,
-    passages,
-    longueurM: passages.reduce((acc, p) => acc + p.longueurM, 0),
-    denivelePositifM: passages.reduce((acc, p) => acc + p.denivelePositifM, 0),
-    deniveleNegatifM: passages.reduce((acc, p) => acc + p.deniveleNegatifM, 0),
-    geometrie: passages.flatMap((p) => p.geometrie),
-    horsPanelPilote: passages.some((p) => !p.dansPanelPilote),
-  };
 }
 
 /**
@@ -253,7 +185,11 @@ export function creerServiceTrajetConseille(
       trajetsParParcours.get(choix.trajetConseille.parcoursId) ?? null;
     return {
       trajetConseille: selectionne
-        ? { ...selectionne, type: TYPE_TRAJET_CONSEILLE }
+        ? ({
+            ...selectionne,
+            type: TYPE_TRAJET_CONSEILLE,
+            parcoursNom: choix.trajetConseille.nom,
+          } as Trajet)
         : null,
       messageTrajetConseille: selectionne ? null : choix.message,
     };
@@ -272,9 +208,28 @@ export function creerServiceTrajetConseille(
       criteres.heureModifiee,
       maintenant,
     );
+    const reference =
+      options?.trajetReference ??
+      (await resoudreTrajetDirectSiAbsent(deps, {
+        criteres,
+        maintenant,
+        heureDepart,
+        profil: options?.profil,
+      }));
+    if (!trajetNecessiteConseil(reference)) {
+      return {
+        jour: heureDepart.jour,
+        heureDepart: heureDepart.heureDepartIso,
+        trajetChoisi: null,
+        contraintes: [],
+        parcoursProche: null,
+        trajetConseille: null,
+        messageTrajetConseille: null,
+      };
+    }
     const res = await evaluerPourTrajet({
       criteres,
-      trajetReference: options?.trajetReference ?? null,
+      trajetReference: reference,
       profil: options?.profil,
     });
     return {

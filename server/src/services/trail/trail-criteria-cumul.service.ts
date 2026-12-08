@@ -38,16 +38,21 @@ async function lireCumulZone(
   zoneId: string | null,
   maintenant: Date,
   fenetreHeures: number,
-): Promise<number | null> {
+): Promise<{
+  readonly cumulMm: number | null;
+  readonly dateDonnee: string | null;
+}> {
   if (zoneId === null) {
-    return null;
+    return { cumulMm: null, dateDonnee: null };
   }
+  const heureCouranteMs =
+    Math.floor(maintenant.getTime() / MS_PAR_HEURE) * MS_PAR_HEURE;
   const lignes = await depotMeteo.lireHistoriquePluies(zoneId, {
-    depuis: new Date(maintenant.getTime() - fenetreHeures * MS_PAR_HEURE),
+    depuis: new Date(heureCouranteMs - fenetreHeures * MS_PAR_HEURE),
     jusqua: maintenant,
   });
   if (lignes.length === 0) {
-    return null;
+    return { cumulMm: null, dateDonnee: null };
   }
   const res = calculerCumulPluies({
     zoneId,
@@ -57,7 +62,25 @@ async function lireCumulZone(
     fuseau: FUSEAU_REUNION,
     historiques: { [zoneId]: lignes },
   });
-  return res.disponible ? res.cumulMm : null;
+  if (!res.disponible) {
+    return { cumulMm: null, dateDonnee: null };
+  }
+  let maxMajMs = Number.NEGATIVE_INFINITY;
+  let dateDonnee: string | null = null;
+  for (const l of lignes) {
+    const d = l.majLe;
+    const ms =
+      d instanceof Date
+        ? d.getTime()
+        : typeof d === "string"
+          ? Date.parse(d)
+          : Number.NaN;
+    if (Number.isFinite(ms) && ms > maxMajMs) {
+      maxMajMs = ms;
+      dateDonnee = new Date(ms).toISOString();
+    }
+  }
+  return { cumulMm: res.cumulMm, dateDonnee };
 }
 
 /** Opérateurs de comparaison d'un critère. */
@@ -154,7 +177,7 @@ export async function evaluerCriteresCumulSentier(params: {
   for (const { critere, cond, periodeHeures } of criteresCumul(
     params.criteres,
   )) {
-    const cumulMm = await lireCumulZone(
+    const { cumulMm, dateDonnee } = await lireCumulZone(
       params.depotMeteo,
       critere.zoneId ?? params.zoneSentier ?? null,
       params.maintenant,
@@ -169,6 +192,7 @@ export async function evaluerCriteresCumulSentier(params: {
       sensibilite: nomRegle(cond) ?? critere.sensibilite,
       sens: params.sens,
       issue: remplie === null ? "non_evaluable" : "declenchee",
+      dateDonnee: remplie === true ? dateDonnee : null,
     });
   }
   return issues;

@@ -15,8 +15,8 @@ import {
   ajouterDuree,
   instantReunion,
   jourReunion,
-  versFuseauReunion,
 } from "@meteosport/shared/utils/datetime.utils.js";
+import { formaterIsoReunion } from "../../utils/reunion-datetime.utils.js";
 
 import {
   trouverZoneDuPoint,
@@ -48,17 +48,7 @@ export interface SeuilsFraicheurPeche {
   readonly fenetrePluieH: number;
 }
 
-/**
- * Formate un instant en ISO 8601 avec décalage `+04:00` (La Réunion).
- *
- * @param date - Date.
- * @returns Valeur de type `string`.
- */
-export function formaterIsoReunion(date: Readonly<Date>): string {
-  const c = versFuseauReunion(date);
-  const pad2 = (n: number): string => String(n).padStart(2, "0");
-  return `${c.annee}-${pad2(c.mois)}-${pad2(c.jour)}T${pad2(c.heure)}:${pad2(c.minute)}:${pad2(c.seconde)}.000+04:00`;
-}
+export { formaterIsoReunion };
 
 /**
  * Vérifie qu'une position WGS 84 appartient à l'emprise de La Réunion.

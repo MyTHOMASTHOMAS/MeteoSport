@@ -992,7 +992,10 @@ describe("CASE-PECHE-03 — consultation spot prévisions 3 jours alertes vigila
       // Seules les zones du découpage courant sont lues : celui du test
       // couvre les spots de La Réunion dans `OUEST-COTIER`.
       decoupageMeteo: decoupageRectangles([
-        { identifiant: ZONE_OUEST_COTIER, emprise: [55.2, -21.4, 55.85, -20.85] },
+        {
+          identifiant: ZONE_OUEST_COTIER,
+          emprise: [55.2, -21.4, 55.85, -20.85],
+        },
       ]),
     });
 

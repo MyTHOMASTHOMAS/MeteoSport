@@ -399,7 +399,12 @@ function extraireAlertesPage(corps: unknown): readonly {
     if (typeof a !== "object") continue;
     const o = a as Record<string, unknown>;
     const titre = enTexte(
-      o.titre ?? o.message ?? o.texte ?? o.libelle ?? texteAgrege(a),
+      o.titre ??
+        o.contenu ??
+        o.message ??
+        o.texte ??
+        o.libelle ??
+        texteAgrege(a),
     );
     const id = enTexte(o.id ?? o.alerteId ?? o.identifiant ?? "");
     if (titre.length > 0) resultats.push({ id, titre });

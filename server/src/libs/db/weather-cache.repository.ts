@@ -33,6 +33,15 @@ import {
   creerSourceOutageRepository,
   type DepotPannesSources,
 } from "./source-outage.repository.js";
+import {
+  enregistrerDonneesMarinesEnLot,
+  enregistrerPrevisionsEnLot,
+  enregistrerRelevesPluieEnLot,
+} from "./weather-cache-batch.repository.js";
+import {
+  creerWeatherZonesRepository,
+  type DepotZonesMeteo,
+} from "./weather-zones.repository.js";
 
 /** Dépendances injectées du dépôt cache météo. */
 export interface DependancesDepotCacheMeteo {
@@ -45,7 +54,8 @@ export type DepotCacheMeteo = Omit<
   DepotMeteo,
   "lireCompteurAppels" | "incrementerCompteurAppels"
 > &
-  DepotPannesSources;
+  DepotPannesSources &
+  DepotZonesMeteo;
 
 /**
  * Nature à enregistrer avec `maj_le` : producteur quand elle n'est pas donnée.
@@ -146,27 +156,7 @@ export function creerDepotCacheMeteo(
   const enregistrerPrevisions = async (
     previsions: readonly PrevisionHoraireStockee[],
   ): Promise<void> => {
-    for (const p of previsions) {
-      await accesBdd.query(
-        `INSERT INTO serie_meteo (
-           zone_id, creneau, type_donnee, valeur, source, maj_le, nature_date
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (zone_id, creneau, type_donnee) DO UPDATE SET
-           valeur = EXCLUDED.valeur,
-           source = EXCLUDED.source,
-           maj_le = EXCLUDED.maj_le,
-           nature_date = EXCLUDED.nature_date`,
-        [
-          p.zoneId,
-          p.creneau,
-          p.typeDonnee,
-          p.valeur,
-          p.source,
-          p.majLe,
-          natureOuDefaut(p.natureDate),
-        ],
-      );
-    }
+    await enregistrerPrevisionsEnLot(accesBdd, previsions);
   };
 
   const lirePrevisions = async (
@@ -270,31 +260,7 @@ export function creerDepotCacheMeteo(
   const enregistrerDonneesMarines = async (
     creneaux: readonly CreneauMarinStocke[],
   ): Promise<void> => {
-    for (const c of creneaux) {
-      await accesBdd.query(
-        `INSERT INTO donnees_marines (
-           spot_id, creneau, houle, vent, hauteur_maree, source, maj_le,
-           nature_date
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         ON CONFLICT (spot_id, creneau) DO UPDATE SET
-           houle = EXCLUDED.houle,
-           vent = EXCLUDED.vent,
-           hauteur_maree = EXCLUDED.hauteur_maree,
-           source = EXCLUDED.source,
-           maj_le = EXCLUDED.maj_le,
-           nature_date = EXCLUDED.nature_date`,
-        [
-          c.spotId,
-          c.creneau,
-          c.houle,
-          c.vent,
-          c.hauteurMaree,
-          c.source,
-          c.majLe,
-          natureOuDefaut(c.natureDate),
-        ],
-      );
-    }
+    await enregistrerDonneesMarinesEnLot(accesBdd, creneaux);
   };
 
   const lireDonneesMarines = async (
@@ -386,26 +352,7 @@ export function creerDepotCacheMeteo(
   const enregistrerRelevesPluie = async (
     releves: readonly RelevePluieStocke[],
   ): Promise<void> => {
-    for (const rel of releves) {
-      await accesBdd.query(
-        `INSERT INTO historique_pluie (
-           zone_id, creneau, hauteur, source, maj_le, nature_date
-         ) VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (zone_id, creneau) DO UPDATE SET
-           hauteur = EXCLUDED.hauteur,
-           source = EXCLUDED.source,
-           maj_le = EXCLUDED.maj_le,
-           nature_date = EXCLUDED.nature_date`,
-        [
-          rel.zoneId,
-          rel.creneau,
-          rel.hauteur,
-          rel.source,
-          rel.majLe,
-          natureOuDefaut(rel.natureDate),
-        ],
-      );
-    }
+    await enregistrerRelevesPluieEnLot(accesBdd, releves);
   };
 
   const lireHistoriquePluies = async (
@@ -509,6 +456,7 @@ export function creerDepotCacheMeteo(
 
   return Object.freeze({
     ...creerSourceOutageRepository({ accesBdd }),
+    ...creerWeatherZonesRepository({ accesBdd }),
     remplacerZonesMeteo,
     enregistrerPrevisions,
     lirePrevisions,

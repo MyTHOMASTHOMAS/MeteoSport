@@ -1,4 +1,6 @@
 /**
+ * @pendingAudit Sous-module extrait pour respecter `SPEC-ARCH-07` (à homologuer
+ * dans `tdd/docs/signature/`).
  * Critères de pêche sans source gratuite, déduits du registre des sources
  * retenues (`SPEC-METEO-01` AC-4, `REQ-024`, `ADR-005`) : un critère dont
  * aucune source retenue ne livre la donnée est retiré et signalé, jamais

@@ -90,6 +90,19 @@ function estCotationAbsente(cotation: string | null | undefined): boolean {
  * @param echelle - Échelle ordonnée en ordre croissant.
  * @returns Indice positif si `a > b`.
  */
+const ORDRE_COTATION_FR: Readonly<Record<string, number>> = Object.freeze({
+  tres_facile: 0,
+  "très facile": 0,
+  facile: 1,
+  moyen: 2,
+  moyenne: 2,
+  difficile: 3,
+  tres_difficile: 4,
+  "très difficile": 4,
+  extreme: 5,
+  extrême: 5,
+});
+
 function comparerCotation(
   a: string,
   b: string,
@@ -102,6 +115,11 @@ function comparerCotation(
   }
   if (indexA !== -1) return 1;
   if (indexB !== -1) return -1;
+  const rangA = ORDRE_COTATION_FR[a.toLowerCase()];
+  const rangB = ORDRE_COTATION_FR[b.toLowerCase()];
+  if (rangA !== undefined && rangB !== undefined) {
+    return rangA - rangB;
+  }
   return a.localeCompare(b);
 }
 

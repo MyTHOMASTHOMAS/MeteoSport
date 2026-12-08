@@ -23,7 +23,7 @@ interface PasswordResetContenuProps {
 
 function PasswordResetContenu(props: PasswordResetContenuProps): JSX.Element {
   return (
-    <section className={styles.page} aria-label="Nouveau mot de passe">
+    <section className={styles.page} aria-label="Réinitialisation d'accès">
       <header className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Nouveau mot de passe</h1>
         <p className={styles.pageSubtitle}>

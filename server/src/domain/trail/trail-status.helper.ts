@@ -54,7 +54,12 @@ export function timestampMs(
 
 function dateDeInfo(info: InformationEtatSource): string | Date | null {
   return (
-    info.dateInfoEtat ?? info.date ?? info.recuLe ?? info.horodatage ?? null
+    info.dateInfoEtat ??
+    info.date ??
+    info.majLe ??
+    info.recuLe ??
+    info.horodatage ??
+    null
   );
 }
 
@@ -105,20 +110,25 @@ function resoudreForcageActif(
   if (brut === null || typeof brut !== "object") return null;
   const candidat = brut as ForcageEtatEntree;
 
-  const aBornes = candidat.creeLe !== undefined && candidat.creeLe !== null;
+  const aBornes =
+    candidat.creeLe !== undefined ||
+    candidat.poseLe !== undefined ||
+    candidat.expireLe !== undefined ||
+    candidat.retireLe !== undefined;
   const actif =
     aBornes && instantDate !== null
       ? forcageEnVigueur({ forcage: candidat, instant: instantDate })
       : candidat;
   if (!actif) return null;
 
+  const etatBrut = actif.etat ?? actif.etatForce;
   const etat =
-    actif.etat === ETAT_SENTIER_FERME
-      ? ETAT_SENTIER_FERME
-      : ETAT_SENTIER_OUVERT;
+    etatBrut === ETAT_SENTIER_FERME ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT;
   return {
     etatEffectif: etat,
-    dateEffectif: normaliserDateIso(actif.date ?? actif.creeLe ?? null),
+    dateEffectif: normaliserDateIso(
+      actif.date ?? actif.poseLe ?? actif.creeLe ?? null,
+    ),
     viaForcage: true,
     disponibleParDefaut: false,
     sourceIndisponible: false,

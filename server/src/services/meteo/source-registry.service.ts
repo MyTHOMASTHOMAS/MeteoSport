@@ -144,7 +144,7 @@ function resoudreFrequenceHeures(
   if (
     typeof explicite === "number" &&
     Number.isFinite(explicite) &&
-    explicite > 0
+    explicite >= 0
   ) {
     return explicite;
   }

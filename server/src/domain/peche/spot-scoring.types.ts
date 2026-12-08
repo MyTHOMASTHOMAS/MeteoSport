@@ -115,7 +115,9 @@ export const BAREME_PECHE_DEFAUT: Required<
 > = Object.freeze({
   vent: Object.freeze({ favorableMaxKmH: 25, defavorableMinKmH: 40 }),
   houle: Object.freeze({ favorableMaxM: 1.5 }),
-  maree: Object.freeze({ tendancesFavorables: Object.freeze(["montante"]) }),
+  maree: Object.freeze({
+    tendancesFavorables: Object.freeze(["montante", "etale"]),
+  }),
   solunaire: Object.freeze({ coefficientMinFavorable: 50 }),
   pluie: Object.freeze({ favorableMaxMmH: 0.5 }),
   clarte: Object.freeze({

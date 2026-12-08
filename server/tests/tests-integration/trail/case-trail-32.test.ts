@@ -716,7 +716,10 @@ function infoSentier(
     }
   }
   if (trouves.length === 0) return null;
-  const vue: Record<string, unknown> = Object.assign({}, ...trouves);
+  const vue: Record<string, unknown> = {};
+  for (const trouve of trouves) {
+    Object.assign(vue, trouve);
+  }
   const etat = vue.etat;
   if (etat != null && typeof etat === "object" && !Array.isArray(etat)) {
     const e = etat as Record<string, unknown>;

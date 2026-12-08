@@ -35,15 +35,18 @@ import type {
 } from "../../types/weather-repository.types.js";
 import { creerServiceParametres } from "../config/parameters.service.js";
 import { lireSeuilHeures } from "../meteo/weather-read-format.service.js";
+import { normaliserParametresCalcul } from "./calculation-context-params.service.js";
 import {
   chargerDonneesMeteoContexte,
-  normaliserParametresCalcul,
   POINT_SOLEIL_REUNION_DEFAUT,
   resoudreCoucherSoleilIso,
   type PaquetZoneContexte,
 } from "./calculation-context-weather.service.js";
 
-export type { PaquetZoneContexte } from "./calculation-context-weather.service.js";
+export type {
+  EtatVigilanceZoneContexte,
+  PaquetZoneContexte,
+} from "./calculation-context-weather.service.js";
 
 const DEFAUT_AGE_MAX_PREVISIONS_H = 6;
 const DEFAUT_FENETRE_PLUIE_H = 48;
@@ -253,6 +256,14 @@ export function creerServiceContexteCalcul(
         ["METEO.age_max_previsions_h", "age_max.previsions"],
         DEFAUT_AGE_MAX_PREVISIONS_H,
       );
+      const ageVigH = lireSeuilHeures(parametres, ["age_max.vigilances"], 0);
+      const ageVigMin = lireSeuilHeures(
+        parametres,
+        ["METEO.age_max_vigilances_min"],
+        0,
+      );
+      const ageMaxVigilancesH =
+        ageVigH > 0 ? ageVigH : ageVigMin > 0 ? ageVigMin / 60 : 1;
       const fenetrePluieH = lireSeuilHeures(
         parametres,
         ["CALC.fenetre_pluies_recentes_h"],
@@ -264,6 +275,7 @@ export function creerServiceContexteCalcul(
         sentierIds: entree.sentierIds ?? [],
         maintenant,
         ageMaxPrevisionsH,
+        ageMaxVigilancesH,
         fenetrePluieH,
         heureDepart: entree.heureDepart,
       });
@@ -288,6 +300,7 @@ export function creerServiceContexteCalcul(
         sentierConsulte: entree.sentierConsulte,
         previsionsParZone: meteo.previsionsParZone,
         vigilances: meteo.vigilances,
+        vigilancesParZone: meteo.vigilancesParZone,
         cumulPluieParZone: meteo.cumulPluieParZone,
         forcagesEnVigueur,
         etatsSentiersMeteo: meteo.etatsSentiersMeteo,

@@ -15,6 +15,9 @@ export const TYPE_DONNEE_PLUIE = "pluie" as const;
 /** Vent horaire. */
 export const TYPE_DONNEE_VENT = "vent" as const;
 
+/** Rafales de vent horaires. */
+export const TYPE_DONNEE_RAFALES = "rafales" as const;
+
 /** Température horaire. */
 export const TYPE_DONNEE_TEMPERATURE = "temperature" as const;
 
@@ -25,6 +28,7 @@ export const TYPE_DONNEE_ENSOLEILLEMENT = "ensoleillement" as const;
 export const TYPES_DONNEE_METEO = Object.freeze([
   TYPE_DONNEE_PLUIE,
   TYPE_DONNEE_VENT,
+  TYPE_DONNEE_RAFALES,
   TYPE_DONNEE_TEMPERATURE,
   TYPE_DONNEE_ENSOLEILLEMENT,
 ] as const);

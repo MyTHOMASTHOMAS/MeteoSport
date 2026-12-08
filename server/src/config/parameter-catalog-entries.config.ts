@@ -13,6 +13,8 @@
  * @packageDocumentation
  */
 
+import { resoudreAliasParametre } from "./parameter-alias.config.js";
+
 /** Domaines de paramètres admis par le MPD (`parametre_domaine_ck`). */
 export const DOMAINES_PARAMETRE = [
   "CALC",
@@ -296,5 +298,6 @@ export type CleParametreNumerique = Exclude<
 export function trouverEntreeCatalogue(
   cle: string,
 ): EntreeCatalogueParametre | undefined {
-  return CATALOGUE_PARAMETRES.find((entree) => entree.cle === cle);
+  const { cleCanonique } = resoudreAliasParametre(cle);
+  return CATALOGUE_PARAMETRES.find((entree) => entree.cle === cleCanonique);
 }

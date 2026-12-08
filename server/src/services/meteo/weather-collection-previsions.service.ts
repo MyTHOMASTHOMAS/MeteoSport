@@ -12,6 +12,7 @@ import {
 import {
   TYPE_DONNEE_ENSOLEILLEMENT,
   TYPE_DONNEE_PLUIE,
+  TYPE_DONNEE_RAFALES,
   TYPE_DONNEE_TEMPERATURE,
   TYPE_DONNEE_VENT,
   type NatureDate,
@@ -211,9 +212,21 @@ function accumulerCreneauPrevision(
     return;
   }
   const temp = nombreFini(item.temperatureC ?? item.temperature);
-  const pluie = nombreFini(item.pluieMm ?? item.pluie);
-  const vent = nombreFini(item.ventMoyenKmh ?? item.vent);
+  const pluie = nombreFini(
+    item.pluieMm ?? item.pluieMmH ?? item.precipitationMmH ?? item.pluie,
+  );
+  const vent = nombreFini(
+    item.ventMoyenKmh ?? item.ventKmh ?? item.ventKmH ?? item.vent,
+  );
+  const rafales = nombreFini(item.rafalesKmh ?? item.rafales);
   const ensol = nombreFini(item.ensoleillementS ?? item.ensoleillement);
+
+  const mesuresPositives = [
+    [TYPE_DONNEE_PLUIE, pluie],
+    [TYPE_DONNEE_VENT, vent],
+    [TYPE_DONNEE_RAFALES, rafales],
+    [TYPE_DONNEE_ENSOLEILLEMENT, ensol],
+  ] as const;
 
   if (temp !== null) {
     series.push({
@@ -226,42 +239,24 @@ function accumulerCreneauPrevision(
       natureDate,
     });
   }
+  for (const [typeDonnee, valeur] of mesuresPositives) {
+    if (valeur !== null && valeur >= 0) {
+      series.push({
+        zoneId,
+        creneau,
+        typeDonnee,
+        valeur,
+        source: sourceId,
+        majLe,
+        natureDate,
+      });
+    }
+  }
   if (pluie !== null && pluie >= 0) {
-    series.push({
-      zoneId,
-      creneau,
-      typeDonnee: TYPE_DONNEE_PLUIE,
-      valeur: pluie,
-      source: sourceId,
-      majLe,
-      natureDate,
-    });
     pluies.push({
       zoneId,
       creneau,
       hauteur: pluie,
-      source: sourceId,
-      majLe,
-      natureDate,
-    });
-  }
-  if (vent !== null && vent >= 0) {
-    series.push({
-      zoneId,
-      creneau,
-      typeDonnee: TYPE_DONNEE_VENT,
-      valeur: vent,
-      source: sourceId,
-      majLe,
-      natureDate,
-    });
-  }
-  if (ensol !== null && ensol >= 0) {
-    series.push({
-      zoneId,
-      creneau,
-      typeDonnee: TYPE_DONNEE_ENSOLEILLEMENT,
-      valeur: ensol,
       source: sourceId,
       majLe,
       natureDate,

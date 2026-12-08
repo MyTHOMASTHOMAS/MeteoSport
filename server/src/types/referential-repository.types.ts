@@ -173,6 +173,14 @@ export interface BilanEcritureImport {
   readonly retraits: readonly string[];
 }
 
+/** État d'un sentier lu depuis `etat_sentier_recu` pour consultation référentielle. */
+export interface InformationEtatSentierStockee {
+  readonly source: string;
+  readonly etat: string;
+  readonly majLe: Date;
+  readonly dateInfoEtat: Date;
+}
+
 /** Dépôt des référentiels, implémenté par `libs/db/referential*.repository.ts`. */
 export interface DepotReferentiel {
   /** Lit un sentier, `null` s'il n'existe pas. */
@@ -209,4 +217,8 @@ export interface DepotReferentiel {
   readonly ecrireImport: (
     lot: LotImportReferentiel,
   ) => Promise<BilanEcritureImport>;
+  /** Lit les informations d'état reçues d'un sentier (`etat_sentier_recu`). */
+  readonly lireInformationsEtatSentier?: (
+    sentierId: string,
+  ) => Promise<readonly InformationEtatSentierStockee[]>;
 }

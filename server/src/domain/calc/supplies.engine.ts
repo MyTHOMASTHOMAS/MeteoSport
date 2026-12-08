@@ -125,6 +125,58 @@ function avertissementsProfil(
   return messages;
 }
 
+function nombreFini(val: unknown): number | undefined {
+  return typeof val === "number" && Number.isFinite(val) ? val : undefined;
+}
+
+function dureeTronconCalcul(
+  troncon: Readonly<TronconRavitaillement>,
+  dureesEstimees: ReadonlyMap<string, number>,
+): number | null {
+  const brute =
+    troncon.dureeHeures ??
+    (troncon.identifiant === undefined
+      ? undefined
+      : dureesEstimees.get(troncon.identifiant));
+  if (
+    !hasAltitudesExploitables(troncon) ||
+    brute === null ||
+    brute === undefined ||
+    !Number.isFinite(brute)
+  ) {
+    return null;
+  }
+  return brute;
+}
+
+function reponseQuantitesNonEstimables(
+  avertissements: readonly string[],
+  signalements: readonly string[],
+): ResultatQuantites {
+  const message = MOTIF_ALTITUDE;
+  return {
+    eauLitres: null,
+    caloriesKcal: null,
+    eau: null,
+    calories: null,
+    nourritureKcal: null,
+    nonEstimable: true,
+    estMinimumEau: false,
+    deductionPointsEauLitres: 0,
+    avertissements,
+    signalements: [...signalements, message],
+    message,
+    messageNonEstimable: message,
+    trace: {
+      nonEstimable: true,
+      eauLitres: null,
+      caloriesKcal: null,
+      manques: [message],
+      avertissements,
+    },
+  };
+}
+
 /**
  * Calcule les quantités d'eau et de nourriture d'un itinéraire.
  *
@@ -143,8 +195,12 @@ export function calculerQuantites(
     contexte.parametres?.poidsDefaut,
     regle.poidsReferenceKg,
   );
-  const debitEau = debitEauBaseLh(regle, poidsKg);
-  const debitKcal = debitCaloriesBase(regle, poidsKg);
+  const eauFixe = nombreFini(contexte.parametres?.["eau.litres_par_heure"]);
+  const kcalFixe = nombreFini(
+    contexte.parametres?.["nourriture.kcal_par_heure"],
+  );
+  const debitEau = eauFixe ?? debitEauBaseLh(regle, poidsKg);
+  const debitKcal = kcalFixe ?? debitCaloriesBase(regle, poidsKg);
   const avertissements: string[] = [...avertissementsProfil(contexte.profil)];
   const signalements: string[] = [];
   const zonesSansTemperature = new Set<string>();
@@ -155,53 +211,31 @@ export function calculerQuantites(
   const dureesEstimees = dureesEstimeesHeures(contexte, troncons);
 
   for (const troncon of troncons) {
-    const duree =
-      troncon.dureeHeures ??
-      (troncon.identifiant === undefined
-        ? undefined
-        : dureesEstimees.get(troncon.identifiant));
-    if (
-      !hasAltitudesExploitables(troncon) ||
-      duree === null ||
-      duree === undefined ||
-      !Number.isFinite(duree)
-    ) {
-      const message = MOTIF_ALTITUDE;
-      return {
-        eauLitres: null,
-        caloriesKcal: null,
-        eau: null,
-        calories: null,
-        nourritureKcal: null,
-        nonEstimable: true,
-        estMinimumEau: false,
-        deductionPointsEauLitres: 0,
-        avertissements,
-        signalements: [...signalements, message],
-        message,
-        messageNonEstimable: message,
-        trace: {
-          nonEstimable: true,
-          eauLitres: null,
-          caloriesKcal: null,
-          manques: [message],
-          avertissements,
-        },
-      };
+    const duree = dureeTronconCalcul(troncon, dureesEstimees);
+    if (duree === null) {
+      return reponseQuantitesNonEstimables(avertissements, signalements);
     }
 
     dureeTotaleH += duree;
     if (isTemperatureUtilisable(troncon)) {
-      const coef = coefficientThermique(
-        troncon.temperaturePrevueC as number,
-        paliers,
-      );
+      const coef =
+        eauFixe !== undefined
+          ? 1
+          : coefficientThermique(troncon.temperaturePrevueC as number, paliers);
       eauTotale += duree * debitEau * coef;
     } else {
       isMinimumEau = true;
       eauTotale += duree * debitEau;
-      const zone = String(troncon.zone ?? troncon.identifiant ?? "zone");
-      zonesSansTemperature.add(zone);
+      const extTroncon = troncon as Readonly<{
+        readonly nomZone?: string;
+        readonly nomSentier?: string;
+      }>;
+      const nomSecteur =
+        extTroncon.nomZone ??
+        troncon.zone ??
+        extTroncon.nomSentier ??
+        "hors zone";
+      zonesSansTemperature.add(String(nomSecteur));
     }
   }
 

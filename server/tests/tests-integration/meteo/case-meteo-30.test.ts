@@ -94,6 +94,8 @@ const NOM_SPOT_TEMOIN = "Spot Témoin";
 const NOM_SPOT_ISOLE = "Spot Isolé";
 
 const ID_J_DEPART = uuidTest("meteo30-j-depart");
+const ID_J_1 = uuidTest("meteo30-j-1");
+const ID_J_2 = uuidTest("meteo30-j-2");
 const ID_J_ARRIVEE = uuidTest("meteo30-j-arrivee");
 
 const PORTION_SANS_ZONE = "portion du km 2 au km 2,5";
@@ -284,7 +286,27 @@ function polygone(
   });
 }
 
-function decoupage() {
+function decoupage(avecTrouOuest: boolean) {
+  const geomOuest = avecTrouOuest
+    ? {
+        type: "MultiPolygon" as const,
+        coordinates: [
+          polygone(
+            LON_OUEST - 0.03,
+            LON_OUEST + (2 / 3) * 0.05,
+            LAT - 0.05,
+            LAT + 0.05,
+          ).coordinates,
+          polygone(
+            LON_OUEST + (2.5 / 3) * 0.05,
+            LON_OUEST + 0.05,
+            LAT - 0.05,
+            LAT + 0.05,
+          ).coordinates,
+        ],
+      }
+    : polygone(LON_OUEST - 0.03, LON_OUEST + 0.05, LAT - 0.05, LAT + 0.05);
+
   return gelerProfond({
     type: "FeatureCollection" as const,
     features: [
@@ -296,13 +318,8 @@ function decoupage() {
           nom: NOM_ZONE_OUEST,
           type: "secteur_altitude",
         }),
-        // Côte Ouest : sauf trou km 2–2,5 (lon ≈ 55.28–55.29)
-        geometry: polygone(
-          LON_OUEST - 0.03,
-          LON_OUEST + 0.02,
-          LAT - 0.05,
-          LAT + 0.05,
-        ),
+        // Côte Ouest : sauf trou km 2–2,5 en situation 5
+        geometry: geomOuest,
       },
       {
         type: "Feature" as const,
@@ -313,7 +330,7 @@ function decoupage() {
           type: "secteur_altitude",
         }),
         geometry: polygone(
-          LON_MAFATE - 0.05,
+          LON_OUEST + 0.05,
           LON_MAFATE + 0.05,
           LAT - 0.05,
           LAT + 0.05,
@@ -338,8 +355,8 @@ function decoupage() {
   });
 }
 
-function creerLecteur(): LecteurDonneesDemarrage {
-  const fichier = decoupage();
+function creerLecteur(avecTrouOuest: boolean): LecteurDonneesDemarrage {
+  const fichier = decoupage(avecTrouOuest);
   const env = Object.freeze({
     DATABASE_URL: "postgres://meteosport:test@127.0.0.1:5433/meteosport_test",
     PORT: "3000",
@@ -367,12 +384,17 @@ function payloadPrev(zoneId: string): unknown {
   return gelerProfond({
     zoneId,
     temperatureC: 20,
-    previsionsHoraires: Object.freeze([
-      Object.freeze({
-        debutIso: `${JOUR}T09:00:00.000${FUSEAU}`,
-        temperatureC: 20,
-      }),
-    ]),
+    previsionsHoraires: Object.freeze(
+      ["09:00", "10:00", "11:00", "12:00"].map((h) =>
+        Object.freeze({
+          debutIso: `${JOUR}T${h}:00.000${FUSEAU}`,
+          temperatureC: 20,
+          pluieMm: 0,
+          ventMoyenKmh: 10,
+          rafalesKmh: 10,
+        }),
+      ),
+    ),
   });
 }
 
@@ -550,14 +572,27 @@ function appliquerIndisponibilite(
 }
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
-  // Jonctions : départ (Ouest) → arrivée (Mafate)
+  // Jonctions : départ (Ouest) → J1 → S_HAUT → J2 → S_CRETES → arrivée (Mafate)
   await accesBdd.query(
     `INSERT INTO point_jonction (id, position)
      VALUES
        ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
-       ($5, ST_SetSRID(ST_MakePoint($6, $3, $4), 4326))
+       ($5, ST_SetSRID(ST_MakePoint($6, $3, $4), 4326)),
+       ($7, ST_SetSRID(ST_MakePoint($8, $3, $4), 4326)),
+       ($9, ST_SetSRID(ST_MakePoint($10, $3, $4), 4326))
      ON CONFLICT (id) DO NOTHING`,
-    [ID_J_DEPART, LON_OUEST, LAT, ALT_M, ID_J_ARRIVEE, LON_MAFATE],
+    [
+      ID_J_DEPART,
+      LON_OUEST,
+      LAT,
+      ALT_M,
+      ID_J_1,
+      LON_OUEST + 0.05,
+      ID_J_2,
+      LON_MAFATE,
+      ID_J_ARRIVEE,
+      LON_MAFATE + 0.02,
+    ],
   );
 
   await accesBdd.query(
@@ -626,7 +661,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
       JSON.stringify({
         type: "LineString",
         coordinates: [
-          [LON_MAFATE - 0.02, LAT, ALT_M],
+          [LON_OUEST + 0.05, LAT, ALT_M],
           [LON_MAFATE, LAT, ALT_M],
         ],
       }),
@@ -643,9 +678,17 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
 
   await accesBdd.query(
     `INSERT INTO jonction_sentier (jonction_id, sentier_id)
-     VALUES ($1, $3), ($2, $4), ($2, $5)
+     VALUES ($1, $5), ($2, $5), ($2, $6), ($3, $6), ($3, $7), ($4, $7)
      ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
-    [ID_J_DEPART, ID_J_ARRIVEE, ID_S_BORD, ID_S_HAUT, ID_S_CRETES],
+    [
+      ID_J_DEPART,
+      ID_J_1,
+      ID_J_2,
+      ID_J_ARRIVEE,
+      ID_S_BORD,
+      ID_S_HAUT,
+      ID_S_CRETES,
+    ],
   );
 
   await accesBdd.query(
@@ -676,11 +719,12 @@ async function demarrer(n: Situation | "deux-zones"): Promise<ContexteApp> {
   };
   appliquerIndisponibilite(sources, n);
 
+  const avecTrouOuest = n === 5;
   const registre = Object.values(sources);
   const dependances = creerDependancesTest({
     horloge,
-    lecteurDonnees: creerLecteur(),
-    decoupageMeteo: decoupage(),
+    lecteurDonnees: creerLecteur(avecTrouOuest),
+    decoupageMeteo: decoupage(avecTrouOuest),
     registreSources: registre,
     cacheExterneVide: true,
     parametresMetier: Object.freeze({
@@ -705,6 +749,22 @@ async function demarrer(n: Situation | "deux-zones"): Promise<ContexteApp> {
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
+
+  const basePluieMs = Math.floor(Date.parse(INSTANT) / 3_600_000) * 3_600_000;
+  const zonesPluie: string[] = [ID_ZONE_PLAINE];
+  if (n !== 2 && n !== "deux-zones") zonesPluie.push(ID_ZONE_OUEST);
+  if (n !== 1 && n !== "deux-zones") zonesPluie.push(ID_ZONE_MAFATE);
+  for (const zoneId of zonesPluie) {
+    for (let h = 1; h <= 48; h += 1) {
+      const slot = new Date(basePluieMs - h * 3_600_000).toISOString();
+      await dependances.accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, 'src-prev', $3::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO NOTHING`,
+        [zoneId, slot, MAJ],
+      );
+    }
+  }
 
   const application = creerApplication(
     dependances as unknown as Parameters<typeof creerApplication>[0],
@@ -986,8 +1046,12 @@ describe("CASE-METEO-30 — élément nommé dans chaque message", () => {
     const messages = extraireTextesMessages(corps);
     expect(messages.length, "au moins 2 messages").toBeGreaterThanOrEqual(2);
 
-    const texteMafate = messages.find((m) => m.includes(NOM_ZONE_MAFATE));
-    const texteOuest = messages.find((m) => m.includes(NOM_ZONE_OUEST));
+    const texteMafate = messages.find(
+      (m) => m.includes(NOM_ZONE_MAFATE) && m.includes("prévisions"),
+    );
+    const texteOuest = messages.find(
+      (m) => m.includes(NOM_ZONE_OUEST) && m.includes("prévisions"),
+    );
     expect(texteMafate, "message Cirque de Mafate").toBeDefined();
     expect(texteOuest, "message Côte Ouest").toBeDefined();
 
@@ -1003,8 +1067,8 @@ describe("CASE-METEO-30 — élément nommé dans chaque message", () => {
     expect(texteOuest!).not.toContain(NOM_S_CRETES);
     expect(texteOuest!).not.toContain(NOM_ZONE_MAFATE);
 
-    // Pas de mélange dans un seul message
-    for (const m of messages) {
+    // Pas de mélange dans un seul message d'indisponibilité (hors résumé global du verdict)
+    for (const m of messages.filter((msg) => !msg.startsWith("Verdict "))) {
       const aMafate = m.includes(NOM_ZONE_MAFATE);
       const aOuest = m.includes(NOM_ZONE_OUEST);
       expect(

@@ -641,6 +641,7 @@ function pluieDuPassage(passage: Record<string, unknown>): number | null {
   if (meteo && typeof meteo === "object") {
     const m = meteo as Record<string, unknown>;
     for (const cle of [
+      "pluieMm",
       "pluieMmH",
       "precipitationMmH",
       "pluie",

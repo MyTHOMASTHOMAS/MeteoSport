@@ -31,6 +31,7 @@ import type { ServiceAlertes } from "../admin/alert.service.js";
 import { ajouterMessagePanne } from "../meteo/weather-read-format.service.js";
 import type { PassageMeteoEvalue } from "../calc/itinerary-assessment.service.js";
 import { evaluerCriteresCumulSentier } from "./trail-criteria-cumul.service.js";
+import { chargerMeteoZonesCriteres } from "./trail-criteria-zone.service.js";
 import {
   evaluerCriteresSentierSurPassages,
   meteoDuPassage,
@@ -116,12 +117,14 @@ export async function construireSentiersItineraire(params: {
   readonly depotMeteo: Pick<
     DepotMeteo,
     "lireEtatsSentier" | "lireHistoriquePluies" | "estEnPanne"
-  >;
+  > &
+    Partial<Pick<DepotMeteo, "lirePrevisions">>;
   readonly maintenant: Date;
   readonly dateDepart: Date;
   readonly evaluationPassages?: readonly PassageMeteoEvalue[];
   /** Zone principale de chaque sentier (critères de cumul sans zone). */
   readonly zoneParSentier?: ReadonlyMap<string, string>;
+  readonly nomsZone?: ReadonlyMap<string, string>;
   /** Âge maximal de l'état reçu (h) : au-delà, il est périmé (`R-07`). */
   readonly ageMaxEtatHeures?: number;
 }): Promise<readonly SentierItineraire[]> {
@@ -146,10 +149,19 @@ export async function construireSentiersItineraire(params: {
         (f.expireLe === null ||
           f.expireLe.getTime() > params.maintenant.getTime()),
     );
+    const passagesSentier = passagesParSentier.get(id) ?? [];
+    const meteoZonesDistinctes = await chargerMeteoZonesCriteres({
+      criteres: stocke?.criteresSecurite ?? [],
+      passagesAvecMeteo: passagesSentier,
+      depotMeteo: params.depotMeteo,
+      zoneSentier: params.zoneParSentier?.get(id),
+      maintenant: params.maintenant,
+    });
     const issuesCriteres = [
       ...evaluerCriteresSentierSurPassages(
         stocke?.criteresSecurite ?? [],
-        passagesParSentier.get(id) ?? [],
+        passagesSentier,
+        meteoZonesDistinctes,
       ),
       ...(await evaluerCriteresCumulSentier({
         criteres: stocke?.criteresSecurite ?? [],
@@ -199,6 +211,19 @@ export async function construireSentiersItineraire(params: {
       heureDepart: params.dateDepart,
     });
     const sens = [...(sensParId.get(id) ?? [SENS_PASSAGE_ALLER])];
+    const zoneIdSentier = params.zoneParSentier?.get(id);
+    const nomZoneNonEval = zoneIdSentier
+      ? (params.nomsZone?.get(zoneIdSentier) ?? zoneIdSentier)
+      : null;
+    const messageAvecZone =
+      evalEtat.reglesNonEvaluables.length > 0 && nomZoneNonEval
+        ? [
+            evalEtat.message ?? null,
+            `Règle non évaluable (${evalEtat.reglesNonEvaluables.join(", ")}) sur la zone « ${nomZoneNonEval} » sans prévision`,
+          ]
+            .filter(Boolean)
+            .join(" — ")
+        : (evalEtat.message ?? null);
     resultat.push({
       id,
       nom: stocke?.nom ?? id,
@@ -229,7 +254,7 @@ export async function construireSentiersItineraire(params: {
         ),
         alerte: evalEtat.alertes[0] ?? null,
         message: ajouterMessagePanne(
-          evalEtat.message ?? null,
+          messageAvecZone,
           isEtatEnPanne,
           TYPE_DONNEE_ETAT_SENTIER,
           { type: SECTEUR_SENTIER, nom: stocke?.nom ?? id },

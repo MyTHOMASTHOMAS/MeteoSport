@@ -1,4 +1,6 @@
 /**
+ * @pendingAudit Sous-module extrait pour respecter `SPEC-ARCH-07` (à homologuer
+ * dans `tdd/docs/signature/`).
  * Sous-module du service comparateur [SRV-SVC-033] extrait pour respecter
  * `SPEC-ARCH-07` (plafond de 300 lignes) : restitution des vigilances et des
  * indisponibilités au niveau du secteur météo (`SPEC-COMP-01`, décision du
@@ -22,6 +24,7 @@ import {
   dedoublonnerIndisponibilites,
   type VigilancesZoneResolvees,
 } from "../peche/fishing-data.service.js";
+import { formaterIsoReunion } from "../peche/fishing-geo.service.js";
 
 /** Nom du secteur d'un spot situé hors de toute zone météo. */
 const SECTEUR_SANS_ZONE = "secteur sans zone météo";
@@ -92,6 +95,33 @@ function ramenerAuSecteur(
   };
 }
 
+function normaliserDateReunion(
+  dateIso: string | null | undefined,
+): string | null {
+  if (!dateIso) {
+    return null;
+  }
+  const parsed = new Date(dateIso);
+  return Number.isNaN(parsed.getTime()) ? dateIso : formaterIsoReunion(parsed);
+}
+
+function formaterDateIndisponibilite(
+  indisponibilite: IndisponibiliteSecteur,
+): IndisponibiliteSecteur {
+  if (!indisponibilite.derniereDonnee) {
+    return indisponibilite;
+  }
+  return {
+    ...indisponibilite,
+    derniereDonnee: {
+      ...indisponibilite.derniereDonnee,
+      date:
+        normaliserDateReunion(indisponibilite.derniereDonnee.date) ??
+        indisponibilite.derniereDonnee.date,
+    },
+  };
+}
+
 /**
  * Restitue les indisponibilités du comparateur par secteur météo, sans
  * doublon.
@@ -105,6 +135,8 @@ export function indisponibilitesParSecteur(
   zoneParSpot: ReadonlyMap<string, string | null>,
 ): readonly IndisponibiliteSecteur[] {
   return dedoublonnerIndisponibilites(
-    liste.map((item) => ramenerAuSecteur(item, zoneParSpot)),
+    liste.map((item) =>
+      formaterDateIndisponibilite(ramenerAuSecteur(item, zoneParSpot)),
+    ),
   );
 }

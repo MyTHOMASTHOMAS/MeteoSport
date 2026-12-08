@@ -1,4 +1,6 @@
 /**
+ * @pendingAudit Sous-module extrait pour respecter `SPEC-ARCH-07` (à homologuer
+ * dans `tdd/docs/signature/`).
  * Ajout du trajet conseillé à côté du trajet affiché par la recherche,
  * l'ajustement ou la suggestion (`SPEC-TRAIL-07` AC-1, `SPEC-TRAIL-03`
  * cas limite 4, `SPEC-TRAIL-04`).

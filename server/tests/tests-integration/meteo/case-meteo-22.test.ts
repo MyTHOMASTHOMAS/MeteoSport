@@ -787,10 +787,7 @@ function catalogueDemandesValides(): Map<string, DemandeRoute> {
   );
   m.set(cleRoute("GET", `/api/sentiers/:id`), u());
   m.set(cleRoute("GET", `/api/meteo/zones/:id/previsions`), u());
-  m.set(
-    cleRoute("POST", "/api/peche/recommandation"),
-    u(CORPS_RECOMMANDATION),
-  );
+  m.set(cleRoute("POST", "/api/peche/recommandation"), u(CORPS_RECOMMANDATION));
   m.set(cleRoute("GET", `/api/spots/:id`), u());
   m.set(
     cleRoute("POST", "/api/comparateur"),

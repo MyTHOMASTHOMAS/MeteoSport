@@ -17,6 +17,7 @@ import { z } from "zod";
 import { ALLURES } from "@meteosport/shared/constants/trail.constants.js";
 
 import { echec, succes, type Resultat } from "../utils/result.utils.js";
+import { resoudreAliasParametre } from "./parameter-alias.config.js";
 import {
   CATALOGUE_PARAMETRES,
   CLE_PALIERS_VMA,
@@ -152,11 +153,12 @@ export function validerValeurParametre(
   cle: string,
   valeur: unknown,
 ): Resultat<unknown, string> {
-  const entree = trouverEntreeCatalogue(cle);
+  const { cleCanonique, valeurConvertie } = resoudreAliasParametre(cle, valeur);
+  const entree = trouverEntreeCatalogue(cleCanonique);
   if (entree === undefined) {
     return echec(`Paramètre ${cle} inconnu du catalogue.`);
   }
-  const analyse = schemaValeurParametre(entree).safeParse(valeur);
+  const analyse = schemaValeurParametre(entree).safeParse(valeurConvertie);
   return analyse.success
     ? succes<unknown>(analyse.data)
     : echec(motifParametre(cle, analyse.error));

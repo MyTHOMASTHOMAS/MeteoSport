@@ -37,12 +37,16 @@ import {
   identifiantTronconCalcul,
   mapperTronconsContrat,
 } from "./trail-itinerary-mapper.service.js";
+import { resoudreEchelleCotation } from "./trail-cotation-scale.service.js";
 import { mapperResultatsCalcul } from "./trail-itinerary-results.service.js";
 import { construireSentiersItineraire } from "./trail-status-resolver.service.js";
 import {
+  resoudreZonesEffectives,
   resoudreZonesParSentier,
   zonesTraverseesTrajet,
 } from "./trail-zones.service.js";
+import { expandirPassagesParZones } from "./trail-zone-troncons.service.js";
+import { construireIndisponibilitesTrajet } from "./trail-indisponibilites.service.js";
 
 const MS_PAR_MINUTE = 60_000;
 const DEFAUT_ECHELLE_COTATION = ["T1", "T2", "T3", "T4", "T5", "T6"] as const;
@@ -64,7 +68,8 @@ export interface DependancesAssemblageTrajet {
   readonly depotMeteo: Pick<
     DepotMeteo,
     "lireEtatsSentier" | "lireHistoriquePluies" | "estEnPanne"
-  >;
+  > &
+    Partial<Pick<DepotMeteo, "lireZonesMeteo" | "estPlafondAtteint">>;
   readonly zonesMeteo?: readonly ZoneMeteo[];
   readonly serviceEvaluation: ServiceEvaluationItineraire;
   readonly serviceAlertes: Pick<
@@ -73,6 +78,9 @@ export interface DependancesAssemblageTrajet {
   >;
   readonly obtenirGrapheEnMemoire?: () => GrapheSentiersEnMemoire | null;
   readonly echelleCotation?: readonly string[];
+  readonly serviceParametres?: {
+    readonly lireJeuCourant: () => Promise<Readonly<Record<string, unknown>>>;
+  };
 }
 
 /** Paramètres d'assemblage d'un trajet. */
@@ -149,11 +157,19 @@ export async function assemblerTrajetComplet(
     ...new Set(trajetChoisi.passages.map((p) => p.sentierId)),
   ];
 
+  const zonesEffectives = await resoudreZonesEffectives(
+    deps.zonesMeteo,
+    deps.depotMeteo,
+  );
   const zonesTrajet = resoudreZonesParSentier(
     trajetChoisi.passages,
     sentiersParId,
-    deps.zonesMeteo ?? [],
+    zonesEffectives,
     deps.obtenirGrapheEnMemoire,
+  );
+  const passagesEtendus = expandirPassagesParZones(
+    trajetChoisi.passages,
+    zonesTrajet,
   );
 
   const [pointsEauTous, forcagesTous, alertesMap] = await Promise.all([
@@ -185,10 +201,11 @@ export async function assemblerTrajetComplet(
     allerRetour: trajetChoisi.allerRetour,
     zoneIds,
     sentierIds,
-    troncons: trajetChoisi.passages.map((p, idx) => ({
+    troncons: passagesEtendus.map((p, idx) => ({
       identifiant: identifiantTronconCalcul(p.sentierId, idx),
       sentierId: p.sentierId,
-      zoneId: zoneParSentier.get(p.sentierId) ?? undefined,
+      zoneId: p.zoneId,
+      nomZone: p.zoneId ? (nomsZone.get(p.zoneId) ?? p.zoneId) : undefined,
       sens: p.sens,
       longueurKm: p.longueurM / 1000,
       denivelePositifM: p.denivelePositifM,
@@ -207,7 +224,7 @@ export async function assemblerTrajetComplet(
   });
 
   const sentiersItineraire = await construireSentiersItineraire({
-    passages: trajetChoisi.passages,
+    passages: passagesEtendus,
     sentiersParId,
     forcagesTous,
     alertesMap,
@@ -216,6 +233,7 @@ export async function assemblerTrajetComplet(
     dateDepart: heureDepart.dateDepart,
     evaluationPassages: evaluation.passages,
     zoneParSentier,
+    nomsZone,
     ageMaxEtatHeures: evaluation.ageMaxEtatSentiersH,
   });
 
@@ -225,7 +243,10 @@ export async function assemblerTrajetComplet(
       cotation: p.cotation,
       sens: p.sens,
     })),
-    echelleCotation: deps.echelleCotation ?? DEFAUT_ECHELLE_COTATION,
+    echelleCotation: await resoudreEchelleCotation(
+      deps,
+      DEFAUT_ECHELLE_COTATION,
+    ),
     typeSortie: trajetChoisi.typeSortie,
     allerRetour: trajetChoisi.allerRetour,
   });
@@ -236,17 +257,33 @@ export async function assemblerTrajetComplet(
   }));
 
   const troncons = mapperTronconsContrat(
-    trajetChoisi.passages,
+    passagesEtendus,
     evaluation,
     zoneParSentier,
     nomsZone,
   );
   const estMixteHorsPanel = sentiersItineraire.some((s) => !s.estPilote);
+  const sourceEauDisponible = !(
+    evaluation.resultats.pointsEau?.sourceIndisponible ?? false
+  );
+  const { indisponibilites, messagePointsEau } =
+    await construireIndisponibilitesTrajet({
+      passages: passagesEtendus,
+      zoneIds,
+      nomsZone,
+      sentiersParId,
+      sentiersItineraire,
+      evaluation,
+      depotMeteo: deps.depotMeteo,
+      sourceEauDisponible,
+    });
   const resultats = mapperResultatsCalcul(evaluation, {
     heureDepartIso: heureDepart.heureDepartIso,
     pointsEauStockes: pointsEauSentiers,
     estMixteHorsPanel,
     sentiersItineraire,
+    indisponibilites,
+    messagePointsEau,
   });
 
   return {

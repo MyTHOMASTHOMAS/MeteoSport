@@ -8,6 +8,7 @@
 import type { CriterePeche } from "@meteosport/shared/constants/fishing.constants.js";
 import type { Activite } from "@meteosport/shared/constants/sport.constants.js";
 import type { DemandeComparateur } from "@meteosport/shared/types/comparator.types.js";
+import type { AlerteAffichee } from "@meteosport/shared/types/referential.types.js";
 
 import {
   comparerActivites,
@@ -20,32 +21,30 @@ import type { DepotAdministration } from "../../types/admin-repository.types.js"
 import type { Horloge } from "../../types/clock.types.js";
 import type { DepotReferentiel } from "../../types/referential-repository.types.js";
 import type { DepotMeteo } from "../../types/weather-repository.types.js";
+import type { ServiceAlertes } from "../admin/alert.service.js";
 import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
-import {
-  lireParametresLecture,
-  lireSeuilHeures,
-  type SourceParametresLecture,
-} from "../meteo/weather-read-format.service.js";
+import type { SourceParametresLecture } from "../meteo/weather-read-format.service.js";
 import {
   estDansEmpriseReunion,
   estSourceMarineRetiree,
   extraireCriteresRetires,
   resoudreCreneauJourMeme,
-  resoudreSeuilsFraicheur,
 } from "../peche/fishing-geo.service.js";
+import {
+  formaterEntreesMeteoComparateur,
+  resoudreAlertesComparateur,
+} from "./comparator-alerts.service.js";
 import {
   resoudreFormuleComparateur,
   type TableFormuleComparateur,
 } from "./comparator-formula.service.js";
+import { resoudreContexteComparateur } from "./comparator-params.service.js";
 import {
   fusionnerVigilances,
   indisponibilitesParSecteur,
 } from "./comparator-sectors.service.js";
 import { evaluerSentiersProches } from "./comparator-trail-candidates.service.js";
 import { evaluerSpotsProches } from "./comparator-spot-candidates.service.js";
-
-const DEFAUT_RAYON_PROCHES_KM = 25;
-const DEFAUT_SEUIL_EQUIVALENCE_R12 = 25;
 
 /** Options d'appel du comparateur (profil utilisateur / sports favoris). */
 export interface OptionsComparateur {
@@ -67,10 +66,17 @@ export interface DependancesServiceComparateur {
     | "lireDonneesMarines"
     | "lireEtatsSentier"
     | "lireHistoriquePluies"
-  >;
+  > &
+    Partial<
+      Pick<DepotMeteo, "lireZonesMeteo" | "estEnPanne" | "estPlafondAtteint">
+    >;
   readonly depotAdministration: Pick<
     DepotAdministration,
     "listerForcagesSentier"
+  >;
+  readonly serviceAlertes?: Pick<
+    ServiceAlertes,
+    "listerAlertesEnCoursActivites"
   >;
   readonly depotComptes?: Pick<DepotComptes, "lireClassementSports">;
   readonly zonesMeteo?: readonly ZoneMeteo[];
@@ -107,6 +113,8 @@ export interface ResultatServiceComparateur extends ResultatComparateurDomaine {
   };
   readonly candidatsEvalues: readonly string[];
   readonly candidatsEcartes: readonly string[];
+  readonly alertes: readonly AlerteAffichee[];
+  readonly invitationReglementationLocale: string | null;
 }
 
 /** API publique du service comparateur. */
@@ -144,28 +152,20 @@ export function creerServiceComparateur(
       demande.heureDebut,
       demande.dureeMinutes,
     );
-    const params = await lireParametresLecture(
-      deps.parametres,
-      undefined,
-      deps.horloge,
-    );
-    const seuils = resoudreSeuilsFraicheur(params);
-    const rayonProchesKm = lireSeuilHeures(
-      params,
-      ["COMP.rayon_proches_km"],
-      DEFAUT_RAYON_PROCHES_KM,
-    );
-    const seuilEquivalence = lireSeuilHeures(
-      params,
-      ["COMP.seuil_equivalence_r12"],
-      DEFAUT_SEUIL_EQUIVALENCE_R12,
-    );
+    const formule = resoudreFormuleComparateur(deps.tableComparateur);
+    const {
+      seuils,
+      rayonProchesKm,
+      seuilEquivalence,
+      seuilDefavorablePeche,
+      seuilVentInconfortKmh,
+      zonesMeteo,
+    } = await resoudreContexteComparateur(deps, formule);
     const criteresRetires: readonly CriterePeche[] = extraireCriteresRetires(
       deps.catalogueSources,
       deps.criteresSansSource,
     );
     const marineRetiree = estSourceMarineRetiree(deps.catalogueSources);
-    const formule = resoudreFormuleComparateur(deps.tableComparateur);
 
     const [sentiers, parcoursPilotes, spots, classementSports] =
       await Promise.all([
@@ -195,7 +195,8 @@ export function creerServiceComparateur(
         finDate: creneau.finDate,
         maintenant,
         seuils,
-        zonesMeteo: deps.zonesMeteo ?? [],
+        seuilVentInconfortKmh,
+        zonesMeteo,
         depotMeteo: deps.depotMeteo,
         depotAdministration: deps.depotAdministration,
       }),
@@ -208,7 +209,7 @@ export function creerServiceComparateur(
         finDate: creneau.finDate,
         maintenant,
         seuils,
-        zonesMeteo: deps.zonesMeteo ?? [],
+        zonesMeteo,
         marineRetiree,
         bareme: deps.baremePeche,
         criteresRetires,
@@ -233,41 +234,21 @@ export function creerServiceComparateur(
       dureeMinutes: demande.dureeMinutes,
       sentiers: evalTrail.candidats,
       spots: evalSpots.candidats,
-      vigilances: {
-        fraicheur: {
-          etat: vigFusion.etat.fraicheur.etat,
-          dateDonnee: vigFusion.etat.fraicheur.dateDonnee?.date ?? null,
-          ageMinutes: null,
-        },
-        vigilances: vigFusion.etat.vigilances.map((v) => ({
-          ...v,
-          dateDonnee: v.dateDonnee.date,
-        })),
-        message: vigFusion.etat.message,
-      },
-      vigilanceMajeure: vigFusion.majeure,
-      alertePrioritaire: vigFusion.alertePrioritaire
-        ? {
-            message: vigFusion.alertePrioritaire.message,
-            vigilances: vigFusion.alertePrioritaire.vigilances.map((v) => ({
-              ...v,
-              dateDonnee: v.dateDonnee.date,
-            })),
-          }
-        : null,
-      indisponibilites: indisponibilites.map((ind) => ({
-        ...ind,
-        derniereDonnee: ind.derniereDonnee?.date ?? null,
-      })),
+      ...formaterEntreesMeteoComparateur(vigFusion, indisponibilites),
       sportsFavoris,
       seuilEquivalence,
-      seuilFavorablePeche: formule.defavorableSous,
+      seuilFavorablePeche: seuilDefavorablePeche,
       criteresRetiresSansSource: criteresRetires,
       datesSources: [...evalTrail.datesSources, ...evalSpots.datesSources],
     });
 
     const candidatsEvalues = [...evalTrail.idsEvalues, ...evalSpots.idsEvalues];
     const candidatsEcartes = [...evalTrail.idsEcartes, ...evalSpots.idsEcartes];
+    const alertesResolues = await resoudreAlertesComparateur({
+      serviceAlertes: deps.serviceAlertes,
+      sentierIds: evalTrail.idsEvalues,
+      spotIds: evalSpots.idsEvalues,
+    });
     const criteresNonEvaluables = Array.from(
       new Set([
         ...resDomaine.trail.criteresNonEvaluables,
@@ -293,6 +274,9 @@ export function creerServiceComparateur(
       trace: { candidatsEvalues, candidatsEcartes },
       candidatsEvalues,
       candidatsEcartes,
+      alertes: alertesResolues.alertes,
+      invitationReglementationLocale:
+        alertesResolues.invitationReglementationLocale,
     };
   };
 

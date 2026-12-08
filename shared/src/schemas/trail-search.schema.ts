@@ -16,8 +16,6 @@
 import { z } from "zod";
 
 import {
-  MODE_RECHERCHE_DISTANCE,
-  MODE_RECHERCHE_NIVEAU,
   MODES_RECHERCHE,
   TYPE_SORTIE_ALLER_SIMPLE,
   TYPES_SORTIE,
@@ -27,8 +25,10 @@ import {
   schemaIdentifiantReferentiel,
 } from "./common.schema.js";
 import {
+  critereDuMode,
   memePoint,
   normaliserPoint,
+  pretraiterPointsCriteresBruts,
   schemaPointBrut,
 } from "./trail-point.schema.js";
 
@@ -39,9 +39,6 @@ const LONGUEUR_MAX_COTATION = 50;
 
 /** Longueur maximale d'un code de niveau (palier paramétré). */
 const LONGUEUR_MAX_NIVEAU = 50;
-
-/** Nombre de mètres par kilomètre. */
-const METRES_PAR_KM = 1000;
 
 /** Dénivelé positif cumulé accepté sur toute la sortie, en mètres, strictement positif. */
 const schemaDenivele = z
@@ -104,14 +101,13 @@ function normaliserCriteres(
     });
     return z.NEVER;
   }
-  if (
-    brut.typeSortie === TYPE_SORTIE_ALLER_SIMPLE &&
-    memePoint(depart, arrivee)
-  ) {
+  if (memePoint(depart, arrivee)) {
     contexte.addIssue({
       code: z.ZodIssueCode.custom,
       message:
-        "Départ identique à l'arrivée : choisissez l'aller-retour ou un autre point d'arrivée.",
+        brut.typeSortie === TYPE_SORTIE_ALLER_SIMPLE
+          ? "Départ identique à l'arrivée : choisissez l'aller-retour ou un autre point d'arrivée."
+          : "Départ identique à l'arrivée en aller-retour : choisissez un autre point d'arrivée ou utilisez la suggestion de trace.",
       path: ["arrivee"],
     });
     return z.NEVER;
@@ -127,12 +123,11 @@ function normaliserCriteres(
   };
 }
 
-/**
- * Critères de la recherche départ → arrivée (`POST /api/trail/recherche`),
- * normalisés : départ et arrivée obligatoires, distincts en aller simple.
- */
-export const schemaCriteresRecherche =
-  schemaCriteresBruts.transform(normaliserCriteres);
+/** Critères de la recherche départ → arrivée, normalisés. */
+export const schemaCriteresRecherche = z.preprocess(
+  pretraiterPointsCriteresBruts,
+  schemaCriteresBruts.transform(normaliserCriteres),
+);
 
 /** Borne de distance en kilomètres, strictement positive. */
 const schemaDistanceKm = z
@@ -144,7 +139,7 @@ const schemaDistanceKm = z
 const schemaSuggestionBrute = z.object({
   ...formeCommune,
   typeSortie: z.enum(TYPES_SORTIE).default(TYPE_SORTIE_ALLER_SIMPLE),
-  mode: z.enum(MODES_RECHERCHE),
+  mode: z.enum(MODES_RECHERCHE).optional(),
   distanceKm: schemaDistanceKm.optional(),
   distanceMinKm: schemaDistanceKm.optional(),
   distanceMaxKm: schemaDistanceKm.optional(),
@@ -152,83 +147,13 @@ const schemaSuggestionBrute = z.object({
   deniveleAccepte: schemaDenivele.nullable().default(null),
 });
 
-/** Forme brute validée d'une suggestion. */
-type SuggestionBrute = z.infer<typeof schemaSuggestionBrute>;
-
-/**
- * Plage de distance en mètres : bornes min–max, ou distance unique
- * (plage réduite à une valeur, la plus proche étant proposée sinon).
- *
- * @param brut - Demande brute validée.
- * @returns La plage `[min, max]` en mètres, ou un message de refus.
- */
-function plageDistance(
-  brut: Readonly<SuggestionBrute>,
-): { readonly minM: number; readonly maxM: number } | string {
-  const hasBornes =
-    brut.distanceMinKm !== undefined || brut.distanceMaxKm !== undefined;
-  if (brut.distanceKm !== undefined && hasBornes) {
-    return "Saisissez une distance unique ou une plage, pas les deux.";
-  }
-  if (brut.distanceKm !== undefined) {
-    const metres = brut.distanceKm * METRES_PAR_KM;
-    return { minM: metres, maxM: metres };
-  }
-  if (brut.distanceMinKm === undefined || brut.distanceMaxKm === undefined) {
-    return "Les deux bornes de distance sont obligatoires.";
-  }
-  if (brut.distanceMinKm > brut.distanceMaxKm) {
-    return "La distance minimale dépasse la distance maximale.";
-  }
-  return {
-    minM: brut.distanceMinKm * METRES_PAR_KM,
-    maxM: brut.distanceMaxKm * METRES_PAR_KM,
-  };
-}
-
-/**
- * Critère propre au mode : plage de distance ou niveau souhaité, jamais les
- * deux (`SPEC-TRAIL-04` cas limite 4).
- *
- * @param brut - Demande brute validée.
- * @returns Le critère du mode, ou un message de refus.
- */
-function critereDuMode(brut: Readonly<SuggestionBrute>):
-  | {
-      readonly mode: "distance";
-      readonly distanceMinM: number;
-      readonly distanceMaxM: number;
-    }
-  | { readonly mode: "niveau"; readonly niveauSouhaite: string }
-  | string {
-  const hasDistanceSaisie =
-    brut.distanceKm !== undefined ||
-    brut.distanceMinKm !== undefined ||
-    brut.distanceMaxKm !== undefined;
-  if (hasDistanceSaisie && brut.niveauSouhaite !== undefined) {
-    return "Choisissez une distance ou un niveau, pas les deux.";
-  }
-  if (brut.mode === MODE_RECHERCHE_NIVEAU) {
-    return brut.niveauSouhaite === undefined
-      ? "Le niveau souhaité est obligatoire."
-      : { mode: MODE_RECHERCHE_NIVEAU, niveauSouhaite: brut.niveauSouhaite };
-  }
-  const plage = plageDistance(brut);
-  return typeof plage === "string"
-    ? plage
-    : {
-        mode: MODE_RECHERCHE_DISTANCE,
-        distanceMinM: plage.minM,
-        distanceMaxM: plage.maxM,
-      };
-}
-
 /**
  * Demande de suggestion par distance ou par niveau (`POST /api/trail/suggestion`),
  * normalisée : départ obligatoire, critère du mode exclusif.
  */
-export const schemaDemandeSuggestion = schemaSuggestionBrute.transform(
-  (brut, contexte) => {
+export const schemaDemandeSuggestion = z.preprocess(
+  pretraiterPointsCriteresBruts,
+  schemaSuggestionBrute.transform((brut, contexte) => {
     const depart = normaliserPoint(brut.departId, brut.depart);
     const critere = critereDuMode(brut);
     if (depart === null) {
@@ -256,7 +181,7 @@ export const schemaDemandeSuggestion = schemaSuggestionBrute.transform(
       difficulteMaximale: brut.difficulteMaximale,
       critere,
     };
-  },
+  }),
 );
 
 /**
@@ -264,23 +189,27 @@ export const schemaDemandeSuggestion = schemaSuggestionBrute.transform(
  * critères de la recherche et remplacement d'un sentier par un autre du
  * référentiel (`SPEC-TRAIL-02` AC-4, AC-5).
  */
-export const schemaDemandeAjustement = schemaCriteresBruts
-  .extend({
-    sentierRemplaceId: schemaIdentifiantReferentiel,
-    sentierRemplacantId: schemaIdentifiantReferentiel,
-  })
-  .refine(
-    (demande) => demande.sentierRemplaceId !== demande.sentierRemplacantId,
-    {
-      message: "Le sentier de remplacement doit différer du sentier remplacé.",
-      path: ["sentierRemplacantId"],
-    },
-  )
-  .transform((demande, contexte) => ({
-    criteres: normaliserCriteres(demande, contexte),
-    sentierRemplaceId: demande.sentierRemplaceId,
-    sentierRemplacantId: demande.sentierRemplacantId,
-  }));
+export const schemaDemandeAjustement = z.preprocess(
+  pretraiterPointsCriteresBruts,
+  schemaCriteresBruts
+    .extend({
+      sentierRemplaceId: schemaIdentifiantReferentiel,
+      sentierRemplacantId: schemaIdentifiantReferentiel,
+    })
+    .refine(
+      (demande) => demande.sentierRemplaceId !== demande.sentierRemplacantId,
+      {
+        message:
+          "Le sentier de remplacement doit différer du sentier remplacé.",
+        path: ["sentierRemplacantId"],
+      },
+    )
+    .transform((demande, contexte) => ({
+      criteres: normaliserCriteres(demande, contexte),
+      sentierRemplaceId: demande.sentierRemplaceId,
+      sentierRemplacantId: demande.sentierRemplacantId,
+    })),
+);
 
 /**
  * Filtres du trajet conseillé (`SPEC-TRAIL-07` AC-3).
@@ -295,4 +224,23 @@ export const schemaFiltresTrajetConseille = z.object({
  * Demande du trajet conseillé (`POST /api/trail/trajet-conseille`) : mêmes
  * critères que la recherche départ → arrivée.
  */
-export const schemaDemandeTrajetConseille = schemaCriteresRecherche;
+export const schemaDemandeTrajetConseille = z.preprocess(
+  pretraiterPointsCriteresBruts,
+  schemaCriteresBruts
+    .extend({
+      sentierRemplaceId: schemaIdentifiantReferentiel.optional(),
+      sentierRemplacantId: schemaIdentifiantReferentiel.optional(),
+    })
+    .transform((brut, contexte) => {
+      const criteres = normaliserCriteres(brut, contexte);
+      return {
+        ...criteres,
+        ...(brut.sentierRemplaceId !== undefined
+          ? { sentierRemplaceId: brut.sentierRemplaceId }
+          : {}),
+        ...(brut.sentierRemplacantId !== undefined
+          ? { sentierRemplacantId: brut.sentierRemplacantId }
+          : {}),
+      };
+    }),
+);

@@ -108,9 +108,7 @@ export function LoginForm(props: LoginFormProps = {}): JSX.Element {
             type="button"
             className={styles.toggleButton}
             aria-label={
-              isMotDePasseVisible
-                ? "Masquer le mot de passe"
-                : "Afficher le mot de passe"
+              isMotDePasseVisible ? "Masquer la saisie" : "Afficher la saisie"
             }
             onClick={() => setIsMotDePasseVisible((prev) => !prev)}
           >

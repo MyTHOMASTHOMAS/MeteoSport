@@ -123,10 +123,16 @@ export function evaluerMeteoPassage(
   passage: Readonly<PassageItineraireEntree>,
 ): readonly PassageMeteoEvalue[] {
   const debut = passage.heurePassageDebut ?? passage.debutIso;
-  const fin = passage.heurePassageFin ?? passage.finIso;
-  if (debut === undefined || fin === undefined) {
+  const finBrute = passage.heurePassageFin ?? passage.finIso;
+  if (debut === undefined || finBrute === undefined) {
     return [];
   }
+  const debutMs = Date.parse(debut);
+  const finMs = Date.parse(finBrute);
+  const fin =
+    Number.isFinite(debutMs) && Number.isFinite(finMs) && finMs === debutMs
+      ? new Date(debutMs + 1000).toISOString()
+      : finBrute;
   const zoneId = passage.zoneId ?? null;
   const paquetSource =
     zoneId !== null ? contexte.previsionsParZone[zoneId] : undefined;

@@ -467,6 +467,24 @@ async function preparerReferentielBase(): Promise<void> {
       ZONE_OUEST_COTIER,
     ],
   );
+
+  await accesBdd.query(
+    `INSERT INTO vigilance (id, zone_id, niveau, debut, fin, source, maj_le)
+     VALUES
+       ($1, $3, 'verte', $5::timestamptz, $6::timestamptz, 'meteo-france-vigilance', $7::timestamptz),
+       ($2, $4, 'verte', $5::timestamptz, $6::timestamptz, 'meteo-france-vigilance', $7::timestamptz)
+     ON CONFLICT (id) DO UPDATE
+       SET niveau = EXCLUDED.niveau, maj_le = EXCLUDED.maj_le`,
+    [
+      uuidTest("comp03-vig-hauts-ouest"),
+      uuidTest("comp03-vig-ouest-cotier"),
+      ZONE_HAUTS_OUEST,
+      ZONE_OUEST_COTIER,
+      `${DATE_EVALUEE}T00:00:00.000+04:00`,
+      `${DATE_EVALUEE}T23:59:59.000+04:00`,
+      MAJ_VIGILANCES_ISO,
+    ],
+  );
 }
 
 /**
@@ -479,30 +497,68 @@ async function injecterScores(options: {
   sp1: number;
   sp2: number;
 }): Promise<void> {
-  await accesBdd.query(`DELETE FROM serie_meteo WHERE zone_id = $1`, [
+  await accesBdd.query(`DELETE FROM serie_meteo WHERE zone_id IN ($1, $2)`, [
+    ZONE_HAUTS_OUEST,
+    ZONE_OUEST_COTIER,
+  ]);
+  await accesBdd.query(`DELETE FROM historique_pluie WHERE zone_id = $1`, [
     ZONE_HAUTS_OUEST,
   ]);
-  const nbMaxTrail = Math.max(options.t1, options.t2);
-  const ventVal = nbMaxTrail >= 1 ? 45 : 20;
-  const pluieVal = nbMaxTrail >= 2 ? 25 : 0;
-  const tempVal = nbMaxTrail >= 3 ? 35 : 22;
+  await accesBdd.query(`DELETE FROM critere_securite WHERE id = $1`, [
+    uuidTest("comp03-critere-t2-extra"),
+  ]);
+  const nbMinTrail = Math.min(options.t1, options.t2);
+  const t2Ecart = options.t2 > options.t1;
+  const ventVal = nbMinTrail >= 1 ? 45 : t2Ecart ? 25 : 20;
+  const pluieVal = nbMinTrail >= 2 ? 25 : t2Ecart && nbMinTrail === 1 ? 1.5 : 0;
+  const tempVal = nbMinTrail >= 3 ? 35 : 22;
+  if (t2Ecart) {
+    const condExtra =
+      nbMinTrail === 0
+        ? { donnee: "ventKmh", operateur: ">", seuil: 20 }
+        : nbMinTrail === 1
+          ? { donnee: "pluieMm", operateur: ">", seuil: 1 }
+          : { donnee: "cumulPluiesMm", operateur: ">", seuil: 50 };
+    if (nbMinTrail >= 2) {
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 60, 'open-meteo-forecast', $3::timestamptz)`,
+        [ZONE_HAUTS_OUEST, `${DATE_EVALUEE}T08:00:00.000+04:00`, MAJ_METEO_ISO],
+      );
+    }
+    await accesBdd.query(
+      `INSERT INTO critere_securite (id, sentier_id, sensibilite, condition, zone_id, valide_recette)
+       VALUES ($1, $2, 'vent', $3::jsonb, $4, TRUE)`,
+      [
+        uuidTest("comp03-critere-t2-extra"),
+        ID_T2,
+        JSON.stringify(condExtra),
+        ZONE_HAUTS_OUEST,
+      ],
+    );
+  }
+  const maxPeche = Math.max(options.sp1, options.sp2);
   const placeholdersSerie: string[] = [];
   const valeursSerie: unknown[] = [];
   for (let h = 0; h < 24; h += 1) {
     const creneauIso = `${DATE_EVALUEE}T${String(h).padStart(2, "0")}:00:00.000+04:00`;
-    const entrees: ReadonlyArray<readonly [string, number]> = [
-      ["vent", ventVal],
-      ["pluie", pluieVal],
-      ["temperature", tempVal],
-      ["ensoleillement", 800],
+    const entrees: ReadonlyArray<readonly [string, string, number]> = [
+      [ZONE_HAUTS_OUEST, "vent", ventVal],
+      [ZONE_HAUTS_OUEST, "pluie", pluieVal],
+      [ZONE_HAUTS_OUEST, "temperature", tempVal],
+      [ZONE_HAUTS_OUEST, "ensoleillement", 800],
+      [ZONE_OUEST_COTIER, "vent", maxPeche >= 1 ? 45 : 15],
+      [ZONE_OUEST_COTIER, "pluie", maxPeche >= 3 ? 25 : 0],
+      [ZONE_OUEST_COTIER, "temperature", 25],
+      [ZONE_OUEST_COTIER, "ensoleillement", 800],
     ];
-    for (const [typeDonnee, valeur] of entrees) {
+    for (const [zoneId, typeDonnee, valeur] of entrees) {
       const idx = valeursSerie.length;
       placeholdersSerie.push(
         `($${idx + 1}, $${idx + 2}::timestamptz, $${idx + 3}, $${idx + 4}, $${idx + 5}, $${idx + 6}::timestamptz)`,
       );
       valeursSerie.push(
-        ZONE_HAUTS_OUEST,
+        zoneId,
         creneauIso,
         typeDonnee,
         valeur,
@@ -546,6 +602,8 @@ async function injecterScores(options: {
       const idx = valeursMarines.length;
       const vent = nbDef >= 1 ? 45 : 15;
       const houle = nbDef >= 2 ? 2.5 : 0.5;
+      const hauteurMaree =
+        nbDef >= 4 ? Number((1.8 - h * 0.05).toFixed(2)) : 0.6;
       placeholdersMarines.push(
         `($${idx + 1}, $${idx + 2}::timestamptz, $${idx + 3}, $${idx + 4}, $${idx + 5}, $${idx + 6}, $${idx + 7}::timestamptz)`,
       );
@@ -554,7 +612,7 @@ async function injecterScores(options: {
         creneauIso,
         houle,
         vent,
-        0.6,
+        hauteurMaree,
         "open-meteo-marine",
         MAJ_MARINES_ISO,
       );
@@ -577,7 +635,11 @@ async function injecterScores(options: {
   );
 }
 
-function configurerVigilanceOrangeOuestCotier(): void {
+async function configurerVigilanceOrangeOuestCotier(): Promise<void> {
+  await accesBdd.query(
+    `UPDATE vigilance SET niveau = 'orange', maj_le = $2::timestamptz WHERE zone_id = $1`,
+    [ZONE_OUEST_COTIER, MAJ_VIGILANCES_ISO],
+  );
   sourceVigilances.repondre(
     Object.freeze({
       vigilances: Object.freeze([
@@ -781,7 +843,7 @@ describe("CASE-COMP-03 — équivalence et départage sports favoris", () => {
 
     // ========== Scénario D (AC-3, cas limite 3) — R-12 sous vigilance OUEST-COTIER ==========
     await injecterScores({ t1: 1, t2: 2, sp1: 1, sp2: 2 });
-    configurerVigilanceOrangeOuestCotier();
+    await configurerVigilanceOrangeOuestCotier();
 
     const reponseD = await postJson(
       clientPecheDabord,

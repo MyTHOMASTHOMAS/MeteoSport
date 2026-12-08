@@ -277,6 +277,9 @@ function construireControleurs(
     depotAdministration: depotForcage,
     serviceParametres,
     serviceExplication,
+    configValidee: configValidee as unknown as Readonly<
+      Record<string, unknown>
+    >,
   });
 
   const zonesMeteo = zonesDepuisDecoupage({
@@ -295,6 +298,7 @@ function construireControleurs(
     zonesMeteo,
     serviceEvaluation,
     serviceAlertes,
+    serviceParametres,
     obtenirGrapheEnMemoire,
   });
   const serviceSuggestionTrace = creerServiceSuggestionTrace({
@@ -305,6 +309,7 @@ function construireControleurs(
     zonesMeteo,
     serviceEvaluation,
     serviceAlertes,
+    serviceParametres,
     obtenirGrapheEnMemoire,
   });
   const serviceTrajetConseille = creerServiceTrajetConseille({
@@ -315,6 +320,7 @@ function construireControleurs(
     zonesMeteo,
     serviceEvaluation,
     serviceAlertes,
+    serviceParametres,
     obtenirGrapheEnMemoire,
   });
   const servicePageSentier = creerServicePageSentier({
@@ -353,6 +359,7 @@ function construireControleurs(
     depotReferentiel,
     depotMeteo,
     depotAdministration: depotForcage,
+    serviceAlertes,
     depotComptes,
     zonesMeteo,
     parametres: serviceParametres,
@@ -364,8 +371,7 @@ function construireControleurs(
     // validées au démarrage par leurs schémas (`rule-tables.service.ts`).
     tableComparateur: configValidee.tablesRegles
       .comparateur as unknown as DependancesServiceComparateur["tableComparateur"],
-    baremePeche: configValidee.tablesRegles
-      .baremePeche as DependancesServiceComparateur["baremePeche"],
+    baremePeche: configValidee.tablesRegles.baremePeche,
   });
   const serviceValidationTrace = creerServiceValidationTrace({
     horloge,

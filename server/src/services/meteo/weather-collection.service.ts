@@ -44,6 +44,11 @@ import {
   listerSourcesPartagees,
   resoudrePlafondQuotidien,
 } from "./weather-collection-quota.service.js";
+import {
+  analyserEchecSource,
+  collecterVigilancesGroupees,
+  prochainMinuitReunionMs,
+} from "./weather-collection-vigilances.service.js";
 
 /** Dépendances injectées du service de collecte météo. */
 export interface DependancesCollecteMeteo {
@@ -106,34 +111,6 @@ function resoudreDepot(
   });
 }
 
-/** Calcule le prochain minuit à La Réunion (UTC+4) en millisecondes UTC. */
-function prochainMinuitReunionMs(maintenant: Readonly<Date>): number {
-  const jour = jourReunion(maintenant);
-  return Date.parse(`${jour}T00:00:00.000+04:00`) + 24 * 3_600_000;
-}
-
-/** Analyse une erreur levée par un connecteur source. */
-function analyserEchecSource(erreur: unknown): {
-  readonly isQuotaRefuse: boolean;
-  readonly heureRepriseMs: number | null;
-  readonly message: string;
-} {
-  const obj =
-    erreur !== null && typeof erreur === "object"
-      ? (erreur as Record<string, unknown>)
-      : null;
-  const code = typeof obj?.code === "string" ? obj.code.toLowerCase() : "";
-  const repriseRaw = obj?.heureReprise;
-  const repriseMs =
-    typeof repriseRaw === "string" ? Date.parse(repriseRaw) : Number.NaN;
-  return {
-    isQuotaRefuse: code === "quota_refuse",
-    heureRepriseMs: Number.isFinite(repriseMs) ? repriseMs : null,
-    message:
-      erreur instanceof Error ? erreur.message : "Erreur de collecte source",
-  };
-}
-
 /**
  * Crée le service de collecte météo (`SRV-SVC-021`).
  *
@@ -182,6 +159,12 @@ export function creerServiceCollecteMeteo(
     }
     const plafond = resoudrePlafondQuotidien(entree, configValidee, parametres);
     if (!(await aQuotaDisponible(entree, depot, plafond, maintenant))) {
+      await depot.signalerPlafondAtteint?.({
+        source: entree.id,
+        typeDonnee: entree.typeDonnee,
+        secteurId: secteur.id,
+        depuis: new Date(maintenant.getTime()),
+      });
       journaliseur?.warn(
         { sourceId: entree.id, secteurId: secteur.id },
         "Collecte ignorée : quota quotidien atteint",
@@ -273,6 +256,29 @@ export function creerServiceCollecteMeteo(
         configValidee,
       );
       const cibles = resoudreCibles(entree, tous, secteurFiltreId);
+      if (
+        entree.typeDonnee === "vigilances" &&
+        secteurFiltreId === undefined &&
+        !estSuspendue(entree.id, maintenant)
+      ) {
+        const bilan = await collecterVigilancesGroupees({
+          accesBdd,
+          depot,
+          registre,
+          configValidee,
+          parametres,
+          journaliseur,
+          suspensionsMs,
+          entree,
+          cibles,
+          maintenant,
+        });
+        appelsEffectues += bilan.appelsEffectues;
+        misesAJour += bilan.misesAJour;
+        ignores += bilan.ignores;
+        echecs += bilan.echecs;
+        continue;
+      }
       for (const secteur of cibles) {
         const issue = await collecterUnSecteur(entree, secteur, maintenant);
         ignores += issue === "ignore" ? 1 : 0;

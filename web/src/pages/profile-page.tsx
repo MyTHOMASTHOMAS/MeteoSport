@@ -14,6 +14,7 @@ import type {
 import { type JSX, useEffect, useState } from "react";
 import {
   useInRouterContext,
+  useLocation,
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
@@ -95,6 +96,7 @@ function normaliserProfil(
 
 interface ProfilePageContenuProps {
   readonly modeBienvenueUrl: boolean;
+  readonly cleNavigation?: string;
   readonly onNaviguer?: (chemin: string) => void;
 }
 
@@ -124,7 +126,12 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
     }
     void chargerProfil();
     void chargerConsentement();
-  }, [session.connecte, chargerProfil, chargerConsentement]);
+  }, [
+    session.connecte,
+    props.cleNavigation,
+    chargerProfil,
+    chargerConsentement,
+  ]);
 
   const modeBienvenue = modeBienvenueStore || props.modeBienvenueUrl;
   const consentementActif = lireConsentementActif(
@@ -265,6 +272,7 @@ function ProfilePageContenu(props: ProfilePageContenuProps): JSX.Element {
 
 function ProfilePageRouteur(): JSX.Element {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const paramBienvenue = searchParams.get(PARAM_BIENVENUE);
   const modeBienvenueUrl = paramBienvenue === "1" || paramBienvenue === "true";
@@ -272,6 +280,7 @@ function ProfilePageRouteur(): JSX.Element {
   return (
     <ProfilePageContenu
       modeBienvenueUrl={modeBienvenueUrl}
+      cleNavigation={location.key}
       onNaviguer={(chemin) => {
         void navigate(chemin);
       }}

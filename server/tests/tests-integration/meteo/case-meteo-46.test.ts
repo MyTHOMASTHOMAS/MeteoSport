@@ -391,12 +391,31 @@ function creerSourceAutre(
     compteurAppels: 0,
     collecter() {
       source.compteurAppels += 1;
+      const donnees =
+        typeDonnee === "previsions"
+          ? Object.freeze({
+              previsionsHoraires: Object.freeze(
+                ["08:00", "09:00", "10:00", "11:00", "12:00"].map((h) =>
+                  Object.freeze({
+                    debutIso: `${JOUR}T${h}:00.000${FUSEAU}`,
+                    temperatureC: 20,
+                    pluieMm: 0,
+                    ventKmh: 10,
+                  }),
+                ),
+              ),
+            })
+          : typeDonnee === "marines"
+            ? Object.freeze({ houleM: 1.0 })
+            : typeDonnee === "etat_sentiers"
+              ? Object.freeze({ etat: "ouvert" })
+              : Object.freeze({ ok: true, typeDonnee });
       return Promise.resolve(
         Object.freeze({
           dateMiseAJour: MAJ_0800,
           dateReception: COLLECTE_0805,
           natureDate: "producteur",
-          donnees: Object.freeze({ ok: true, typeDonnee }),
+          donnees,
         }),
       );
     },

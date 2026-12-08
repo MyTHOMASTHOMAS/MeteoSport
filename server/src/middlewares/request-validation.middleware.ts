@@ -7,9 +7,9 @@
  * @packageDocumentation
  */
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import type { ZodError, ZodType } from "zod";
+import type { ZodType } from "zod";
 
-import { MESSAGE_REQUETE_INVALIDE } from "../utils/app-error.utils.js";
+import { formaterMotifZod } from "../utils/zod-error.utils.js";
 
 /** Schémas Zod optionnels à appliquer aux différentes parties d'une requête. */
 export interface SchemasValidationRequete<
@@ -64,19 +64,7 @@ export function lireDonneesValidees<
   return existant as DonneesValidees<TCorps, TParams, TQuery>;
 }
 
-/**
- * Extrait un message utilisateur sûr depuis une erreur Zod.
- *
- * @param erreur - Erreur de validation Zod.
- * @returns Le premier motif non vide ou le message générique `400`.
- */
-function formaterMotifZod(erreur: ZodError): string {
-  const premier = erreur.issues[0];
-  if (premier !== undefined && premier.message.trim().length > 0) {
-    return premier.message;
-  }
-  return MESSAGE_REQUETE_INVALIDE;
-}
+export { formaterMotifZod };
 
 /**
  * Valide une valeur `unknown` contre un schéma facultatif.

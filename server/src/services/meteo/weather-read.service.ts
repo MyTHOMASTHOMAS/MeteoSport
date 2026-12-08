@@ -49,6 +49,31 @@ import {
   messageSelonFraicheur,
   type SourceParametresLecture,
 } from "./weather-read-format.service.js";
+import { formaterIsoReunion } from "../../utils/reunion-datetime.utils.js";
+
+function isoReunionOpt(iso: string | null): string | null {
+  if (iso === null) {
+    return null;
+  }
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? formaterIsoReunion(new Date(ms)) : iso;
+}
+
+function fraicheurReunion(f: ResultatFraicheur): ResultatFraicheur {
+  const dateIso = isoReunionOpt(f.dateDonnee?.date ?? null);
+  return Object.freeze({
+    etat: f.etat,
+    dateDonnee: f.dateDonnee
+      ? Object.freeze({
+          ...f.dateDonnee,
+          date: dateIso ?? f.dateDonnee.date,
+        })
+      : null,
+    date: isoReunionOpt(f.date),
+    dateMiseAJourSource: isoReunionOpt(f.dateMiseAJourSource),
+    dateReception: isoReunionOpt(f.dateReception),
+  });
+}
 
 export type { SourceParametresLecture } from "./weather-read-format.service.js";
 
@@ -169,7 +194,7 @@ export function creerServiceLectureMeteo(
     ]);
     const ageMaxHeures = lireSeuilHeures(
       jeu,
-      ["age_max.previsions", "METEO.age_max_previsions_h"],
+      ["METEO.age_max_previsions_h", "age_max.previsions"],
       6,
     );
     const { heures, derniereMaj } = grouperPrevisionsParCreneau(lignes);
@@ -191,9 +216,14 @@ export function creerServiceLectureMeteo(
       "previsions",
       secteur,
     );
-    return message === null
-      ? resultat
-      : Object.freeze({ ...resultat, message });
+    const fraicheur = fraicheurReunion(resultat.fraicheur);
+    const dateMiseAJour = isoReunionOpt(resultat.dateMiseAJour);
+    return Object.freeze({
+      ...resultat,
+      fraicheur,
+      dateMiseAJour,
+      ...(message === null ? {} : { message }),
+    });
   };
 
   const lireVigilancesZone = async (
@@ -206,15 +236,17 @@ export function creerServiceLectureMeteo(
       lireParametresLecture(parametres, accesBdd, horloge),
       enPanne("vigilances", zoneId),
     ]);
-    const ageHeuresDirect = lireSeuilHeures(jeu, ["age_max.vigilances"], 0);
     const ageMin = lireSeuilHeures(jeu, ["METEO.age_max_vigilances_min"], 0);
+    const ageHeuresDirect = lireSeuilHeures(jeu, ["age_max.vigilances"], 0);
     const ageMaxHeures =
-      ageHeuresDirect > 0 ? ageHeuresDirect : ageMin > 0 ? ageMin / 60 : 1;
-    const fraicheur = evaluerFraicheur({
-      ...datesFraicheur(vigilances),
-      ageMaxHeures,
-      maintenant,
-    });
+      ageMin > 0 ? ageMin / 60 : ageHeuresDirect > 0 ? ageHeuresDirect : 1;
+    const fraicheur = fraicheurReunion(
+      evaluerFraicheur({
+        ...datesFraicheur(vigilances),
+        ageMaxHeures,
+        maintenant,
+      }),
+    );
     const etat = etatDeFraicheur(fraicheur);
     return Object.freeze({
       zoneId,
@@ -246,15 +278,17 @@ export function creerServiceLectureMeteo(
     ]);
     const ageMaxHeures = lireSeuilHeures(
       jeu,
-      ["age_max.marines", "METEO.age_max_marines_h"],
+      ["METEO.age_max_marines_h", "age_max.marines"],
       6,
     );
     const nom = nomSpot ?? spotId;
-    const fraicheur = evaluerFraicheur({
-      ...datesFraicheur(creneaux),
-      ageMaxHeures,
-      maintenant,
-    });
+    const fraicheur = fraicheurReunion(
+      evaluerFraicheur({
+        ...datesFraicheur(creneaux),
+        ageMaxHeures,
+        maintenant,
+      }),
+    );
     const etat = etatDeFraicheur(fraicheur);
     return Object.freeze({
       spotId,
@@ -284,7 +318,7 @@ export function creerServiceLectureMeteo(
     ]);
     const ageMaxHeures = lireSeuilHeures(
       jeu,
-      ["age_max.etat_sentiers", "METEO.age_max_etat_sentiers_h"],
+      ["METEO.age_max_etat_sentiers_h", "age_max.etat_sentiers"],
       24,
     );
     const nom = nomSentier ?? sentierId;
@@ -293,11 +327,13 @@ export function creerServiceLectureMeteo(
         acc === null || cur.majLe.getTime() > acc.majLe.getTime() ? cur : acc,
       null,
     );
-    const fraicheur = evaluerFraicheur({
-      ...datesFraicheur(plusRecent === null ? [] : [plusRecent]),
-      ageMaxHeures,
-      maintenant,
-    });
+    const fraicheur = fraicheurReunion(
+      evaluerFraicheur({
+        ...datesFraicheur(plusRecent === null ? [] : [plusRecent]),
+        ageMaxHeures,
+        maintenant,
+      }),
+    );
     return Object.freeze({
       sentierId,
       nomSentier: nom,
@@ -323,7 +359,7 @@ export function creerServiceLectureMeteo(
     ]);
     const ageMaxHeures = lireSeuilHeures(
       jeu,
-      ["age_max.previsions", "METEO.age_max_previsions_h"],
+      ["METEO.age_max_previsions_h", "age_max.previsions"],
       6,
     );
     return calculerCumulPluies({

@@ -264,7 +264,7 @@ function preparerProfilCalcul(stocke: ProfilStocke): ProfilEffectif {
         vma: nombre(stocke.vma) ?? null,
       },
       parametres: parametresDefaut(),
-    }) as unknown as Parameters<typeof appliquerDefautsProfil>[0],
+    }),
   );
 }
 

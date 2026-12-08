@@ -113,6 +113,9 @@ export function creerServicePageSpot(
       spot.secteurPluieZoneId,
       deps.zonesMeteo ?? [],
     );
+    const nomZone = zoneId
+      ? (deps.zonesMeteo?.find((z) => z.identifiant === zoneId)?.nom ?? zoneId)
+      : null;
 
     const [
       alertesRes,
@@ -126,13 +129,14 @@ export function creerServicePageSpot(
       marineRetiree
         ? Promise.resolve([])
         : deps.depotMeteo.lireDonneesMarines(spot.id),
-      lireVigilancesSecteur(
-        deps.depotMeteo,
+      lireVigilancesSecteur({
+        depotMeteo: deps.depotMeteo,
         zoneId,
+        nomZone,
         maintenant,
-        seuils.ageMaxVigilancesH,
-        { id: spot.id, nom: spot.nom },
-      ),
+        ageMaxVigilancesH: seuils.ageMaxVigilancesH,
+        spot: { id: spot.id, nom: spot.nom },
+      }),
       deps.depotMeteo.estEnPanne?.("marines", spot.id) ??
         Promise.resolve(false),
     ]);
@@ -159,11 +163,9 @@ export function creerServicePageSpot(
     } else {
       const { heures, derniereMaj } =
         grouperPrevisionsParCreneau(previsionsBrutes);
-      const nomZone =
-        deps.zonesMeteo?.find((z) => z.identifiant === zoneId)?.nom ?? zoneId;
       const resPrep = preparerPrevisions({
         zoneId,
-        nomZone,
+        nomZone: nomZone ?? zoneId,
         previsionsHoraires: heures,
         instant: maintenant,
         dateMiseAJour: derniereMaj,
@@ -172,7 +174,7 @@ export function creerServicePageSpot(
         fuseau: FUSEAU_REUNION,
         horizonJours: HORIZON_PREVISIONS_JOURS,
       });
-      meteo = mapperPrevisionsZoneSpot(zoneId, resPrep);
+      meteo = mapperPrevisionsZoneSpot(zoneId, resPrep, spot.nom);
     }
 
     const marines = construireDonneesMarinesSpot({
@@ -212,7 +214,9 @@ export function creerServicePageSpot(
       dateMiseAJourMeteo: meteo?.fraicheur.dateDonnee?.date ?? null,
       dateMiseAJourMarines: marines.fraicheur.dateDonnee?.date ?? null,
       dateMiseAJourVigilances:
-        vigilancesZone.fraicheur.dateDonnee?.date ?? null,
+        vigilancesZone.dateMiseAJour ??
+        vigilancesZone.fraicheur.dateDonnee?.date ??
+        null,
     };
   };
 

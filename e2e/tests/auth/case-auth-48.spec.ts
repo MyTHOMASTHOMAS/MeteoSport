@@ -21,6 +21,8 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { supprimerComptesTest } from "../_helpers/e2e-db.helper.js";
+
 /** Données CASE-AUTH-48. */
 const JULIEN = Object.freeze({
   identifiant: "julien@exemple.re",
@@ -242,6 +244,7 @@ test.describe("CASE-AUTH-48 — suppression ferme sessions autres appareils", ()
   test("test_CASE_AUTH_48_suppression_ferme_sessions_autres_appareils", async ({
     browser,
   }) => {
+    await supprimerComptesTest([JULIEN.identifiant, SARAH.identifiant]);
     const appareilA = await ouvrirAppareil(browser);
     const appareilB = await ouvrirAppareil(browser);
     const appareilC = await ouvrirAppareil(browser);

@@ -1104,8 +1104,6 @@ async function executerSituation(
 
     // Assertions communes
     const panne = fusion.some((c) => aMessagePanne(c));
-    if (type === "vigilances") for (const [k, c] of Object.entries(reponses)) (await import("node:fs")).appendFileSync("C:/Users/tiplo/AppData/Local/Temp/claude/s/072643572017/scratchpad/dbg27.txt", `DEBUGX ${situation} ${k} ${(JSON.stringify(c).match(/.{0,200}igilance.{0,200}/g) ?? []).slice(0, 3).join(" || ")}
-`);
     const indispo = fusion.some((c) => aMessageIndisponible(c));
 
     if (attendu.panne) {

@@ -26,6 +26,7 @@ import type {
 } from "../../types/referential-repository.types.js";
 import type { ServiceParametres } from "../config/parameters.service.js";
 import type { VerificateurSourcePointsEau } from "../../types/gpx-session.types.js";
+import type { DepotMeteo } from "../../types/weather-repository.types.js";
 
 const MS_PAR_JOUR = 86_400_000;
 const DEFAUT_PLAFOND_POINTS = 500;
@@ -197,11 +198,30 @@ export async function evaluerDisponibilitePointsEau(
   pointsProches: readonly PointEauStocke[],
   maintenant: Date,
   ageMaxJours: number,
-  verifier?: VerificateurSourcePointsEau,
+  options?:
+    | VerificateurSourcePointsEau
+    | {
+        readonly verifier?: VerificateurSourcePointsEau;
+        readonly estEnPanne?: DepotMeteo["estEnPanne"];
+        readonly sentierIds?: readonly string[];
+      },
 ): Promise<boolean> {
-  if (verifier) {
+  const opts =
+    typeof options === "function" ? { verifier: options } : (options ?? {});
+  if (opts.estEnPanne) {
+    const pannes = await Promise.all([
+      opts.estEnPanne("points_eau", "*"),
+      ...(opts.sentierIds ?? []).map((id) =>
+        opts.estEnPanne!("points_eau", id),
+      ),
+    ]);
+    if (pannes.some((p) => p)) {
+      return true;
+    }
+  }
+  if (opts.verifier) {
     try {
-      const etat = await verifier();
+      const etat = await opts.verifier();
       if (!etat.disponible) {
         return true;
       }

@@ -30,6 +30,14 @@ import { estSortieAllerRetour } from "./trail-path.helper.js";
  * @param entree - Demande de suggestion.
  * @returns Bornes de la plage cible et code de contrainte associé.
  */
+function normaliserNiveauSuggestion(valeur: string | null | undefined): string {
+  return (valeur ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "");
+}
+
 function resoudrePlageCible(entree: Readonly<EntreeSuggestionTrace>): {
   readonly min: number;
   readonly max: number;
@@ -42,8 +50,9 @@ function resoudrePlageCible(entree: Readonly<EntreeSuggestionTrace>): {
       contraintePlage: CONTRAINTE_DISTANCE,
     };
   }
+  const cible = normaliserNiveauSuggestion(entree.niveauSouhaite);
   const plage = entree.parametres?.plagesDureeParNiveau?.find(
-    (p) => p.niveau === entree.niveauSouhaite,
+    (p) => normaliserNiveauSuggestion(p.niveau) === cible,
   );
   return {
     min: plage?.dureeMinMinutes ?? 0,

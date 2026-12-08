@@ -232,6 +232,11 @@ function vigilanceDepuisAlerte(
   return { commune, niveau };
 }
 
+function premierTexte(a: unknown, b?: unknown): string | undefined {
+  if (typeof a === "string") return a;
+  return typeof b === "string" ? b : undefined;
+}
+
 /**
  * @param criteres - Critères du verdict.
  * @returns Critères faits (libellé + localisation).
@@ -245,22 +250,16 @@ function projeterCriteres(
     if (typeof nom !== "string" || nom.length === 0) {
       continue;
     }
-    const item: CritereFaits = {
-      nom,
-      ...(typeof c.zone === "string" ? { zone: c.zone } : {}),
-      ...(typeof (c.heure ?? c.heurePassage) === "string"
-        ? { heure: String(c.heure ?? c.heurePassage) }
-        : {}),
-      ...(typeof (c.passage ?? c.sens) === "string"
-        ? { passage: String(c.passage ?? c.sens) }
-        : {}),
-      ...(c.valeurObservee !== undefined
-        ? { valeur: String(c.valeurObservee) }
-        : {}),
-      ...(typeof c.sentier === "string" ? { sentier: c.sentier } : {}),
-      ...(typeof c.commune === "string" ? { commune: c.commune } : {}),
-    };
-    sorties.push(item);
+    const item: Record<string, string> = { nom };
+    copierSiChaine(item, "zone", premierTexte(c["nomZone"], c.zone));
+    copierSiChaine(item, "heure", premierTexte(c.heure, c.heurePassage));
+    copierSiChaine(item, "passage", premierTexte(c.passage, c.sens));
+    if (c.valeurObservee !== undefined) {
+      item["valeur"] = String(c.valeurObservee);
+    }
+    copierSiChaine(item, "sentier", premierTexte(c["nomSentier"], c.sentier));
+    copierSiChaine(item, "commune", premierTexte(c.commune));
+    sorties.push(item as unknown as CritereFaits);
   }
   return sorties;
 }
@@ -279,8 +278,9 @@ function listerDonneesManquantes(
       sorties.push(c.donnee);
       continue;
     }
-    if (typeof c.zone === "string") {
-      sorties.push(`prévision ${c.zone}`);
+    const nomZone = typeof c["nomZone"] === "string" ? c["nomZone"] : c.zone;
+    if (typeof nomZone === "string") {
+      sorties.push(`prévision ${nomZone}`);
       continue;
     }
     if (typeof c.libelle === "string") {

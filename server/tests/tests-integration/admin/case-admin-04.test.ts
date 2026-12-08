@@ -21,6 +21,7 @@ import {
   ROLE_UTILISATEUR,
 } from "@meteosport/shared/constants/role.constants.js";
 import {
+  ETAT_SENTIER_FERME,
   ETAT_SENTIER_OUVERT,
   TYPE_SORTIE_ALLER_SIMPLE,
 } from "@meteosport/shared/constants/trail.constants.js";
@@ -42,15 +43,21 @@ const INSTANT_10H01_ISO = "2026-12-01T10:01:00.000+04:00";
 
 const ID_S1 = "aaaaaaaa-0001-4000-8000-000000000001";
 const ID_S2 = "aaaaaaaa-0002-4000-8000-000000000002";
+const ID_S_FERME = "aaaaaaaa-0003-4000-8000-000000000003";
+const ID_PARCOURS_S1 = "dddddddd-0001-4000-8000-000000000001";
 const ID_P1 = "bbbbbbbb-0001-4000-8000-000000000001";
 const ID_P2 = "bbbbbbbb-0002-4000-8000-000000000002";
 const ID_JONCTION_A = "cccccccc-000a-4000-8000-00000000000a";
 const ID_JONCTION_B = "cccccccc-000b-4000-8000-00000000000b";
+const ID_JONCTION_C = "cccccccc-000c-4000-8000-00000000000c";
+const ID_JONCTION_D = "cccccccc-000d-4000-8000-00000000000d";
 const SOURCE_ETAT_SENTIER = "onf-sentiers";
 
 /** Positions WGS 84 à La Réunion (jeu minimal). */
 const POSITION_A = Object.freeze({ latitude: -20.9305, longitude: 55.3352 });
 const POSITION_B = Object.freeze({ latitude: -20.9355, longitude: 55.3402 });
+const POSITION_C = Object.freeze({ latitude: -20.9455, longitude: 55.3502 });
+const POSITION_D = Object.freeze({ latitude: -20.9505, longitude: 55.3552 });
 const POSITION_P1 = Object.freeze({ latitude: -21.01, longitude: 55.27 });
 const POSITION_P2 = Object.freeze({ latitude: -21.05, longitude: 55.22 });
 
@@ -117,8 +124,8 @@ const CORPS_RECHERCHE_S1 = Object.freeze({
 });
 
 const CORPS_TRAJET_CONSEILLE = Object.freeze({
-  depart: POSITION_A,
-  arrivee: POSITION_B,
+  depart: POSITION_C,
+  arrivee: POSITION_D,
   heureDepart: INSTANT_INITIAL_ISO,
   heureModifiee: false,
   typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
@@ -235,7 +242,8 @@ function lireEtatEffectif(corps: unknown): string | undefined {
   if (typeof enregistre.etat === "string") {
     return enregistre.etat;
   }
-  const etatObjet = enregistre.etatEffectif ?? enregistre.etatSentier;
+  const etatObjet =
+    enregistre.etatEffectif ?? enregistre.etatSentier ?? enregistre.etat;
   if (etatObjet !== null && typeof etatObjet === "object") {
     const interne = etatObjet as Record<string, unknown>;
     if (typeof interne.etat === "string") {
@@ -424,7 +432,9 @@ describe("CASE-ADMIN-04 — propagation transverse alertes et littoral", () => {
       `INSERT INTO point_jonction (id, position)
        VALUES
          ($1, ST_SetSRID(ST_MakePoint($2, $3, 500), 4326)),
-         ($4, ST_SetSRID(ST_MakePoint($5, $6, 700), 4326))`,
+         ($4, ST_SetSRID(ST_MakePoint($5, $6, 700), 4326)),
+         ($7, ST_SetSRID(ST_MakePoint($8, $9, 500), 4326)),
+         ($10, ST_SetSRID(ST_MakePoint($11, $12, 700), 4326))`,
       [
         ID_JONCTION_A,
         POSITION_A.longitude,
@@ -432,16 +442,23 @@ describe("CASE-ADMIN-04 — propagation transverse alertes et littoral", () => {
         ID_JONCTION_B,
         POSITION_B.longitude,
         POSITION_B.latitude,
+        ID_JONCTION_C,
+        POSITION_C.longitude,
+        POSITION_C.latitude,
+        ID_JONCTION_D,
+        POSITION_D.longitude,
+        POSITION_D.latitude,
       ],
     );
     await accesBdd.query(
       `INSERT INTO activite (id, type_activite, nom, maj_le)
        VALUES
-         ($1, 'sentier', 'S1', $5::timestamptz),
-         ($2, 'sentier', 'S2', $5::timestamptz),
-         ($3, 'spot_peche', 'P1', $5::timestamptz),
-         ($4, 'spot_peche', 'P2', $5::timestamptz)`,
-      [ID_S1, ID_S2, ID_P1, ID_P2, INSTANT_INITIAL_ISO],
+         ($1, 'sentier', 'S1', $6::timestamptz),
+         ($2, 'sentier', 'S2', $6::timestamptz),
+         ($3, 'sentier', 'S_FERME', $6::timestamptz),
+         ($4, 'spot_peche', 'P1', $6::timestamptz),
+         ($5, 'spot_peche', 'P2', $6::timestamptz)`,
+      [ID_S1, ID_S2, ID_S_FERME, ID_P1, ID_P2, INSTANT_INITIAL_ISO],
     );
     await accesBdd.query(
       `INSERT INTO sentier (
@@ -451,32 +468,76 @@ describe("CASE-ADMIN-04 — propagation transverse alertes et littoral", () => {
        VALUES
          (
            $1, 'sentier', 'moyen',
-           ST_SetSRID(ST_MakeLine(ST_MakePoint($3, $4, 500), ST_MakePoint($5, $6, 700)), 4326),
+           ST_SetSRID(ST_MakeLine(ST_MakePoint($4, $5, 500), ST_MakePoint($6, $7, 700)), 4326),
            750.0, 200.0, 0.0
          ),
          (
            $2, 'sentier', 'moyen',
-           ST_SetSRID(ST_MakeLine(ST_MakePoint($5, $6, 700), ST_MakePoint($3, $4, 500)), 4326),
+           ST_SetSRID(ST_MakeLine(ST_MakePoint($6, $7, 700), ST_MakePoint($4, $5, 500)), 4326),
            750.0, 0.0, 200.0
+         ),
+         (
+           $3, 'sentier', 'moyen',
+           ST_SetSRID(ST_MakeLine(ST_MakePoint($8, $9, 500), ST_MakePoint($10, $11, 700)), 4326),
+           750.0, 200.0, 0.0
          )`,
       [
         ID_S1,
         ID_S2,
+        ID_S_FERME,
         POSITION_A.longitude,
         POSITION_A.latitude,
         POSITION_B.longitude,
         POSITION_B.latitude,
+        POSITION_C.longitude,
+        POSITION_C.latitude,
+        POSITION_D.longitude,
+        POSITION_D.latitude,
       ],
     );
     await accesBdd.query(
       `INSERT INTO jonction_sentier (jonction_id, sentier_id)
-       VALUES ($1, $3), ($2, $3), ($2, $4), ($1, $4)`,
-      [ID_JONCTION_A, ID_JONCTION_B, ID_S1, ID_S2],
+       VALUES ($1, $3), ($2, $3), ($2, $4), ($1, $4), ($5, $7), ($6, $7)`,
+      [
+        ID_JONCTION_A,
+        ID_JONCTION_B,
+        ID_S1,
+        ID_S2,
+        ID_JONCTION_C,
+        ID_JONCTION_D,
+        ID_S_FERME,
+      ],
+    );
+    await accesBdd.query(
+      `INSERT INTO parcours_pilote (id, nom)
+       VALUES ($1, 'Panel pilote S1'), ($2, 'Panel pilote ferme')
+       ON CONFLICT (id) DO NOTHING`,
+      [ID_PARCOURS_S1, "dddddddd-0002-4000-8000-000000000002"],
+    );
+    await accesBdd.query(
+      `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
+       VALUES ($1, 1, $2), ($3, 1, $4)
+       ON CONFLICT (parcours_id, ordre) DO NOTHING`,
+      [
+        ID_PARCOURS_S1,
+        ID_S1,
+        "dddddddd-0002-4000-8000-000000000002",
+        ID_S_FERME,
+      ],
     );
     await accesBdd.query(
       `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
-       VALUES ($1, $2, $3, $4::timestamptz)`,
-      [ID_S1, SOURCE_ETAT_SENTIER, ETAT_SENTIER_OUVERT, INSTANT_INITIAL_ISO],
+       VALUES
+         ($1, $2, $3, $4::timestamptz),
+         ($5, $2, $6, $4::timestamptz)`,
+      [
+        ID_S1,
+        SOURCE_ETAT_SENTIER,
+        ETAT_SENTIER_OUVERT,
+        INSTANT_INITIAL_ISO,
+        ID_S_FERME,
+        ETAT_SENTIER_FERME,
+      ],
     );
     await accesBdd.query(
       `INSERT INTO spot_peche (

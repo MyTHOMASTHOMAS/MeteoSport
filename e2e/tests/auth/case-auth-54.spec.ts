@@ -20,6 +20,8 @@ import {
   type Page,
 } from "@playwright/test";
 
+import { supprimerComptesTest } from "../_helpers/e2e-db.helper.js";
+
 /** Données CASE-AUTH-54. */
 const IDENTIFIANT = "julien@exemple.re";
 const MOT_DE_PASSE = "Sentier-2026";
@@ -231,6 +233,7 @@ async function cachesContiennentDonneesCompte(page: Page): Promise<boolean> {
 }
 
 async function preparerJulienSurA(appareil: Appareil): Promise<void> {
+  await supprimerComptesTest([IDENTIFIANT]);
   const inscription = await appareil.context.request.post(CHEMIN_INSCRIPTION, {
     data: {
       identifiant: IDENTIFIANT,

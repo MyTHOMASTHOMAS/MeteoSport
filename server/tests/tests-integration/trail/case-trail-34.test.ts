@@ -766,9 +766,9 @@ function infoSentier(
 ): Record<string, unknown> | null {
   if (!trajet) return null;
   for (const cle of [
+    "sentiers",
     "passages",
     "troncons",
-    "sentiers",
     "etatsSentiers",
     "etats",
   ]) {
@@ -801,6 +801,7 @@ function alertesDuSentier(
               ? a
               : enTexte(
                   (a as Record<string, unknown>)?.message ??
+                    (a as Record<string, unknown>)?.contenu ??
                     (a as Record<string, unknown>)?.texte ??
                     (a as Record<string, unknown>)?.titre ??
                     texteAgrege(a),
@@ -822,7 +823,9 @@ function alertesDuSentier(
       const o = a as Record<string, unknown>;
       const id = enTexte(o.sentierId ?? o.sentier ?? "");
       if (id !== sentierId && id !== "") continue;
-      const t = enTexte(o.message ?? o.texte ?? o.titre ?? texteAgrege(a));
+      const t = enTexte(
+        o.message ?? o.contenu ?? o.texte ?? o.titre ?? texteAgrege(a),
+      );
       if (t) messages.push(t);
     }
   }
@@ -839,8 +842,12 @@ function contientAlerte(alertes: readonly string[], libelle: string): boolean {
 
 function lireEtat(info: Record<string, unknown> | null): string {
   if (!info) return "";
+  const etatObjet =
+    info.etat !== null && typeof info.etat === "object"
+      ? (info.etat as Record<string, unknown>).etat
+      : info.etat;
   const brut =
-    info.etatAffiche ?? info.libelleEtat ?? info.etat ?? info.libelle;
+    info.etatAffiche ?? info.libelleEtat ?? etatObjet ?? info.libelle;
   const t = sansAccents(enTexte(brut ?? ""));
   if (t.includes("desactiv")) return "desactive";
   if (t.includes("ferm")) return "ferme";

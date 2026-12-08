@@ -525,7 +525,10 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     }
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
-    if (typeof sid === "string" && /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)) {
+    if (
+      typeof sid === "string" &&
+      /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)
+    ) {
       ids.push(sid);
     }
     if (
@@ -560,7 +563,8 @@ function collecterPassages(corps: unknown): Record<string, unknown>[] {
       "debutIso" in o ||
       "finIso" in o ||
       "heureDebut" in o ||
-      "heureFin" in o;
+      "heureFin" in o ||
+      "heureArriveeEstimee" in o;
     if (aHeure || ("sens" in o && ("sentierId" in o || "sentier" in o))) {
       trouvés.push(o);
     }
@@ -573,10 +577,6 @@ function collecterPassages(corps: unknown): Record<string, unknown>[] {
 function normaliserHeureHhMm(brute: unknown): string | null {
   if (brute == null) return null;
   const texte = enTexte(brute).trim();
-  const matchHm = texte.match(/(\d{1,2})\s*[h:]\s*(\d{2})/i);
-  if (matchHm) {
-    return `${matchHm[1]!.padStart(2, "0")}h${matchHm[2]}`;
-  }
   const iso = texte.match(/T(\d{2}):(\d{2})/);
   if (iso) {
     const date = new Date(texte);
@@ -588,6 +588,10 @@ function normaliserHeureHhMm(brute: unknown): string | null {
       return `${String(decale.getUTCHours()).padStart(2, "0")}h${String(decale.getUTCMinutes()).padStart(2, "0")}`;
     }
     return `${iso[1]}h${iso[2]}`;
+  }
+  const matchHm = texte.match(/(\d{1,2})\s*[h:]\s*(\d{2})/i);
+  if (matchHm) {
+    return `${matchHm[1]!.padStart(2, "0")}h${matchHm[2]}`;
   }
   return null;
 }
@@ -604,9 +608,27 @@ function heureDebutPassage(p: Record<string, unknown>): string | null {
 }
 
 function heureFinPassage(p: Record<string, unknown>): string | null {
-  return normaliserHeureHhMm(
-    p.heureFin ?? p.finPassage ?? p.finIso ?? p.arriveeEstimee,
+  const directe = normaliserHeureHhMm(
+    p.heureFin ??
+      p.finPassage ??
+      p.finIso ??
+      p.arriveeEstimee ??
+      p.heureArriveeEstimee,
   );
+  if (directe !== null) return directe;
+  if (
+    typeof p.heurePassage === "string" &&
+    typeof p.dureeMinutes === "number" &&
+    Number.isFinite(p.dureeMinutes)
+  ) {
+    const debutMs = Date.parse(p.heurePassage);
+    if (Number.isFinite(debutMs)) {
+      return normaliserHeureHhMm(
+        new Date(debutMs + p.dureeMinutes * 60_000).toISOString(),
+      );
+    }
+  }
+  return null;
 }
 
 function dateDuPassage(passage: Record<string, unknown>): string | null {

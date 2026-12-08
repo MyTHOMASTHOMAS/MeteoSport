@@ -57,7 +57,8 @@ export interface DependancesReevaluationGpx {
   readonly depotMeteo: Pick<
     DepotMeteo,
     "lireEtatsSentier" | "lireVigilances" | "lireHistoriquePluies"
-  >;
+  > &
+    Partial<Pick<DepotMeteo, "estEnPanne">>;
   readonly serviceAlertes: Pick<
     ServiceAlertes,
     "listerAlertesEnCoursActivites"

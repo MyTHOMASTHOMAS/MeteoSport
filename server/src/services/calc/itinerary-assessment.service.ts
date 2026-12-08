@@ -27,8 +27,12 @@ import { construireFaits } from "../../domain/explanation/index.js";
 import {
   creerServiceContexteCalcul,
   type DependancesContexteCalcul,
+  type EtatVigilanceZoneContexte,
+  type PaquetZoneContexte,
   type ServiceContexteCalcul,
 } from "./calculation-context.service.js";
+import type { ResultatCumulPluies } from "../../domain/meteo/index.js";
+import type { VigilanceStockee } from "../../types/weather-repository.types.js";
 import {
   creerServiceExplication,
   type ResultatExplication,
@@ -41,6 +45,10 @@ import {
   type EntreeEvaluationItineraire,
   type PassageMeteoEvalue,
 } from "./itinerary-assessment-passage.service.js";
+import {
+  enrichirNomsVerdict,
+  enrichirTrajetEvaluation,
+} from "./itinerary-assessment-enrich.service.js";
 
 export type {
   EntreeEvaluationItineraire,
@@ -70,6 +78,16 @@ export interface ResultatEvaluationItineraire {
   readonly passages: readonly PassageMeteoEvalue[];
   /** Âge maximal de l'état des sentiers (h), lu dans les paramètres. */
   readonly ageMaxEtatSentiersH?: number;
+  /** États météo agrégés par zone utilisés lors de l'évaluation (`SPEC-METEO-06`). */
+  readonly etatZones?: Readonly<{
+    readonly previsionsParZone?: Readonly<Record<string, PaquetZoneContexte>>;
+    readonly vigilances?: readonly VigilanceStockee[];
+    readonly vigilancesParZone?: Readonly<
+      Record<string, EtatVigilanceZoneContexte>
+    >;
+    readonly cumulPluieParZone?: Readonly<Record<string, ResultatCumulPluies>>;
+    readonly maintenant?: Date;
+  }>;
 }
 
 /** Dépendances injectées du service d'évaluation d'itinéraire. */
@@ -137,6 +155,15 @@ export function creerServiceEvaluationItineraire(
       passagesEntree.flatMap((p) => evaluerMeteoPassage(contexte, p)),
     );
 
+    const { trajet: trajetEnrichi, tablesRegles: tablesEnrichies } =
+      enrichirTrajetEvaluation({
+        trajet,
+        tempsParcours,
+        passages,
+        parametres: contexte.parametres,
+        tablesRegles: contexte.tablesRegles,
+      });
+
     const contexteEnrichi = Object.freeze({
       ...contexte,
       ...sourcePointsEauDuParcours(
@@ -144,7 +171,8 @@ export function creerServiceEvaluationItineraire(
         contexte.parametres,
         entree.isSourcePointsEauEnPanne === true,
       ),
-      trajet,
+      trajet: trajetEnrichi,
+      tablesRegles: tablesEnrichies,
       tempsParcours: tempsParcours ?? undefined,
       passages,
       pointsEau: entree.pointsEau,
@@ -157,7 +185,11 @@ export function creerServiceEvaluationItineraire(
       entree.pointsEau !== undefined
         ? calculerPointsEau(contexteEnrichi)
         : null;
-    const verdict = calculerVerdict(contexteEnrichi);
+    const verdict = enrichirNomsVerdict(
+      calculerVerdict(contexteEnrichi),
+      entree.troncons as
+        readonly Readonly<Record<string, unknown>>[] | undefined,
+    );
     const faits = construireFaits({ verdict });
     const explication = await serviceExplication.expliquer(faits, {
       nomsReferentiel: entree.nomsReferentiel,
@@ -185,6 +217,15 @@ export function creerServiceEvaluationItineraire(
         contexte.parametres["METEO.age_max_etat_sentiers_h"] ??
           contexte.parametres["age_max.etat_sentiers"],
       ),
+      etatZones: Object.freeze({
+        previsionsParZone: contexte.previsionsParZone,
+        vigilances: contexte.vigilances,
+        vigilancesParZone: contexte.vigilancesParZone as
+          Readonly<Record<string, EtatVigilanceZoneContexte>> | undefined,
+        cumulPluieParZone: contexte.cumulPluieParZone,
+        maintenant:
+          contexte.maintenant instanceof Date ? contexte.maintenant : undefined,
+      }),
     });
   };
 

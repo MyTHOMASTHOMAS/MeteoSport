@@ -104,6 +104,13 @@ function isPassageNonEvaluable(passage: Readonly<PassageEquipement>): boolean {
   );
 }
 
+function nomZonePassage(passage: Readonly<Record<string, unknown>>): string {
+  const candidat = passage.nomZone ?? passage.zone ?? passage.nomSentier;
+  return typeof candidat === "string" && candidat.length > 0
+    ? candidat
+    : "hors zone";
+}
+
 /**
  * Calcule la liste d'équipement d'un itinéraire.
  *
@@ -127,9 +134,10 @@ export function calculerEquipement(
 
   for (const passage of passages) {
     const zone = String(passage.zone ?? "");
+    const nomZone = nomZonePassage(passage);
     if (isPassageNonEvaluable(passage)) {
       const msg =
-        `Portion non évaluable pour l'équipement météo : ${zone} ` +
+        `Portion non évaluable pour l'équipement météo : ${nomZone} ` +
         `(heure de passage non estimable / altitude manquante)`;
       avertissements.push(msg);
       portionsNonEvaluables.push(msg);
@@ -137,10 +145,10 @@ export function calculerEquipement(
     }
     if (!isPrevisionPassageUtilisable(passage)) {
       const msg =
-        `Prévision absente ou périmée sur ${zone} : ` +
+        `Prévision absente ou périmée sur ${nomZone} : ` +
         `aucune condition d'équipement n'est supposée.`;
       avertissements.push(msg);
-      zonesSansPrevision.push(zone);
+      zonesSansPrevision.push(nomZone);
       continue;
     }
     passagesEvalues.push({

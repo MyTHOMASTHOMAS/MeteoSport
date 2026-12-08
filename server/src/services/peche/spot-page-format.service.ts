@@ -80,6 +80,7 @@ function construireCreneauPrevision(
 export function mapperPrevisionsZoneSpot(
   zoneId: string,
   res: ResultatPrevisionsZone,
+  spotNom?: string,
 ): PrevisionsZone {
   const indisponible = res.fraicheur.etat !== ETAT_FRAICHEUR_COURANTE;
   const motif =
@@ -91,7 +92,12 @@ export function mapperPrevisionsZoneSpot(
     nomZone: res.nomZone,
     fraicheur: {
       etat: res.fraicheur.etat,
-      dateDonnee: res.fraicheur.dateDonnee,
+      dateDonnee: res.fraicheur.dateDonnee
+        ? {
+            ...res.fraicheur.dateDonnee,
+            date: formaterIsoReunion(new Date(res.fraicheur.dateDonnee.date)),
+          }
+        : null,
     },
     jours: res.jours.map((j) => ({
       date: j.date,
@@ -109,7 +115,11 @@ export function mapperPrevisionsZoneSpot(
     message: indisponible
       ? formulerMessageIndisponibilite({
           typeDonnee: TYPE_DONNEE_PLUIE,
-          secteur: { type: SECTEUR_ZONE, nom: res.nomZone },
+          secteur: {
+            type: SECTEUR_ZONE,
+            nom: res.nomZone,
+            dependants: spotNom ? [spotNom] : undefined,
+          },
           motif,
         })
       : null,
@@ -161,7 +171,12 @@ export function construireDonneesMarinesSpot(args: {
   });
   const fraicheur = {
     etat: fraicheurRes.etat,
-    dateDonnee: fraicheurRes.dateDonnee,
+    dateDonnee: fraicheurRes.dateDonnee
+      ? {
+          ...fraicheurRes.dateDonnee,
+          date: formaterIsoReunion(new Date(fraicheurRes.dateDonnee.date)),
+        }
+      : null,
   };
   if (fraicheur.etat !== ETAT_FRAICHEUR_COURANTE) {
     const indispo = creerIndisponibilite(
@@ -174,10 +189,15 @@ export function construireDonneesMarinesSpot(args: {
   }
 
   const maintenantMs = maintenant.getTime();
-  // L'heure en cours reste affichée, comme dans les prévisions de la zone.
-  const filtres = lignes.filter(
+  // L'heure en cours reste affichée ; un instantané unique non horaire
+  // frais est conservé pour ne pas perdre la mesure (`CASE-METEO-29`).
+  const filtresHoraires = lignes.filter(
     (l) => l.creneau.getTime() + MS_PAR_HEURE > maintenantMs,
   );
+  const filtres =
+    filtresHoraires.length === 0 && lignes.length === 1
+      ? lignes
+      : filtresHoraires;
   const hauteurs = filtres
     .filter(
       (l): l is CreneauMarinStocke & { readonly hauteurMaree: number } =>

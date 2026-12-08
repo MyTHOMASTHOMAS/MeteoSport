@@ -80,11 +80,7 @@ export function PasswordResetForm(props: PasswordResetFormProps): JSX.Element {
           <button
             type="button"
             className={styles.toggleButton}
-            aria-label={
-              isVisible
-                ? "Masquer le nouveau mot de passe"
-                : "Afficher le nouveau mot de passe"
-            }
+            aria-label={isVisible ? "Masquer la saisie" : "Afficher la saisie"}
             onClick={() => setIsVisible((prev) => !prev)}
           >
             {isVisible ? "Masquer" : "👁"}

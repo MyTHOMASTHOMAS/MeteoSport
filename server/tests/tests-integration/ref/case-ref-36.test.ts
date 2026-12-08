@@ -370,7 +370,7 @@ describe("CASE-REF-36 — priorité forçage R-08 et retour à l'échéance", ()
     depotReferentiel = creerReferentialRepository({ accesBdd });
     depotForcage = creerTrailForcingRepository({
       accesBdd,
-    }) as DepotForcage;
+    });
     serviceForcage = creerServiceForcageSentier({
       // Contrat du service : le dépôt des forçages s'injecte sous `depotAdministration`.
       depotAdministration: depotForcage as unknown as Parameters<
@@ -411,7 +411,8 @@ describe("CASE-REF-36 — priorité forçage R-08 et retour à l'échéance", ()
 
     expect(etatActif.estDesactive).toBe(true);
     expect(estMarqueForcage(etatActif)).toBe(true);
-    expect(lireLibelle(etatActif)).toBe(ETAT_SENTIER_FERME);
+    expect(etatActif.etat).toBe(ETAT_SENTIER_FERME);
+    expect(lireLibelle(etatActif)).toBe("fermé");
     expect(lireDateAffichee(etatActif)).toBe(normaliserIso(DATE_FORCAGE));
 
     // Conservation de la donnée externe « ouvert » en base (cas limite 4).

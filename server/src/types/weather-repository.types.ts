@@ -223,13 +223,27 @@ export interface DepotMeteo {
   ) => Promise<void>;
   /** Met une source en panne pour un élément ; garde le début d'une panne en cours (`P-18`). */
   readonly signalerPanne?: (panne: PanneSource) => Promise<void>;
-  /** Termine la panne d'une source pour un élément (premier essai réussi). */
+  /** Enregistre un blocage par plafond de quota pour un élément (`P-16`). */
+  readonly signalerPlafondAtteint?: (panne: PanneSource) => Promise<void>;
+  /** Termine la panne ou le blocage d'une source pour un élément (premier essai réussi). */
   readonly finirPanne?: (source: string, secteurId: string) => Promise<void>;
   /** Indique si une source de ce type est en panne pour l'élément. */
   readonly estEnPanne?: (
     typeDonnee: TypeDonneeSource,
     secteurId: string,
   ) => Promise<boolean>;
+  /** Indique si une source de ce type est bloquée par plafond de quota pour l'élément. */
+  readonly estPlafondAtteint?: (
+    typeDonnee: TypeDonneeSource,
+    secteurId: string,
+  ) => Promise<boolean>;
+  /** Liste les codes des sources en panne pour un élément et un type donnés. */
+  readonly listerSourcesEnPanne?: (
+    typeDonnee: TypeDonneeSource,
+    secteurId: string,
+  ) => Promise<readonly string[]>;
+  /** Lit les zones météo copiées en base (table `zone_meteo`). */
+  readonly lireZonesMeteo?: () => Promise<readonly ZoneMeteoStockee[]>;
 }
 
 /** Point d'eau reçu d'une source externe, déjà identifié en base. */

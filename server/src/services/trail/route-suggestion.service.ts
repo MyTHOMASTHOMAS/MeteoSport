@@ -24,12 +24,14 @@ import type {
 } from "@meteosport/shared/types/itinerary.types.js";
 import type { DemandeSuggestion } from "@meteosport/shared/types/trail-search.types.js";
 
-import {
-  suggererTrace,
-  type ParametresSuggestion,
-} from "../../domain/trail/index.js";
+import { suggererTrace } from "../../domain/trail/index.js";
 import type { Horloge } from "../../types/clock.types.js";
 import type { DepotReferentiel } from "../../types/referential-repository.types.js";
+import { creerCompleteurConseil } from "./trail-advice-completion.service.js";
+import {
+  construireCriteresConseilDepuisSuggestion,
+  extraireParametresSuggestion,
+} from "./route-suggestion-params.service.js";
 import {
   chargerGrapheTrail,
   resoudrePointSurGraphe,
@@ -39,8 +41,6 @@ import {
   normaliserHeureDepartJourMeme,
   type DependancesAssemblageTrajet,
 } from "./trail-itinerary-builder.service.js";
-
-const MINUTES_PAR_HEURE = 60;
 
 /** Options d'exécution d'une suggestion de trace. */
 export interface OptionsSuggestionTrace {
@@ -118,65 +118,6 @@ function mapperContrainteSuggestion(code: ContrainteBloquante): Contrainte {
   }
 }
 
-function extraireParametresSuggestion(
-  jeu: Readonly<Record<string, unknown>> | undefined,
-): ParametresSuggestion | undefined {
-  if (!jeu) {
-    return undefined;
-  }
-  const paliersBruts = jeu["TRAIL.paliers_vma"];
-  if (!Array.isArray(paliersBruts)) {
-    return undefined;
-  }
-  const paliersVma: {
-    readonly identifiant: string;
-    readonly vminInclusive: number;
-    readonly vmaxExclusive: number;
-  }[] = [];
-  const plagesDureeParNiveau: {
-    readonly niveau: string;
-    readonly dureeMinMinutes: number;
-    readonly dureeMaxMinutes: number;
-  }[] = [];
-
-  for (const item of paliersBruts) {
-    if (!item || typeof item !== "object") {
-      continue;
-    }
-    const p = item as Record<string, unknown>;
-    if (typeof p["identifiant"] !== "string") {
-      continue;
-    }
-    paliersVma.push({
-      identifiant: p["identifiant"],
-      vminInclusive: Number(p["min"] ?? 0),
-      vmaxExclusive: Number(p["max"] ?? 25),
-    });
-    plagesDureeParNiveau.push({
-      niveau: p["identifiant"],
-      dureeMinMinutes: Number(p["dureeCibleMinH"] ?? 1) * MINUTES_PAR_HEURE,
-      dureeMaxMinutes: Number(p["dureeCibleMaxH"] ?? 8) * MINUTES_PAR_HEURE,
-    });
-  }
-
-  return {
-    paliersVma,
-    plagesDureeParNiveau,
-    pourcentageAllureRandonnee:
-      typeof jeu["CALC.pourcentage_vma_allure_randonnee"] === "number"
-        ? jeu["CALC.pourcentage_vma_allure_randonnee"]
-        : undefined,
-    pourcentageAllureTrail:
-      typeof jeu["CALC.pourcentage_vma_allure_trail"] === "number"
-        ? jeu["CALC.pourcentage_vma_allure_trail"]
-        : undefined,
-    vmaDefaut:
-      typeof jeu["CALC.vma_defaut_kmh"] === "number"
-        ? jeu["CALC.vma_defaut_kmh"]
-        : undefined,
-  };
-}
-
 /**
  * Crée le service de suggestion de trace (`SRV-SVC-028`).
  *
@@ -186,6 +127,8 @@ function extraireParametresSuggestion(
 export function creerServiceSuggestionTrace(
   deps: Readonly<DependancesServiceSuggestion>,
 ): ServiceSuggestionTrace {
+  const completerConseil = creerCompleteurConseil(deps);
+
   /** @complexityExemption Orchestration suggestion par distance ou niveau avec fallback contraintes */
   const suggerer = async (
     demande: DemandeSuggestion,
@@ -260,15 +203,19 @@ export function creerServiceSuggestionTrace(
         heureDepart,
         profil: options?.profil,
       });
-      return {
-        jour: heureDepart.jour,
-        heureDepart: heureDepart.heureDepartIso,
-        trajetChoisi,
-        contraintes: [],
-        parcoursProche: null,
-        trajetConseille: null,
-        messageTrajetConseille: null,
-      };
+      return completerConseil(
+        {
+          jour: heureDepart.jour,
+          heureDepart: heureDepart.heureDepartIso,
+          trajetChoisi,
+          contraintes: [],
+          parcoursProche: null,
+          trajetConseille: null,
+          messageTrajetConseille: null,
+        },
+        construireCriteresConseilDepuisSuggestion(demande),
+        options,
+      );
     }
 
     let parcoursProche: Trajet | null = null;
@@ -291,15 +238,19 @@ export function creerServiceSuggestionTrace(
         ? resultat.contraintes.map(mapperContrainteSuggestion)
         : [mapperContrainteSuggestion(defautContrainte)];
 
-    return {
-      jour: heureDepart.jour,
-      heureDepart: heureDepart.heureDepartIso,
-      trajetChoisi: null,
-      contraintes,
-      parcoursProche,
-      trajetConseille: null,
-      messageTrajetConseille: null,
-    };
+    return completerConseil(
+      {
+        jour: heureDepart.jour,
+        heureDepart: heureDepart.heureDepartIso,
+        trajetChoisi: null,
+        contraintes,
+        parcoursProche,
+        trajetConseille: null,
+        messageTrajetConseille: null,
+      },
+      construireCriteresConseilDepuisSuggestion(demande),
+      options,
+    );
   };
 
   return Object.freeze({ suggerer });

@@ -282,7 +282,15 @@ export function evaluerRelectureTelechargement(
   contexte: Readonly<ContexteRelectureTelechargement>,
 ): ResultatRelectureTelechargement {
   const sentiersDesactives = extraireFermesOuDesactives(contexte.sentiers);
-  if (sentiersDesactives.length > 0) {
+  const etatsPrecedents = contexte.instantaneValidation?.etatsSentiers;
+  const nouvellementDesactives = sentiersDesactives.filter((s) => {
+    const etatInitial = etatsPrecedents?.[s.id];
+    return (
+      etatInitial !== ETAT_SENTIER_FERME &&
+      etatInitial !== ETAT_SENTIER_DESACTIVE
+    );
+  });
+  if (nouvellementDesactives.length > 0) {
     return {
       statut: "annule",
       doitRecalculerTrajetConseille:

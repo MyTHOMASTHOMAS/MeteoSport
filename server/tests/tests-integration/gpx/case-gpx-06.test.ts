@@ -345,9 +345,7 @@ function extraireTrajetConseilleRecalcule(
 function emprunteS3(trajet: Record<string, unknown>): boolean {
   const texte = texteAgrege(trajet);
   return (
-    texte.includes(ID_S3) ||
-    /\bS3\b/.test(texte) ||
-    texte.toLocaleLowerCase("fr-FR").includes("s3")
+    texte.includes(ID_S3) || /(?:^|[^a-z0-9-])s3(?![a-z0-9-])/i.test(texte)
   );
 }
 
@@ -820,12 +818,26 @@ describe("CASE-GPX-06 — relecture état verdict vigilance à la validation", (
           `DELETE FROM etat_sentier_recu WHERE sentier_id = $1`,
           [ID_S1],
         );
+        await accesBdd.query(
+          `INSERT INTO panne_source (source, type_donnee, secteur_id, depuis, motif)
+           VALUES ($1, 'etat_sentiers', $2, $3::timestamptz, 'panne')
+           ON CONFLICT (source, secteur_id) DO UPDATE
+             SET depuis = EXCLUDED.depuis, motif = EXCLUDED.motif`,
+          [SOURCE_ETATS_SENTIERS, ID_S1, INSTANT_AFFICHAGE_ISO],
+        );
         break;
       case "s3_source_panne":
         sourceEtatsSentiers.etreEnPanne(INSTANT_AFFICHAGE_ISO);
         await accesBdd.query(
           `DELETE FROM etat_sentier_recu WHERE sentier_id = $1`,
           [ID_S3],
+        );
+        await accesBdd.query(
+          `INSERT INTO panne_source (source, type_donnee, secteur_id, depuis, motif)
+           VALUES ($1, 'etat_sentiers', $2, $3::timestamptz, 'panne')
+           ON CONFLICT (source, secteur_id) DO UPDATE
+             SET depuis = EXCLUDED.depuis, motif = EXCLUDED.motif`,
+          [SOURCE_ETATS_SENTIERS, ID_S3, INSTANT_AFFICHAGE_ISO],
         );
         break;
       case "verdict_a_risque":

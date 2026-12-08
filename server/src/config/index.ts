@@ -7,6 +7,7 @@
  * @packageDocumentation
  */
 export * from "./env.config.js";
+export * from "./parameter-alias.config.js";
 export * from "./parameter-catalog.config.js";
 export * from "./weather-zones.config.js";
 export * from "./referential-import.config.js";

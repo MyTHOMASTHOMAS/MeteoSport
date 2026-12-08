@@ -6,6 +6,7 @@
  */
 import {
   CATALOGUE_PARAMETRES,
+  resoudreAliasParametre,
   schemaJeuParametres,
   validerValeurParametre,
   type JeuParametres,
@@ -147,7 +148,8 @@ function versObjetJeu(
 function validerJeuOuRefuser(
   parametres: readonly ParametreStocke[],
 ): JeuParametres {
-  const analyse = schemaJeuParametres.safeParse(versObjetJeu(parametres));
+  const brut = versObjetJeu(parametres);
+  const analyse = schemaJeuParametres.safeParse(brut);
   if (!analyse.success) {
     const premier = analyse.error.issues[0];
     const message =
@@ -155,7 +157,7 @@ function validerJeuOuRefuser(
       "Jeu de paramètres incomplet ou incohérent au démarrage.";
     throw new Error(message);
   }
-  return Object.freeze({ ...analyse.data });
+  return Object.freeze({ ...brut, ...analyse.data });
 }
 
 /**
@@ -237,21 +239,25 @@ export function creerServiceParametres(
       );
     }
     const motifPropre = meta.motif.trim();
+    const { cleCanonique } = resoudreAliasParametre(cle, valeur);
     const validation = validerValeurParametre(cle, valeur);
     if (!validation.ok) {
       throw new ErreurRequeteInvalide(validation.motif);
     }
     const existants = await depot.listerParametres();
-    const courant = existants.find((p) => p.cle === cle);
+    const courant = existants.find((p) => p.cle === cleCanonique);
     if (courant === undefined) {
       throw new ErreurRequeteInvalide(`Paramètre ${cle} inconnu du catalogue.`);
     }
     // Refus avant écriture : les anciens réglages restent en place.
-    const nouveauJeu = { ...versObjetJeu(existants), [cle]: validation.valeur };
+    const nouveauJeu = {
+      ...versObjetJeu(existants),
+      [cleCanonique]: validation.valeur,
+    };
     await exigerConservationPluies(depot, nouveauJeu);
     const modification: ModificationParametreStockee = Object.freeze({
       id: genererId(),
-      cle,
+      cle: cleCanonique,
       ancienneValeur: courant.valeur,
       nouvelleValeur: validation.valeur,
       motif: motifPropre,
@@ -264,7 +270,10 @@ export function creerServiceParametres(
         `Paramètre ${cle} introuvable pour modification.`,
       );
     }
-    journaliseur?.info({ cle, motif: motifPropre }, "Paramètre métier modifié");
+    journaliseur?.info(
+      { cle: cleCanonique, motif: motifPropre },
+      "Paramètre métier modifié",
+    );
     return Object.freeze({
       ...courant,
       valeur: validation.valeur,

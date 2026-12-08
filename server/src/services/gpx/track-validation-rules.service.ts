@@ -166,6 +166,45 @@ export function mapperRappelContrat(
   };
 }
 
+const MOTIF_UUID_POINT =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function extraireNomPoint(
+  point: CriteresRecherche["depart"] | undefined,
+): string | null {
+  if (!point) {
+    return null;
+  }
+  if (point.type === "position") {
+    const libelle = point.libelle?.trim();
+    return libelle ? libelle : null;
+  }
+  const identifiant = point.id.trim();
+  if (!identifiant || MOTIF_UUID_POINT.test(identifiant)) {
+    return null;
+  }
+  return identifiant;
+}
+
+function extraireBorneNomSentier(
+  nom: string | undefined,
+  cote: "debut" | "fin",
+  repli: string,
+): string {
+  const propre = nom?.trim();
+  if (!propre) {
+    return repli;
+  }
+  const parties = propre
+    .split("→")
+    .map((partie) => partie.trim())
+    .filter((partie) => partie.length > 0);
+  if (parties.length >= 2) {
+    return (cote === "debut" ? parties[0] : parties.at(-1)) ?? repli;
+  }
+  return propre;
+}
+
 /**
  * Construit les libellés de départ, d'arrivée et de parcours pour le tracé.
  *
@@ -184,23 +223,25 @@ export function construireLibellesParcours(
   readonly nomParcours: string;
 } {
   const criteres = recherche.criteres as Partial<CriteresRecherche>;
-  if (
-    type === TYPE_TRAJET_CHOISI &&
-    criteres.depart?.type === "position" &&
-    criteres.depart.libelle &&
-    criteres.arrivee?.type === "position" &&
-    criteres.arrivee.libelle
-  ) {
-    const nomDepart = criteres.depart.libelle;
-    const nomArrivee = criteres.arrivee.libelle;
+  const departNomme = extraireNomPoint(criteres.depart);
+  const arriveeNommee = extraireNomPoint(criteres.arrivee);
+  if (type === TYPE_TRAJET_CHOISI && departNomme && arriveeNommee) {
     return {
-      nomDepart,
-      nomArrivee,
-      nomParcours: `${nomDepart} → ${nomArrivee}`,
+      nomDepart: departNomme,
+      nomArrivee: arriveeNommee,
+      nomParcours: `${departNomme} → ${arriveeNommee}`,
     };
   }
-  const nomDepart = trajet.sentiers[0]?.nom ?? "depart";
-  const nomArrivee = trajet.sentiers.at(-1)?.nom ?? "arrivee";
+  const nomDepart = extraireBorneNomSentier(
+    trajet.sentiers[0]?.nom,
+    "debut",
+    "depart",
+  );
+  const nomArrivee = extraireBorneNomSentier(
+    trajet.sentiers.at(-1)?.nom,
+    "fin",
+    "arrivee",
+  );
   return {
     nomDepart,
     nomArrivee,

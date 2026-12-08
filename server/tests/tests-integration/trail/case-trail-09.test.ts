@@ -172,16 +172,16 @@ function creerHorloge(iso: string): HorlogeTest {
   };
 }
 
-function polygone(lonMin: number, lonMax: number) {
+function polygoneBand(latMin: number, latMax: number) {
   return gelerProfond({
     type: "Polygon" as const,
     coordinates: [
       [
-        [lonMin, LAT - 0.04],
-        [lonMax, LAT - 0.04],
-        [lonMax, LAT + 0.04],
-        [lonMin, LAT + 0.04],
-        [lonMin, LAT - 0.04],
+        [55.2, latMin],
+        [LON_C + 0.03, latMin],
+        [LON_C + 0.03, latMax],
+        [55.2, latMax],
+        [55.2, latMin],
       ],
     ],
   });
@@ -199,7 +199,7 @@ function decoupage() {
           nom: ID_Z1,
           type: "secteur_altitude",
         }),
-        geometry: polygone(LON_A - 0.02, LON_B + 0.01),
+        geometry: polygoneBand(LAT - 0.04, LAT + 0.005),
       },
       {
         type: "Feature" as const,
@@ -209,7 +209,7 @@ function decoupage() {
           nom: ID_Z2,
           type: "secteur_altitude",
         }),
-        geometry: polygone(LON_B + 0.01, LON_C + 0.03),
+        geometry: polygoneBand(LAT + 0.005, LAT + 0.04),
       },
     ],
   });
@@ -674,9 +674,19 @@ function idsPassages(trajet: Record<string, unknown>): string[] {
     trajet.troncons ??
     trajet.sentiers ??
     []) as Record<string, unknown>[];
-  return passages.map((p) =>
-    enTexte(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
-  );
+  const ids: string[] = [];
+  let clePrecedente: string | null = null;
+  for (const p of passages) {
+    const sid = enTexte(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? "");
+    const sens = enTexte(p.sens ?? "");
+    const cle = `${sid}:${sens}`;
+    if (cle === clePrecedente) {
+      continue;
+    }
+    clePrecedente = cle;
+    ids.push(sid);
+  }
+  return ids;
 }
 
 function infoSentier(
@@ -686,6 +696,7 @@ function infoSentier(
   // Contrat : `sentiers[]` porte l'état (objet imbriqué) et les alertes ;
   // les tronçons portent la météo et les heures. Vue fusionnée des deux.
   const trouves: Record<string, unknown>[] = [];
+  const tronconsMatches: Record<string, unknown>[] = [];
   for (const liste of [
     trajet.troncons,
     trajet.passages,
@@ -700,12 +711,32 @@ function infoSentier(
       const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
       if (id === sid) {
         trouves.push(o);
-        break;
+        if (liste === trajet.troncons) tronconsMatches.push(o);
       }
     }
   }
   if (trouves.length === 0) return null;
-  const vue: Record<string, unknown> = Object.assign({}, ...trouves);
+  const vue: Record<string, unknown> = {};
+  for (const trouve of trouves) {
+    Object.assign(vue, trouve);
+  }
+  if (tronconsMatches.length > 0) {
+    vue.meteo = tronconsMatches.map((t) => t.meteo);
+    const premierDebut = tronconsMatches[0]?.heurePassage;
+    const dureeTotale = tronconsMatches.reduce(
+      (acc, t) =>
+        acc + (typeof t.dureeMinutes === "number" ? t.dureeMinutes : 0),
+      0,
+    );
+    if (typeof premierDebut === "string" && dureeTotale > 0) {
+      const finIso = new Date(
+        Date.parse(premierDebut) + dureeTotale * 60_000 + 4 * 3_600_000,
+      )
+        .toISOString()
+        .replace(/Z$/, "+04:00");
+      vue.horaires = `${premierDebut} ${finIso}`;
+    }
+  }
   const etat = vue.etat;
   if (etat != null && typeof etat === "object" && !Array.isArray(etat)) {
     const e = etat as Record<string, unknown>;
@@ -794,8 +825,7 @@ function snapshot11(corps: unknown, conseilleCorps: unknown): Snapshot11 {
   const kcalBrut =
     resultats.nourritureKcal ??
     resultats.nourriture ??
-    (resultats.quantites as Record<string, unknown> | undefined)
-      ?.energieKcal ??
+    (resultats.quantites as Record<string, unknown> | undefined)?.energieKcal ??
     (resultats.quantites as Record<string, unknown> | undefined)
       ?.nourritureKcal;
 
@@ -845,8 +875,8 @@ function assertAvant(s: Snapshot11): void {
   expect(s.eauL).toBe(1);
   expect(s.nourritureKcal).toBe(400);
   expect(s.vestePluie).toBe(false);
-  expect(s.pointsEau).toMatch(/e2/);
-  expect(s.pointsEau).not.toMatch(/e3/);
+  expect(s.pointsEau).toMatch(/\be2\b/);
+  expect(s.pointsEau).not.toMatch(/\be3\b/);
 }
 
 function assertApres(s: Snapshot11, corps: unknown): void {
@@ -863,13 +893,13 @@ function assertApres(s: Snapshot11, corps: unknown): void {
   expect(s.eauL).toBe(1.5);
   expect(s.nourritureKcal).toBe(600);
   expect(s.vestePluie).toBe(true);
-  expect(s.pointsEau).toMatch(/e3/);
+  expect(s.pointsEau).toMatch(/\be3\b/);
   // Informations propres à S2 absentes
   const texte = texteAgrege(corps).toLowerCase();
   expect(texte.includes(ID_S2.toLowerCase()) && texte.includes("travaux")).toBe(
     false,
   );
-  expect(s.pointsEau).not.toMatch(/e2/);
+  expect(s.pointsEau).not.toMatch(/\be2\b/);
   expect(s.alerteAdmin).not.toMatch(/travaux/);
 }
 

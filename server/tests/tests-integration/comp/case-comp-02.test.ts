@@ -499,6 +499,24 @@ async function preparerReferentielBase(): Promise<void> {
       ZONE_OUEST_COTIER,
     ],
   );
+
+  await accesBdd.query(
+    `INSERT INTO vigilance (id, zone_id, niveau, debut, fin, source, maj_le)
+     VALUES
+       ($1, $3, 'verte', $5::timestamptz, $6::timestamptz, 'meteo-france-vigilance', $7::timestamptz),
+       ($2, $4, 'verte', $5::timestamptz, $6::timestamptz, 'meteo-france-vigilance', $7::timestamptz)
+     ON CONFLICT (id) DO UPDATE
+       SET niveau = EXCLUDED.niveau, maj_le = EXCLUDED.maj_le`,
+    [
+      uuidTest("comp02-vig-hauts-ouest"),
+      uuidTest("comp02-vig-ouest-cotier"),
+      ZONE_HAUTS_OUEST,
+      ZONE_OUEST_COTIER,
+      `${DATE_EVALUEE}T00:00:00.000+04:00`,
+      `${DATE_EVALUEE}T23:59:59.000+04:00`,
+      MAJ_VIGILANCES_ISO,
+    ],
+  );
 }
 
 async function injecterForcage(
@@ -618,6 +636,42 @@ async function injecterCriteresTrail(options: {
 
 async function injecterPeche(sp1Def: number, sp2Def: number): Promise<void> {
   await accesBdd.query(`DELETE FROM donnees_marines`);
+  await accesBdd.query(`DELETE FROM serie_meteo WHERE zone_id = $1`, [
+    ZONE_OUEST_COTIER,
+  ]);
+  const maxDef = Math.max(sp1Def, sp2Def);
+  const placeholdersCotier: string[] = [];
+  const valeursCotier: unknown[] = [];
+  for (let h = 0; h < 24; h += 1) {
+    const creneauIso = `${DATE_EVALUEE}T${String(h).padStart(2, "0")}:00:00.000+04:00`;
+    const entrees: ReadonlyArray<readonly [string, number]> = [
+      ["vent", maxDef >= 1 ? 45 : 15],
+      ["pluie", maxDef >= 3 ? 25 : 0],
+      ["temperature", 25],
+      ["ensoleillement", 800],
+    ];
+    for (const [typeDonnee, valeur] of entrees) {
+      const idx = valeursCotier.length;
+      placeholdersCotier.push(
+        `($${idx + 1}, $${idx + 2}::timestamptz, $${idx + 3}, $${idx + 4}, $${idx + 5}, $${idx + 6}::timestamptz)`,
+      );
+      valeursCotier.push(
+        ZONE_OUEST_COTIER,
+        creneauIso,
+        typeDonnee,
+        valeur,
+        "open-meteo-forecast",
+        MAJ_METEO_ISO,
+      );
+    }
+  }
+  await accesBdd.query(
+    `INSERT INTO serie_meteo (
+       zone_id, creneau, type_donnee, valeur, source, maj_le
+     ) VALUES ${placeholdersCotier.join(", ")}`,
+    valeursCotier,
+  );
+
   const placeholders: string[] = [];
   const valeurs: unknown[] = [];
   for (let h = 0; h < 24; h += 1) {
@@ -630,6 +684,8 @@ async function injecterPeche(sp1Def: number, sp2Def: number): Promise<void> {
       const idx = valeurs.length;
       const vent = nbDef >= 1 ? 45 : 15;
       const houle = nbDef >= 2 ? 2.5 : 0.5;
+      const hauteurMaree =
+        nbDef >= 4 ? Number((1.8 - h * 0.05).toFixed(2)) : 0.6;
       placeholders.push(
         `($${idx + 1}, $${idx + 2}::timestamptz, $${idx + 3}, $${idx + 4}, $${idx + 5}, $${idx + 6}, $${idx + 7}::timestamptz)`,
       );
@@ -638,7 +694,7 @@ async function injecterPeche(sp1Def: number, sp2Def: number): Promise<void> {
         creneauIso,
         houle,
         vent,
-        0.6,
+        hauteurMaree,
         "open-meteo-marine",
         MAJ_MARINES_ISO,
       );
@@ -661,7 +717,11 @@ async function injecterPeche(sp1Def: number, sp2Def: number): Promise<void> {
   );
 }
 
-function configurerVigilanceOrangeHautsOuest(): void {
+async function configurerVigilanceOrangeHautsOuest(): Promise<void> {
+  await accesBdd.query(
+    `UPDATE vigilance SET niveau = 'orange', maj_le = $2::timestamptz WHERE zone_id = $1`,
+    [ZONE_HAUTS_OUEST, MAJ_VIGILANCES_ISO],
+  );
   sourceVigilances.repondre(
     Object.freeze({
       vigilances: Object.freeze([
@@ -822,6 +882,8 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
     // ========== Scénario B' — forçage ouvert + pluies 80 mm (cas limite 5) ==========
     await reinitialiserBaseTest(accesBdd);
     await preparerReferentielBase();
+    await creerCompte(client);
+    await connecter(client);
     await injecterCriteresTrail({
       t1Defavorables: 3,
       t2CumulPluiesMm: PLUIES_SIMULEES_B_PRIME_MM,
@@ -863,6 +925,8 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
     // ========== Scénario C — une seule activité défavorable (cas limite 1) ==========
     await reinitialiserBaseTest(accesBdd);
     await preparerReferentielBase();
+    await creerCompte(client);
+    await connecter(client);
     await injecterCriteresTrail({ t1Defavorables: 0 });
     await injecterForcage(ID_T2, ETAT_SENTIER_FERME, "CASE-COMP-02 scénario C");
     await injecterPeche(3, 4);
@@ -894,9 +958,11 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
     // ========== Scénario D1 — vigilance orange, pêche 75 (AC-3, AC-5, cas limite 6) ==========
     await reinitialiserBaseTest(accesBdd);
     await preparerReferentielBase();
+    await creerCompte(client);
+    await connecter(client);
     await injecterCriteresTrail({ t1Defavorables: 0 });
     await injecterPeche(1, 2);
-    configurerVigilanceOrangeHautsOuest();
+    await configurerVigilanceOrangeHautsOuest();
 
     const reponseD1 = await postJson(
       client,
@@ -941,7 +1007,7 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
 
     // ========== Scénario D2 — vigilance + pêche défavorable (cas limite 2) ==========
     await injecterPeche(3, 4);
-    configurerVigilanceOrangeHautsOuest();
+    await configurerVigilanceOrangeHautsOuest();
 
     const reponseD2 = await postJson(
       client,
@@ -977,9 +1043,22 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
     // ========== Scénario E1 — vigilances indisponibles (AC-4, AC-7, cas limites 4 et 8) ==========
     await reinitialiserBaseTest(accesBdd);
     await preparerReferentielBase();
+    await creerCompte(client);
+    await connecter(client);
     await injecterCriteresTrail({ t1Defavorables: 0 });
     await injecterPeche(3, 4);
     sourceVigilances.etreEnPanne(MAJ_VIGILANCES_PERIMEE_ISO);
+    await accesBdd.query(
+      `UPDATE vigilance SET maj_le = $2::timestamptz WHERE zone_id = $1`,
+      [ZONE_HAUTS_OUEST, MAJ_VIGILANCES_PERIMEE_ISO],
+    );
+    await accesBdd.query(
+      `INSERT INTO panne_source (source, type_donnee, secteur_id, depuis, motif)
+       VALUES ('meteo-france-vigilance', 'vigilances', $1, $2::timestamptz, 'panne')
+       ON CONFLICT (source, secteur_id) DO UPDATE
+         SET depuis = EXCLUDED.depuis, motif = EXCLUDED.motif`,
+      [ZONE_HAUTS_OUEST, MAJ_VIGILANCES_PERIMEE_ISO],
+    );
 
     const reponseE1 = await postJson(
       client,
@@ -1007,6 +1086,10 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
       t2VentDefavorable: true,
     });
     sourceVigilances.etreEnPanne(MAJ_VIGILANCES_PERIMEE_ISO);
+    await accesBdd.query(
+      `UPDATE vigilance SET maj_le = $2::timestamptz WHERE zone_id = $1`,
+      [ZONE_HAUTS_OUEST, MAJ_VIGILANCES_PERIMEE_ISO],
+    );
     await injecterPeche(3, 4);
 
     const reponseE2 = await postJson(
@@ -1029,6 +1112,8 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
     // Trail = B (T1×3 déf. + T2 forcé fermé) ; météo OUEST-COTIER + marines indisponibles
     await reinitialiserBaseTest(accesBdd);
     await preparerReferentielBase();
+    await creerCompte(client);
+    await connecter(client);
     await injecterCriteresTrail({ t1Defavorables: 3 });
     await injecterForcage(
       ID_T2,
@@ -1050,6 +1135,10 @@ describe("CASE-COMP-02 — double défavorable, vigilance et indisponibilité pa
       MAJ_METEO_ISO,
     );
     sourceMarines.etreEnPanne(null);
+    await accesBdd.query(`DELETE FROM donnees_marines`);
+    await accesBdd.query(`DELETE FROM serie_meteo WHERE zone_id = $1`, [
+      ZONE_OUEST_COTIER,
+    ]);
 
     const reponseE3 = await postJson(
       client,

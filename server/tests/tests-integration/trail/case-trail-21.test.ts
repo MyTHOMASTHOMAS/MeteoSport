@@ -466,7 +466,11 @@ function creerLecteur(): LecteurDonneesDemarrage {
   };
 }
 
-function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
+function creerSource(
+  id: string,
+  typeDonnee: TypeDonneeSource,
+  secteurCibleId?: string,
+): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -492,6 +496,19 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
       secteur: SecteurCollecte &
         Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
     ) {
+      const sid = String(
+        secteur.sentierId ?? secteur.zoneId ?? secteur.id ?? "",
+      );
+      if (secteurCibleId && sid !== secteurCibleId) {
+        return Promise.resolve(
+          gelerProfond({
+            donnees: null,
+            dateMiseAJour: source.majDefaut,
+            dateReception: source.recDefaut,
+            natureDate: "producteur",
+          }),
+        );
+      }
       if (source.mode === "panne") {
         return Promise.reject(
           Object.assign(new Error("source en panne"), {
@@ -499,9 +516,6 @@ function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
           }),
         );
       }
-      const sid = String(
-        secteur.sentierId ?? secteur.zoneId ?? secteur.id ?? "",
-      );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
         return Promise.resolve(
@@ -661,7 +675,10 @@ async function demarrerContexte(): Promise<Contexte> {
   const horloge = creerHorloge(H_ETAT_13);
   const sourcesEtat = new Map<string, SourceSimulee>();
   for (const sid of SENTIERS_AVEC_SOURCE) {
-    sourcesEtat.set(sid, creerSource(`src-etat-${sid}`, "etat_sentiers"));
+    sourcesEtat.set(
+      sid,
+      creerSource(`src-etat-${sid}`, "etat_sentiers", uuidSentier(sid)),
+    );
   }
   const sourcePrevisions = creerSource("src-prev-trail21", "previsions");
 
@@ -688,7 +705,11 @@ async function demarrerContexte(): Promise<Contexte> {
       Object.fromEntries(
         registre.map((s) => [
           s.id,
-          { sourceGratuite: true, typesDonnees: [s.typeDonnee] },
+          {
+            sourceGratuite: true,
+            typesDonnees: [s.typeDonnee],
+            frequenceMiseAJourHeures: 0,
+          },
         ]),
       ),
     ),
@@ -1024,13 +1045,19 @@ function contientPluieInventee(
   corps: unknown,
   sentierId: string,
 ): boolean {
-  const texte = sansAccents(`${texteAgrege(info)} ${texteAgrege(corps)}`);
-  // Aucune valeur de pluie inventée pour S6/S7 (pas de 0 de remplacement).
-  if (!texte.includes(sansAccents(sentierId))) return false;
-  const indicesPluie = [
-    ...texte.matchAll(/pluie[^0-9]*([0-9]+(?:\.[0-9]+)?)/g),
-  ];
-  return indicesPluie.some((m) => m[1] !== undefined);
+  const trajet = extraireTrajet(corps);
+  const troncons = (trajet?.troncons ?? []) as Record<string, unknown>[];
+  const uuid = uuidSentier(sentierId);
+  for (const t of troncons) {
+    const tid = enTexte(t.sentierId ?? t.sentier ?? t.id ?? "");
+    if (tid !== uuid && tid !== sentierId) continue;
+    const meteo = (t.meteo as Record<string, unknown> | undefined) ?? t;
+    const pluie =
+      meteo.pluieMm ?? meteo.pluieMmh ?? meteo.precipitationMmH ?? null;
+    if (typeof pluie === "number") return true;
+  }
+  const tInfo = sansAccents(texteAgrege(info));
+  return /pluie\s*(?:mm|prevue|horaire)?[^0-9a-f-]*\d/i.test(tInfo);
 }
 
 describe("CASE-TRAIL-21 — information manquante signalée", () => {
@@ -1140,14 +1167,19 @@ describe("CASE-TRAIL-21 — information manquante signalée", () => {
 
     // ——— 15/01 06h30 : cumul S5 ; fin forçage S8 (échéance) ———
     horloge.fixer(H_CUMUL_S5);
-    // Cumul 72 mm pour S5 — Données CASE (pas de prévision inventée pour Mafate).
-    await accesBdd.query(
-      `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
-       VALUES ($1, $2::timestamptz, 72, 'src-prev-trail21', $3::timestamptz)
-       ON CONFLICT (zone_id, creneau) DO UPDATE
-         SET hauteur = 72, source = EXCLUDED.source, maj_le = EXCLUDED.maj_le`,
-      [ID_ZONE_AUTRE, `${JOUR}T06:00:00.000${FUSEAU}`, H_CUMUL_S5],
-    );
+    // Cumul 72 mm complet (24 créneaux horaires) pour S5 — Données CASE.
+    const debutFenetreMs = new Date(`${JOUR}T06:00:00.000${FUSEAU}`).getTime();
+    for (let k = 0; k < 24; k += 1) {
+      const creneauIso = new Date(debutFenetreMs - k * 3_600_000).toISOString();
+      const hauteurMm = k === 0 ? 72 : 0;
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, $3, 'src-prev-trail21', $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur, source = EXCLUDED.source, maj_le = EXCLUDED.maj_le`,
+        [ID_ZONE_AUTRE, creneauIso, hauteurMm, H_CUMUL_S5],
+      );
+    }
     // Prévisions : zone autre OK ; Mafate absente (pas de 0).
     sourcePrevisions.repondreSecteur(
       ID_ZONE_AUTRE,
@@ -1189,6 +1221,7 @@ describe("CASE-TRAIL-21 — information manquante signalée", () => {
         sourcesEtat.get(sid)!.etreEnPanne();
       }
     }
+    await contexte.declencherCollecte();
     // S6 et S7 : sources d'état restent disponibles (états à jour du 15/01 06h00).
     // S10 : disponible. S12 : disponible sans état.
 

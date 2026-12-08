@@ -208,9 +208,14 @@ export const schemaVigilance = z.object({
  */
 export const schemaEtatVigilances = z
   .object({
+    zoneId: schemaIdentifiantReferentiel.nullable().optional(),
+    nomZone: schemaNom.nullable().optional(),
     fraicheur: schemaFraicheur,
     vigilances: z.array(schemaVigilance),
     message: schemaMessage.nullable(),
+    absenceConfirmee: z.boolean().optional(),
+    dateMiseAJour: schemaDateHeureIso.nullable().optional(),
+    panne: z.boolean().optional(),
   })
   .refine(
     (etat) =>

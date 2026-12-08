@@ -280,6 +280,8 @@ function payloadPrevisions(zoneId: string): unknown {
         pluieMmH: pluie,
         precipitationMmH: pluie,
         temperatureC: 22,
+        ventKmh: 5,
+        rafalesKmh: 10,
         zoneId,
       }),
     );
@@ -524,6 +526,17 @@ async function demarrerContexte(): Promise<Contexte> {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
+  const finHistMs = new Date(`${JOUR}T06:00:00.000${FUSEAU}`).getTime();
+  for (let k = 1; k <= 48; k += 1) {
+    const creneauIso = new Date(finHistMs - k * 3_600_000).toISOString();
+    await dependances.accesBdd.query(
+      `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+       VALUES ($1, $2::timestamptz, 0, 'open-meteo-forecast', $3::timestamptz)
+       ON CONFLICT (zone_id, creneau) DO NOTHING`,
+      [ID_Z_S2, creneauIso, RECEPTION_ISO],
+    );
+  }
+
   const application = creerApplication(
     dependances as unknown as Parameters<typeof creerApplication>[0],
   );
@@ -714,7 +727,11 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     }
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
-    if (typeof sid === "string" && /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)) ids.push(sid);
+    if (
+      typeof sid === "string" &&
+      /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)
+    )
+      ids.push(sid);
     for (const v of Object.values(o)) visiter(v, profondeur + 1);
   };
   visiter(corps, 0);
@@ -749,11 +766,13 @@ function infoSentier(
   trajet: Record<string, unknown>,
   sentierId: string,
 ): Record<string, unknown> | null {
+  const fusion: Record<string, unknown> = {};
+  let trouve = false;
   const listes = [
-    trajet.passages,
-    trajet.troncons,
-    trajet.sentiers,
     trajet.etatsSentiers,
+    trajet.troncons,
+    trajet.passages,
+    trajet.sentiers,
   ];
   for (const liste of listes) {
     if (!Array.isArray(liste)) continue;
@@ -761,13 +780,19 @@ function infoSentier(
       if (item == null || typeof item !== "object") continue;
       const o = item as Record<string, unknown>;
       const id = enTexte(o.sentierId ?? o.sentier ?? o.id ?? "");
-      if (id === sentierId) return o;
+      if (id === sentierId) {
+        Object.assign(fusion, o);
+        trouve = true;
+      }
     }
   }
-  return null;
+  return trouve ? fusion : null;
 }
 
 function normaliserEtat(valeur: unknown): string {
+  if (valeur !== null && typeof valeur === "object" && "etat" in valeur) {
+    return normaliserEtat((valeur as Record<string, unknown>).etat);
+  }
   const t = normaliser(enTexte(valeur ?? ""));
   if (t.includes("desactiv") || t.includes("regle")) return "desactive";
   if (t.includes("ferm")) return "ferme";
@@ -780,11 +805,15 @@ function normaliserEtat(valeur: unknown): string {
 
 function lireVerdict(corps: unknown, trajet: Record<string, unknown>): string {
   const o = corps as Record<string, unknown>;
-  const v =
+  const brut =
     trajet.verdict ??
     (trajet.resultats as Record<string, unknown> | undefined)?.verdict ??
     (o.resultats as Record<string, unknown> | undefined)?.verdict ??
     o.verdict;
+  const v =
+    brut !== null && typeof brut === "object" && "valeur" in brut
+      ? (brut as Record<string, unknown>).valeur
+      : brut;
   return normaliser(enTexte(v ?? ""));
 }
 
@@ -804,10 +833,13 @@ function pluieDuPassage(
   corps: unknown,
 ): number | null {
   const candidats = [
+    info.pluieMm,
     info.pluieMmH,
     info.pluiePassage,
     info.precipitationMmH,
+    (info.meteo as Record<string, unknown> | undefined)?.pluieMm,
     (info.meteo as Record<string, unknown> | undefined)?.pluieMmH,
+    (info.meteoAuPassage as Record<string, unknown> | undefined)?.pluieMm,
     (info.meteoAuPassage as Record<string, unknown> | undefined)?.pluieMmH,
   ];
   for (const c of candidats) {
@@ -823,20 +855,32 @@ function heuresPassage(info: Record<string, unknown>): {
   debut: string | null;
   fin: string | null;
 } {
-  return {
-    debut:
-      info.debut != null
-        ? enTexte(info.debut)
-        : info.heureDebut != null
-          ? enTexte(info.heureDebut)
-          : null,
-    fin:
-      info.fin != null
-        ? enTexte(info.fin)
-        : info.heureFin != null
-          ? enTexte(info.heureFin)
-          : null,
-  };
+  const debut =
+    info.debut != null
+      ? enTexte(info.debut)
+      : info.heureDebut != null
+        ? enTexte(info.heureDebut)
+        : info.heurePassage != null
+          ? enTexte(info.heurePassage)
+          : null;
+  let fin =
+    info.fin != null
+      ? enTexte(info.fin)
+      : info.heureFin != null
+        ? enTexte(info.heureFin)
+        : null;
+  if (
+    fin === null &&
+    debut !== null &&
+    typeof info.dureeMinutes === "number" &&
+    Number.isFinite(info.dureeMinutes)
+  ) {
+    const ms = Date.parse(debut) + info.dureeMinutes * 60_000 + 4 * 3_600_000;
+    if (Number.isFinite(ms)) {
+      fin = new Date(ms).toISOString().replace(/Z$/, "+04:00");
+    }
+  }
+  return { debut, fin };
 }
 
 function contientHeure(texte: string, h: number): boolean {
@@ -849,11 +893,13 @@ function contientHeure(texte: string, h: number): boolean {
 
 function aVestePluie(corps: unknown): boolean {
   const o = corps as Record<string, unknown>;
+  const choisi = o.trajetChoisi as Record<string, unknown> | undefined;
   const sources = [
     o.equipement,
     o.equipements,
     (o.resultats as Record<string, unknown> | undefined)?.equipement,
-    (o.trajetChoisi as Record<string, unknown> | undefined)?.equipement,
+    choisi?.equipement,
+    (choisi?.resultats as Record<string, unknown> | undefined)?.equipement,
   ];
   const texte = normaliser(sources.map((s) => texteAgrege(s)).join(" "));
   return (

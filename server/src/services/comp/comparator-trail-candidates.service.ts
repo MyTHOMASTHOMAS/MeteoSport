@@ -44,9 +44,9 @@ import {
 } from "./comparator-formula.service.js";
 import {
   distanceMinSentierKm,
-  evaluerCritereSecuriteTrail,
   maxValeurPrevisionTrail,
 } from "./comparator-trail-criteria.service.js";
+import { evaluerCriteresTrailAvecMeteo } from "./comparator-trail-weather.service.js";
 
 /** Score en dessous duquel un sentier est défavorable. */
 const SEUIL_DEFAVORABLE_SCORE = 40;
@@ -85,6 +85,7 @@ export async function evaluerSentiersProches(args: {
   readonly finDate: Date;
   readonly maintenant: Date;
   readonly seuils: SeuilsFraicheurPeche;
+  readonly seuilVentInconfortKmh?: number;
   readonly zonesMeteo: readonly ZoneMeteo[];
   readonly depotMeteo: Pick<
     DepotMeteo,
@@ -92,7 +93,8 @@ export async function evaluerSentiersProches(args: {
     | "lireVigilances"
     | "lireEtatsSentier"
     | "lireHistoriquePluies"
-  >;
+  > &
+    Partial<Pick<DepotMeteo, "estEnPanne" | "estPlafondAtteint">>;
   readonly depotAdministration: Pick<
     DepotAdministration,
     "listerForcagesSentier"
@@ -139,12 +141,12 @@ export async function evaluerSentiersProches(args: {
           fenetreHeures: seuils.fenetrePluieH,
           ageMaxHeures: seuils.ageMaxPrevisionsH,
         }),
-        lireVigilancesSecteur(
-          args.depotMeteo,
+        lireVigilancesSecteur({
+          depotMeteo: args.depotMeteo,
           zoneId,
           maintenant,
-          seuils.ageMaxVigilancesH,
-        ),
+          ageMaxVigilancesH: seuils.ageMaxVigilancesH,
+        }),
       ]);
 
     vigilancesZones.push(vigZone);
@@ -225,18 +227,35 @@ export async function evaluerSentiersProches(args: {
       ),
     };
 
-    const nbDefavorables = sentier.criteresSecurite.filter((c) =>
-      evaluerCritereSecuriteTrail(c, mesures),
-    ).length;
+    const { nbDefavorables, critereARisque } = evaluerCriteresTrailAvecMeteo(
+      sentier.criteresSecurite,
+      mesures,
+      args.seuilVentInconfortKmh,
+    );
 
+    const vigilanceIndispo = vigZone.fraicheur.etat !== ETAT_FRAICHEUR_COURANTE;
+    const meteoIndispo = fraicheurMeteo.etat !== ETAT_FRAICHEUR_COURANTE;
     const estFerme = etatEval.etat === ETAT_SENTIER_FERME;
     let verdict: NiveauVerdict = VERDICT_FAVORABLE;
     let score = scoreCandidat(args.formule, nbDefavorables);
-    if (estFerme || vigZone.majeure) {
+    if (estFerme || critereARisque || vigZone.majeure) {
       verdict = VERDICT_A_RISQUE;
       score = args.formule.scoreARisque;
-    } else if (score < SEUIL_DEFAVORABLE_SCORE) {
+    } else if (
+      score < SEUIL_DEFAVORABLE_SCORE ||
+      nbDefavorables > 0 ||
+      vigilanceIndispo ||
+      meteoIndispo
+    ) {
       verdict = VERDICT_DEFAVORABLE;
+    }
+
+    const criteresNonEvaluables: string[] = [];
+    if (meteoIndispo) {
+      criteresNonEvaluables.push("meteo");
+    }
+    if (vigilanceIndispo) {
+      criteresNonEvaluables.push("vigilance");
     }
 
     candidats.push({
@@ -247,16 +266,14 @@ export async function evaluerSentiersProches(args: {
       verdict,
       score,
       evaluable:
-        fraicheurMeteo.etat === ETAT_FRAICHEUR_COURANTE ||
-        estFerme ||
-        nbDefavorables > 0,
-      critereDefavorableEtabli: estFerme || nbDefavorables > 0,
+        !meteoIndispo || estFerme || critereARisque || nbDefavorables > 0,
+      critereDefavorableEtabli:
+        estFerme || critereARisque || nbDefavorables > 0,
       nbCriteresDefavorables: nbDefavorables,
-      incomplet: fraicheurMeteo.etat !== ETAT_FRAICHEUR_COURANTE,
-      criteresNonEvaluables:
-        fraicheurMeteo.etat !== ETAT_FRAICHEUR_COURANTE ? ["meteo"] : [],
+      incomplet: meteoIndispo || vigilanceIndispo,
+      criteresNonEvaluables,
       justification: [
-        estFerme
+        estFerme || critereARisque
           ? "Sentier fermé ou à risque."
           : nbDefavorables === 0
             ? "Conditions météo favorables sur les critères de sécurité."

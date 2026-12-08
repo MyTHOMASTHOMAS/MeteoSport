@@ -32,7 +32,9 @@ export function lireValeurHoraire(
   passage: Readonly<PassageVerdict>,
 ): number | null {
   const cle = donnee.toLowerCase();
-  if (cle === "pluie") return nombreOuNull(passage.pluieMmh);
+  if (cle === "pluie" || cle === "pluiemm" || cle === "pluiemmh") {
+    return nombreOuNull(passage.pluieMmh);
+  }
   if (cle === "temperature") return nombreOuNull(passage.temperatureC);
   if (cle === "ventrafales" || cle === "vent") {
     return nombreOuNull(passage.ventRafalesKmh);
@@ -277,7 +279,6 @@ function evaluerUneLignePluie(
     statut: ISSUE_REGLE_DECLENCHEE,
     niveau: normaliserNiveauLigne(ligne.resultat),
     cumulRetenuMm: cumul,
-    valeurObservee: cumul,
   };
 }
 

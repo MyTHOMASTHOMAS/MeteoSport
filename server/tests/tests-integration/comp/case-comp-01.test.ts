@@ -1206,6 +1206,19 @@ describe("CASE-COMP-01 — score comparatif candidats proches, sources et accès
 
     // E1 — marines indisponibles, dernière MAJ 2026-06-14T20:00+04:00 (AC-5)
     sourceMarines.etreEnPanne(MAJ_MARINES_PERIMEE_ISO);
+    await accesBdd.query(
+      `UPDATE donnees_marines SET maj_le = $1::timestamptz`,
+      [MAJ_MARINES_PERIMEE_ISO],
+    );
+    await accesBdd.query(
+      `INSERT INTO panne_source (source, type_donnee, secteur_id, depuis, motif)
+       VALUES
+         ('open-meteo-marine', 'marines', $1, $2::timestamptz, 'panne'),
+         ('open-meteo-marine', 'marines', $3, $2::timestamptz, 'panne')
+       ON CONFLICT (source, secteur_id) DO UPDATE
+         SET depuis = EXCLUDED.depuis, motif = EXCLUDED.motif`,
+      [ID_SP1, MAJ_MARINES_PERIMEE_ISO, ID_SP2],
+    );
 
     const reponseE1 = await postJson(
       client,
@@ -1242,6 +1255,10 @@ describe("CASE-COMP-01 — score comparatif candidats proches, sources et accès
     // E2 — marines + météo OUEST-COTIER indisponibles → pêche non évaluable
     sourceMarines.etreEnPanne(MAJ_MARINES_PERIMEE_ISO);
     sourceMeteo.etreEnPanne(null);
+    await accesBdd.query(`DELETE FROM donnees_marines`);
+    await accesBdd.query(`DELETE FROM serie_meteo WHERE zone_id = $1`, [
+      ZONE_OUEST_COTIER,
+    ]);
 
     const reponseE2 = await postJson(
       client,

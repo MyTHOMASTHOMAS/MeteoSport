@@ -554,6 +554,20 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
      ON CONFLICT (parcours_id, ordre) DO NOTHING`,
     [ID_PARCOURS_LPM, ID_S2, ID_PARCOURS_RE, ID_S4, ID_PARCOURS_PN, ID_S5],
   );
+
+  const basePluieMs =
+    Math.floor(Date.parse(HORLOGE_ISO) / 3_600_000) * 3_600_000;
+  for (const zoneId of [ID_ZONE_OUEST, ID_ZONE_NORD, ID_ZONE_EST]) {
+    for (let h = 1; h <= 48; h += 1) {
+      const slot = new Date(basePluieMs - h * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, 'open-meteo-forecast', $3::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO NOTHING`,
+        [zoneId, slot, MAJ_ISO],
+      );
+    }
+  }
 }
 
 async function demarrerContexte(): Promise<Contexte> {
@@ -811,7 +825,11 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     }
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
-    if (typeof sid === "string" && /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)) ids.push(sid);
+    if (
+      typeof sid === "string" &&
+      /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)
+    )
+      ids.push(sid);
     for (const v of Object.values(o)) visiter(v, profondeur + 1);
   };
   visiter(corps, 0);

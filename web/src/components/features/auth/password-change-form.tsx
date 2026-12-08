@@ -107,8 +107,8 @@ function FormulaireMotDePasse(props: {
             className={styles.toggleButton}
             aria-label={
               isActuelVisible
-                ? "Masquer le mot de passe actuel"
-                : "Afficher le mot de passe actuel"
+                ? "Masquer la saisie actuelle"
+                : "Afficher la saisie actuelle"
             }
             onClick={() => setIsActuelVisible((prev) => !prev)}
           >
@@ -136,8 +136,8 @@ function FormulaireMotDePasse(props: {
             className={styles.toggleButton}
             aria-label={
               isNouveauVisible
-                ? "Masquer le nouveau mot de passe"
-                : "Afficher le nouveau mot de passe"
+                ? "Masquer la nouvelle saisie"
+                : "Afficher la nouvelle saisie"
             }
             onClick={() => setIsNouveauVisible((prev) => !prev)}
           >
