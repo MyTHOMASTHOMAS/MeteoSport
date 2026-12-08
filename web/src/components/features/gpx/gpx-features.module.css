@@ -21,6 +21,6 @@
 
 .metaText {
   font-size: 0.875rem;
-  color: #475569;
+  color: var(--ms-text-muted);
   margin: 0;
 }

@@ -23,20 +23,20 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.75rem;
-  border: 1px solid #d7dee5;
+  border: 1px solid var(--ms-border);
   border-radius: 0.5rem;
-  background-color: #f8fafc;
+  background-color: var(--ms-page);
 }
 
 .statLabel {
   font-size: 0.875rem;
-  color: #475569;
+  color: var(--ms-text-muted);
 }
 
 .statValue {
   font-size: 1.125rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--ms-text);
 }
 
 .list {
@@ -53,26 +53,26 @@
   flex-direction: column;
   gap: 0.25rem;
   padding: 0.75rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ms-border);
   border-radius: 0.5rem;
-  background-color: #ffffff;
+  background-color: var(--ms-surface);
 }
 
 .itemTitle {
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ms-text);
   margin: 0;
 }
 
 .metaText {
   font-size: 0.875rem;
-  color: #475569;
+  color: var(--ms-text-muted);
   margin: 0;
 }
 
 .paragraph {
   margin: 0;
   line-height: 1.5;
-  color: #1e293b;
+  color: var(--ms-text);
   white-space: pre-line;
 }

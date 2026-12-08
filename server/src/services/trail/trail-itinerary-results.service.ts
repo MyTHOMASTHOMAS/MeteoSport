@@ -59,6 +59,7 @@ import type { IndisponibiliteSecteur } from '@meteosport/shared/types/weather.ty
 import type { PointEauStocke } from '../../types/referential-repository.types.js';
 import type { ResultatEvaluationItineraire } from '../calc/itinerary-assessment.service.js';
 import { formaterIsoReunion } from '../../utils/reunion-datetime.utils.js';
+import { formaterValeurObservee } from '../../domain/explanation/index.js';
 
 const TYPES_DONNEE_SET: ReadonlySet<string> = new Set(TYPES_DONNEE_METEO);
 const NIVEAUX_VERDICT_SET: ReadonlySet<string> = new Set(NIVEAUX_VERDICT);
@@ -91,10 +92,11 @@ function normaliserTypeDonnee(valeur: string | undefined): TypeDonneeMeteo {
 /** @complexityExemption Mapping complet du verdict et des alertes/statuts de sécurité */
 function mapperVerdict(
   evaluation: ResultatEvaluationItineraire,
-  heureDepartIso: string,
-  isMixteHorsPanel: boolean,
-  sentiersItineraire: readonly SentierItineraire[],
+  options: OptionsMapperResultatsCalcul,
+  nommer: (zone: string) => string,
 ): Verdict {
+  const { heureDepartIso, sentiersItineraire = [] } = options;
+  const isMixteHorsPanel = options.estMixteHorsPanel;
   const v = evaluation.resultats.verdict;
   const criteres: CritereVerdict[] = v.criteres.map((c) => {
     const issue =
@@ -107,12 +109,14 @@ function mapperVerdict(
       gravite: normaliserNiveauVerdict(c.niveau),
       portee,
       zoneId: c.zone ?? null,
-      nomZone: typeof c['nomZone'] === 'string' ? c['nomZone'] : (c.zone ?? null),
+      nomZone:
+        typeof c['nomZone'] === 'string' ? nommer(c['nomZone']) : c.zone ? nommer(c.zone) : null,
       sentierId: c.sentier ?? null,
       commune: c.commune ?? null,
       heurePassage: c.heurePassage ?? null,
       sens: c.sens ? normaliserSens(c.sens) : null,
-      valeur: c.valeurObservee !== undefined ? String(c.valeurObservee) : null,
+      valeur:
+        c.valeurObservee !== undefined ? formaterValeurObservee(c.donnee, c.valeurObservee) : null,
       reference: c.motif ?? null,
     };
   });
@@ -200,6 +204,8 @@ export interface OptionsMapperResultatsCalcul {
   readonly sentiersItineraire?: readonly SentierItineraire[];
   readonly indisponibilites?: readonly IndisponibiliteSecteur[];
   readonly messagePointsEau?: string | null;
+  /** Noms lisibles des zones météo, par identifiant. */
+  readonly nomsZone?: ReadonlyMap<string, string>;
 }
 
 /**
@@ -213,10 +219,11 @@ export function mapperResultatsCalcul(
   evaluation: ResultatEvaluationItineraire,
   options: OptionsMapperResultatsCalcul,
 ): ResultatsCalcul {
-  const { heureDepartIso, pointsEauStockes, estMixteHorsPanel, sentiersItineraire = [] } = options;
+  const { heureDepartIso, pointsEauStockes, sentiersItineraire = [] } = options;
   const { niveau, tempsParcours, heuresPassage, quantites, equipement, pointsEau, explication } =
     evaluation.resultats;
 
+  const nommer = (zone: string): string => options.nomsZone?.get(zone) ?? zone;
   const sourceEauDisponible = !(pointsEau?.sourceIndisponible ?? false);
   const idsRetenus = new Set((pointsEau?.pointsEau ?? []).map((pt) => pt.identifiant));
   const pointsMap: PointEau[] = sourceEauDisponible
@@ -255,7 +262,7 @@ export function mapperResultatsCalcul(
       eauLitres: quantites.eauLitres,
       energieKcal: quantites.caloriesKcal,
       correctionChaleurAppliquee: !quantites.estMinimumEau,
-      zonesSansTemperature: [...quantites.avertissements],
+      zonesSansTemperature: (quantites.zonesSansTemperature ?? []).map(nommer),
     },
     equipement: {
       elements: equipement.equipements
@@ -266,12 +273,12 @@ export function mapperResultatsCalcul(
           motifs: el.motifs.map((m) => ({
             condition: normaliserTypeDonnee(m.condition ?? m.libelleCondition),
             zoneId: m.zone ?? 'zone-inconnue',
-            nomZone: m.zone ?? 'zone-inconnue',
+            nomZone: nommer(m.zone ?? 'zone-inconnue'),
             heurePassage: m.heurePassage ?? heureDepartIso,
             sens: normaliserSens(m.sens),
           })),
         })),
-      zonesSansPrevision: [...(equipement.zonesSansPrevision ?? [])],
+      zonesSansPrevision: (equipement.zonesSansPrevision ?? []).map(nommer),
     },
     pointsEau: {
       sourceDisponible: sourceEauDisponible,
@@ -287,7 +294,7 @@ export function mapperResultatsCalcul(
             "Aucun point d'eau disponible sur ce parcours.")
           : null,
     },
-    verdict: mapperVerdict(evaluation, heureDepartIso, estMixteHorsPanel, sentiersItineraire),
+    verdict: mapperVerdict(evaluation, options, nommer),
     explicationVerdict: {
       texte: [
         explication.texte,
@@ -305,7 +312,7 @@ export function mapperResultatsCalcul(
       estGenereParIA: explication.estGenereParIA,
     },
     explicationTrajetConseille: null,
-    valeursParDefaut: [],
+    valeursParDefaut: [...(quantites.valeursParDefaut ?? [])],
     indisponibilites: [...(options.indisponibilites ?? [])],
   };
 }

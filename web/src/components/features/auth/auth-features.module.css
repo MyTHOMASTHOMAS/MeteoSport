@@ -14,7 +14,7 @@
 .label {
   font-size: 0.9375rem;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--ms-text);
 }
 
 .passwordRow {
@@ -29,21 +29,21 @@
   min-width: 0;
   min-height: 44px;
   padding: 0.625rem 0.75rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ms-border);
   border-radius: 0.5rem;
   font-size: 1rem;
-  color: #0f172a;
-  background-color: #ffffff;
+  color: var(--ms-text);
+  background-color: var(--ms-surface);
 }
 
 .toggleButton {
   min-width: 44px;
   min-height: 44px;
   padding: 0 0.75rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ms-border);
   border-radius: 0.5rem;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--ms-page);
+  color: var(--ms-text);
   font-size: 1rem;
   cursor: pointer;
 }
@@ -67,7 +67,7 @@
   border: none;
   padding: 0.25rem 0;
   min-height: 44px;
-  color: #0369a1;
+  color: var(--ms-link);
   text-decoration: underline;
   text-align: left;
   font-size: 0.9375rem;
@@ -88,9 +88,9 @@
   flex-direction: column;
   gap: 1rem;
   padding: 1rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ms-border);
   border-radius: 0.75rem;
-  background-color: #ffffff;
+  background-color: var(--ms-surface);
 }
 
 .legalHeader {
@@ -104,23 +104,23 @@
 .legalTitle {
   margin: 0;
   font-size: 1.25rem;
-  color: #0f172a;
+  color: var(--ms-text);
 }
 
 .legalSectionTitle {
   margin: 0 0 0.375rem 0;
   font-size: 1rem;
-  color: #1e293b;
+  color: var(--ms-text);
 }
 
 .legalParagraph {
   margin: 0 0 0.5rem 0;
   line-height: 1.5;
-  color: #334155;
+  color: var(--ms-text-muted);
 }
 
 .errorText {
   margin: 0;
   font-size: 0.875rem;
-  color: #b91c1c;
+  color: var(--ms-danger);
 }

@@ -7,6 +7,7 @@
  * @packageDocumentation
  */
 import type { NiveauVerdict } from '@meteosport/shared/constants/verdict.constants.js';
+import type { ValeurParDefaut } from '@meteosport/shared/types/assessment.types.js';
 
 import type { ElementTraceCalcul, TraceCalcul } from './calculation-result.types.js';
 
@@ -141,6 +142,10 @@ export interface ResultatQuantites {
   readonly estMinimumEau: boolean;
   /** Déduction liée aux points d'eau — toujours 0 (`R-09`). */
   readonly deductionPointsEauLitres: number;
+  /** Zones sans température exploitable, nommées. */
+  readonly zonesSansTemperature?: readonly string[];
+  /** Données de profil remplacées par leur valeur par défaut (`R-17`). */
+  readonly valeursParDefaut?: readonly ValeurParDefaut[];
   /** Avertissements (défauts profil, zones sans T°). */
   readonly avertissements: readonly string[];
   /** Signalements. */

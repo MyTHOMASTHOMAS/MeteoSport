@@ -32,6 +32,7 @@ import {
   mapperSpotRecommande,
   preparerSpotPourClassement,
 } from './fishing-recommendation-prep.service.js';
+import { chargerZonesNommees } from '../meteo/weather-read-format.service.js';
 
 /** Dépendances injectées du service de recommandation de spots (`SRV-SVC-031`). */
 export interface DependancesServiceRecommandationPeche {
@@ -40,7 +41,8 @@ export interface DependancesServiceRecommandationPeche {
   readonly depotMeteo: Pick<
     DepotMeteo,
     'lirePrevisions' | 'lireVigilances' | 'lireDonneesMarines' | 'lireHistoriquePluies'
-  >;
+  > &
+    Partial<Pick<DepotMeteo, 'lireZonesMeteo'>>;
   readonly serviceAlertes: Pick<ServiceAlertes, 'listerAlertesEnCoursActivites'>;
   readonly zonesMeteo?: readonly ZoneMeteo[];
   readonly parametres?: Readonly<Record<string, unknown>>;
@@ -116,6 +118,7 @@ export function creerServiceRecommandationPeche(
       };
     }
 
+    const zonesNommees = await chargerZonesNommees(deps.zonesMeteo ?? [], deps.depotMeteo);
     const [prepares, alertesMap] = await Promise.all([
       Promise.all(
         spotsReunion.map((spot) =>
@@ -127,6 +130,7 @@ export function creerServiceRecommandationPeche(
             maintenant,
             seuils,
             zonesMeteo: deps.zonesMeteo ?? [],
+            zonesNommees,
             marineRetiree,
             depotMeteo: deps.depotMeteo,
           }),

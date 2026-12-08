@@ -29,7 +29,11 @@ import type {
   DepotMeteo,
   PrevisionHoraireStockee,
 } from '../../types/weather-repository.types.js';
-import { datesFraicheur } from '../meteo/weather-read-format.service.js';
+import {
+  datesFraicheur,
+  nommerZone,
+  type ZoneNommee,
+} from '../meteo/weather-read-format.service.js';
 import {
   creerIndisponibilite,
   extraireTendanceMareeCreneau,
@@ -93,6 +97,8 @@ export async function preparerSpotPourClassement(args: {
   readonly maintenant: Date;
   readonly seuils: SeuilsFraicheurPeche;
   readonly zonesMeteo: readonly ZoneMeteo[];
+  /** Découpage servant à nommer les zones ; `zonesMeteo` à défaut. */
+  readonly zonesNommees?: readonly ZoneNommee[];
   readonly marineRetiree: boolean;
   readonly depotMeteo: Pick<
     DepotMeteo,
@@ -111,6 +117,8 @@ export async function preparerSpotPourClassement(args: {
     args.zonesMeteo,
   );
 
+  const nomZone = zoneId ? nommerZone(zoneId, args.zonesNommees ?? args.zonesMeteo) : undefined;
+
   const [previsions, marines, vigilancesZone, pluie48h] = await Promise.all([
     zoneId
       ? args.depotMeteo.lirePrevisions(zoneId)
@@ -121,6 +129,7 @@ export async function preparerSpotPourClassement(args: {
     lireVigilancesSecteur({
       depotMeteo: args.depotMeteo,
       zoneId,
+      nomZone,
       maintenant,
       ageMaxVigilancesH: seuils.ageMaxVigilancesH,
     }),
@@ -143,7 +152,9 @@ export async function preparerSpotPourClassement(args: {
 
   const indispos: IndisponibiliteSecteur[] = [];
   if (zoneId && fraicheurMeteo.etat !== ETAT_FRAICHEUR_COURANTE) {
-    indispos.push(creerIndisponibilite(TYPE_DONNEE_PLUIE, zoneId, zoneId, fraicheurMeteo));
+    indispos.push(
+      creerIndisponibilite(TYPE_DONNEE_PLUIE, zoneId, nomZone ?? zoneId, fraicheurMeteo),
+    );
   }
   if (!args.marineRetiree && fraicheurMarines.etat !== ETAT_FRAICHEUR_COURANTE) {
     indispos.push(creerIndisponibilite(TYPE_DONNEE_HOULE, spot.id, spot.nom, fraicheurMarines));

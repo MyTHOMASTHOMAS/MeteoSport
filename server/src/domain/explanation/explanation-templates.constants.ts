@@ -33,9 +33,9 @@ export const GABARIT_VERDICT = 'Verdict {verdict}{suffixe}.' as const;
 
 /**
  * Gabarit d'un critère horaire. Placeholders : `{nom}`, `{valeur}`, `{zone}`,
- * `{passage}`, `{heure}`.
+ * `{passage}`, `{heure}` ; chacun porte sa préposition et reste vide si absent.
  */
-export const GABARIT_CRITERE = '{nom} {valeur} en {zone} au {passage} à {heure}' as const;
+export const GABARIT_CRITERE = '{nom} {valeur} {zone} {passage} {heure}' as const;
 
 /**
  * Gabarit des données manquantes (`SPEC-CALC-07` cas limite 3).

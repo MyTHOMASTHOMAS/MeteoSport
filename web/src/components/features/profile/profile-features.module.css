@@ -24,19 +24,19 @@
   gap: 0.25rem;
   padding: 0.75rem;
   border-radius: 0.5rem;
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: var(--ms-page);
+  border: 1px solid var(--ms-border);
 }
 
 .readonlyLabel {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--ms-text-muted);
 }
 
 .readonlyValue {
   font-size: 1rem;
-  color: #0f172a;
+  color: var(--ms-text);
   word-break: break-word;
 }
 
@@ -55,7 +55,7 @@
 .label {
   font-size: 0.9375rem;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--ms-text);
 }
 
 .passwordRow {
@@ -70,21 +70,21 @@
   min-width: 0;
   min-height: 44px;
   padding: 0.625rem 0.75rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ms-border);
   border-radius: 0.5rem;
   font-size: 1rem;
-  color: #0f172a;
-  background-color: #ffffff;
+  color: var(--ms-text);
+  background-color: var(--ms-surface);
 }
 
 .toggleButton {
   min-width: 44px;
   min-height: 44px;
   padding: 0 0.75rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ms-border);
   border-radius: 0.5rem;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--ms-page);
+  color: var(--ms-text);
   font-size: 1rem;
   cursor: pointer;
 }

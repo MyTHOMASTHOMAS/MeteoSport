@@ -7,6 +7,7 @@
 import { EMPRISE_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 import type { DemandeComparateur } from '@meteosport/shared/types/comparator.types.js';
 import { jourReunion } from '@meteosport/shared/utils/datetime.utils.js';
+import { formaterJourFr } from '@meteosport/shared/utils/display-rounding.utils.js';
 import { type FormEvent, type JSX, useState } from 'react';
 
 import { ComparatorResult } from '../components/features/comp/comparator-result.js';
@@ -112,7 +113,8 @@ export function ComparatorPage(): JSX.Element {
       <header className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Comparateur Trail / Pêche</h1>
         <p className={styles.pageSubtitle}>
-          Comparez les conditions du {jourCourant} pour choisir l&apos;activité la plus favorable.
+          Comparez les conditions du {formaterJourFr(jourCourant)} pour choisir l&apos;activité la
+          plus favorable.
         </p>
       </header>
 

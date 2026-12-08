@@ -6,6 +6,7 @@
  *
  * @packageDocumentation
  */
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
 import {
   ETAT_FRAICHEUR_COURANTE,
   ETAT_FRAICHEUR_INDISPONIBLE,
@@ -305,4 +306,33 @@ export function natureDerniereMaj(
   return datesFraicheur(items).dateReception !== null
     ? NATURE_DATE_RECEPTION
     : NATURE_DATE_PRODUCTEUR;
+}
+
+/** Zone réduite à ce qu'il faut pour la nommer. */
+export type ZoneNommee = Readonly<{ identifiant: string; nom: string }>;
+
+/**
+ * Donne le nom affiché d'une zone météo.
+ *
+ * @param zoneId - Identifiant de zone.
+ * @param zones - Découpage connu.
+ * @returns Nom de la zone, ou son identifiant à défaut.
+ */
+export function nommerZone(zoneId: string, zones: readonly ZoneNommee[]): string {
+  return zones.find((z) => z.identifiant === zoneId)?.nom ?? zoneId;
+}
+
+/**
+ * Rassemble les zones configurées et stockées pour pouvoir les nommer.
+ *
+ * @param zonesConfig - Zones lues au démarrage.
+ * @param depotMeteo - Dépôt météo.
+ * @returns Zones connues, la configuration en tête.
+ */
+export async function chargerZonesNommees(
+  zonesConfig: readonly ZoneNommee[],
+  depotMeteo: Partial<Pick<DepotMeteo, 'lireZonesMeteo'>>,
+): Promise<readonly ZoneNommee[]> {
+  const stockees = (await depotMeteo.lireZonesMeteo?.()) ?? [];
+  return [...zonesConfig, ...stockees.map((z) => ({ identifiant: z.zoneId, nom: z.nom }))];
 }

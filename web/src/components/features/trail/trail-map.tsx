@@ -136,7 +136,7 @@ export function TrailMap(props: TrailMapProps): JSX.Element {
             <Polyline
               key={`troncon-${index}`}
               positions={positions.map((pos) => [pos[0], pos[1]])}
-              pathOptions={{ color: '#0369a1', weight: 4 }}
+              pathOptions={{ color: '#1e4d39', weight: 4 }}
             />
           ))}
           {pointsEau.map((point) => {

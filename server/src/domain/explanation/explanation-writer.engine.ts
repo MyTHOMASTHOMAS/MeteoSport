@@ -7,6 +7,7 @@
  * @packageDocumentation
  */
 import type { CritereFaits, FaitsExplication, VigilanceFaits } from './explanation-facts.engine.js';
+import { formaterIsoReunion } from '../calc/index.js';
 import {
   appliquerGabarit,
   GABARIT_CRITERE,
@@ -149,16 +150,36 @@ function comparerHeureCritere(a: CritereFaits, b: CritereFaits): number {
 }
 
 /**
+ * @param heure - Instant ISO ou heure déjà lisible.
+ * @returns `HH:MM` à l'heure de La Réunion.
+ */
+function formaterHeureFaits(heure: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(heure)) {
+    return heure;
+  }
+  return formaterIsoReunion(new Date(heure)).slice(11, 16);
+}
+
+/**
+ * @param passage - Sens du passage.
+ * @returns Complément accordé (`à l'aller`, `au retour`).
+ */
+function complementPassage(passage: string): string {
+  return passage === 'aller' ? "à l'aller" : `au ${passage}`;
+}
+
+/**
  * @param c - Critère structuré.
  * @returns Fragment textuel.
  */
 function formaterCritere(c: CritereFaits): string {
+  const zone = c.zone ?? c.commune ?? c.sentier;
   return appliquerGabarit(GABARIT_CRITERE, {
     nom: c.nom,
     valeur: c.valeur ?? '',
-    zone: c.zone ?? c.commune ?? c.sentier ?? '',
-    passage: c.passage ?? '',
-    heure: c.heure ?? '',
+    zone: zone ? `en ${zone}` : '',
+    passage: c.passage ? complementPassage(c.passage) : '',
+    heure: c.heure ? `à ${formaterHeureFaits(c.heure)}` : '',
   })
     .replace(/\s+/g, ' ')
     .trim();
@@ -206,7 +227,7 @@ function assemblerCorpsAplati(faits: Readonly<FaitsExplication>): string {
   if (typeof faits.critere === 'string') parts.push(faits.critere);
   const zone = faits.zone ?? faits.nomZone;
   if (typeof zone === 'string' && zone.length > 0) parts.push(`en ${zone}`);
-  if (typeof faits.passage === 'string') parts.push(`au ${faits.passage}`);
+  if (typeof faits.passage === 'string') parts.push(complementPassage(faits.passage));
   if (typeof faits.heure === 'string') parts.push(`à ${faits.heure}`);
   if (typeof faits.sentier === 'string') parts.push(`sur ${faits.sentier}`);
   let texte = parts.join(' ');

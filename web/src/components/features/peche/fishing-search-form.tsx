@@ -10,7 +10,7 @@ import type {
   DemandeRecommandation,
   RecommandationPeche,
 } from '@meteosport/shared/types/fishing.types.js';
-import { jourReunion, versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
+import { versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
 import { type FormEvent, type JSX, useState } from 'react';
 
 import { useFishing } from '../../../hooks/use-fishing.hook.js';
@@ -139,7 +139,7 @@ export function FishingSearchForm(props: FishingSearchFormProps): JSX.Element {
   const [erreurs, setErreurs] = useState<ErreursFormulairePeche>({});
 
   const aujourdHui = new Date();
-  const libelleJour = `${formaterJourAffiche(aujourdHui)} (${jourReunion(aujourdHui)})`;
+  const libelleJour = formaterJourAffiche(aujourdHui);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();

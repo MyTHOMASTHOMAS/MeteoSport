@@ -268,7 +268,7 @@ export function evaluerActiviteTrail(
   }
 
   const justification = [
-    `Score trail ${meilleur.score}/100 sur ${evaluables.length} sentier(s) pilote(s) proche(s).`,
+    `Score trail ${Math.round(meilleur.score)}/100 sur ${evaluables.length} sentier(s) pilote(s) proche(s).`,
     ...(incomplet ? ['Verdict trail incomplet sur certains critères.'] : []),
   ];
 

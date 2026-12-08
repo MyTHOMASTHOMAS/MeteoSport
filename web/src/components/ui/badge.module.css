@@ -11,21 +11,21 @@
 }
 
 .neutral {
-  background-color: #e2e8f0;
-  color: #1e293b;
+  background-color: var(--ms-surface-alt);
+  color: var(--ms-text);
 }
 
 .success {
-  background-color: #dcfce7;
-  color: #166534;
+  background-color: var(--ms-success-bg);
+  color: var(--ms-success);
 }
 
 .warning {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--ms-warning);
+  color: var(--ms-text);
 }
 
 .danger {
-  background-color: #fee2e2;
-  color: #991b1b;
+  background-color: var(--ms-danger-bg);
+  color: var(--ms-danger);
 }

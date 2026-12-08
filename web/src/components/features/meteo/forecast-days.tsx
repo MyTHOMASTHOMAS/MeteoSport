@@ -71,7 +71,9 @@ function formatMesure(valeur: number | null, unite: string): string {
   if (valeur === null) {
     return 'Indisponible';
   }
-  return unite ? `${valeur} ${unite}` : String(valeur);
+  // Les secondes d'ensoleillement interpolées arrivent avec des décimales.
+  const affichee = unite === 's' ? Math.round(valeur) : valeur;
+  return unite ? `${affichee} ${unite}` : String(affichee);
 }
 
 function obtenirHeureCreneau(creneau: CreneauPrevisionAffiche): number {
@@ -128,7 +130,7 @@ function renderVueHoraire(jour: JourPrevisionsAffiche): JSX.Element {
                 <span>Pluie : {formatMesure(c.pluieMm, 'mm')}</span>
                 <span>Vent : {formatMesure(c.ventMoyenKmh, 'km/h')}</span>
                 <span>Rafales : {formatMesure(c.rafalesKmh, 'km/h')}</span>
-                <span>Soleil : {formatMesure(c.ensoleillement, '')}</span>
+                <span>Soleil : {formatMesure(c.ensoleillement, 's')}</span>
               </div>
             )}
           </li>

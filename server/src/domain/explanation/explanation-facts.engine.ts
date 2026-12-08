@@ -5,7 +5,9 @@
  *
  * @packageDocumentation
  */
+import { formaterMesureAffichage } from '@meteosport/shared/utils/display-rounding.utils.js';
 import {
+  ISSUE_REGLE_NON_EVALUABLE,
   VERDICT_A_RISQUE,
   VERDICT_DEFAVORABLE,
   VERDICT_FAVORABLE,
@@ -27,6 +29,31 @@ export type {
   SentierEviteFaits,
   VigilanceFaits,
 } from './explanation-facts.types.js';
+
+const DONNEES: Readonly<Record<string, Readonly<{ libelle: string; unite: string }>>> =
+  Object.freeze({
+    temperature: { libelle: 'température', unite: ' °C' },
+    pluie: { libelle: 'pluie', unite: ' mm' },
+    pluierecente: { libelle: 'cumul de pluie récente', unite: ' mm' },
+    vent: { libelle: 'vent', unite: ' km/h' },
+    ventrafales: { libelle: 'rafales de vent', unite: ' km/h' },
+    indiceuv: { libelle: 'indice UV', unite: '' },
+  });
+
+/**
+ * Met en forme une valeur observée avec son unité.
+ *
+ * @param donnee - Nom technique de la donnée mesurée.
+ * @param valeur - Valeur observée.
+ * @returns Valeur arrondie suivie de son unité.
+ */
+export function formaterValeurObservee(donnee: string | undefined, valeur: unknown): string {
+  if (typeof valeur !== 'number') {
+    return String(valeur);
+  }
+  const unite = DONNEES[(donnee ?? '').toLowerCase()]?.unite ?? '';
+  return `${formaterMesureAffichage(valeur)}${unite}`;
+}
 
 /**
  * Convertit un code de verdict technique en libellé français d'explication
@@ -223,7 +250,9 @@ function projeterCriteres(criteres: readonly CritereVerdict[]): readonly Critere
   const sorties: CritereFaits[] = [];
   for (const c of criteres) {
     const nom = c.libelle;
-    if (typeof nom !== 'string' || nom.length === 0) {
+    // Un critère non évaluable relève des données manquantes, pas des causes.
+    const isNonEvaluable = c['issue'] === ISSUE_REGLE_NON_EVALUABLE;
+    if (isNonEvaluable || typeof nom !== 'string' || nom.length === 0) {
       continue;
     }
     const item: Record<string, string> = { nom };
@@ -231,7 +260,7 @@ function projeterCriteres(criteres: readonly CritereVerdict[]): readonly Critere
     copierSiChaine(item, 'heure', premierTexte(c.heure, c.heurePassage));
     copierSiChaine(item, 'passage', premierTexte(c.passage, c.sens));
     if (c.valeurObservee !== undefined) {
-      item['valeur'] = String(c.valeurObservee);
+      item['valeur'] = formaterValeurObservee(c.donnee, c.valeurObservee);
     }
     copierSiChaine(item, 'sentier', premierTexte(c['nomSentier'], c.sentier));
     copierSiChaine(item, 'commune', premierTexte(c.commune));
@@ -249,7 +278,7 @@ function listerDonneesManquantes(verdict: Readonly<ResultatVerdict>): readonly s
   const sorties: string[] = [];
   for (const c of nonEval) {
     if (typeof c.donnee === 'string' && c.donnee.length > 0) {
-      sorties.push(c.donnee);
+      sorties.push(DONNEES[c.donnee.toLowerCase()]?.libelle ?? c.donnee);
       continue;
     }
     const nomZone = typeof c['nomZone'] === 'string' ? c['nomZone'] : c.zone;
@@ -261,5 +290,5 @@ function listerDonneesManquantes(verdict: Readonly<ResultatVerdict>): readonly s
       sorties.push(c.libelle);
     }
   }
-  return sorties;
+  return [...new Set(sorties)];
 }

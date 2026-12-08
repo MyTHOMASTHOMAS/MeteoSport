@@ -26,7 +26,7 @@ import { evaluerEtatSentier } from '../../domain/trail/index.js';
 import type { DepotAdministration } from '../../types/admin-repository.types.js';
 import type { SentierStocke } from '../../types/referential-repository.types.js';
 import type { DepotMeteo } from '../../types/weather-repository.types.js';
-import { datesFraicheur } from '../meteo/weather-read-format.service.js';
+import { datesFraicheur, nommerZone } from '../meteo/weather-read-format.service.js';
 import {
   creerIndisponibilite,
   lireCumulPluieZone,
@@ -121,6 +121,7 @@ export async function evaluerSentiersProches(args: {
           args.zonesMeteo,
         )
       : (sentier.criteresSecurite[0]?.zoneId ?? null);
+    const nomZone = zoneId ? nommerZone(zoneId, args.zonesMeteo) : undefined;
 
     const [forcages, infosEtat, previsions, pluie48h, vigZone] = await Promise.all([
       args.depotAdministration.listerForcagesSentier(sentier.id),
@@ -133,6 +134,7 @@ export async function evaluerSentiersProches(args: {
       lireVigilancesSecteur({
         depotMeteo: args.depotMeteo,
         zoneId,
+        nomZone,
         maintenant,
         ageMaxVigilancesH: seuils.ageMaxVigilancesH,
       }),
@@ -150,7 +152,7 @@ export async function evaluerSentiersProches(args: {
     });
     if (zoneId && fraicheurMeteo.etat !== ETAT_FRAICHEUR_COURANTE) {
       indisponibilites.push(
-        creerIndisponibilite(TYPE_DONNEE_PLUIE, zoneId, zoneId, {
+        creerIndisponibilite(TYPE_DONNEE_PLUIE, zoneId, nomZone ?? zoneId, {
           etat: fraicheurMeteo.etat,
           dateDonnee: fraicheurMeteo.dateDonnee,
         }),

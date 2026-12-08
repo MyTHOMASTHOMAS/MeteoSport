@@ -14,9 +14,9 @@
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.625rem 0.75rem;
-  border: 1px solid var(--ms-border, #cbd5e1);
+  border: 1px solid var(--ms-border);
   border-radius: 0.5rem;
-  background-color: var(--ms-surface, #ffffff);
+  background-color: var(--ms-surface);
   box-sizing: border-box;
 }
 
@@ -34,7 +34,7 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 9999px;
-  background-color: var(--ms-surface-alt, #f1f5f9);
+  background-color: var(--ms-surface-alt);
   font-size: 0.875rem;
   font-weight: 700;
   flex-shrink: 0;
@@ -48,12 +48,12 @@
 
 .label {
   font-weight: 600;
-  color: var(--ms-text, #0f172a);
+  color: var(--ms-text);
 }
 
 .description {
   font-size: 0.8125rem;
-  color: var(--ms-text-muted, #475569);
+  color: var(--ms-text-muted);
 }
 
 .controls {
@@ -66,10 +66,10 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 0.625rem;
-  border: 1px solid var(--ms-border, #cbd5e1);
+  border: 1px solid var(--ms-border);
   border-radius: 0.5rem;
-  background-color: var(--ms-surface, #ffffff);
-  color: var(--ms-text, #0f172a);
+  background-color: var(--ms-surface);
+  color: var(--ms-text);
   font-weight: 600;
   cursor: pointer;
 }

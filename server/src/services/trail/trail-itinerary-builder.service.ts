@@ -250,6 +250,7 @@ export async function assemblerTrajetComplet(
     sentiersItineraire,
     indisponibilites,
     messagePointsEau,
+    nomsZone,
   });
 
   return {
