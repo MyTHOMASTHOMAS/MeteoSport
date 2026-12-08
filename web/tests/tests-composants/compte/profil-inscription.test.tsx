@@ -60,6 +60,7 @@ afterEach(() => {
   cleanup();
   sessionStore.reinitialiser?.();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("Compte (ECR-CPT-05)", () => {
@@ -98,6 +99,16 @@ describe("Compte (ECR-CPT-05)", () => {
 
   it("propose de télécharger ses données avant la suppression", async () => {
     const user = userEvent.setup();
+    // jsdom n'implémente pas les URL d'objet : le téléchargement est observé ici.
+    const creerUrl = vi.fn(() => "blob:export");
+    vi.stubGlobal(
+      "URL",
+      Object.assign(class extends URL {}, {
+        createObjectURL: creerUrl,
+        revokeObjectURL: vi.fn(),
+      }),
+    );
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     ouvrirProfil();
 
     await user.click(
@@ -107,9 +118,8 @@ describe("Compte (ECR-CPT-05)", () => {
       screen.getByRole("button", { name: "Télécharger mes données avant" }),
     );
 
-    await waitFor(() =>
-      expect(nombreAppels("GET", "/export")).toBeGreaterThan(0),
-    );
+    await waitFor(() => expect(creerUrl).toHaveBeenCalledTimes(1));
+    expect(nombreAppels("GET", "/export")).toBe(1);
   });
 
   it("ne propose pas de supprimer un compte administrateur", () => {
