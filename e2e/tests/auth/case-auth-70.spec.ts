@@ -208,6 +208,12 @@ test.describe("CASE-AUTH-70 — réinitialisation complète par courriel", () =>
       new RegExp(`${CHEMIN_DEMANDE_REINIT_UI}|oublie|reinitialis`, "i"),
     );
 
+    // L'adresse change avant le rendu : sans cette attente, la saisie peut
+    // tomber dans le champ de même nom de l'écran de connexion.
+    await expect(
+      pageA.getByRole("heading", { name: /mot de passe oublié/i }),
+    ).toBeVisible();
+
     await pageA.getByLabel(/adresse|identifiant|e-?mail/i).fill(IDENTIFIANT);
     await pageA.getByRole("button", { name: /envoyer|demander|lien/i }).click();
 
