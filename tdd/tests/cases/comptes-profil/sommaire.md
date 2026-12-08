@@ -3,7 +3,7 @@
 **Domaine :** `AUTH`
 **Spécifications couvertes :**
 - [`SPEC-AUTH-01`](../../../specs/comptes-profil.md#spec-auth-01--inscription) — Inscription (`REQ-015`, `REQ-017`, `REQ-018`, `REQ-020`, `R-13`, `R-14`, `R-16`, contrainte 9) : 16 cas, `01` à `08`, `49` à `51`, `63`, `71` à `73` et `77`
-- [`SPEC-AUTH-02`](../../../specs/comptes-profil.md#spec-auth-02--connexion-déconnexion-et-accès-authentifié) — Connexion, déconnexion et accès authentifié (`REQ-015`, `R-16`) : 8 cas, `09` à `14`, `52` et `74`
+- [`SPEC-AUTH-02`](../../../specs/comptes-profil.md#spec-auth-02--connexion-déconnexion-et-accès-authentifié) — Connexion, déconnexion et accès authentifié (`REQ-015`, `R-16`) : 9 cas, `09` à `14`, `52`, `74` et `81`
 - [`SPEC-AUTH-03`](../../../specs/comptes-profil.md#spec-auth-03--réinitialisation-du-mot-de-passe) — Réinitialisation du mot de passe (`REQ-015`, `REQ-114`) : 7 cas, `15` à `19`, `64` et `70`
 - [`SPEC-AUTH-04`](../../../specs/comptes-profil.md#spec-auth-04--sécurité-des-identifiants) — Sécurité des identifiants (`REQ-114`) : 9 cas, `20` à `26`, `53` et `78`
 - [`SPEC-AUTH-05`](../../../specs/comptes-profil.md#spec-auth-05--consentement-et-politique-de-confidentialité) — Consentement et politique de confidentialité (`REQ-018`, `REQ-019`, `R-13`, `R-17`, contrainte 9) : 8 cas, `27` à `32`, `65` et `75`
@@ -14,7 +14,7 @@
 - [`SPEC-AUTH-10`](../../../specs/comptes-profil.md#spec-auth-10--suppression-du-compte) — Suppression du compte (`REQ-019`, `REQ-105`, contrainte 9) : 10 cas, `45` à `48`, `54`, `60`, `62`, `67`, `76` et `79`
 - [`SPEC-AUTH-11`](../../../specs/comptes-profil.md#spec-auth-11--changement-du-mot-de-passe-depuis-le-profil) — Changement du mot de passe depuis le profil (extension d'équipe hors CDC ; appui `REQ-114`) : 8 cas, `55` à `59`, `61`, `68` et `69`
 
-**Total :** 62 critères d'acceptation et 80 cas. Les cas `01` à `62` couvrent chacun un critère, avec la numérotation de la spec. Les cas `63` à `80` ont été ajoutés sans modifier la spec, qui n'évolue plus depuis le 01/12/2026. Chacun s'appuie sur un critère, un scénario, un cas limite ou une décision, indiqué dans le tableau. Les 80 fiches sont rédigées et à relire par l'équipe : 61 tests d'intégration, 15 de composant et 4 de bout en bout (`48`, `52`, `54` et `70`).
+**Total :** 62 critères d'acceptation et 81 cas. Les cas `01` à `62` couvrent chacun un critère, avec la numérotation de la spec. Les cas `63` à `81` ont été ajoutés sans modifier la spec, qui n'évolue plus depuis le 01/12/2026. Chacun s'appuie sur un critère, un scénario, un cas limite ou une décision, indiqué dans le tableau. Les 81 fiches sont rédigées et à relire par l'équipe : 62 tests d'intégration, 15 de composant et 4 de bout en bout (`48`, `52`, `54` et `70`).
 
 ---
 
@@ -104,6 +104,7 @@
 | 78 | CASE-AUTH-78.md | Mot de passe masqué par défaut ; seul l'utilisateur peut l'afficher avec le bouton 👁 | `SPEC-AUTH-04`, `AC-6`, `REQ-114` ; `P-16` (à valider par le client à la recette) |
 | 79 | CASE-AUTH-79.md | Compte administrateur : suppression en libre-service refusée, puis possible après le retrait du rôle | `SPEC-AUTH-10`, cas limite 4, `REQ-019` ; équipe ; `P-6` |
 | 80 | CASE-AUTH-80.md | Décimales du poids, de la taille et de la VMA saisies avec une virgule ou un point | `SPEC-AUTH-06`, cas limite 3, `REQ-016` ; `P-19` |
+| 81 | CASE-AUTH-81.md | Saisies piégées (mots de passe, adresses) à la connexion et à l'inscription : traitées comme des valeurs, aucune injection SQL | `SPEC-AUTH-01`, `SPEC-AUTH-02` ; équipe ; `ADR-002` |
 
 ---
 
