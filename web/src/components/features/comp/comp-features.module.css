@@ -46,3 +46,33 @@
   font-size: 0.9375rem;
   color: var(--ms-text);
 }
+
+.exits {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.primaryExit,
+.secondaryExit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.625rem 1.125rem;
+  border: 2px solid var(--ms-primary);
+  border-radius: var(--ms-radius);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+.primaryExit {
+  background-color: var(--ms-primary);
+  color: var(--ms-on-primary);
+}
+
+.secondaryExit {
+  background-color: var(--ms-surface);
+  color: var(--ms-text);
+}

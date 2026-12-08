@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 
-/** Chemin de la page d'accueil (choix de l'activité). */
+/** Chemin de l'accueil « Aujourd'hui » : le comparateur trail / pêche. */
 export const ROUTE_ACCUEIL = '/' as const;
 
 /** Chemin de l'écran de connexion. */
@@ -41,7 +41,7 @@ export const ROUTE_PECHE = '/peche' as const;
 /** Chemin paramétré de la fiche d'un spot de pêche. */
 export const ROUTE_SPOT = '/spots/:id' as const;
 
-/** Chemin de l'écran comparateur trail / pêche. */
+/** Ancien chemin du comparateur, renvoyé vers l'accueil. */
 export const ROUTE_COMPARATEUR = '/comparateur' as const;
 
 /** Chemin de l'écran profil et données personnelles. */

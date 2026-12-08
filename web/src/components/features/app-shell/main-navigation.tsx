@@ -9,7 +9,6 @@ import { NavLink } from 'react-router-dom';
 
 import {
   ROUTE_ACCUEIL,
-  ROUTE_COMPARATEUR,
   ROUTE_PECHE,
   ROUTE_PROFIL,
   ROUTE_TRAIL_RECHERCHE,
@@ -26,18 +25,19 @@ interface EntreeNavigation {
   readonly to: string;
   readonly label: string;
   readonly end?: boolean;
+  /** Nom accessible, s'il précise le libellé visible. */
+  readonly nomAccessible?: string;
 }
 
 const ENTREES_NAVIGATION: readonly EntreeNavigation[] = Object.freeze([
   Object.freeze({ to: ROUTE_ACCUEIL, label: "Aujourd'hui", end: true }),
   Object.freeze({ to: ROUTE_TRAIL_RECHERCHE, label: 'Trail' }),
   Object.freeze({ to: ROUTE_PECHE, label: 'Pêche' }),
-  Object.freeze({ to: ROUTE_COMPARATEUR, label: 'Comparer' }),
-  Object.freeze({ to: ROUTE_PROFIL, label: 'Profil' }),
+  Object.freeze({ to: ROUTE_PROFIL, label: 'Compte', nomAccessible: 'Compte et profil' }),
 ]);
 
 /**
- * Barre de navigation principale mobile-first vers les activités et le profil.
+ * Barre de navigation principale mobile-first vers l'accueil, les activités et le compte.
  *
  * @param props Propriétés de la navigation principale.
  * @returns Élément navigation JSX.
@@ -50,6 +50,7 @@ export function MainNavigation(props: MainNavigationProps = {}): JSX.Element {
           key={entree.to}
           to={entree.to}
           end={entree.end ?? false}
+          aria-label={entree.nomAccessible}
           className={({ isActive }) =>
             [styles.navLink, isActive ? styles.navLinkActive : undefined]
               .filter((value): value is string => Boolean(value))
