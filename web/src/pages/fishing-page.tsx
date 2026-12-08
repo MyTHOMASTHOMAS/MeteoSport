@@ -12,7 +12,6 @@ import { FreshnessNotice } from '../components/features/meteo/freshness-notice.j
 import { FishingSearchForm } from '../components/features/peche/fishing-search-form.js';
 import { FishingSpotCard } from '../components/features/peche/fishing-spot-card.js';
 import { AlertBanner } from '../components/ui/alert-banner.js';
-import { Card } from '../components/ui/card.js';
 import { EmptyState } from '../components/ui/empty-state.js';
 import { Loader } from '../components/ui/loader.js';
 import { construireRouteSpot } from '../constants/routes.constants.js';
@@ -34,9 +33,7 @@ function FishingPageContenu(props: {
         </p>
       </header>
 
-      <Card title="Rechercher des spots">
-        <FishingSearchForm />
-      </Card>
+      <FishingSearchForm />
 
       <CoastalRegulationNotice />
 

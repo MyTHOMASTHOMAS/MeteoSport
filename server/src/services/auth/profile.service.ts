@@ -22,6 +22,9 @@ import type {
 } from '@meteosport/shared/types/profile.types.js';
 
 import { trouverEntreeCatalogue } from '../../config/parameter-catalog.config.js';
+import { CLE_PALIERS_VMA, CLE_VMA_DEFAUT } from '../../config/parameter-catalog-entries.config.js';
+import type { PalierVma } from '../../config/parameter-catalog.config.js';
+import { calculerNiveauUtilisateur } from '../../domain/calc/index.js';
 import type {
   ConsentementStocke,
   DepotComptes,
@@ -34,6 +37,7 @@ import {
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
 } from '../../utils/app-error.utils.js';
+import type { ServiceParametres } from '../config/parameters.service.js';
 
 /**
  * Message de refus d'une saisie de forme sans consentement actif
@@ -57,6 +61,8 @@ export interface DependancesServiceProfil {
   readonly horloge: Horloge;
   /** Plages plausibles des quatre données de forme (défaut : catalogue). */
   readonly plagesPlausibles?: PlagesPlausibles;
+  /** Paliers de VMA et VMA par défaut ; sans lui, aucun niveau n'est déduit. */
+  readonly serviceParametres?: Pick<ServiceParametres, 'lireJeuCourant'>;
   /** Journaliseur structuré optionnel. */
   readonly journaliseur?: Journaliseur;
 }
@@ -175,13 +181,41 @@ function assemblerProfil(
 }
 
 /**
+ * Déduit le palier appliqué aux calculs de la VMA saisie, sinon de la VMA par
+ * défaut (`SPEC-CALC-02`, `R-17`).
+ *
+ * @param vma - VMA saisie, ou `null`.
+ * @param jeu - Jeu courant des paramètres.
+ * @returns Le libellé du palier, ou `undefined` sans paliers paramétrés.
+ */
+function deduireNiveau(
+  vma: number | null,
+  jeu: Readonly<Record<string, unknown>>,
+): Profil['niveauDeduit'] {
+  const paliers = jeu[CLE_PALIERS_VMA] as readonly PalierVma[] | undefined;
+  const vmaDefaut = jeu[CLE_VMA_DEFAUT] as number | undefined;
+  if (!paliers?.length || (vma === null && vmaDefaut === undefined)) {
+    return undefined;
+  }
+  const resultat = calculerNiveauUtilisateur({
+    profil: { vma },
+    parametres: { paliersVma: paliers, vmaDefaut },
+  });
+  const palier = paliers.find((p) => p.identifiant === resultat.niveau);
+  return {
+    libelle: palier?.libelle ?? resultat.niveau,
+    vmaParDefaut: resultat.estDefautVma,
+  };
+}
+
+/**
  * Crée le service du profil facultatif et du classement des sports.
  *
  * @param dependances - Dépôt, horloge, plages et journaliseur injectés.
  * @returns L'instance figée du service.
  */
 export function creerServiceProfil(dependances: DependancesServiceProfil): ServiceProfil {
-  const { depotComptes, horloge, plagesPlausibles, journaliseur } = dependances;
+  const { depotComptes, horloge, plagesPlausibles, serviceParametres, journaliseur } = dependances;
   const plages = plagesPlausibles ?? plagesPlausiblesParDefaut();
   const schemaMiseAJour = creerSchemaMiseAJourProfil(plages);
 
@@ -192,10 +226,11 @@ export function creerServiceProfil(dependances: DependancesServiceProfil): Servi
       depotComptes.lireConsentements(compteId),
     ]);
     const consentementActif = hasConsentementActif(consentements);
-    return Object.freeze({
-      ...assemblerProfil(profilForme, consentementActif, classementSports),
-      plages,
-    });
+    const profil = assemblerProfil(profilForme, consentementActif, classementSports);
+    const niveauDeduit = serviceParametres
+      ? deduireNiveau(profil.vma, await serviceParametres.lireJeuCourant())
+      : undefined;
+    return Object.freeze({ ...profil, plages, ...(niveauDeduit && { niveauDeduit }) });
   };
 
   const modifierProfil = async (compteId: string, demande: unknown): Promise<Profil> => {

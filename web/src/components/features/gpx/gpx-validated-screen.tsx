@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 import type { TraceValide } from '@meteosport/shared/types/gpx.types.js';
-import type { JSX } from 'react';
+import { type JSX, useState } from 'react';
 
 import { formaterInstant } from '../../../utils/reunion-datetime.utils.js';
 import { Button } from '../../ui/button.js';
@@ -44,6 +44,23 @@ function ContenuFichier(props: { readonly isAllerRetour: boolean }): JSX.Element
   );
 }
 
+/** Page d'aide statique : importer le fichier sur une montre. */
+function AideImport(props: { readonly onRetour: () => void }): JSX.Element {
+  return (
+    <FullScreen title="Importer sur ma montre" onClose={props.onRetour}>
+      <ol className={styles.puces}>
+        <li>Téléchargez le fichier .gpx tant que vous avez du réseau.</li>
+        <li>Ouvrez-le avec l'application de votre montre ou de votre GPS.</li>
+        <li>Synchronisez l'appareil et vérifiez que le tracé y apparaît avant de partir.</li>
+      </ol>
+      <p>La marche à suivre dépend du modèle : reportez-vous à sa notice.</p>
+      <Button type="button" variant="secondary" onClick={props.onRetour}>
+        Retour au tracé validé
+      </Button>
+    </FullScreen>
+  );
+}
+
 /**
  * Récapitulatif du tracé validé, en plein écran.
  *
@@ -53,6 +70,10 @@ function ContenuFichier(props: { readonly isAllerRetour: boolean }): JSX.Element
 export function GpxValidatedScreen(props: GpxValidatedScreenProps): JSX.Element {
   const { traceValide } = props;
   const isAllerRetour = traceValide.typeSortie === 'aller_retour';
+  const [isAideOuverte, setAideOuverte] = useState(false);
+  if (isAideOuverte) {
+    return <AideImport onRetour={() => setAideOuverte(false)} />;
+  }
   return (
     <FullScreen title="Tracé validé" onClose={props.onClose}>
       <div>
@@ -89,13 +110,9 @@ export function GpxValidatedScreen(props: GpxValidatedScreenProps): JSX.Element 
         Sans réseau sur le sentier, l'application ne fonctionne pas : votre montre suit ce fichier.
       </p>
 
-      <details>
-        <summary>Comment importer sur ma montre ?</summary>
-        <p>
-          Ouvrez le fichier .gpx avec l'application de votre montre, puis synchronisez-la avant de
-          partir. La marche à suivre dépend du modèle.
-        </p>
-      </details>
+      <Button type="button" variant="secondary" onClick={() => setAideOuverte(true)}>
+        Comment importer sur ma montre ?
+      </Button>
 
       <Button type="button" variant="secondary" onClick={props.onClose}>
         Retour à l'itinéraire

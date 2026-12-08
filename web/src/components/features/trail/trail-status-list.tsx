@@ -11,8 +11,7 @@ import type {
   Trajet,
   Troncon,
 } from '@meteosport/shared/types/itinerary.types.js';
-import type { JSX } from 'react';
-import { Link, useInRouterContext } from 'react-router-dom';
+import { type JSX, useState } from 'react';
 
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Badge, type BadgeTone } from '../../ui/badge.js';
@@ -21,10 +20,11 @@ import { formaterDistanceKm } from '../../../utils/distance-format.utils.js';
 import { formaterHeurePassage } from './itinerary-summary.helper.js';
 import styles from './trail-features.module.css';
 import { formaterDateReunion, normaliserSentier } from './trail-status-list.helper.js';
+import { TrailSheetPanel } from './trail-sheet-panel.js';
 
 /** Propriétés du composant {@link TrailStatusList}. */
 export interface TrailStatusListProps {
-  /** Chemin de la fiche d'un sentier : le nom devient un lien quand fourni. */
+  /** Chemin de la page d'un sentier : le nom ouvre sa fiche en panneau quand fourni. */
   readonly construireLienFiche?: (sentierId: string) => string;
   /** Liste canonique des sentiers d'un trajet. */
   readonly sentiers?: readonly (SentierItineraire | Readonly<Record<string, unknown>>)[];
@@ -36,19 +36,14 @@ export interface TrailStatusListProps {
   readonly etatsSentiers?: readonly Readonly<Record<string, unknown>>[];
 }
 
-function NomSentier(props: { readonly nom: string; readonly chemin?: string }): JSX.Element {
-  const inRouter = useInRouterContext();
-  if (!props.chemin) {
+function NomSentier(props: { readonly nom: string; readonly onOuvrir?: () => void }): JSX.Element {
+  if (!props.onOuvrir) {
     return <span className={styles.itemTitle}>{props.nom}</span>;
   }
-  return inRouter ? (
-    <Link to={props.chemin} className={styles.itemTitle}>
+  return (
+    <button type="button" className={styles.sheetButton} onClick={props.onOuvrir}>
       {props.nom}
-    </Link>
-  ) : (
-    <a href={props.chemin} className={styles.itemTitle}>
-      {props.nom}
-    </a>
+    </button>
   );
 }
 
@@ -93,6 +88,7 @@ function PassagesSentier(props: {
  * @returns Élément liste JSX, ou `null` si aucun sentier.
  */
 export function TrailStatusList(props: TrailStatusListProps): JSX.Element | null {
+  const [ouvert, setOuvert] = useState<string | null>(null);
   const trajetObj: Readonly<Record<string, unknown>> | null | undefined = props.trajetChoisi;
   const brut =
     props.etatsSentiers ??
@@ -117,6 +113,9 @@ export function TrailStatusList(props: TrailStatusListProps): JSX.Element | null
     normaliserSentier(item as Readonly<Record<string, unknown>>, idx),
   );
 
+  const sentierOuvert = items.find((item) => item.id === ouvert);
+  const { construireLienFiche } = props;
+
   return (
     <Card title="État des sentiers empruntés">
       <ul className={styles.list}>
@@ -131,7 +130,10 @@ export function TrailStatusList(props: TrailStatusListProps): JSX.Element | null
               data-sentier-id={item.id}
             >
               <div className={styles.itemHeader}>
-                <NomSentier nom={item.nom} chemin={props.construireLienFiche?.(item.id)} />
+                <NomSentier
+                  nom={item.nom}
+                  onOuvrir={construireLienFiche ? () => setOuvert(item.id) : undefined}
+                />
                 <Badge tone={tonBadgeEtat(item.etatCode)}>{item.libelleEtat}</Badge>
               </div>
 
@@ -165,6 +167,13 @@ export function TrailStatusList(props: TrailStatusListProps): JSX.Element | null
           );
         })}
       </ul>
+      {sentierOuvert && construireLienFiche ? (
+        <TrailSheetPanel
+          sentier={sentierOuvert}
+          cheminPage={construireLienFiche(sentierOuvert.id)}
+          onClose={() => setOuvert(null)}
+        />
+      ) : null}
     </Card>
   );
 }

@@ -150,7 +150,7 @@ describe("décisions de l'export GPX", () => {
     });
 
     await userEvent.click(
-      within(ecran).getByRole("button", { name: "Confirmer et valider" }),
+      within(ecran).getByRole("button", { name: "Je confirme" }),
     );
 
     await screen.findByRole("dialog", { name: "Tracé validé" });

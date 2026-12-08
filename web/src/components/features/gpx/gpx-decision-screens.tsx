@@ -92,7 +92,7 @@ export function GpxConfirmationScreen(props: GpxConfirmationScreenProps): JSX.El
             isDisabled={props.isEnCours}
             onClick={props.onConfirmer}
           >
-            Confirmer et valider
+            Je confirme
           </Button>
         </div>
       </div>

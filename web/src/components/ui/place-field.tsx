@@ -5,11 +5,10 @@
  *
  * @packageDocumentation
  */
-import {
-  COMMUNES_REUNION,
-  EMPRISE_REUNION,
-} from '@meteosport/shared/constants/territory.constants.js';
+import { COMMUNES_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 import { type JSX, useState } from 'react';
+
+import { demanderPosition, type EchecPosition } from '../../utils/current-position.utils.js';
 
 import { Button } from './button.js';
 import { SelectField, type SelectOption } from './select-field.js';
@@ -35,14 +34,11 @@ function lieuDeCommune(nom: string): LieuDepart {
   return { libelle: commune.nom, latitude: commune.latitude, longitude: commune.longitude };
 }
 
-function estDansLIle(latitude: number, longitude: number): boolean {
-  return (
-    latitude >= EMPRISE_REUNION.sud &&
-    latitude <= EMPRISE_REUNION.nord &&
-    longitude >= EMPRISE_REUNION.ouest &&
-    longitude <= EMPRISE_REUNION.est
-  );
-}
+const MESSAGES_ECHEC: Readonly<Record<EchecPosition, string>> = Object.freeze({
+  sans_appareil: 'Position indisponible sur cet appareil.',
+  refusee: 'Position indisponible : choisissez une commune.',
+  hors_ile: 'Votre position est hors de La Réunion.',
+});
 
 /** Propriétés du composant {@link PlaceField}. */
 export interface PlaceFieldProps {
@@ -68,23 +64,9 @@ export function PlaceField(props: PlaceFieldProps): JSX.Element {
 
   function choisirPosition(): void {
     setErreur(undefined);
-    if (!navigator.geolocation) {
-      setErreur('Position indisponible sur cet appareil.');
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        if (!estDansLIle(coords.latitude, coords.longitude)) {
-          setErreur('Votre position est hors de La Réunion.');
-          return;
-        }
-        props.onChange({
-          libelle: LIBELLE_MA_POSITION,
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-        });
-      },
-      () => setErreur('Position indisponible : choisissez une commune.'),
+    demanderPosition(
+      (position) => props.onChange({ libelle: LIBELLE_MA_POSITION, ...position }),
+      (echec) => setErreur(MESSAGES_ECHEC[echec]),
     );
   }
 

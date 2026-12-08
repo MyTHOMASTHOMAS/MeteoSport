@@ -31,6 +31,10 @@ import { BlockingConstraintsPanel } from '../components/features/trail/blocking-
 import { FullScreenMap } from '../components/features/trail/full-screen-map.js';
 import { ItinerarySummary } from '../components/features/trail/itinerary-summary.js';
 import { TrailMap } from '../components/features/trail/trail-map.js';
+import {
+  LIBELLE_POINT_CHOISI,
+  type PointCriteres,
+} from '../components/features/trail/trail-search-form.helper.js';
 import { TrailStatusList } from '../components/features/trail/trail-status-list.js';
 import { AlertBanner } from '../components/ui/alert-banner.js';
 import { Button } from '../components/ui/button.js';
@@ -383,10 +387,12 @@ function EnTete(props: {
   readonly inRouter: boolean;
 }): JSX.Element {
   const criteres = props.criteres as {
-    readonly depart?: { readonly nom?: string };
-    readonly arrivee?: { readonly nom?: string };
+    readonly depart?: PointCriteres;
+    readonly arrivee?: PointCriteres;
   } | null;
-  const lieux = [criteres?.depart?.nom, criteres?.arrivee?.nom].filter(Boolean);
+  const lieux = [criteres?.depart, criteres?.arrivee]
+    .map((point) => point && (point.nom ?? (point.latitude && LIBELLE_POINT_CHOISI)))
+    .filter(Boolean);
   const heure = formaterHeurePassage(props.trajet?.resultats?.temps?.heureDepart ?? null);
   const sortie =
     props.trajet?.typeSortie === TYPE_SORTIE_ALLER_RETOUR ? 'aller-retour' : 'aller simple';

@@ -8,6 +8,7 @@ import { type FormEvent, type JSX, useId, useState } from 'react';
 
 import { LABEL_SESSION_EXPIREE } from '../../../constants/labels.constants.js';
 import {
+  MOTIF_MOT_DE_PASSE_MODIFIE,
   MOTIF_SESSION_EXPIREE,
   ROUTE_INSCRIPTION,
   ROUTE_REINITIALISATION_DEMANDE,
@@ -73,9 +74,11 @@ export function LoginForm(props: LoginFormProps = {}): JSX.Element {
       {props.motifRedirection === MOTIF_SESSION_EXPIREE ? (
         <AlertBanner tone="warning">{LABEL_SESSION_EXPIREE}</AlertBanner>
       ) : null}
-      {erreurAffichee ? <AlertBanner tone="danger">{erreurAffichee}</AlertBanner> : null}
+      {props.motifRedirection === MOTIF_MOT_DE_PASSE_MODIFIE ? (
+        <AlertBanner tone="success">Mot de passe modifié, connectez-vous.</AlertBanner>
+      ) : null}
       <TextField
-        label="Identifiant (e-mail)"
+        label="Adresse électronique"
         name="identifiant"
         type="email"
         value={identifiant}
@@ -108,10 +111,7 @@ export function LoginForm(props: LoginFormProps = {}): JSX.Element {
           </button>
         </div>
       </div>
-      <Button type="submit" variant="primary" isFullWidth isDisabled={isEnCours}>
-        Se connecter
-      </Button>
-      <div className={styles.links}>
+      <p className={styles.forgotten}>
         <a
           href={ROUTE_REINITIALISATION_DEMANDE}
           onClick={(event) => {
@@ -121,8 +121,15 @@ export function LoginForm(props: LoginFormProps = {}): JSX.Element {
             }
           }}
         >
-          Mot de passe oublié ?
+          Mot de passe oublié
         </a>
+      </p>
+      {erreurAffichee ? <AlertBanner tone="danger">{erreurAffichee}</AlertBanner> : null}
+      <Button type="submit" variant="primary" isFullWidth isDisabled={isEnCours}>
+        Se connecter
+      </Button>
+      <div className={styles.links}>
+        <span>Pas encore de compte ?</span>
         <a
           href={ROUTE_INSCRIPTION}
           onClick={(event) => {
@@ -132,7 +139,7 @@ export function LoginForm(props: LoginFormProps = {}): JSX.Element {
             }
           }}
         >
-          Créer un compte (inscription)
+          Créer un compte
         </a>
       </div>
     </form>

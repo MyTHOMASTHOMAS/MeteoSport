@@ -117,6 +117,17 @@ function ValeurEnregistree(props: { readonly valeur: number | null }): JSX.Eleme
   );
 }
 
+/** Palier appliqué aux calculs, avec la mention de la valeur par défaut. */
+function NiveauDeduit(props: { readonly niveau: Profil['niveauDeduit'] }): JSX.Element | null {
+  if (!props.niveau) return null;
+  const { libelle, vmaParDefaut } = props.niveau;
+  return (
+    <p className={styles.readonlyValue}>
+      Niveau déduit : palier « {libelle} »{vmaParDefaut ? ' (VMA par défaut)' : ''}
+    </p>
+  );
+}
+
 function lireOrigineChamp(profil: Profil | null, champ: ChampForme): 'saisie' | 'par défaut' {
   if (!profil) {
     return 'par défaut';
@@ -217,6 +228,8 @@ export function ProfileForm(props: ProfileFormProps = {}): JSX.Element {
             );
           })
         : null}
+
+      <NiveauDeduit niveau={profil?.niveauDeduit} />
 
       <div className={styles.actions}>
         {consentementActif ? (

@@ -65,6 +65,9 @@ export const PARAM_MOTIF_REDIRECTION = 'motif' as const;
 /** Valeur du paramètre de redirection lorsque la session a expiré. */
 export const MOTIF_SESSION_EXPIREE = 'session_expiree' as const;
 
+/** Valeur du paramètre de redirection après réinitialisation du mot de passe. */
+export const MOTIF_MOT_DE_PASSE_MODIFIE = 'mot_de_passe_modifie' as const;
+
 /** Nom du paramètre d'URL activant le mode bienvenue après inscription. */
 export const PARAM_BIENVENUE = 'bienvenue' as const;
 
