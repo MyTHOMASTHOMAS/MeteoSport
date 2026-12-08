@@ -7,6 +7,7 @@
 import type { AlerteAffichee } from '@meteosport/shared/types/referential.types.js';
 import type { JSX } from 'react';
 
+import { formaterInstant } from '../../../utils/reunion-datetime.utils.js';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import styles from './alerts-features.module.css';
 
@@ -37,8 +38,10 @@ export function ActiveAlerts(props: ActiveAlertsProps): JSX.Element | null {
             <AlertBanner tone="warning" title={props.titre ?? 'Alerte en cours'}>
               <p>{alerte.contenu}</p>
               <p className={styles.alertDate}>
-                Début : {alerte.debut}
-                {alerte.expireLe ? ` · Fin prévue : ${alerte.expireLe}` : ''}
+                Début : {formaterInstant(alerte.debut)}
+                {alerte.expireLe
+                  ? ` · Fin prévue : ${formaterInstant(alerte.expireLe)}`
+                  : ' · Sans limite (jusqu’au retrait)'}
               </p>
             </AlertBanner>
           </li>

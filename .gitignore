@@ -14,6 +14,7 @@ test-results/
 .agents/docs
 # Rendus PlantUML (seules les sources .puml sont versionnées)
 *.svg
+!web/public/icons/*.svg
 .local/
 # Sorties d'outils locaux : Playwright MCP, graphify, exports de session
 .playwright-mcp/

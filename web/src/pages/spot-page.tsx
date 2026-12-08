@@ -11,11 +11,12 @@ import { Link, useInRouterContext, useParams } from 'react-router-dom';
 import { ActiveAlerts } from '../components/features/alerts/active-alerts.js';
 import { CoastalRegulationNotice } from '../components/features/alerts/coastal-regulation-notice.js';
 import { SpotForecast } from '../components/features/peche/spot-forecast.js';
+import { SlotConditions, SpotLocation } from '../components/features/peche/spot-overview.js';
 import { AlertBanner } from '../components/ui/alert-banner.js';
 import { Button } from '../components/ui/button.js';
-import { Card } from '../components/ui/card.js';
 import { Loader } from '../components/ui/loader.js';
 import { ROUTE_PECHE } from '../constants/routes.constants.js';
+import { useFishing } from '../hooks/use-fishing.hook.js';
 import { useSpotPage } from '../hooks/use-spot-page.hook.js';
 import styles from './pages.module.css';
 
@@ -28,6 +29,7 @@ export interface SpotPageProps {
 function SpotPageContenu(props: { readonly spotId?: string }): JSX.Element {
   const inRouter = useInRouterContext();
   const { etat, recharger } = useSpotPage(props.spotId);
+  const { demande, recommandation } = useFishing();
 
   if (etat.statut === 'chargement') {
     return <Loader label="Chargement de la fiche spot..." />;
@@ -53,6 +55,7 @@ function SpotPageContenu(props: { readonly spotId?: string }): JSX.Element {
   }
 
   const donnees = etat.donnees;
+  const recommande = recommandation?.spots.find((spot) => spot.id === donnees.id) ?? null;
 
   return (
     <section className={styles.page} aria-label={`Spot ${donnees.nom}`} data-testid="spot-page">
@@ -63,6 +66,8 @@ function SpotPageContenu(props: { readonly spotId?: string }): JSX.Element {
         ) : null}
       </header>
 
+      <ActiveAlerts alertes={donnees.alertes} titre="Alertes en cours" />
+
       {donnees.invitationReglementationLocale ? (
         <AlertBanner tone="info" title="Réglementation locale">
           {donnees.invitationReglementationLocale}
@@ -71,13 +76,20 @@ function SpotPageContenu(props: { readonly spotId?: string }): JSX.Element {
         <CoastalRegulationNotice />
       )}
 
-      <ActiveAlerts alertes={donnees.alertes} titre="Alertes en cours" />
+      <SpotLocation
+        nom={donnees.nom}
+        position={donnees.position}
+        distanceKm={recommande?.distanceKm ?? null}
+        depart={demande?.depart.libelle ?? null}
+      />
 
-      <Card title="Localisation du spot">
-        <p className={styles.statusMessage}>
-          Position : {donnees.position.lat}, {donnees.position.lon}
-        </p>
-      </Card>
+      {recommandation && recommande ? (
+        <SlotConditions
+          spot={recommande}
+          debutIso={recommandation.creneau.debutIso}
+          finIso={recommandation.creneau.finIso}
+        />
+      ) : null}
 
       <SpotForecast previsions={donnees.previsions} />
 
