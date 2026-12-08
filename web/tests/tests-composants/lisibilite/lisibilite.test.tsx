@@ -69,7 +69,7 @@ describe("valeurs affichées", () => {
     expect(container.textContent).toContain("pour l'âge, la VMA.");
   });
 
-  it("arrondit le score et n'écrit « (estimation) » qu'une fois", () => {
+  it("n'affiche pas de score et n'écrit « (estimation) » qu'une fois", () => {
     const { container } = render(
       <MemoryRouter>
         <FishingSpotCard
@@ -102,7 +102,9 @@ describe("valeurs affichées", () => {
       </MemoryRouter>,
     );
 
-    expect(container.textContent).toContain("Score : 35/100");
+    // `ECR-PECHE-02` : le rang et les critères expliquent, aucun score chiffré.
+    expect(container.textContent).not.toMatch(/score|\/100/i);
+    expect(container.textContent).toContain("Meilleures conditions");
     expect(container.textContent?.match(/\(estimation\)/g)).toHaveLength(1);
   });
 });

@@ -38,6 +38,8 @@
 
 .navLink {
   display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
   align-items: center;
   justify-content: center;
   min-height: 48px;

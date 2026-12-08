@@ -80,6 +80,7 @@ function normaliserProfil(profil: Profil | null, isConsentementActif: boolean): 
     classementSports: Array.isArray(profil.classementSports)
       ? profil.classementSports
       : ['trail', 'peche'],
+    plages: profil.plages,
   };
 }
 

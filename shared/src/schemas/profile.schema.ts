@@ -183,6 +183,8 @@ export const schemaProfil = schemaValeursForme
     consentementActif: z.boolean(),
     defautsAppliques: z.array(schemaChampForme),
     classementSports: schemaClassementSports,
+    /** Plages acceptées en vigueur, affichées sous les champs (`ECR-CPT-04`). */
+    plages: schemaPlagesPlausibles.optional(),
   })
   .refine(
     (profil) =>

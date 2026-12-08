@@ -13,6 +13,7 @@ import { InstallButton } from '../components/features/app-shell/install-button.j
 import { MainNavigation } from '../components/features/app-shell/main-navigation.js';
 import { ROUTE_ACCUEIL, ROUTE_MENTIONS_LEGALES } from '../constants/routes.constants.js';
 import { useDisplaySettings } from '../hooks/use-display-settings.hook.js';
+import { BrandMark } from '../components/ui/brand-mark.js';
 import styles from './layouts.module.css';
 
 /** Propriétés du composant {@link MainLayout}. */
@@ -64,6 +65,7 @@ export function MainLayout(props: MainLayoutProps = {}): JSX.Element {
     <div className={styles.shell}>
       <header className={styles.header}>
         <Link to={ROUTE_ACCUEIL} className={styles.brand}>
+          <BrandMark />
           MeteoSport
         </Link>
         <InstallButton />

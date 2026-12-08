@@ -64,6 +64,33 @@ afterEach(() => {
 });
 
 describe("Compte (ECR-CPT-05)", () => {
+  it("garde les plages acceptées reçues du serveur", async () => {
+    vi.stubGlobal("fetch", (entree: string) =>
+      Promise.resolve(
+        json(
+          entree.includes("/api/moi/consentement")
+            ? creerConsentement("accorde")
+            : {
+                ...creerProfil({ consentementActif: true }),
+                plages: {
+                  age: { basse: 15, haute: 100 },
+                  poids: { basse: 30, haute: 250 },
+                  taille: { basse: 120, haute: 230 },
+                  vma: { basse: 6, haute: 25 },
+                },
+              },
+        ),
+      ),
+    );
+    ouvrirProfil();
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Âge (ans)")).toHaveAccessibleDescription(
+        "De 15 à 100 ans",
+      ),
+    );
+  });
+
   it("demande confirmation avant de retirer le consentement", async () => {
     const user = userEvent.setup();
     ouvrirProfil();
