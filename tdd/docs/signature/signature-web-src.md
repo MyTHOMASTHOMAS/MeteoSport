@@ -104,7 +104,7 @@ web/src/
 | WEB-PG-005 | web/src/pages/legal-page.tsx | Conditions d'utilisation et politique de confidentialité, affichées par `legal-documents` (`WEB-FT-040`). |
 | WEB-PG-006 | web/src/pages/home-page.tsx | Accueil connecté « Aujourd'hui » (`ECR-TRANS-01`) : comparateur trail / pêche du jour même. |
 | WEB-PG-007 | web/src/pages/trail-search-page.tsx | Écran de recherche trail (départ → arrivée, ou par distance ou niveau). |
-| WEB-PG-008 | web/src/pages/trail-result-page.tsx | Résultat d'une recherche : carte, itinéraire, état des sentiers, météo au passage, prévisions 3 jours des zones de l'itinéraire (`WEB-FT-023`, `WEB-HK-011`), verdict, quantités, équipement, points d'eau, alertes, export GPX. |
+| WEB-PG-008 | web/src/pages/trail-result-page.tsx | Résultat d'une recherche : carte, itinéraire, état des sentiers, météo au passage, prévisions 3 jours des zones de l'itinéraire (`WEB-FT-023`, `WEB-HK-011`), verdict, quantités, équipement, points d'eau, alertes, export GPX ; onglets choisi / conseillé, retour aux critères et validation fixée en bas (`ECR-TRAIL-03`). |
 | WEB-PG-009 | web/src/pages/advised-route-page.tsx | Trajet conseillé sur le panel pilote, avec son explication et son export GPX. |
 | WEB-PG-010 | web/src/pages/trail-page.tsx | Page d'un sentier : cotation, état, points d'eau, alertes en cours. |
 | WEB-PG-011 | web/src/pages/fishing-page.tsx | Saisie du créneau et recommandation des spots. |

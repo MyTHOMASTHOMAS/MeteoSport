@@ -21,6 +21,8 @@ import styles from './gpx-features.module.css';
 export interface GpxExportPanelProps {
   /** Type du tracé actuellement affiché à valider et exporter. */
   readonly typeTrajet: TypeTrajet;
+  /** Fixe le panneau en bas de l'écran, sans carte (`ECR-TRAIL-03`). */
+  readonly isCollant?: boolean;
 }
 
 function renderSentiersRappeles(
@@ -83,57 +85,62 @@ function renderRappelConfirmation(
  */
 export function GpxExportPanel(props: GpxExportPanelProps): JSX.Element {
   const gpx = useGpxExport();
+  const traceValide = gpx.traceValide?.type === props.typeTrajet ? gpx.traceValide : null;
 
-  return (
-    <Card title="Export GPX">
-      <div className={styles.section} data-testid="gpx-export-panel">
-        {gpx.erreur ? <AlertBanner tone="danger">{gpx.erreur}</AlertBanner> : null}
+  const contenu = (
+    <div className={styles.section} data-testid="gpx-export-panel">
+      {gpx.erreur ? <AlertBanner tone="danger">{gpx.erreur}</AlertBanner> : null}
 
-        {gpx.avertissements.map((avert, idx) => (
-          <AlertBanner key={`gpx-avert-${idx}`} tone="warning">
-            {avert}
-          </AlertBanner>
-        ))}
+      {gpx.avertissements.map((avert, idx) => (
+        <AlertBanner key={`gpx-avert-${idx}`} tone="warning">
+          {avert}
+        </AlertBanner>
+      ))}
 
-        {gpx.rappelConfirmation
-          ? renderRappelConfirmation(
-              gpx.rappelConfirmation,
-              gpx.isValidationEnCours,
-              () => void gpx.valider(props.typeTrajet, true),
-              gpx.annulerValidation,
-            )
-          : null}
+      {gpx.rappelConfirmation
+        ? renderRappelConfirmation(
+            gpx.rappelConfirmation,
+            gpx.isValidationEnCours,
+            () => void gpx.valider(props.typeTrajet, true),
+            gpx.annulerValidation,
+          )
+        : null}
 
-        {gpx.traceValide ? (
-          <p className={styles.metaText}>Tracé validé : {gpx.traceValide.nomParcours}</p>
-        ) : null}
+      {traceValide ? (
+        <p className={styles.metaText}>Tracé validé : {traceValide.nomParcours}</p>
+      ) : null}
 
-        <div className={styles.actions}>
-          {!gpx.estTraceValide ? (
-            <Button
-              type="button"
-              variant="primary"
-              isDisabled={gpx.isValidationEnCours}
-              onClick={() => void gpx.valider(props.typeTrajet, false)}
-            >
-              Valider le tracé
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="primary"
-              isDisabled={gpx.isTelechargementEnCours}
-              onClick={() => void gpx.telecharger(gpx.rappelConfirmation !== null)}
-            >
-              Télécharger le fichier .gpx
-            </Button>
-          )}
-        </div>
-
-        {gpx.trajetConseilleRecalcule ? (
-          <AdvisedRouteCard trajetConseille={gpx.trajetConseilleRecalcule} />
-        ) : null}
+      <div className={styles.actions}>
+        {traceValide === null ? (
+          <Button
+            type="button"
+            variant="primary"
+            isDisabled={gpx.isValidationEnCours}
+            onClick={() => void gpx.valider(props.typeTrajet, false)}
+          >
+            Valider le tracé
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="primary"
+            isDisabled={gpx.isTelechargementEnCours}
+            onClick={() => void gpx.telecharger(gpx.rappelConfirmation !== null)}
+          >
+            Télécharger le fichier .gpx
+          </Button>
+        )}
       </div>
-    </Card>
+
+      {gpx.trajetConseilleRecalcule ? (
+        <AdvisedRouteCard trajetConseille={gpx.trajetConseilleRecalcule} />
+      ) : null}
+    </div>
+  );
+
+  return props.isCollant ? (
+    <div className={styles.collant}>{contenu}</div>
+  ) : (
+    <Card title="Export GPX">{contenu}</Card>
   );
 }

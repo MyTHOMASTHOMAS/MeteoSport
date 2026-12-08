@@ -119,6 +119,30 @@ function validerDenivele(brute: string): string | undefined {
   return undefined;
 }
 
+/** Critères de la dernière recherche, repris au retour par « Modifier ». */
+function saisiesInitiales(criteres: unknown): {
+  readonly depart: string;
+  readonly arrivee: string;
+  readonly typeSortie: TypeSortie;
+  readonly denivele: string;
+  readonly difficulteMaximale: string;
+} {
+  const c = (criteres ?? {}) as {
+    readonly depart?: { readonly nom?: string };
+    readonly arrivee?: { readonly nom?: string };
+    readonly typeSortie?: TypeSortie;
+    readonly deniveleAccepte?: number;
+    readonly difficulteMaximale?: string | null;
+  };
+  return {
+    depart: c.depart?.nom ?? '',
+    arrivee: c.arrivee?.nom ?? '',
+    typeSortie: c.typeSortie ?? TYPE_SORTIE_ALLER_SIMPLE,
+    denivele: c.deniveleAccepte === undefined ? '' : String(c.deniveleAccepte),
+    difficulteMaximale: c.difficulteMaximale ?? '',
+  };
+}
+
 /**
  * Formulaire de recherche d'itinéraire trail du jour même (`depart` -> `arrivee`).
  *
@@ -126,15 +150,16 @@ function validerDenivele(brute: string): string | undefined {
  * @returns Élément formulaire JSX.
  */
 export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
-  const { rechercher, isChargement, erreur } = useTrailSearch();
+  const { rechercher, isChargement, erreur, criteres } = useTrailSearch();
+  const [initial] = useState(() => saisiesInitiales(criteres));
   const [instantOuverture] = useState<Date>(() => new Date());
-  const [depart, setDepart] = useState('');
-  const [arrivee, setArrivee] = useState('');
+  const [depart, setDepart] = useState(initial.depart);
+  const [arrivee, setArrivee] = useState(initial.arrivee);
   const [heureDepart, setHeureDepart] = useState(() => heureReunion(instantOuverture));
   const [heureModifiee, setHeureModifiee] = useState(false);
-  const [typeSortie, setTypeSortie] = useState<TypeSortie>(TYPE_SORTIE_ALLER_SIMPLE);
-  const [denivele, setDenivele] = useState('');
-  const [difficulteMaximale, setDifficulteMaximale] = useState('');
+  const [typeSortie, setTypeSortie] = useState<TypeSortie>(initial.typeSortie);
+  const [denivele, setDenivele] = useState(initial.denivele);
+  const [difficulteMaximale, setDifficulteMaximale] = useState(initial.difficulteMaximale);
   const [erreurs, setErreurs] = useState<ErreursFormulaireRecherche>({});
 
   function handleHeureChange(valeur: string): void {

@@ -1,17 +1,24 @@
 /**
  * [WEB-FT-014] Liste des états de chaque sentier emprunté avec date en heure
  * de La Réunion, forçage éventuel (sans auteur ni motif, `R-08`), règles
- * déclenchées / non évaluables et alertes (`SPEC-TRAIL-05`).
+ * déclenchées / non évaluables, alertes (`SPEC-TRAIL-05`) et passages sur le
+ * sentier dans l'ordre du parcours (`ECR-TRAIL-03`).
  *
  * @packageDocumentation
  */
-import type { SentierItineraire, Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type {
+  SentierItineraire,
+  Trajet,
+  Troncon,
+} from '@meteosport/shared/types/itinerary.types.js';
 import type { JSX } from 'react';
 import { Link, useInRouterContext } from 'react-router-dom';
 
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Badge, type BadgeTone } from '../../ui/badge.js';
 import { Card } from '../../ui/card.js';
+import { formaterDistanceKm } from '../../../utils/distance-format.utils.js';
+import { formaterHeurePassage } from './itinerary-summary.helper.js';
 import styles from './trail-features.module.css';
 import { formaterDateReunion, normaliserSentier } from './trail-status-list.helper.js';
 
@@ -55,6 +62,30 @@ function tonBadgeEtat(etatCode: string): BadgeTone {
   return 'warning';
 }
 
+/** Passages d'un sentier : sens, heure et longueur de chaque tronçon. */
+function PassagesSentier(props: {
+  readonly troncons: readonly Troncon[];
+  readonly sentierId: string;
+}): JSX.Element | null {
+  const passages = props.troncons.filter((troncon) => troncon.sentierId === props.sentierId);
+  if (passages.length === 0) {
+    return null;
+  }
+  return (
+    <ul className={styles.list} aria-label="Passages">
+      {passages.map((troncon) => {
+        const heure = formaterHeurePassage(troncon.heurePassage);
+        return (
+          <li key={`${troncon.ordre}-${troncon.sens}`} className={styles.metaText}>
+            {troncon.sens}
+            {heure ? ` à ${heure}` : ''} · {formaterDistanceKm(troncon.longueurM, 2)}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /**
  * Liste des états des sentiers empruntés avec dates et alertes.
  *
@@ -78,6 +109,9 @@ export function TrailStatusList(props: TrailStatusListProps): JSX.Element | null
   if (brut.length === 0) {
     return null;
   }
+  const troncons = Array.isArray(trajetObj?.troncons)
+    ? (trajetObj.troncons as readonly Troncon[])
+    : [];
 
   const items = brut.map((item, idx) =>
     normaliserSentier(item as Readonly<Record<string, unknown>>, idx),
@@ -113,6 +147,8 @@ export function TrailStatusList(props: TrailStatusListProps): JSX.Element | null
                   {dateForcage ? ` depuis le ${dateForcage}` : ''}
                 </p>
               ) : null}
+
+              <PassagesSentier troncons={troncons} sentierId={item.id} />
 
               {item.textesAlertes.map((alerte, idx) => (
                 <AlertBanner key={`alerte-${item.id}-${idx}`} tone="danger">

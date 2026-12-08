@@ -124,3 +124,9 @@
   font-size: 0.875rem;
   color: var(--ms-danger);
 }
+
+.hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ms-text-muted);
+}

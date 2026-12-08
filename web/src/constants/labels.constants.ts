@@ -88,6 +88,9 @@ export const LABEL_DERNIERE_DONNEE = 'Dernière donnée connue :' as const;
 /** Libellé du bouton d'installation sur l'écran d'accueil (`REQ-101`). */
 export const LABEL_INSTALLER_APP = "Installer l'application" as const;
 
+/** Aide sous un champ de nouveau mot de passe (`SPEC-AUTH-04`). */
+export const AIDE_LONGUEUR_MOT_DE_PASSE = '8 caractères minimum' as const;
+
 /** Aide d'installation pour Safari iOS (pas d'événement `beforeinstallprompt`). */
 export const MESSAGE_AIDE_INSTALLATION_IOS =
   "Sur iPhone ou iPad, touchez le bouton Partager puis « Sur l'écran d'accueil » pour installer MeteoSport." as const;
