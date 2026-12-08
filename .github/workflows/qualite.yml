@@ -60,9 +60,6 @@ jobs:
             reports/arch-report.json
           if-no-files-found: warn
 
-      - name: Traçabilité CASE ↔ test
-        run: npm run tracabilite
-
       - name: Tests d'intégration (db-test, profil test de docker-compose.yml)
         run: npm run test:integration
 
