@@ -39,6 +39,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -195,7 +196,7 @@ function tenterTrajetChoisi(
       graphe,
       ...criteresBase(options),
     }),
-  ) as TrajetChoisi | null | undefined;
+  );
 }
 
 function diagnostiquer(
@@ -217,10 +218,8 @@ function diagnostiquer(
   return resultat;
 }
 
-function codesContraintes(
-  resultat: ResultatContraintesBloquantes,
-): string[] {
-  const o = resultat as Record<string, unknown>;
+function codesContraintes(resultat: ResultatContraintesBloquantes): string[] {
+  const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
     o.blockingConstraints ??
@@ -229,7 +228,7 @@ function codesContraintes(
   return liste.map((c) => {
     if (typeof c === "string") return c;
     const co = c as Record<string, unknown>;
-    return String(
+    return enTexte(
       co.code ??
         co.contrainte ??
         co.type ??
@@ -243,7 +242,7 @@ function codesContraintes(
 function deniveleMinimalNecessaireM(
   resultat: ResultatContraintesBloquantes,
 ): number | null | undefined {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if (typeof o.deniveleMinimalNecessaireM === "number") {
     return o.deniveleMinimalNecessaireM;
   }
@@ -252,9 +251,10 @@ function deniveleMinimalNecessaireM(
   }
   if (typeof o.deniveleMinimalM === "number") return o.deniveleMinimalM;
 
-  const liste = (o.contraintes ??
-    o.contraintesBloquantes ??
-    []) as Record<string, unknown>[];
+  const liste = (o.contraintes ?? o.contraintesBloquantes ?? []) as Record<
+    string,
+    unknown
+  >[];
   for (const c of liste) {
     if (typeof c?.deniveleMinimalNecessaireM === "number") {
       return c.deniveleMinimalNecessaireM;
@@ -267,10 +267,8 @@ function deniveleMinimalNecessaireM(
   return undefined;
 }
 
-function champParcoursProche(
-  resultat: ResultatContraintesBloquantes,
-): unknown {
-  const o = resultat as Record<string, unknown>;
+function champParcoursProche(resultat: ResultatContraintesBloquantes): unknown {
+  const o = resultat as unknown as Record<string, unknown>;
   if ("parcoursProche" in o) return o.parcoursProche;
   if ("parcours_proche" in o) return o.parcours_proche;
   if ("proche" in o) return o.proche;
@@ -282,12 +280,12 @@ function champParcoursProche(
 function indiqueAucunParcoursProche(
   resultat: ResultatContraintesBloquantes,
 ): boolean {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if (o.aucunParcoursProche === true) return true;
   if (o.parcoursProcheTrouve === false) return true;
   if (o.parcoursProcheAbsent === true) return true;
 
-  const msg = String(
+  const msg = enTexte(
     o.messageParcoursProche ??
       o.messageAucunParcoursProche ??
       o.message ??
@@ -296,7 +294,7 @@ function indiqueAucunParcoursProche(
   ).toLowerCase();
   if (
     msg.includes("aucun parcours proche") ||
-    msg.includes("parcours proche") && msg.includes("trouv")
+    (msg.includes("parcours proche") && msg.includes("trouv"))
   ) {
     return true;
   }
@@ -306,19 +304,19 @@ function indiqueAucunParcoursProche(
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  const o = passage as unknown as Record<string, unknown>;
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "passages").toBe(true);
   return passages.map(idSentier);
 }
 
 function extraitTraces(resultat: ResultatContraintesBloquantes): unknown[] {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const candidats = [
     o.trajetChoisi,
     o.trajet_choisi,
@@ -336,7 +334,7 @@ function extraitTraces(resultat: ResultatContraintesBloquantes): unknown[] {
   return candidats.filter((c) => {
     if (c == null) return false;
     if (Array.isArray(c)) return c.length > 0;
-    if (typeof c === "object") return Object.keys(c as object).length > 0;
+    if (typeof c === "object") return Object.keys(c).length > 0;
     return true;
   });
 }
@@ -353,8 +351,7 @@ function assertAucunTraceNiParcoursProche(
   const proche = champParcoursProche(diagnostic);
   expect(
     proche == null ||
-      (typeof proche === "object" &&
-        Object.keys(proche as object).length === 0),
+      (typeof proche === "object" && Object.keys(proche).length === 0),
     `${libelle} : pas de parcours proche`,
   ).toBe(true);
 
@@ -380,8 +377,7 @@ describe("CASE-TRAIL-13 — aucun parcours proche, aucun tracé", () => {
     const trajet1 = tenterTrajetChoisi(graphe1, opts1);
     expect(
       trajet1 == null ||
-        (typeof trajet1 === "object" &&
-          idsSentiersOrdre(trajet1 as TrajetChoisi).length === 0),
+        (typeof trajet1 === "object" && idsSentiersOrdre(trajet1).length === 0),
       "recherche 1 : aucun trajet choisi",
     ).toBe(true);
 
@@ -406,8 +402,7 @@ describe("CASE-TRAIL-13 — aucun parcours proche, aucun tracé", () => {
     const trajet2 = tenterTrajetChoisi(graphe2, opts2);
     expect(
       trajet2 == null ||
-        (typeof trajet2 === "object" &&
-          idsSentiersOrdre(trajet2 as TrajetChoisi).length === 0),
+        (typeof trajet2 === "object" && idsSentiersOrdre(trajet2).length === 0),
       "recherche 2 : aucun trajet choisi",
     ).toBe(true);
 
@@ -433,8 +428,7 @@ describe("CASE-TRAIL-13 — aucun parcours proche, aucun tracé", () => {
     const trajet3 = tenterTrajetChoisi(graphe3, opts3);
     expect(
       trajet3 == null ||
-        (typeof trajet3 === "object" &&
-          idsSentiersOrdre(trajet3 as TrajetChoisi).length === 0),
+        (typeof trajet3 === "object" && idsSentiersOrdre(trajet3).length === 0),
       "recherche 3 : aucun trajet choisi jusqu'à C",
     ).toBe(true);
 

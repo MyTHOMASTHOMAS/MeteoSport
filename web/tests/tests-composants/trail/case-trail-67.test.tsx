@@ -22,16 +22,13 @@
  * - Route `POST /api/trail/suggestion` ← SRV-CTL-004
  *   (`signature-server-controllers.md`)
  */
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RouteSuggestionForm } from "../../../src/components/features/trail/route-suggestion-form.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE — fuseau métier La Réunion (UTC+4), tests en UTC. */
 const FUSEAU_PROCESSUS = "UTC";
@@ -89,15 +86,13 @@ function reponseSuggestionAcceptee(): Response {
   );
 }
 
-async function lireCorpsJson(
-  init?: RequestInit,
-): Promise<Record<string, unknown>> {
-  if (!init?.body) return {};
+function lireCorpsJson(init?: RequestInit): Promise<Record<string, unknown>> {
+  if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
-      return JSON.parse(init.body) as Record<string, unknown>;
+      return Promise.resolve(JSON.parse(init.body) as Record<string, unknown>);
     } catch {
-      return {};
+      return Promise.resolve({});
     }
   }
   if (init.body instanceof FormData) {
@@ -105,9 +100,9 @@ async function lireCorpsJson(
     init.body.forEach((valeur, cle) => {
       objet[cle] = valeur;
     });
-    return objet;
+    return Promise.resolve(objet);
   }
-  return {};
+  return Promise.resolve({});
 }
 
 /**
@@ -117,7 +112,7 @@ async function lireCorpsJson(
 function monterFormulaireSuggestion(): void {
   render(
     <RouteSuggestionForm
-      profil={Object.freeze({ vma: null as null })}
+      profil={Object.freeze({ vma: null })}
       niveauParDefaut={NIVEAU_DEBUTANT}
       niveaux={NIVEAUX_TEST}
     />,
@@ -176,7 +171,7 @@ function normaliserLieu(valeur: unknown): string | null {
     const nom = objet.nom ?? objet.libelle ?? objet.label ?? objet.name;
     if (typeof nom === "string") return nom.trim();
   }
-  return String(valeur).trim();
+  return enTexte(valeur).trim();
 }
 
 function departDepuisCorps(corps: Record<string, unknown>): string | null {
@@ -205,17 +200,13 @@ function typeSortieDepuisCorps(
   if (typeof brut === "boolean") {
     return brut ? "aller_retour" : "aller_simple";
   }
-  const texte = String(brut)
+  const texte = enTexte(brut)
     .trim()
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replace(/[\s-]+/g, "_");
-  if (
-    texte === "aller_simple" ||
-    texte === "simple" ||
-    texte === "one_way"
-  ) {
+  if (texte === "aller_simple" || texte === "simple" || texte === "one_way") {
     return "aller_simple";
   }
   if (
@@ -236,7 +227,7 @@ function normaliserHeureHhMm(brute: unknown): string | null {
     const m = total % 60;
     return `${String(h).padStart(2, "0")}h${String(m).padStart(2, "0")}`;
   }
-  const texte = String(brute).trim();
+  const texte = enTexte(brute).trim();
   const matchHm = texte.match(/(\d{1,2})\s*[h:]\s*(\d{2})/i);
   if (matchHm) {
     return `${matchHm[1]!.padStart(2, "0")}h${matchHm[2]}`;
@@ -310,7 +301,7 @@ function indicationHeureModifiee(
 
 function normaliserNiveau(valeur: unknown): string | null {
   if (valeur == null) return null;
-  const texte = String(valeur)
+  const texte = enTexte(valeur)
     .trim()
     .toLowerCase()
     .normalize("NFD")
@@ -374,20 +365,18 @@ function enKm(valeur: unknown): number | null {
 }
 
 function plageDistancePresente(corps: Record<string, unknown>): boolean {
-  return (
-    champPresent(corps, [
-      "distanceMinKm",
-      "distance_min_km",
-      "distanceMin",
-      "distanceMinM",
-      "distance_min_m",
-      "distanceMaxKm",
-      "distance_max_km",
-      "distanceMax",
-      "distanceMaxM",
-      "distance_max_m",
-    ])
-  );
+  return champPresent(corps, [
+    "distanceMinKm",
+    "distance_min_km",
+    "distanceMin",
+    "distanceMinM",
+    "distance_min_m",
+    "distanceMaxKm",
+    "distance_max_km",
+    "distanceMax",
+    "distanceMaxM",
+    "distance_max_m",
+  ]);
 }
 
 function deniveleDepuisCorps(corps: Record<string, unknown>): unknown {
@@ -434,7 +423,7 @@ function difficulteMaximaleDepuisCorps(
   ) {
     return null;
   }
-  return String(valeur)
+  return enTexte(valeur)
     .trim()
     .toLowerCase()
     .normalize("NFD")
@@ -477,9 +466,7 @@ function assertAucunSelecteurDeDate(): void {
   const selecteurs = screen.queryAllByRole("button", {
     name: /choisir.*date|autre\s+date|calendrier|date\s+de\s+sortie|demain/i,
   });
-  expect(selecteurs.length, "aucun bouton pour choisir une autre date").toBe(
-    0,
-  );
+  expect(selecteurs.length, "aucun bouton pour choisir une autre date").toBe(0);
 }
 
 async function saisirDepart(
@@ -665,8 +652,7 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /suggérer\s+une\s+trace|lancer\s+la\s+recherche|rechercher|suggérer/i,
-    }) ??
-    screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
+    }) ?? screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
   expect(bouton, "bouton de lancement attendu").toBeTruthy();
   await user.click(bouton!);
 }
@@ -709,7 +695,7 @@ describe("CASE-TRAIL-67 — critères envoyés par la suggestion", () => {
               Object.freeze({
                 connecte: true,
                 identifiant: "utilisateur-test@exemple.re",
-                roles: Object.freeze(["utilisateur"]),
+                roles: [ROLE_UTILISATEUR],
               }),
             );
           }
@@ -732,7 +718,7 @@ describe("CASE-TRAIL-67 — critères envoyés par la suggestion", () => {
         }
         return reponseJson(Object.freeze({ message: "non prévu" }), 404);
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {
@@ -770,10 +756,9 @@ describe("CASE-TRAIL-67 — critères envoyés par la suggestion", () => {
     await lancerRecherche(user);
 
     await waitFor(() => {
-      expect(
-        controle.suggestions.length,
-        "une seule recherche (essai 1)",
-      ).toBe(1);
+      expect(controle.suggestions.length, "une seule recherche (essai 1)").toBe(
+        1,
+      );
     });
 
     const envoi1 = controle.suggestions[0]!;
@@ -824,10 +809,9 @@ describe("CASE-TRAIL-67 — critères envoyés par la suggestion", () => {
     await lancerRecherche(user);
 
     await waitFor(() => {
-      expect(
-        controle.suggestions.length,
-        "une seule recherche (essai 2)",
-      ).toBe(1);
+      expect(controle.suggestions.length, "une seule recherche (essai 2)").toBe(
+        1,
+      );
     });
 
     const envoi2 = controle.suggestions[0]!;
@@ -873,10 +857,9 @@ describe("CASE-TRAIL-67 — critères envoyés par la suggestion", () => {
     await lancerRecherche(user);
 
     await waitFor(() => {
-      expect(
-        controle.suggestions.length,
-        "une seule recherche (essai 3)",
-      ).toBe(1);
+      expect(controle.suggestions.length, "une seule recherche (essai 3)").toBe(
+        1,
+      );
     });
 
     const envoi3 = controle.suggestions[0]!;

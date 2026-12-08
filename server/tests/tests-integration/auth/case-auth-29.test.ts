@@ -22,6 +22,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2026-06-15T09:00:00.000+04:00";
@@ -80,13 +81,6 @@ const CLES_VMA_DEFAUT = Object.freeze([
   "vma_defaut",
   "profil.vmaDefaut",
 ] as const);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -259,13 +253,15 @@ function parametresDefaut() {
 function preparerProfilCalcul(stocke: ProfilStocke): ProfilEffectif {
   return appliquerDefautsProfil(
     gelerProfond({
+      // Colonnes NUMERIC lues en texte par `pg` : converties en nombres comme
+      // le fait le dépôt du profil avant tout calcul.
       profil: {
-        age: stocke.age,
-        poids: stocke.poids,
-        poidsKg: stocke.poids,
-        taille: stocke.taille,
-        tailleCm: stocke.taille,
-        vma: stocke.vma,
+        age: nombre(stocke.age) ?? null,
+        poids: nombre(stocke.poids) ?? null,
+        poidsKg: nombre(stocke.poids) ?? null,
+        taille: nombre(stocke.taille) ?? null,
+        tailleCm: nombre(stocke.taille) ?? null,
+        vma: nombre(stocke.vma) ?? null,
       },
       parametres: parametresDefaut(),
     }),
@@ -274,12 +270,12 @@ function preparerProfilCalcul(stocke: ProfilStocke): ProfilEffectif {
 
 function champsSignalesParDefaut(profil: ProfilEffectif): string[] {
   const parties = [
-    ...((profil as { defautsAppliques?: readonly unknown[] }).defautsAppliques ??
-      []),
+    ...((profil as { defautsAppliques?: readonly unknown[] })
+      .defautsAppliques ?? []),
     ...((profil as { avertissements?: readonly unknown[] }).avertissements ??
       []),
-    ...(((profil as { trace?: { defautsAppliques?: readonly unknown[] } })
-      .trace?.defautsAppliques ?? []) as readonly unknown[]),
+    ...((profil as { trace?: { defautsAppliques?: readonly unknown[] } }).trace
+      ?.defautsAppliques ?? []),
   ];
   const texte = JSON.stringify(parties).toLocaleLowerCase("fr-FR");
   const signales: string[] = [];
@@ -296,7 +292,7 @@ function valeurEffective(
   profil: ProfilEffectif,
   champ: (typeof CHAMPS_FORME)[number],
 ): number | undefined {
-  const enregistre = profil as Record<string, unknown>;
+  const enregistre = profil as unknown as Record<string, unknown>;
   if (champ === "poids") {
     return nombre(enregistre.poids ?? enregistre.poidsKg);
   }
@@ -349,6 +345,15 @@ async function compterTemoinsEnBase(
     `SELECT table_name, column_name, data_type
      FROM information_schema.columns
      WHERE table_schema = 'public'
+       -- Tables d'une extension (PostGIS : spatial_ref_sys…) : catalogue
+       -- technique installé avec la base, sans donnée de l'application.
+       AND table_name NOT IN (
+         SELECT c.relname
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         JOIN pg_depend d ON d.objid = c.oid AND d.deptype = 'e'
+         WHERE n.nspname = 'public'
+       )
        AND data_type IN (
          'text',
          'character varying',
@@ -427,8 +432,8 @@ describe("CASE-AUTH-29 — retrait : effacement et valeurs par défaut", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;

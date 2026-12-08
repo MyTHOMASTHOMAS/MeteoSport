@@ -182,8 +182,8 @@ function listerCreneauxHistorique(): readonly {
   debutUtc: string;
 }[] {
   const creneaux: { jour: string; heure: number; debutUtc: string }[] = [];
-  let jour = HISTO_DEBUT.jour;
-  let heure = HISTO_DEBUT.heure;
+  let jour: string = HISTO_DEBUT.jour;
+  let heure: number = HISTO_DEBUT.heure;
 
   while (true) {
     creneaux.push({
@@ -212,8 +212,7 @@ function construireHistoriqueZone(
   const creneaux = listerCreneauxHistorique();
   const entrees: PluieHoraire[] = creneaux.map(({ jour, heure, debutUtc }) => {
     const cle = `${jour}|${heure}`;
-    const pluieMm =
-      zoneId === ZONE_Z1 ? (PLUIES_Z1_NON_NULLES[cle] ?? 0) : 5;
+    const pluieMm = zoneId === ZONE_Z1 ? (PLUIES_Z1_NON_NULLES[cle] ?? 0) : 5;
     return gelerProfond({
       debutIso: debutUtc,
       pluieMm,
@@ -367,7 +366,9 @@ function executerSerie(
 ): void {
   for (const attente of attentes) {
     const contexte = contexteCumul(attente, histoZ1, histoZ2);
-    const resultat = calculerCumulPluies(contexte);
+    const resultat = calculerCumulPluies(
+      contexte as Parameters<typeof calculerCumulPluies>[0],
+    );
     verifierCumul(
       resultat,
       attente,
@@ -399,11 +400,6 @@ describe("CASE-METEO-20 — cumul exact des heures terminées", () => {
 
     // Calculs dans l'ordre inverse — pas de réutilisation des premiers résultats.
     const attentesInversees = Object.freeze([...ATTENTES].reverse());
-    executerSerie(
-      attentesInversees,
-      histoZ1,
-      histoZ2,
-      "calculs-inverses",
-    );
+    executerSerie(attentesInversees, histoZ1, histoZ2, "calculs-inverses");
   });
 });

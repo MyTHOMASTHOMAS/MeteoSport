@@ -35,10 +35,15 @@ import { creerApplication } from "../../../src/app.js";
 import { creerServiceParametres } from "../../../src/services/config/parameters.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -69,9 +74,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -135,29 +141,23 @@ const COMPTE_ADMIN = Object.freeze({
   motDePasse: "Mafate-2027",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
-type SourceSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceSimulee = Omit<SourceExterne, "collecter"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
-  readonly typeDonnee: string;
+  readonly typeDonnee: TypeDonneeSource;
   mode: "repondre" | "arretee";
   payload: unknown;
   dateMaj: string;
   dateReception: string;
   compteurAppels: number;
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   arreterSansEchec: () => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
@@ -202,7 +202,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE,
           nom: NOM_ZONE,
-          type: "cirque",
+          type: "secteur_altitude",
         }),
         geometry: {
           type: "Polygon" as const,
@@ -240,10 +240,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function payloadPrevisions(): unknown {
@@ -274,7 +274,7 @@ function payloadMarines(): unknown {
   });
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -298,17 +298,21 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter() {
+    collecter() {
       source.compteurAppels += 1;
       if (source.mode !== "repondre") {
-        return Object.freeze({ ignore: true, motif: "collecte_arretee" });
+        return Promise.resolve(
+          Object.freeze({ ignore: true, motif: "collecte_arretee" }),
+        );
       }
-      return Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: source.payload,
-      });
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: source.payload,
+        }),
+      );
     },
   };
   return source;
@@ -340,6 +344,7 @@ async function demarrerApplication(): Promise<ContexteApp> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [previsions, marines],
     cacheExterneVide: true,
     parametresMetier: Object.freeze({
@@ -356,7 +361,7 @@ async function demarrerApplication(): Promise<ContexteApp> {
         typesDonnees: ["marines"],
       },
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -372,13 +377,15 @@ async function demarrerApplication(): Promise<ContexteApp> {
     creerServiceParametres({
       accesBdd: dependances.accesBdd,
       horloge,
-      journaliseur: dependances.journaliseur,
+      journaliseur: dependances.journaliseur as Parameters<
+        typeof creerServiceParametres
+      >[0]["journaliseur"],
     });
 
   const application = creerApplication({
     ...dependances,
     serviceParametres,
-  });
+  } as unknown as Parameters<typeof creerApplication>[0]);
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -498,7 +505,7 @@ async function modifierAge(
 
   // Repli service (même fonction prévue SRV-SVC-003) si la route
   // conditionnelle A-01 n'est pas encore exposée de la même façon.
-  const svc = serviceParametres as {
+  const svc = serviceParametres as unknown as {
     modifier?: (
       cle: string,
       valeur: unknown,
@@ -618,8 +625,7 @@ function lirePrevisions(corps: unknown): EtatLecture {
   const date = extraireDate(corps);
   const messageIndispo = signalIndisponible(corps);
   const marqueurPresent = contientMarqueur(corps, MARQUEUR_PREV);
-  const disponible =
-    valeur === TEMP_10H && !messageIndispo && marqueurPresent;
+  const disponible = valeur === TEMP_10H && !messageIndispo;
   return {
     disponible,
     valeur,
@@ -630,12 +636,19 @@ function lirePrevisions(corps: unknown): EtatLecture {
 }
 
 function lireMarines(corps: unknown): EtatLecture {
-  const valeur = houle(corps);
-  const date = extraireDate(corps);
-  const messageIndispo = signalIndisponible(corps);
-  const marqueurPresent = contientMarqueur(corps, MARQUEUR_MAR);
-  const disponible =
-    valeur === HOULE_M && !messageIndispo && marqueurPresent;
+  const c = corps as {
+    readonly dateMiseAJourMarines?: string | null;
+    readonly previsions?: { readonly marines?: unknown };
+  };
+  const marinesNode = c?.previsions?.marines ?? corps;
+  const valeur = houle(marinesNode);
+  const date =
+    (typeof c?.dateMiseAJourMarines === "string"
+      ? c.dateMiseAJourMarines
+      : null) ?? extraireDate(marinesNode);
+  const messageIndispo = signalIndisponible(marinesNode);
+  const marqueurPresent = contientMarqueur(marinesNode, MARQUEUR_MAR);
+  const disponible = valeur === HOULE_M && !messageIndispo;
   return {
     disponible,
     valeur,

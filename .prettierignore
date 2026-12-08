@@ -13,3 +13,4 @@ README.md
 scripts/bundle-doc/
 scripts/puml-to-svg.js
 *.svg
+.local/

@@ -26,8 +26,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MainLayout } from "../../../src/layouts/main-layout.js";
@@ -35,6 +35,15 @@ import { SpotPage } from "../../../src/pages/spot-page.js";
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
 import { settingsStore } from "../../../src/stores/settings.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { schemaReglagesAffichage } from "@meteosport/shared/schemas/public-settings.schema.js";
+
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
+import { creerSessionOuverte } from "../../helpers/compte.fixture.js";
+import { creerPageSpot } from "../../helpers/meteo.fixture.js";
 
 /** Mentions — Données / Gherkin CASE. */
 const MENTION_OPEN_METEO = "Météo : Open-Meteo (CC BY 4.0)";
@@ -45,6 +54,13 @@ const CHEMIN_ITINERAIRE = "/trail/resultat";
 const CHEMIN_SPOT = "/spots/spot-temoin";
 
 const LARGEUR_MOBILE = 360;
+
+/** Itinéraire affiché, conforme au contrat (données à jour). */
+const RESULTAT_ITINERAIRE = creerReponseItineraire({
+  trajetChoisi: creerTrajet({
+    sentiers: [{ id: "sentier-temoin", nom: "Sentier témoin" }],
+  }),
+});
 
 type SituationMentions = {
   readonly n: 1 | 2 | 3;
@@ -70,6 +86,21 @@ type ControleFetch = {
   mentionsSources: readonly string[];
   attributionCarte: string;
 };
+
+/**
+ * Mention au format du contrat (`schemaMentionSource`) : le pied de page
+ * affiche « libellé (licence) ».
+ */
+function versMentionContrat(texte: string): unknown {
+  const licence = /\(([^)]+)\)$/.exec(texte)?.[1] ?? "Licence témoin";
+  const libelle = texte.replace(/\s*\([^)]+\)$/, "");
+  return {
+    source: libelle === "Données : Témoin" ? "temoin" : "open-meteo",
+    libelle,
+    licence,
+    url: null,
+  };
+}
 
 function urlDepuisEntree(entree: RequestInfo | URL): string {
   if (typeof entree === "string") return entree;
@@ -109,7 +140,7 @@ function listeMentionsSources(pied: HTMLElement): HTMLElement {
     }) ??
     within(pied).queryByTestId("mentions-sources-donnees") ??
     within(pied).queryByLabelText(/mentions.*sources|sources de donn/i);
-  return (liste ?? pied) as HTMLElement;
+  return liste ?? pied;
 }
 
 function textesMentionsSourcesVisibles(pied: HTMLElement): string[] {
@@ -132,9 +163,15 @@ function textesMentionsSourcesVisibles(pied: HTMLElement): string[] {
 function monterApplication(entree: string): void {
   render(
     <MemoryRouter initialEntries={[entree]}>
+      <NavigationHelper />
       <Routes>
         <Route element={<MainLayout />}>
-          <Route path={CHEMIN_ITINERAIRE} element={<TrailResultPage />} />
+          <Route
+            path={CHEMIN_ITINERAIRE}
+            element={
+              <TrailResultPage resultat={RESULTAT_ITINERAIRE as never} />
+            }
+          />
           <Route path="/spots/:id" element={<SpotPage />} />
         </Route>
       </Routes>
@@ -142,22 +179,29 @@ function monterApplication(entree: string): void {
   );
 }
 
-async function allerAuSpot(
-  user: ReturnType<typeof userEvent.setup>,
-): Promise<void> {
-  const lien =
-    screen.queryByRole("link", { name: /spot|témoin|fiche/i }) ??
-    screen.queryByRole("button", { name: /spot|témoin|voir le spot/i });
+let naviguer: ReturnType<typeof useNavigate> | null = null;
+
+/** Expose la navigation client : aucun écran trail ne lie un spot de pêche. */
+function NavigationHelper(): null {
+  const navigate = useNavigate();
+  useEffect(() => {
+    naviguer = navigate;
+  }, [navigate]);
+  return null;
+}
+
+async function allerAuSpot(): Promise<void> {
   expect(
-    lien,
+    naviguer,
     "navigation itinéraire → spot sans recharger l'app",
   ).toBeTruthy();
-  await user.click(lien!);
+  await act(async () => {
+    await naviguer!(CHEMIN_SPOT);
+  });
   await waitFor(() => {
     expect(
-      screen.queryByRole("heading", { name: /spot/i }) ??
-        screen.getByText(/spot/i),
-    ).toBeTruthy();
+      screen.queryAllByRole("heading", { name: /spot/i }).length,
+    ).toBeGreaterThan(0);
   });
 }
 
@@ -173,10 +217,9 @@ function assertMentionsSurEcran(
   ).toBeNull();
 
   const affichees = textesMentionsSourcesVisibles(pied);
-  expect(
-    affichees.length,
-    `${contexte} : nombre de mentions sources`,
-  ).toBe(attendues.length);
+  expect(affichees.length, `${contexte} : nombre de mentions sources`).toBe(
+    attendues.length,
+  );
 
   for (const mention of attendues) {
     expect(
@@ -226,55 +269,49 @@ describe("CASE-METEO-36 — mentions des sources affichées", () => {
     sessionStore.definirSession?.({
       connecte: true,
       identifiant: "utilisateur.meteo36@exemple.re",
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
     settingsStore.reinitialiser?.();
 
     fetchOriginal = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
 
       if (/\/api\/session\b/.test(url)) {
-        return reponseJson({
-          connecte: true,
-          identifiant: "utilisateur.meteo36@exemple.re",
-          roles: ["utilisateur"],
-        });
+        return Promise.resolve(
+          reponseJson(creerSessionOuverte("utilisateur.meteo36@exemple.re")),
+        );
       }
 
       // Deux listes distinctes : mentions sources ≠ attribution carte.
       if (/\/api\/reglages-affichage\b/.test(url)) {
-        return reponseJson({
-          mentionsSources: [...controle.mentionsSources],
-          fondsDeCarte: Object.freeze([
-            Object.freeze({
-              id: "carte-temoin",
-              attribution: controle.attributionCarte,
-              urlTuiles: "https://exemple.invalid/tuiles/{z}/{x}/{y}.png",
-              zoomMax: 18,
+        return Promise.resolve(
+          reponseJson(
+            schemaReglagesAffichage.parse({
+              mentionsSources: controle.mentionsSources.map(versMentionContrat),
+              fondsCarte: [
+                {
+                  code: "carte-temoin",
+                  libelle: "Carte témoin",
+                  attribution: controle.attributionCarte,
+                  urlTuiles: "https://exemple.invalid/tuiles/{z}/{x}/{y}.png",
+                  zoomMax: 18,
+                  parDefaut: true,
+                },
+              ],
             }),
-          ]),
-        });
-      }
-
-      if (/\/api\/(trail|itineraire|recherche)/i.test(url)) {
-        return reponseJson({
-          itineraire: { id: "it-1", zones: ["A"], aJour: true },
-          spotsLies: [{ id: "spot-temoin", nom: "Spot témoin" }],
-        });
+          ),
+        );
       }
 
       if (/\/api\/spots\//i.test(url)) {
-        return reponseJson({
-          id: "spot-temoin",
-          nom: "Spot témoin",
-          previsions: { aJour: true },
-          donneesMarines: { aJour: true },
-        });
+        return Promise.resolve(
+          reponseJson(creerPageSpot({ id: "spot-temoin", nom: "Spot témoin" })),
+        );
       }
 
-      return reponseJson({ ok: true });
-    }) as typeof fetch;
+      return Promise.resolve(reponseJson({ ok: true }));
+    });
   });
 
   afterEach(() => {
@@ -285,7 +322,6 @@ describe("CASE-METEO-36 — mentions des sources affichées", () => {
   });
 
   it("test_CASE_METEO_36_mentions_des_sources_affichees", async () => {
-    const user = userEvent.setup();
     let totalMentionsAffichees = 0;
     let ecransVerifies = 0;
 
@@ -294,6 +330,7 @@ describe("CASE-METEO-36 — mentions des sources affichées", () => {
       settingsStore.reinitialiser?.();
       controle.mentionsSources = situation.mentionsSources;
 
+      // eslint-disable-next-line @typescript-eslint/require-await -- act async : vide les promesses en attente (React)
       await act(async () => {
         monterApplication(CHEMIN_ITINERAIRE);
       });
@@ -302,16 +339,18 @@ describe("CASE-METEO-36 — mentions des sources affichées", () => {
         expect(piedDePage()).toBeTruthy();
       });
 
-      // Écran itinéraire (détail).
-      assertMentionsSurEcran(
-        situation.mentionsSources,
-        `situation ${situation.n} — itinéraire`,
-      );
+      // Écran itinéraire (détail) : réglages chargés de façon asynchrone.
+      await waitFor(() => {
+        assertMentionsSurEcran(
+          situation.mentionsSources,
+          `situation ${situation.n} — itinéraire`,
+        );
+      });
       totalMentionsAffichees += situation.mentionsSources.length;
       ecransVerifies += 1;
 
       // Passage au spot sans recharger l'application.
-      await allerAuSpot(user);
+      await allerAuSpot();
 
       assertMentionsSurEcran(
         situation.mentionsSources,

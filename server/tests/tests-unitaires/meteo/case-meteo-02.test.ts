@@ -112,12 +112,14 @@ function ficheT2Gratuite(): FicheGratuiteMutable {
 const CATALOGUE_TEST_CORRECT: readonly FicheGratuiteCatalogue[] = gelerProfond([
   ficheT1Gratuite(),
   ficheT2Gratuite(),
-]) as readonly FicheGratuiteCatalogue[];
+]);
 
 type ErreurCopie = {
   readonly n: number;
   readonly libelle: string;
-  readonly appliquer: (fiches: FicheGratuiteMutable[]) => FicheGratuiteMutable[];
+  readonly appliquer: (
+    fiches: FicheGratuiteMutable[],
+  ) => FicheGratuiteMutable[];
 };
 
 /**
@@ -125,7 +127,7 @@ type ErreurCopie = {
  * Gardées seulement dans le test.
  */
 const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 1,
     libelle: "le coût est de 5 € par mois",
     appliquer: (fiches) => {
@@ -134,7 +136,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 2,
     libelle: "le coût est vide",
     appliquer: (fiches) => {
@@ -143,7 +145,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 3,
     libelle: "le coût vaut « à définir »",
     appliquer: (fiches) => {
@@ -152,7 +154,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 4,
     libelle: "la gratuité est limitée à 30 jours",
     appliquer: (fiches) => {
@@ -161,7 +163,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 5,
     libelle: "la durée de la gratuité est vide",
     appliquer: (fiches) => {
@@ -170,7 +172,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 6,
     libelle: "les appels au-delà du quota sont facturés",
     appliquer: (fiches) => {
@@ -180,7 +182,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 7,
     libelle: "l'effet d'un dépassement du quota est vide",
     appliquer: (fiches) => {
@@ -189,7 +191,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 8,
     libelle: "un abonnement payant est obligatoire pour l'usage prévu",
     appliquer: (fiches) => {
@@ -198,7 +200,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 9,
     libelle: "le besoin d'un abonnement payant est vide",
     appliquer: (fiches) => {
@@ -244,9 +246,7 @@ function extraireErreurs(
     readonly refuses?: readonly DetailErreurGratuite[];
     readonly detailsRefus?: readonly DetailErreurGratuite[];
   };
-  return Object.freeze([
-    ...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? []),
-  ]);
+  return Object.freeze([...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? [])]);
 }
 
 function idErreur(detail: DetailErreurGratuite): string | undefined {
@@ -287,7 +287,7 @@ describe("CASE-METEO-02 — aucune source payante dans le catalogue", () => {
     // --- Catalogue de test correct : T1 (offre facultative) + T2 (compte+clé) ---
     const resultatOk = controlerGratuiteCatalogueSources(
       CATALOGUE_TEST_CORRECT,
-    ) as ResultatControleGratuiteCatalogue;
+    );
 
     expect(estAccepte(resultatOk)).toBe(true);
     expect(extraireErreurs(resultatOk).length).toBe(0);
@@ -300,9 +300,7 @@ describe("CASE-METEO-02 — aucune source payante dans le catalogue", () => {
         copie.appliquer(catalogueDeBase()),
       ) as readonly FicheGratuiteCatalogue[];
 
-      const resultat = controlerGratuiteCatalogueSources(
-        fichesIncorrectes,
-      ) as ResultatControleGratuiteCatalogue;
+      const resultat = controlerGratuiteCatalogueSources(fichesIncorrectes);
 
       expect(
         estAccepte(resultat),
@@ -331,9 +329,7 @@ describe("CASE-METEO-02 — aucune source payante dans le catalogue", () => {
     expect(sansT1.length).toBe(1);
     expect(sansT1[0]!.id).toBe(ID_T2);
 
-    const resultatSansT1 = controlerGratuiteCatalogueSources(
-      sansT1,
-    ) as ResultatControleGratuiteCatalogue;
+    const resultatSansT1 = controlerGratuiteCatalogueSources(sansT1);
 
     // Nouveau contrôle, sans réutiliser le résultat de la copie 1.
     expect(estAccepte(resultatSansT1)).toBe(true);

@@ -30,6 +30,8 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : instants Réunion pour l'historique (accord / retrait / accord). */
 const INSTANT_INSCRIPTION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -81,13 +83,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   evenementsConsentementJulienAvant: 3,
   sessionsJulienAvant: 2,
 } as const);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -336,7 +331,7 @@ async function lireIdCompte(
   if (id === undefined || id === null) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  return String(id);
+  return enTexte(id);
 }
 
 async function lireHacheCompte(
@@ -385,8 +380,7 @@ async function lireEmpreinteJeton(
     throw new Error(`jeton / empreinte introuvable pour ${identifiant}`);
   }
 
-  const empreinte =
-    typeof ligne.empreinte === "string" ? ligne.empreinte : "";
+  const empreinte = typeof ligne.empreinte === "string" ? ligne.empreinte : "";
   if (empreinte.length === 0) {
     throw new Error(`empreinte vide pour ${identifiant}`);
   }
@@ -595,6 +589,15 @@ async function compterOccurrencesTemoin(
     `SELECT table_name, column_name, data_type
      FROM information_schema.columns
      WHERE table_schema = 'public'
+       -- Tables d'une extension (PostGIS : spatial_ref_sys…) : catalogue
+       -- technique installé avec la base, sans donnée de l'application.
+       AND table_name NOT IN (
+         SELECT c.relname
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         JOIN pg_depend d ON d.objid = c.oid AND d.deptype = 'e'
+         WHERE n.nspname = 'public'
+       )
        AND data_type IN (
          'text',
          'character varying',
@@ -714,8 +717,8 @@ describe("CASE-AUTH-45 — suppression efface toutes les données personnelles",
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_INSCRIPTION_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -723,7 +726,7 @@ describe("CASE-AUTH-45 — suppression efface toutes les données personnelles",
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -823,12 +826,12 @@ describe("CASE-AUTH-45 — suppression efface toutes les données personnelles",
     });
     expect(connexionB.statut).toBeGreaterThanOrEqual(200);
     expect(connexionB.statut).toBeLessThan(300);
-    expect(estConnecte((await getJson(clientJulienA, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
-    expect(estConnecte((await getJson(clientJulienB, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
+    expect(
+      estConnecte((await getJson(clientJulienA, CHEMIN_SESSION)).corps),
+    ).toBe(true);
+    expect(
+      estConnecte((await getJson(clientJulienB, CHEMIN_SESSION)).corps),
+    ).toBe(true);
 
     const idJulien = await lireIdCompte(accesBdd, JULIEN.identifiant);
     const hacheJulien = await lireHacheCompte(accesBdd, JULIEN.identifiant);
@@ -922,9 +925,9 @@ describe("CASE-AUTH-45 — suppression efface toutes les données personnelles",
     expect(await classementPresent(accesBdd, idJulien)).toBe(false);
 
     // Et — historique de consentement de Julien : 0
-    expect(
-      await compterEvenementsConsentement(accesBdd, idJulien),
-    ).toBe(RESULTAT_ATTENDU.evenementsConsentementJulien);
+    expect(await compterEvenementsConsentement(accesBdd, idJulien)).toBe(
+      RESULTAT_ATTENDU.evenementsConsentementJulien,
+    );
     expect(
       await compterEvenementsConsentement(accesBdd, JULIEN.identifiant),
     ).toBe(RESULTAT_ATTENDU.evenementsConsentementJulien);

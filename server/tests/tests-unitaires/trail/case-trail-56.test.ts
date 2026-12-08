@@ -35,6 +35,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const ID_A = "A";
 const ID_B = "B";
@@ -172,7 +173,7 @@ const ESSAIS = Object.freeze([
     n: 1,
     allerRetour: false,
     deniveleAccepteM: 700,
-    difficulteMaximale: COTATION_MOYEN as string | null,
+    difficulteMaximale: COTATION_MOYEN,
     nouveau: ID_S3,
     deniveleAttenduM: 800,
     avertDenivele: true,
@@ -182,7 +183,7 @@ const ESSAIS = Object.freeze([
     n: 2,
     allerRetour: false,
     deniveleAccepteM: 700,
-    difficulteMaximale: COTATION_MOYEN as string | null,
+    difficulteMaximale: COTATION_MOYEN,
     nouveau: ID_S4,
     deniveleAttenduM: 500,
     avertDenivele: false,
@@ -192,7 +193,7 @@ const ESSAIS = Object.freeze([
     n: 3,
     allerRetour: false,
     deniveleAccepteM: 700,
-    difficulteMaximale: COTATION_MOYEN as string | null,
+    difficulteMaximale: COTATION_MOYEN,
     nouveau: ID_S5,
     deniveleAttenduM: 900,
     avertDenivele: true,
@@ -202,7 +203,7 @@ const ESSAIS = Object.freeze([
     n: 4,
     allerRetour: false,
     deniveleAccepteM: 700,
-    difficulteMaximale: COTATION_MOYEN as string | null,
+    difficulteMaximale: COTATION_MOYEN,
     nouveau: ID_S6,
     deniveleAttenduM: 700,
     avertDenivele: false,
@@ -222,7 +223,7 @@ const ESSAIS = Object.freeze([
     n: 6,
     allerRetour: true,
     deniveleAccepteM: 900,
-    difficulteMaximale: COTATION_MOYEN as string | null,
+    difficulteMaximale: COTATION_MOYEN,
     nouveau: ID_S3,
     deniveleAttenduM: 1050, // aller 800 + retour 250
     avertDenivele: true,
@@ -240,8 +241,8 @@ function gelerProfond<T>(valeur: T): T {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  const o = passage as unknown as Record<string, unknown>;
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiersAller(trajet: TrajetChoisi): string[] {
@@ -251,16 +252,16 @@ function idsSentiersAller(trajet: TrajetChoisi): string[] {
   return passages
     .filter((p) => {
       const sens =
-        (p as Record<string, unknown>).sens ??
-        (p as Record<string, unknown>).sensPassage;
+        (p as unknown as Record<string, unknown>).sens ??
+        (p as unknown as Record<string, unknown>).sensPassage;
       if (sens == null) return true;
-      return !String(sens).toLowerCase().includes("retour");
+      return !enTexte(sens).toLowerCase().includes("retour");
     })
     .map(idSentier);
 }
 
 function denivelePositifM(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.denivelePositifM === "number") return o.denivelePositifM;
   if (typeof o.denivelePositif === "number") return o.denivelePositif;
   return null;
@@ -274,7 +275,7 @@ function trajetDuResultat(resultat: unknown): TrajetChoisi | null {
     (o.trajet as TrajetChoisi | undefined) ??
     (o.itineraire as TrajetChoisi | undefined);
   if (t != null && typeof t === "object") return t;
-  if ("passages" in o || "troncons" in o) return o as TrajetChoisi;
+  if ("passages" in o || "troncons" in o) return o as unknown as TrajetChoisi;
   return null;
 }
 
@@ -307,10 +308,11 @@ function avertissements(resultat: unknown): {
       else if (a != null && typeof a === "object") {
         const x = a as Record<string, unknown>;
         textes.push(
-          String(x.type ?? x.code ?? x.motif ?? x.message ?? x.kind ?? "")
-            .toLowerCase(),
+          enTexte(
+            x.type ?? x.code ?? x.motif ?? x.message ?? x.kind ?? "",
+          ).toLowerCase(),
         );
-        textes.push(String(x.cible ?? x.champ ?? "").toLowerCase());
+        textes.push(enTexte(x.cible ?? x.champ ?? "").toLowerCase());
       }
     }
   }
@@ -350,12 +352,12 @@ function construireTrajetDepart(
     }),
   );
   expect(trajet, "trajet de départ").toBeTruthy();
-  expect(idsSentiersAller(trajet)).toEqual([ID_S1, ID_S2]);
-  const dPlus = denivelePositifM(trajet);
+  expect(idsSentiersAller(trajet!)).toEqual([ID_S1, ID_S2]);
+  const dPlus = denivelePositifM(trajet!);
   if (dPlus != null) {
     expect(dPlus).toBe(allerRetour ? 650 : 500);
   }
-  return trajet;
+  return trajet!;
 }
 
 describe("CASE-TRAIL-56 — dépassement signalé sans bloquer", () => {
@@ -380,9 +382,9 @@ describe("CASE-TRAIL-56 — dépassement signalé sans bloquer", () => {
     expect(300 + 500 + 100 + 150).toBeGreaterThan(900);
 
     for (const essai of ESSAIS) {
-      const trajetDepart = gelerProfond(
+      const trajetDepart = gelerProfond<TrajetChoisi>(
         structuredClone(construireTrajetDepart(graphe, essai.allerRetour)),
-      ) as TrajetChoisi;
+      );
 
       const resultat = ajusterTrajetChoisi(
         gelerProfond({

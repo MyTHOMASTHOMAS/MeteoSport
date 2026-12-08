@@ -35,6 +35,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Affichage — Données CASE : 15/01/2027 à 06h00 (La Réunion). */
 const INSTANT_AFFICHAGE_ISO = "2027-01-15T06:00:00.000+04:00";
@@ -57,7 +58,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -120,15 +121,8 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_A = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_B = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
 const PT_C = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-const PT_D = Object.freeze({ lon: 55.3700, lat: -20.9520, alt: 250 });
-const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550, alt: 250 });
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
+const PT_D = Object.freeze({ lon: 55.37, lat: -20.952, alt: 250 });
+const PT_S3_M = Object.freeze({ lon: 55.352, lat: -20.955, alt: 250 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -144,10 +138,7 @@ type SourceSimulee = {
 type Situation = {
   readonly n: number;
   readonly typeTrace: string;
-  readonly outcome:
-    | "confirmation_requise"
-    | "refus_recalcul"
-    | "valide_direct";
+  readonly outcome: "confirmation_requise" | "refus_recalcul" | "valide_direct";
   readonly changement:
     | "s2_force_ferme"
     | "s3_desactive_regle"
@@ -248,7 +239,11 @@ function creerSourceSimulee(id: string): SourceSimulee {
 }
 
 function geoJsonLineStringZ(
-  points: readonly { readonly lon: number; readonly lat: number; readonly alt: number }[],
+  points: readonly {
+    readonly lon: number;
+    readonly lat: number;
+    readonly alt: number;
+  }[],
 ): string {
   return JSON.stringify({
     type: "LineString",
@@ -293,7 +288,7 @@ function lireIssue(corps: unknown): string {
   const e = corps as Record<string, unknown>;
   for (const cle of ["issue", "statut", "resultat"] as const) {
     if (typeof e[cle] === "string") {
-      return e[cle] as string;
+      return e[cle];
     }
   }
   return "";
@@ -350,9 +345,7 @@ function extraireTrajetConseilleRecalcule(
 function emprunteS3(trajet: Record<string, unknown>): boolean {
   const texte = texteAgrege(trajet);
   return (
-    texte.includes(ID_S3) ||
-    /\bS3\b/.test(texte) ||
-    texte.toLocaleLowerCase("fr-FR").includes("s3")
+    texte.includes(ID_S3) || /(?:^|[^a-z0-9-])s3(?![a-z0-9-])/i.test(texte)
   );
 }
 
@@ -371,7 +364,7 @@ describe("CASE-GPX-06 — relecture état verdict vigilance à la validation", (
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
     sourceEtatsSentiers = creerSourceSimulee("etats-sentiers");
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: {
         meteo: sourceMeteo,
@@ -778,7 +771,12 @@ describe("CASE-GPX-06 — relecture état verdict vigilance à la validation", (
            ON CONFLICT (zone_id) DO NOTHING`,
           [ZONE_CRITERE_S3, GEOJSON_EMPRISE_REUNION],
         );
-        await insererSerieMeteoZone(ZONE_CRITERE_S3, 50, 10, INSTANT_CHANGEMENT_ISO);
+        await insererSerieMeteoZone(
+          ZONE_CRITERE_S3,
+          50,
+          10,
+          INSTANT_CHANGEMENT_ISO,
+        );
 
         await accesBdd.query(
           `INSERT INTO critere_securite (
@@ -820,6 +818,13 @@ describe("CASE-GPX-06 — relecture état verdict vigilance à la validation", (
           `DELETE FROM etat_sentier_recu WHERE sentier_id = $1`,
           [ID_S1],
         );
+        await accesBdd.query(
+          `INSERT INTO panne_source (source, type_donnee, secteur_id, depuis, motif)
+           VALUES ($1, 'etat_sentiers', $2, $3::timestamptz, 'panne')
+           ON CONFLICT (source, secteur_id) DO UPDATE
+             SET depuis = EXCLUDED.depuis, motif = EXCLUDED.motif`,
+          [SOURCE_ETATS_SENTIERS, ID_S1, INSTANT_AFFICHAGE_ISO],
+        );
         break;
       case "s3_source_panne":
         sourceEtatsSentiers.etreEnPanne(INSTANT_AFFICHAGE_ISO);
@@ -827,10 +832,22 @@ describe("CASE-GPX-06 — relecture état verdict vigilance à la validation", (
           `DELETE FROM etat_sentier_recu WHERE sentier_id = $1`,
           [ID_S3],
         );
+        await accesBdd.query(
+          `INSERT INTO panne_source (source, type_donnee, secteur_id, depuis, motif)
+           VALUES ($1, 'etat_sentiers', $2, $3::timestamptz, 'panne')
+           ON CONFLICT (source, secteur_id) DO UPDATE
+             SET depuis = EXCLUDED.depuis, motif = EXCLUDED.motif`,
+          [SOURCE_ETATS_SENTIERS, ID_S3, INSTANT_AFFICHAGE_ISO],
+        );
         break;
       case "verdict_a_risque":
         // Pluie au-dessus du seuil — moteurs CALC produisent « à risque »
-        await insererSerieMeteoZone(ZONE_SECTEUR, 45, 20, INSTANT_CHANGEMENT_ISO);
+        await insererSerieMeteoZone(
+          ZONE_SECTEUR,
+          45,
+          20,
+          INSTANT_CHANGEMENT_ISO,
+        );
         sourceMeteo.repondre(
           Object.freeze({
             zones: Object.freeze({
@@ -937,7 +954,10 @@ describe("CASE-GPX-06 — relecture état verdict vigilance à la validation", (
         }
         if (situation.changement === "verdict_a_risque") {
           expect(rappel).toMatch(
-            new RegExp(VERDICT_A_RISQUE.replace(/_/g, "[_\\s]?") + "|risque", "i"),
+            new RegExp(
+              VERDICT_A_RISQUE.replace(/_/g, "[_\\s]?") + "|risque",
+              "i",
+            ),
           );
         }
         if (situation.changement === "vigilance_majeure") {

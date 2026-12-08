@@ -71,9 +71,7 @@ type ResultatControleImport = {
 function extraireAdmis(
   resultat: ResultatControleImport,
 ): readonly SentierControle[] {
-  return Object.freeze([
-    ...(resultat.admis ?? resultat.sentiersAdmis ?? []),
-  ]);
+  return Object.freeze([...(resultat.admis ?? resultat.sentiersAdmis ?? [])]);
 }
 
 function extraireRefus(
@@ -117,8 +115,7 @@ describe("CASE-REF-27 — sentier hors panel sans critères propres", () => {
 
     const admisNominal = extraireAdmis(resultatNominal);
     const sentierNominal =
-      admisNominal.find((s) => s.id === ID_S_HORS_PANEL) ??
-      (admisNominal[0] as SentierControle | undefined);
+      admisNominal.find((s) => s.id === ID_S_HORS_PANEL) ?? admisNominal[0];
     expect(sentierNominal).toBeDefined();
     expect(criteresDuSentier(sentierNominal as SentierControle).length).toBe(0);
 

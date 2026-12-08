@@ -76,7 +76,10 @@ function empriseRectangulaire(
   latMin: number,
   lonMax: number,
   latMax: number,
-): { readonly type: "Polygon"; readonly coordinates: readonly [CoordonneesPolygone] } {
+): {
+  readonly type: "Polygon";
+  readonly coordinates: readonly [CoordonneesPolygone];
+} {
   return gelerProfond({
     type: "Polygon" as const,
     coordinates: [
@@ -129,12 +132,12 @@ function zonesDansLOrdre(): readonly ZoneMeteo[] {
       altitudeMin: null,
       altitudeMax: null,
     },
-  ]) as readonly ZoneMeteo[];
+  ]) as unknown as readonly ZoneMeteo[];
 }
 
 /** Même découpage, ordre inverse — Gherkin « zones fournies dans l'ordre inverse ». */
 function zonesDansLOrdreInverse(): readonly ZoneMeteo[] {
-  return gelerProfond([...zonesDansLOrdre()].reverse()) as readonly ZoneMeteo[];
+  return gelerProfond([...zonesDansLOrdre()].reverse());
 }
 
 /**
@@ -243,7 +246,7 @@ function pointTrace(attendu: PointAttendu): PointAvecAltitude {
     longitude: attendu.longitude,
     latitude: attendu.latitude,
     altitude: attendu.altitude,
-  }) as PointAvecAltitude;
+  });
 }
 
 /**
@@ -311,9 +314,7 @@ describe("CASE-METEO-07 — au plus une zone par point de tracé", () => {
       ID_A_HAUT,
     ]);
     const resultatsInverse = rattacherTousLesPoints(zonesInverse);
-    expect(resultatsInverse).toEqual(
-      POINTS_ATTENDUS.map((p) => p.zoneId),
-    );
+    expect(resultatsInverse).toEqual(POINTS_ATTENDUS.map((p) => p.zoneId));
     expect(resultatsInverse).toEqual(resultats);
   });
 });

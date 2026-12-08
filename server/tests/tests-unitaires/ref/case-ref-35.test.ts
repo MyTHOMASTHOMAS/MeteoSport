@@ -101,7 +101,9 @@ type RattachementMarineLu = {
   readonly etat?: string;
 };
 
-function normaliserIso(valeur: string | Date | null | undefined): string | null {
+function normaliserIso(
+  valeur: string | Date | null | undefined,
+): string | null {
   if (valeur === null || valeur === undefined || valeur === "") {
     return null;
   }
@@ -114,7 +116,7 @@ function normaliserIso(valeur: string | Date | null | undefined): string | null 
 
 function extraireRattachements(brut: unknown): readonly RattachementMarineLu[] {
   if (Array.isArray(brut)) {
-    return Object.freeze([...brut] as RattachementMarineLu[]);
+    return Object.freeze([...(brut as readonly RattachementMarineLu[])]);
   }
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
@@ -171,11 +173,7 @@ function lireEtatFraicheur(brut: unknown): string {
       readonly statutFraicheur?: string;
     };
     return String(
-      obj.etatFraicheur ??
-        obj.statutFraicheur ??
-        obj.etat ??
-        obj.statut ??
-        "",
+      obj.etatFraicheur ?? obj.statutFraicheur ?? obj.etat ?? obj.statut ?? "",
     );
   }
   return "";
@@ -215,8 +213,9 @@ describe("CASE-REF-35 — données marines rattachement date et repli indisponib
       Object.fromEntries(
         rattachements
           .map((r) => [idSpot(r), r] as const)
-          .filter((e): e is readonly [string, RattachementMarineLu] =>
-            typeof e[0] === "string",
+          .filter(
+            (e): e is readonly [string, RattachementMarineLu] =>
+              typeof e[0] === "string",
           ),
       ),
     );
@@ -235,8 +234,7 @@ describe("CASE-REF-35 — données marines rattachement date et repli indisponib
         }),
       ),
     );
-    const etatFrais =
-      lireEtatFraicheur(frais) || fraicheurFrais;
+    const etatFrais = lireEtatFraicheur(frais) || fraicheurFrais;
     expect(estCourante(etatFrais)).toBe(true);
     expect(lireHoule(frais)).toBe(HOULE_FRAIS_M);
     expect(lireDateMaj(frais)).toBe(normaliserIso(DATE_MAJ_FRAIS));

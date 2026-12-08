@@ -26,6 +26,7 @@ import { HORIZON_PREVISIONS_JOURS } from "@meteosport/shared/constants/weather.c
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
 import { preparerPrevisions } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const INSTANT_ISO = "2027-01-15T00:10:00.000+04:00";
@@ -280,7 +281,7 @@ function listeJours(resultat: unknown): unknown[] {
 
 function dateJour(jour: unknown): string {
   const o = commeObjet(jour);
-  if (!o) return String(jour ?? "");
+  if (!o) return enTexte(jour ?? "");
   const d = o.date ?? o.jour ?? o.dateLocale ?? o.jourLocal;
   return typeof d === "string" ? d.slice(0, 10) : "";
 }
@@ -288,8 +289,7 @@ function dateJour(jour: unknown): string {
 function heuresDuJour(jour: unknown): unknown[] {
   const o = commeObjet(jour);
   if (!o) return [];
-  const heures =
-    o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
+  const heures = o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
   return Array.isArray(heures) ? heures : [];
 }
 
@@ -345,10 +345,7 @@ function estIndisponible(valeur: unknown): boolean {
 }
 
 /** Indisponible ≠ 0 (revue CASE). */
-function assertIndisponiblePasZero(
-  valeur: unknown,
-  etiquette: string,
-): void {
+function assertIndisponiblePasZero(valeur: unknown, etiquette: string): void {
   expect(estIndisponible(valeur), `${etiquette} indisponible`).toBe(true);
   expect(valeur === 0, `${etiquette} ≠ 0`).toBe(false);
   expect(nombre(valeur), `${etiquette} pas un nombre`).toBeNull();
@@ -357,8 +354,7 @@ function assertIndisponiblePasZero(
 function heureLocale(creneau: unknown): number | null {
   const o = commeObjet(creneau);
   if (!o) return null;
-  const brut =
-    o.heureLocale ?? o.heure ?? o.creneau ?? o.debutIso ?? o.debut;
+  const brut = o.heureLocale ?? o.heure ?? o.creneau ?? o.debutIso ?? o.debut;
   if (typeof brut === "number" && brut >= 0 && brut <= 23) return brut;
   if (typeof brut === "string") {
     const m = brut.match(/T(\d{2}):/) ?? brut.match(/^(\d{1,2})(?::|h)/i);
@@ -395,17 +391,9 @@ function mesuresCreneau(creneau: unknown): {
       o.statut === "indisponible" ||
       o.couvert === false);
   return {
-    temperatureC: champMesure(o, [
-      "temperatureC",
-      "temperature",
-      "tempC",
-    ]),
+    temperatureC: champMesure(o, ["temperatureC", "temperature", "tempC"]),
     pluieMm: champMesure(o, ["pluieMm", "pluie", "precipitationMm"]),
-    ventMoyenKmh: champMesure(o, [
-      "ventMoyenKmh",
-      "ventMoyen",
-      "ventKmh",
-    ]),
+    ventMoyenKmh: champMesure(o, ["ventMoyenKmh", "ventMoyen", "ventKmh"]),
     rafalesKmh: champMesure(o, ["rafalesKmh", "rafales", "rafaleKmh"]),
     ensoleillement: champMesure(o, [
       "ensoleillement",
@@ -443,12 +431,14 @@ function assertJourCompletNonPartiel(
   expect(heures, `${date} : 24 h`).toHaveLength(24);
 
   for (let h = 0; h < 24; h += 1) {
-    const m = mesuresCreneau(heures[h]!);
+    const m = mesuresCreneau(heures[h]);
     expect(m.creneauEntierIndisponible, `${date} ${h}h couvert`).toBe(false);
     expect(nombre(m.temperatureC), `${date} ${h}h temp`).toBe(
       BASE.temperatureC,
     );
-    expect(nombre(m.pluieMm), `${date} ${h}h pluie`).toBe(pluieAttendueParHeure);
+    expect(nombre(m.pluieMm), `${date} ${h}h pluie`).toBe(
+      pluieAttendueParHeure,
+    );
     expect(nombre(m.ventMoyenKmh), `${date} ${h}h vent`).toBe(
       BASE.ventMoyenKmh,
     );
@@ -471,7 +461,9 @@ function assertJourCompletNonPartiel(
 
 function assertChangement(ch: Changement): void {
   const horaires = ch.construire();
-  const resultat = preparerPrevisions(contexte(horaires));
+  const resultat = preparerPrevisions(
+    contexte(horaires) as Parameters<typeof preparerPrevisions>[0],
+  );
 
   const jours = listeJours(resultat);
   expect(jours, `ch.${ch.n} : 3 jours`).toHaveLength(3);
@@ -495,8 +487,7 @@ function assertChangement(ch: Changement): void {
 
     const heureNonCouverte =
       ch.heuresIndisponibles === "toutes" ||
-      (ch.heuresIndisponibles instanceof Set &&
-        ch.heuresIndisponibles.has(h));
+      (ch.heuresIndisponibles instanceof Set && ch.heuresIndisponibles.has(h));
 
     if (heureNonCouverte) {
       // Toutes les mesures indisponibles (n°1 18–23, n°2 00–23).
@@ -509,18 +500,12 @@ function assertChangement(ch: Changement): void {
         assertIndisponiblePasZero(m.pluieMm, `ch.${ch.n} ${h}h pluie`);
         assertIndisponiblePasZero(m.ventMoyenKmh, `ch.${ch.n} ${h}h vent`);
         assertIndisponiblePasZero(m.rafalesKmh, `ch.${ch.n} ${h}h rafales`);
-        assertIndisponiblePasZero(
-          m.ensoleillement,
-          `ch.${ch.n} ${h}h soleil`,
-        );
+        assertIndisponiblePasZero(m.ensoleillement, `ch.${ch.n} ${h}h soleil`);
       }
       continue;
     }
 
-    if (
-      ch.mesureIndisponible === "pluie" &&
-      ch.heureMesureAbsente === h
-    ) {
+    if (ch.mesureIndisponible === "pluie" && ch.heureMesureAbsente === h) {
       // N°3 : pluie absente à 10h ; autres mesures gardées.
       assertIndisponiblePasZero(m.pluieMm, `ch.${ch.n} 10h pluie`);
       expect(nombre(m.temperatureC)).toBe(BASE.temperatureC);
@@ -562,20 +547,12 @@ function assertChangement(ch: Changement): void {
   expect(estPartielle(syn), `ch.${ch.n} partielle`).toBe(ch.synthese.partielle);
 
   assertValeurSynthese(
-    champMesure(syn, [
-      "temperatureMinC",
-      "temperatureMinimale",
-      "tempMinC",
-    ]),
+    champMesure(syn, ["temperatureMinC", "temperatureMinimale", "tempMinC"]),
     ch.synthese.temperatureMinC,
     `ch.${ch.n} temp min`,
   );
   assertValeurSynthese(
-    champMesure(syn, [
-      "temperatureMaxC",
-      "temperatureMaximale",
-      "tempMaxC",
-    ]),
+    champMesure(syn, ["temperatureMaxC", "temperatureMaximale", "tempMaxC"]),
     ch.synthese.temperatureMaxC,
     `ch.${ch.n} temp max`,
   );
@@ -590,20 +567,12 @@ function assertChangement(ch: Changement): void {
     `ch.${ch.n} pluie totale`,
   );
   assertValeurSynthese(
-    champMesure(syn, [
-      "ventMoyenMaxKmh",
-      "ventMoyenMaximal",
-      "ventMaxKmh",
-    ]),
+    champMesure(syn, ["ventMoyenMaxKmh", "ventMoyenMaximal", "ventMaxKmh"]),
     ch.synthese.ventMoyenMaxKmh,
     `ch.${ch.n} vent max`,
   );
   assertValeurSynthese(
-    champMesure(syn, [
-      "rafalesMaxKmh",
-      "rafalesMaximales",
-      "rafalesMax",
-    ]),
+    champMesure(syn, ["rafalesMaxKmh", "rafalesMaximales", "rafalesMax"]),
     ch.synthese.rafalesMaxKmh,
     `ch.${ch.n} rafales max`,
   );

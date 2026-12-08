@@ -267,10 +267,7 @@ function tsDocConformePour(
   if (!aDescriptionTsDoc(tsDoc)) {
     return "Bloc TSDoc sans description textuelle";
   }
-  if (
-    genre === "constante_ou_schema" ||
-    genre === "type_ou_interface"
-  ) {
+  if (genre === "constante_ou_schema" || genre === "type_ou_interface") {
     return undefined;
   }
   if (options.arite > 0 && !aTag(tsDoc, "param")) {
@@ -294,10 +291,9 @@ function nomExportFonction(
 function estExportModifie(node: ts.Node): boolean {
   return (
     (ts.canHaveModifiers(node) &&
-      ts.getModifiers(node)?.some(
-        (m) => m.kind === ts.SyntaxKind.ExportKeyword,
-      )) ===
-    true
+      ts
+        .getModifiers(node)
+        ?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) === true
   );
 }
 
@@ -317,11 +313,7 @@ function auditerTsDocExports(): ArchitectureViolation[] {
         absPath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
       );
 
-      const signaler = (
-        node: ts.Node,
-        symbol: string,
-        motif: string,
-      ): void => {
+      const signaler = (node: ts.Node, symbol: string, motif: string): void => {
         violations.push(
           Object.freeze({
             file: relPath,
@@ -385,11 +377,13 @@ function auditerTsDocExports(): ArchitectureViolation[] {
               !membre.name.text.startsWith("#")
             ) {
               const prive =
-                ts.getModifiers(membre)?.some(
-                  (m) =>
-                    m.kind === ts.SyntaxKind.PrivateKeyword ||
-                    m.kind === ts.SyntaxKind.ProtectedKeyword,
-                ) === true;
+                ts
+                  .getModifiers(membre)
+                  ?.some(
+                    (m) =>
+                      m.kind === ts.SyntaxKind.PrivateKeyword ||
+                      m.kind === ts.SyntaxKind.ProtectedKeyword,
+                  ) === true;
               if (prive) {
                 continue;
               }
@@ -446,11 +440,10 @@ function auditerTsDocExports(): ArchitectureViolation[] {
               }
             } else {
               const tsDoc = tsDocImmediatementPrecedent(decl, sourceFile);
-              const motif = tsDocConformePour(
-                "constante_ou_schema",
-                tsDoc,
-                { arite: 0, aThrow: false },
-              );
+              const motif = tsDocConformePour("constante_ou_schema", tsDoc, {
+                arite: 0,
+                aThrow: false,
+              });
               if (motif !== undefined) {
                 signaler(decl, name, motif);
               }
@@ -620,10 +613,7 @@ function analyserFixtureTsDoc(
         };
       }
     }
-    if (
-      ts.isInterfaceDeclaration(stmt) ||
-      ts.isTypeAliasDeclaration(stmt)
-    ) {
+    if (ts.isInterfaceDeclaration(stmt) || ts.isTypeAliasDeclaration(stmt)) {
       return {
         tsDoc: tsDocImmediatementPrecedent(stmt, sourceFile),
         arite: 0,
@@ -742,12 +732,10 @@ export type TrailId = string;
         `import { createPool } from "pg";\nexport const pool = createPool();\n`,
       ),
     ).toBe("createPool");
-    expect(
-      analyserFixtureEffetDeBord(`setInterval(() => {}, 1000);\n`),
-    ).toBe("setInterval");
-    expect(
-      analyserFixtureEffetDeBord(`server.listen(3000);\n`),
-    ).toBe("listen");
+    expect(analyserFixtureEffetDeBord(`setInterval(() => {}, 1000);\n`)).toBe(
+      "setInterval",
+    );
+    expect(analyserFixtureEffetDeBord(`server.listen(3000);\n`)).toBe("listen");
     expect(
       analyserFixtureEffetDeBord(
         `export function ouvrirPool() { return createPool(); }\n`,
@@ -784,5 +772,5 @@ export type TrailId = string;
     expect(effets.length).toBe(
       RESULTAT_ATTENDU.appelsEffetDeBordTopLevelHorsEntree,
     );
-  });
+  }, 60_000); // Parcours AST de tout le dépôt : délai élargi en exécution parallèle.
 });

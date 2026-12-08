@@ -37,6 +37,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Heure de la demande — Données CASE : 15/01/2027 à 06h00 (La Réunion). */
 const INSTANT_DEMANDE_ISO = "2027-01-15T06:00:00.000+04:00";
@@ -61,7 +62,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -118,16 +119,9 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_A = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_B = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
 const PT_C = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
-const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550, alt: 250 });
-const PT_S4_M = Object.freeze({ lon: 55.3600, lat: -20.9380, alt: 150 });
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
+const PT_S3_M = Object.freeze({ lon: 55.352, lat: -20.955, alt: 250 });
+const PT_S4_M = Object.freeze({ lon: 55.36, lat: -20.938, alt: 150 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -147,7 +141,15 @@ type Situation = {
   readonly rappelVerdict: boolean;
   readonly rappelVigilancePrioritaire: boolean;
   readonly verdictAttenduDansRappel: string | null;
-  readonly preparer: "s2_desactive_a_risque" | "s3_ferme_a_risque" | "ouverts_a_risque" | "ouverts_defavorable" | "ouverts_vigilance" | "parcours_proche_a_risque" | "s2_desactive_et_r11" | "ouverts_favorable_r11";
+  readonly preparer:
+    | "s2_desactive_a_risque"
+    | "s3_ferme_a_risque"
+    | "ouverts_a_risque"
+    | "ouverts_defavorable"
+    | "ouverts_vigilance"
+    | "parcours_proche_a_risque"
+    | "s2_desactive_et_r11"
+    | "ouverts_favorable_r11";
 };
 
 const SITUATIONS: readonly Situation[] = Object.freeze([
@@ -267,7 +269,11 @@ function creerSourceSimulee(id: string): SourceSimulee {
 }
 
 function geoJsonLineStringZ(
-  points: readonly { readonly lon: number; readonly lat: number; readonly alt: number }[],
+  points: readonly {
+    readonly lon: number;
+    readonly lat: number;
+    readonly alt: number;
+  }[],
 ): string {
   return JSON.stringify({
     type: "LineString",
@@ -312,7 +318,7 @@ function lireIssue(corps: unknown): string {
   const e = corps as Record<string, unknown>;
   for (const cle of ["issue", "statut", "resultat"] as const) {
     if (typeof e[cle] === "string") {
-      return e[cle] as string;
+      return e[cle];
     }
   }
   return "";
@@ -354,7 +360,7 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
     sourceMeteo = creerSourceSimulee("open-meteo-forecast");
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: {
         meteo: sourceMeteo,
@@ -364,6 +370,20 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
         verdict: Object.freeze({
           identifiant: "verdict-test-gpx-03",
           version: "test-1",
+          lignes: Object.freeze([
+            Object.freeze({
+              donnee: "pluie",
+              operateur: ">=",
+              seuil: 15,
+              resultat: VERDICT_DEFAVORABLE,
+            }),
+            Object.freeze({
+              donnee: "vent",
+              operateur: ">=",
+              seuil: 50,
+              resultat: VERDICT_A_RISQUE,
+            }),
+          ]),
         }),
         securiteSentier: Object.freeze({
           identifiant: "securite-test-gpx-03",
@@ -679,19 +699,61 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         activiteIds: Object.freeze([ID_S4]),
-        message: TEXTE_ALERTE_R11,
-        texte: TEXTE_ALERTE_R11,
         expireLe: EXPIRE_ALERTE_R11_ISO,
+        contenu: TEXTE_ALERTE_R11,
       }),
     });
     expect(reponse.status).toBeLessThan(400);
+  }
+
+  async function desactiverS2PourConseille(): Promise<void> {
+    const zoneCritereS2 = `${ZONE_SECTEUR}-radier-s2`;
+    await accesBdd.query(
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, 'Secteur radier S2', 'secteur_altitude', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 2000, 3000)
+       ON CONFLICT (zone_id) DO NOTHING`,
+      [zoneCritereS2, GEOJSON_EMPRISE_REUNION],
+    );
+    for (const creneau of CRENEAUX_HORAIRES) {
+      await accesBdd.query(
+        `INSERT INTO serie_meteo (zone_id, creneau, type_donnee, valeur, source, maj_le)
+         VALUES
+           ($1, $2::timestamptz, 'pluie', 50, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'vent', 10, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'temperature', 22, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'ensoleillement', 60, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau, type_donnee) DO UPDATE
+           SET valeur = EXCLUDED.valeur, source = EXCLUDED.source, maj_le = EXCLUDED.maj_le`,
+        [zoneCritereS2, creneau, SOURCE_METEO, MAJ_SOURCES_ISO],
+      );
+    }
+    await accesBdd.query(
+      `INSERT INTO critere_securite (
+         id, sentier_id, sensibilite, condition, zone_id, valide_recette
+       ) VALUES ($1, $2, $3, $4::jsonb, $5, TRUE)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        ID_CRITERE_RADIER,
+        ID_S2,
+        "radier submersible",
+        JSON.stringify({
+          donnee: "pluie",
+          agregation: "valeur_a_heure_passage",
+          operateur: ">",
+          seuil: 10,
+          unite: "mm",
+          resultat: "desactive",
+        }),
+        zoneCritereS2,
+      ],
+    );
   }
 
   async function configurerMeteoPourVerdict(niveau: string): Promise<void> {
     // Données source simulée : les moteurs CALC produisent le verdict (pas le test)
     const charge =
       niveau === VERDICT_DEFAVORABLE
-        ? Object.freeze({ pluieMm: 80, ventKmh: 90, cumulRisque: 3 })
+        ? Object.freeze({ pluieMm: 20, ventKmh: 15, cumulRisque: 3 })
         : niveau === VERDICT_A_RISQUE
           ? Object.freeze({ pluieMm: 40, ventKmh: 55, cumulRisque: 1 })
           : Object.freeze({ pluieMm: 0, ventKmh: 10, cumulRisque: 0 });
@@ -774,12 +836,31 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
     });
     expect(reponseRecherche.status).toBe(200);
 
-    if (situation.typeTrace === TYPE_TRAJET_CONSEILLE) {
-      const reponseConseille = await client.fetch("/api/trail/trajet-conseille", {
+    if (
+      situation.preparer === "s2_desactive_et_r11" ||
+      situation.preparer === "ouverts_favorable_r11"
+    ) {
+      const ajustement = await client.fetch("/api/trail/ajustement", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(corpsRecherche),
+        body: JSON.stringify({
+          ...corpsRecherche,
+          sentierRemplaceId: ID_S1,
+          sentierRemplacantId: ID_S4,
+        }),
       });
+      expect(ajustement.status).toBe(200);
+    }
+
+    if (situation.typeTrace === TYPE_TRAJET_CONSEILLE) {
+      const reponseConseille = await client.fetch(
+        "/api/trail/trajet-conseille",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(corpsRecherche),
+        },
+      );
       expect(reponseConseille.status).toBe(200);
     }
   }
@@ -798,9 +879,11 @@ describe("CASE-GPX-03 — confirmation après rappel alertes et verdict", () => 
         await configurerMeteoPourVerdict(VERDICT_A_RISQUE);
         break;
       case "ouverts_a_risque":
+        await desactiverS2PourConseille();
         await configurerMeteoPourVerdict(VERDICT_A_RISQUE);
         break;
       case "ouverts_defavorable":
+        await desactiverS2PourConseille();
         await configurerMeteoPourVerdict(VERDICT_DEFAVORABLE);
         break;
       case "ouverts_vigilance":

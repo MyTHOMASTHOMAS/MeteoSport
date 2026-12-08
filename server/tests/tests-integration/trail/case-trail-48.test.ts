@@ -46,10 +46,16 @@ import {
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU = "+04:00";
 const JOUR = "2027-01-15";
@@ -78,9 +84,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -128,16 +135,10 @@ const COMPTE_ADMIN = Object.freeze({
 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
-type AccesBdd = {
-  query: (
-    sql: string,
-    params?: unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 type SourceSimulee = SourceExterne & {
   id: string;
-  typeDonnee: string;
+  typeDonnee: TypeDonneeSource;
   mode: "repondre" | "panne" | "arretee";
   payloads: Map<string, { payload: unknown; maj: string; rec: string }>;
   payloadDefaut: unknown;
@@ -150,7 +151,6 @@ type SourceSimulee = SourceExterne & {
     maj: string,
     rec: string,
   ) => void;
-  collecter: (secteur: Record<string, unknown>) => Promise<unknown>;
 };
 
 type Contexte = {
@@ -162,7 +162,7 @@ type Contexte = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -176,10 +176,7 @@ function creerHorloge(isoInitial: string): HorlogeTest {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function geoLine(
@@ -209,13 +206,13 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => "{}",
-    lireFichierJson: async () => ({}),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve("{}"),
+    lireFichierJson: () => Promise.resolve({}),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -233,25 +230,32 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(secteur: Record<string, unknown>) {
+    collecter(
+      secteur: SecteurCollecte &
+        Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
+    ) {
       const sid = String(
         secteur.sentierId ?? secteur.zoneId ?? secteur.id ?? "",
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return gelerProfond({
-          payload: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        });
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return gelerProfond({
-        payload: source.payloadDefaut,
-        dateMiseAJour: source.majDefaut,
-        dateReception: source.recDefaut,
-        natureDate: "producteur",
-      });
+      return Promise.resolve(
+        gelerProfond({
+          donnees: source.payloadDefaut,
+          dateMiseAJour: source.majDefaut,
+          dateReception: source.recDefaut,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -348,17 +352,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
        ($3, $8), ($4, $8),
        ($5, $9), ($6, $9)
      ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
-    [
-      ID_A,
-      ID_B,
-      ID_RE_A,
-      ID_RE_B,
-      ID_PN_A,
-      ID_PN_B,
-      ID_S4,
-      ID_S7,
-      ID_S5,
-    ],
+    [ID_A, ID_B, ID_RE_A, ID_RE_B, ID_PN_A, ID_PN_B, ID_S4, ID_S7, ID_S5],
   );
 
   await accesBdd.query(
@@ -393,12 +387,14 @@ async function demarrerContexte(): Promise<Contexte> {
         typesDonnees: ["etat_sentiers"],
       },
     }),
-  }) as { accesBdd: AccesBdd } & Record<string, unknown>;
+  }) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -480,7 +476,7 @@ function lireIdAlerte(corps: unknown): string | undefined {
   }
   const enregistre = corps as Record<string, unknown>;
   const id = enregistre.id ?? enregistre.alerteId ?? enregistre.identifiant;
-  return id === undefined || id === null ? undefined : String(id);
+  return id === undefined || id === null ? undefined : enTexte(id);
 }
 
 function texteAgrege(valeur: unknown): string {
@@ -562,20 +558,15 @@ async function appliquerEtats(
   );
 }
 
-async function creerAlerteEboulement(
-  clientAdmin: ClientTest,
-): Promise<string> {
+async function creerAlerteEboulement(clientAdmin: ClientTest): Promise<string> {
   const { statut, corps } = await lireJson(clientAdmin, "/api/admin/alertes", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(
       gelerProfond({
         activiteIds: [ID_S4],
-        sentierIds: [ID_S4],
-        titre: ALERTE_EBOULEMENT,
-        texte: ALERTE_EBOULEMENT,
-        message: ALERTE_EBOULEMENT,
         expireLe: EXPIRE_ALERTE,
+        contenu: ALERTE_EBOULEMENT,
       }),
     ),
   });
@@ -619,9 +610,9 @@ function infoSentier(
 ): Record<string, unknown> | null {
   if (!trajet) return null;
   for (const cle of [
+    "sentiers",
     "passages",
     "troncons",
-    "sentiers",
     "etatsSentiers",
     "etats",
   ]) {
@@ -630,7 +621,7 @@ function infoSentier(
     for (const e of liste) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
-      const id = String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
       if (id === sentierId) return o;
     }
   }
@@ -639,9 +630,16 @@ function infoSentier(
 
 function lireEtat(info: Record<string, unknown> | null): string {
   if (!info) return "";
-  const brut =
+  const brutInitial =
     info.etatAffiche ?? info.libelleEtat ?? info.etat ?? info.libelle;
-  const t = sansAccents(String(brut ?? ""));
+  // Contrat : sentiers[].etat est un objet { etat, miseAJour, ... }.
+  const brut =
+    brutInitial !== null &&
+    typeof brutInitial === "object" &&
+    "etat" in brutInitial
+      ? brutInitial.etat
+      : brutInitial;
+  const t = sansAccents(enTexte(brut ?? ""));
   if (t.includes("desactiv")) return "desactive";
   if (t.includes("ferm")) return "ferme";
   if (t.includes("ouvert")) return "ouvert";
@@ -660,21 +658,17 @@ function estRocheEcrite(conseille: Record<string, unknown> | null): boolean {
   const texte = sansAccents(texteAgrege(conseille));
   if (texte.includes("roche") && texte.includes("ecrite")) return true;
   if (texte.includes(sansAccents(ID_S7))) return true;
-  const nom = String(
+  const nom = enTexte(
     conseille.nom ?? conseille.parcoursNom ?? conseille.libelle ?? "",
   );
   return sansAccents(nom).includes("roche");
 }
 
-function aTrajetConseille(
-  conseille: Record<string, unknown> | null,
-): boolean {
+function aTrajetConseille(conseille: Record<string, unknown> | null): boolean {
   return conseille != null && Object.keys(conseille).length > 0;
 }
 
-async function obtenirRechercheEtConseille(
-  client: ClientTest,
-): Promise<{
+async function obtenirRechercheEtConseille(client: ClientTest): Promise<{
   corps: unknown;
   choisi: Record<string, unknown> | null;
   conseille: Record<string, unknown> | null;
@@ -718,13 +712,13 @@ async function obtenirRechercheEtConseille(
     tc.corps != null &&
     typeof tc.corps === "object" &&
     !Array.isArray(tc.corps) &&
-    Object.keys(tc.corps as object).length > 0 &&
-    !("message" in (tc.corps as object) && Object.keys(tc.corps as object).length === 1)
+    Object.keys(tc.corps).length > 0 &&
+    !("message" in tc.corps && Object.keys(tc.corps).length === 1)
   ) {
     // Réponse dédiée sans enveloppe connue — conserver si non vide.
     const messageSeul =
       typeof (tc.corps as Record<string, unknown>).message === "string" &&
-      Object.keys(tc.corps as object).length <= 2;
+      Object.keys(tc.corps).length <= 2;
     if (!messageSeul && !conseille) {
       conseille = tc.corps as Record<string, unknown>;
     }
@@ -803,11 +797,17 @@ describe("CASE-TRAIL-48 — alerte sur la page sans désactivation", () => {
       ROLE_UTILISATEUR,
     );
 
-    await executerEssai(contexte, clientAdmin, clientUser, ETAT_SENTIER_OUVERT, {
-      etatTrajet: "ouvert",
-      desactive: false,
-      trajetConseille: false,
-    });
+    await executerEssai(
+      contexte,
+      clientAdmin,
+      clientUser,
+      ETAT_SENTIER_OUVERT,
+      {
+        etatTrajet: "ouvert",
+        desactive: false,
+        trajetConseille: false,
+      },
+    );
 
     await contexte.fermer();
     contexte = undefined;

@@ -37,8 +37,18 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
+
+/** Vue d'inspection permissive de `DefinitionRoute` : variantes de noms de champs tolérées par le CASE. */
+type DefinitionRouteInspecte = DefinitionRoute & {
+  readonly path?: unknown;
+};
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -68,9 +78,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -102,13 +113,6 @@ const COMPTE_ADMIN = Object.freeze({
   identifiant: "admin.meteo22@exemple.re",
   motDePasse: "Mafate-2027",
 });
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -158,7 +162,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 function cleRoute(methode: string, chemin: string): string {
@@ -171,12 +175,7 @@ function variantesNombre(n: number): string[] {
   const virgule = point.replace(".", ",");
   const arrondi1 = (Math.round(n * 10) / 10).toFixed(1);
   const arrondi1Virgule = arrondi1.replace(".", ",");
-  return Object.freeze([
-    point,
-    virgule,
-    arrondi1,
-    arrondi1Virgule,
-  ]) as string[];
+  return Object.freeze([point, virgule, arrondi1, arrondi1Virgule]) as string[];
 }
 
 const VALEURS_RECHERCHEES: readonly string[] = Object.freeze([
@@ -215,25 +214,29 @@ function creerSourceSimulee(): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        });
+        return Promise.reject(
+          Object.assign(new Error(`zone ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
-      return Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: INSTANT_ISO,
-        natureDate: "producteur",
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: parZone,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: INSTANT_ISO,
+          natureDate: "producteur",
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: parZone,
+          }),
         }),
-      });
+      );
     },
   };
   return source;
@@ -423,6 +426,9 @@ async function demarrerApplication(): Promise<ContexteApp> {
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE, emprise: [55.2, -21.2, 55.5, -21.0] },
+    ]),
     registreSources: [source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
@@ -436,7 +442,7 @@ async function demarrerApplication(): Promise<ContexteApp> {
         typesDonnees: Object.freeze(["previsions"]),
       }),
     }),
-  }) as Record<string, unknown> & {
+  }) as unknown as Record<string, unknown> & {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -451,7 +457,9 @@ async function demarrerApplication(): Promise<ContexteApp> {
     INSTANT_ISO,
   );
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -628,13 +636,23 @@ function reglePluiesSignaleeSansValeur(corps: unknown): boolean {
   return !interdit.trouve;
 }
 
+/**
+ * Demande de recommandation conforme au contrat `schemaDemandeRecommandation`
+ * : départ près du spot, créneau de 08h00 à 12h00 le 15/01.
+ */
+const CORPS_RECOMMANDATION = Object.freeze({
+  depart: Object.freeze({ latitude: -21.1, longitude: 55.35, libelle: null }),
+  dureeMinutes: 240,
+  heureDebut: "08:00",
+});
+
 function clarteMauvaiseSansPluie(corps: unknown): boolean {
   const o = commeObjet(corps);
   const blob = JSON.stringify(corps ?? {});
   const aMauvaise =
     /mauvaise/i.test(blob) ||
     (o !== null &&
-      String(
+      enTexte(
         o.clarte ??
           o.clarteEau ??
           (o.estimation as { clarte?: unknown } | undefined)?.clarte ??
@@ -738,7 +756,9 @@ function catalogueDemandesValides(): Map<string, DemandeRoute> {
         departId: ID_J_DEPART,
         arriveeId: ID_J_ARRIVEE,
         heureDepart: INSTANT_ISO,
-        allerRetour: false,
+        typeSortie: "aller_simple",
+        // Dénivelé large : la contrainte de dénivelé est hors du cas.
+        deniveleAccepte: 5000,
       }),
     ),
   );
@@ -767,17 +787,7 @@ function catalogueDemandesValides(): Map<string, DemandeRoute> {
   );
   m.set(cleRoute("GET", `/api/sentiers/:id`), u());
   m.set(cleRoute("GET", `/api/meteo/zones/:id/previsions`), u());
-  m.set(
-    cleRoute("POST", "/api/peche/recommandation"),
-    u(
-      Object.freeze({
-        debutIso: INSTANT_ISO,
-        finIso: `${JOUR_15}T12:00:00.000${FUSEAU}`,
-        position: Object.freeze({ latitude: -21.1, longitude: 55.35 }),
-        rayonKm: 20,
-      }),
-    ),
-  );
+  m.set(cleRoute("POST", "/api/peche/recommandation"), u(CORPS_RECOMMANDATION));
   m.set(cleRoute("GET", `/api/spots/:id`), u());
   m.set(
     cleRoute("POST", "/api/comparateur"),
@@ -853,14 +863,13 @@ function materialiserChemin(chemin: string): string {
   return chemin.replace(/:[A-Za-z_][A-Za-z0-9_]*/g, ID_SENTIER);
 }
 
-function routeLitHistoriqueOuCumul(route: DefinitionRoute): boolean {
+function routeLitHistoriqueOuCumul(route: DefinitionRouteInspecte): boolean {
   const chemin = String(route.chemin ?? route.path ?? "").toLowerCase();
   const desc = String(route.description ?? "").toLowerCase();
   return (
     /historique.*pluie|pluie.*historique|cumul.*pluie|pluie.*cumul|rain[-_ ]history/.test(
       chemin,
-    ) ||
-    /historique.*pluie|cumul.*pluie|rain[-_ ]history/.test(desc)
+    ) || /historique.*pluie|cumul.*pluie|rain[-_ ]history/.test(desc)
   );
 }
 
@@ -910,7 +919,9 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
         departId: ID_J_DEPART,
         arriveeId: ID_J_ARRIVEE,
         heureDepart: INSTANT_ISO,
-        allerRetour: false,
+        typeSortie: "aller_simple",
+        // Dénivelé large : la contrainte de dénivelé est hors du cas.
+        deniveleAccepte: 5000,
       }),
     });
     expect(recherche.statut).toBeLessThan(500);
@@ -926,12 +937,7 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
       {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          debutIso: INSTANT_ISO,
-          finIso: `${JOUR_15}T12:00:00.000${FUSEAU}`,
-          position: { latitude: -21.1, longitude: 55.35 },
-          rayonKm: 20,
-        }),
+        body: JSON.stringify(CORPS_RECOMMANDATION),
       },
     );
     expect(recommandation.statut).toBeLessThan(500);
@@ -942,7 +948,7 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
     ).toBe(true);
 
     // --- Aucune route ne lit l'historique / un cumul ---
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     expect(registre.length).toBeGreaterThan(0);
     const routesHistorique = registre.filter(routeLitHistoriqueOuCumul);
     expect(
@@ -953,8 +959,12 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
     // --- Chaque route : demande valide + succès + aucune valeur interdite ---
     const demandes = catalogueDemandesValides();
     for (const route of registre) {
-      const methode = String(route.methode ?? route.method ?? "").toUpperCase();
-      const cheminModele = String(route.chemin ?? route.path ?? "");
+      const methode = String(
+        route.methode ?? (route as { readonly method?: unknown }).method ?? "",
+      ).toUpperCase();
+      const cheminModele = String(
+        route.chemin ?? (route as { readonly path?: unknown }).path ?? "",
+      );
       const cle = cleRoute(methode, cheminModele);
       const demande = demandes.get(cle);
       expect(
@@ -1038,8 +1048,12 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
     // toute route registre sans entrée = déjà assertée ci-dessus).
     for (const cle of demandes.keys()) {
       const presente = registre.some((r) => {
-        const m = String(r.methode ?? r.method ?? "").toUpperCase();
-        const c = String(r.chemin ?? r.path ?? "");
+        const m = String(
+          r.methode ?? (r as { readonly method?: unknown }).method ?? "",
+        ).toUpperCase();
+        const c = String(
+          r.chemin ?? (r as { readonly path?: unknown }).path ?? "",
+        );
         return cleRoute(m, c) === cle;
       });
       expect(presente, `entrée catalogue orpheline ${cle}`).toBe(true);
@@ -1047,7 +1061,11 @@ describe("CASE-METEO-22 — historique des pluies jamais exposé", () => {
 
     // Niveaux d'accès du registre couverts (public / utilisateur / admin).
     const niveaux = new Set(
-      registre.map((r) => r.niveauAcces ?? r.accessLevel),
+      registre.map(
+        (r) =>
+          r.niveauAcces ??
+          (r as { readonly accessLevel?: unknown }).accessLevel,
+      ),
     );
     expect(niveaux.has(NIVEAU_ACCES_PUBLIC)).toBe(true);
     expect(niveaux.has(NIVEAU_ACCES_UTILISATEUR)).toBe(true);

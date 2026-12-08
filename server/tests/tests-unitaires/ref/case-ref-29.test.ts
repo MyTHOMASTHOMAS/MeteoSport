@@ -21,17 +21,14 @@ import { describe, expect, it } from "vitest";
 
 import { listerReferencesZonesAbsentes } from "../../../src/domain/referential/index.js";
 import { evaluerRegles } from "../../../src/domain/rules/index.js";
-import {
-  evaluerEtatSentier,
-  type ResultatEtatSentier,
-} from "../../../src/domain/trail/index.js";
+import { evaluerEtatSentier } from "../../../src/domain/trail/index.js";
 
 /** Données CASE. */
 const ID_S1 = "S1";
 const ID_C1 = "C1";
 const ZONE_DISPARUE = "Z_DISPARUE";
 const ZONE_ACTUELLE = "Z_ACTUELLE";
-const ZONES_ACTIVES = Object.freeze([ZONE_ACTUELLE] as const);
+const ZONES_ACTIVES: readonly string[] = Object.freeze([ZONE_ACTUELLE]);
 
 /** Issue attendue — Résultat attendu CASE. */
 const ISSUE_NON_EVALUABLE = "non_evaluable" as const;
@@ -110,7 +107,7 @@ function normaliserReferences(valeur: unknown): readonly ReferenceInvalide[] {
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
   if (Array.isArray(brut)) {
-    return Object.freeze([...brut] as IssueLue[]);
+    return Object.freeze([...(brut as readonly IssueLue[])]);
   }
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
@@ -201,7 +198,7 @@ describe("CASE-REF-29 — critère zone disparue non évaluable sans désactivat
         referencesZonesAbsentes: references,
         instant: new Date("2027-01-15T06:00:00.000Z"),
       }),
-    ) as ResultatEtatSentier;
+    );
 
     expect(etat.estDesactive).toBe(false);
   });

@@ -23,6 +23,7 @@ import {
   type ContexteCalcul,
   type ResultatEquipement,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -238,7 +239,7 @@ function contexteEquipement(
     tablesRegles: {
       equipement: GRILLE_EQUIPEMENT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -256,8 +257,8 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
   expect(brut, "liste d'équipement absente du résultat").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
 
-  return (brut as readonly Record<string, unknown>[]).map((item) => {
-    const nom = String(
+  return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
+    const nom = enTexte(
       item.nom ?? item.libelle ?? item.article ?? item.designation ?? "",
     );
     expect(nom.length, "article sans nom").toBeGreaterThan(0);
@@ -282,6 +283,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
                   (m as Record<string, unknown>).valeur,
               ]
                 .filter((v) => v !== undefined && v !== null)
+                .map(enTexte)
                 .join(" "),
         )
         .join(" | ");
@@ -295,6 +297,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
         m.valeurObservee ?? m.valeur,
       ]
         .filter((v) => v !== undefined && v !== null)
+        .map(enTexte)
         .join(" ");
     }
 
@@ -310,10 +313,7 @@ function nomsArticles(articles: readonly ArticleLu[]): string[] {
   return articles.map((a) => a.nom);
 }
 
-function articleNomme(
-  articles: readonly ArticleLu[],
-  nom: string,
-): ArticleLu {
+function articleNomme(articles: readonly ArticleLu[], nom: string): ArticleLu {
   const trouve = articles.find((a) => a.nom === nom);
   expect(trouve, `article « ${nom} » absent`).toBeDefined();
   return trouve as ArticleLu;
@@ -391,9 +391,10 @@ describe("CASE-CALC-14 — seuils météo équipement et liste de base", () => {
 
     // Et : aucun ajout météo, motifs vides
     for (const ajout of AJOUTS_METEO_A) {
-      expect(nomsB, `ajout météo indû « ${ajout} » sur cas limite 4`).not.toContain(
-        ajout,
-      );
+      expect(
+        nomsB,
+        `ajout météo indû « ${ajout} » sur cas limite 4`,
+      ).not.toContain(ajout);
     }
     for (const article of articlesB) {
       expect(

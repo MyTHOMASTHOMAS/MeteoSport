@@ -31,10 +31,16 @@ import { afterEach, describe, expect, it } from "vitest";
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -64,9 +70,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -90,15 +97,11 @@ const COMPTE = Object.freeze({
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
-type AccesBdd = {
-  query: (sql: string, params?: unknown[]) => Promise<unknown>;
-};
-
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
 type SourceSimulee = SourceExterne & {
   id: string;
-  typeDonnee: string;
+  typeDonnee: TypeDonneeSource;
   payloads: Map<string, { payload: unknown; maj: string; rec: string }>;
   repondreSecteur: (
     secteurId: string,
@@ -106,7 +109,6 @@ type SourceSimulee = SourceExterne & {
     maj: string,
     rec: string,
   ) => void;
-  collecter: (secteur: Record<string, unknown>) => Promise<unknown>;
 };
 
 type Contexte = {
@@ -151,7 +153,7 @@ const ESSAIS: readonly Essai[] = Object.freeze([
 ]);
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -169,11 +171,11 @@ function polygoneZone() {
     type: "Polygon" as const,
     coordinates: [
       [
-        [LON_A - 0.1, LAT - 0.1],
+        [LON_A - 0.09, LAT - 0.1],
         [LON_B + 0.1, LAT - 0.1],
         [LON_B + 0.1, LAT + 0.1],
-        [LON_A - 0.1, LAT + 0.1],
-        [LON_A - 0.1, LAT - 0.1],
+        [LON_A - 0.09, LAT + 0.1],
+        [LON_A - 0.09, LAT - 0.1],
       ],
     ],
   });
@@ -189,7 +191,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE,
           nom: ID_ZONE,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygoneZone(),
       },
@@ -216,10 +218,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /** Prévisions disponibles 15 et 16/01 — Données CASE (pas de coucher imposé). */
@@ -240,7 +242,7 @@ function payloadPrevisions(): unknown {
   return gelerProfond({ zoneId: ID_ZONE, previsionsHoraires: heures });
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -248,17 +250,21 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(secteur: Record<string, unknown>) {
-      const sid = String(
-        secteur.zoneId ?? secteur.spotId ?? secteur.id ?? "",
+    collecter(
+      secteur: SecteurCollecte &
+        Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
+    ) {
+      const sid = String(secteur.zoneId ?? secteur.spotId ?? secteur.id ?? "");
+      const cible =
+        source.payloads.get(sid) ?? source.payloads.values().next().value;
+      return Promise.resolve(
+        gelerProfond({
+          donnees: cible?.payload ?? null,
+          dateMiseAJour: cible?.maj ?? RECEPTION_METEO,
+          dateReception: cible?.rec ?? RECEPTION_METEO,
+          natureDate: "producteur",
+        }),
       );
-      const cible = source.payloads.get(sid) ?? source.payloads.values().next().value;
-      return gelerProfond({
-        payload: cible?.payload ?? null,
-        dateMiseAJour: cible?.maj ?? RECEPTION_METEO,
-        dateReception: cible?.rec ?? RECEPTION_METEO,
-        natureDate: "producteur",
-      });
     },
   };
   return source;
@@ -319,6 +325,7 @@ async function demarrerContexte(): Promise<Contexte> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [previsions],
     ordreCollecte: [previsions.id],
     cacheExterneVide: true,
@@ -334,7 +341,7 @@ async function demarrerContexte(): Promise<Contexte> {
         typesDonnees: ["previsions"],
       },
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -343,7 +350,9 @@ async function demarrerContexte(): Promise<Contexte> {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -457,6 +466,8 @@ function arriveeEstimee(
   corps: unknown,
 ): { jour: string; heure: string } | null {
   const cles = [
+    "heureArriveeEstimee",
+    "heure_arrivee_estimee",
     "heureArrivee",
     "heure_arrivee",
     "arriveeEstimee",
@@ -465,10 +476,16 @@ function arriveeEstimee(
     "heureFin",
   ];
   const candidats: unknown[] = [];
+  const candidatsFallback: unknown[] = [];
   const visites = new Set<unknown>();
 
   const visiter = (n: unknown, profondeur: number): void => {
-    if (n == null || typeof n !== "object" || visites.has(n) || profondeur > 10) {
+    if (
+      n == null ||
+      typeof n !== "object" ||
+      visites.has(n) ||
+      profondeur > 10
+    ) {
       return;
     }
     visites.add(n);
@@ -478,21 +495,24 @@ function arriveeEstimee(
     }
     const o = n as Record<string, unknown>;
     for (const c of cles) {
-      if (c in o) candidats.push(o[c]);
+      if (c in o && o[c] != null) candidats.push(o[c]);
     }
-    // Dernier passage
+    // Dernier passage (repli si pas d'heure d'arrivée globale)
     if ("heurePassage" in o || "finPassage" in o || "finIso" in o) {
-      candidats.push(o.finPassage ?? o.finIso ?? o.heurePassage);
+      candidatsFallback.push(o.finPassage ?? o.finIso ?? o.heurePassage);
     }
     for (const v of Object.values(o)) visiter(v, profondeur + 1);
   };
   visiter(corps, 0);
 
-  for (const c of candidats) {
+  for (const c of [...candidats, ...candidatsFallback]) {
     if (c == null) continue;
-    const texte = String(c);
+    const texte = enTexte(c);
     const d = new Date(texte);
-    if (!Number.isNaN(d.getTime()) && (texte.includes("T") || texte.includes("Z"))) {
+    if (
+      !Number.isNaN(d.getTime()) &&
+      (texte.includes("T") || texte.includes("Z"))
+    ) {
       // Jour civil à La Réunion (UTC+4) — pas la date UTC machine
       const decale = new Date(d.getTime() + 4 * 60 * 60 * 1000);
       const y = decale.getUTCFullYear();
@@ -537,17 +557,24 @@ function signalCoucherSoleil(corps: unknown): boolean {
     const sig = o.signalements ?? o.avertissements ?? o.alerts;
     if (Array.isArray(sig)) {
       const joint = JSON.stringify(sig).toLowerCase();
-      if (/coucher|soleil|sunset|nuit/.test(joint) && !/minuit|midnight|journ[eé]e/.test(joint)) {
+      if (
+        /coucher|soleil|sunset|nuit/.test(joint) &&
+        !/minuit|midnight|journ[eé]e/.test(joint)
+      ) {
         return /coucher|soleil|sunset/.test(joint);
       }
       if (/coucher|soleil|sunset/.test(joint)) return true;
     }
   }
   return (
-    /apr[eè]s\s+le\s+coucher|coucher\s+du\s+soleil|apres_coucher|after.?sunset/.test(
+    (/apr[eè]s\s+le\s+coucher|coucher\s+du\s+soleil|apres_coucher|after.?sunset/.test(
       t,
-    ) && !/minuit|sortie\s+[aà]\s+la\s+journ/.test(t)
-  ) || /arriveeaprescouchersoleil":\s*true|signalementcouchersoleil":\s*true/.test(t);
+    ) &&
+      !/minuit|sortie\s+[aà]\s+la\s+journ/.test(t)) ||
+    /arriveeaprescouchersoleil":\s*true|signalementcouchersoleil":\s*true/.test(
+      t,
+    )
+  );
 }
 
 function signalApresMinuit(corps: unknown): boolean {
@@ -569,7 +596,7 @@ function signalApresMinuit(corps: unknown): boolean {
       if (/minuit|midnight|journ[eé]e|journee/.test(joint)) return true;
     }
   }
-  return /apr[eè]s\s+minuit|hors\s+du\s+cadre|sortie\s+[aà]\s+la\s+journ|apres_minuit|after.?midnight|horscadre/.test(
+  return /apr[eè]s\s+minuit|hors\s+du\s+cadre|sortie\s+[aà]\s+la\s+journ|apres_minuit|after.?midnight|horscadre|arriveeapresminuit":\s*true/.test(
     t,
   );
 }
@@ -592,9 +619,9 @@ describe("CASE-TRAIL-61 — arrivée tardive signalée sans refus", () => {
     expect(new Date(`${JOUR}T22:00:00.000${FUSEAU}`).toISOString()).toBe(
       "2027-01-15T18:00:00.000Z",
     );
-    expect(new Date(`${JOUR_SUIVANT}T01:00:00.000${FUSEAU}`).toISOString()).toBe(
-      "2027-01-15T21:00:00.000Z",
-    );
+    expect(
+      new Date(`${JOUR_SUIVANT}T01:00:00.000${FUSEAU}`).toISOString(),
+    ).toBe("2027-01-15T21:00:00.000Z");
 
     contexte = await demarrerContexte();
     await contexte.declencherCollecte();
@@ -637,10 +664,9 @@ describe("CASE-TRAIL-61 — arrivée tardive signalée sans refus", () => {
       const minuit = signalApresMinuit(reponse.corps);
 
       if (essai.signalCoucher !== null) {
-        expect(
-          coucher,
-          `${essai.label} : signalement coucher du soleil`,
-        ).toBe(essai.signalCoucher);
+        expect(coucher, `${essai.label} : signalement coucher du soleil`).toBe(
+          essai.signalCoucher,
+        );
       }
       expect(
         minuit,

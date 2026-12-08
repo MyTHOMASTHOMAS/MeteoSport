@@ -99,7 +99,7 @@ function originesApplicationTest(): readonly OrigineElementCatalogue[] {
     { element: "pluie", type: "source", sourceId: ID_T1 },
     { element: "cotation officielle", type: "source", sourceId: ID_T3 },
     { element: "points d'eau", type: "aucune_source_externe" },
-  ]) as readonly OrigineElementCatalogue[];
+  ]);
 }
 
 /** Catalogue de test correct — Données / Gherkin (pas de source pour la clarté). */
@@ -131,16 +131,18 @@ type ErreurCopie = {
 };
 
 const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 1,
     element: "pluie" as const,
     libelle: "l'élément est absent",
     appliquer: (c) => ({
       ...structuredClone(c),
-      origines: structuredClone(c).origines.filter((o) => o.element !== "pluie"),
+      origines: structuredClone(c).origines.filter(
+        (o) => o.element !== "pluie",
+      ),
     }),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 2,
     element: "vent" as const,
     libelle: "l'élément figure deux fois",
@@ -154,7 +156,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 3,
     element: "houle" as const,
     libelle: "l'origine est vide",
@@ -166,7 +168,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 4,
     element: "houle" as const,
     libelle: "l'origine vaut « à définir »",
@@ -178,7 +180,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 5,
     element: "houle" as const,
     libelle: "« source T2 » et « sans source » sont indiqués ensemble",
@@ -191,7 +193,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 6,
     element: "houle" as const,
     libelle: "la source citée, « T4 », n'a pas de fiche",
@@ -202,7 +204,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 7,
     element: "solunaire" as const,
     libelle: "la méthode n'est pas décrite",
@@ -213,7 +215,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 8,
     element: "solunaire" as const,
     libelle: "la méthode ne cite aucune référence publique",
@@ -224,7 +226,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 9,
     element: "houle" as const,
     libelle: "« sans source », alors que l'application utilise « T2 »",
@@ -236,7 +238,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 10,
     element: "vent" as const,
     libelle: "source « T2 », alors que l'application utilise « T1 »",
@@ -247,7 +249,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 11,
     element: "cotation officielle" as const,
     libelle: "l'élément est absent",
@@ -258,7 +260,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       ),
     }),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 12,
     element: "points d'eau" as const,
     libelle: "la source citée, « T4 », n'a pas de fiche",
@@ -300,9 +302,7 @@ function extraireErreurs(
     readonly refuses?: readonly DetailErreur[];
     readonly detailsRefus?: readonly DetailErreur[];
   };
-  return Object.freeze([
-    ...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? []),
-  ]);
+  return Object.freeze([...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? [])]);
 }
 
 function nommeElementEtErreur(
@@ -324,15 +324,13 @@ function nommeElementEtErreur(
   return jetons.some((j) => texte.includes(j));
 }
 
-function versCatalogueControle(
-  c: CatalogueMutable,
-): CatalogueOriginesSources {
+function versCatalogueControle(c: CatalogueMutable): CatalogueOriginesSources {
   return gelerProfond({
     origines: c.origines,
     fiches: c.fiches,
     // Clarté : aucune source externe demandée (Résultat attendu).
     clariteEau: Object.freeze({ sourceExterne: false }),
-  }) as CatalogueOriginesSources;
+  });
 }
 
 describe("CASE-METEO-06 — origine des critères et autres données", () => {
@@ -347,7 +345,7 @@ describe("CASE-METEO-06 — origine des critères et autres données", () => {
     const resultatOk = controlerOriginesCatalogueSources(
       versCatalogueControle(catalogueCorrect()),
       originesApp,
-    ) as ResultatControleOriginesCatalogue;
+    );
 
     expect(estAccepte(resultatOk)).toBe(true);
     expect(extraireErreurs(resultatOk).length).toBe(0);
@@ -362,7 +360,7 @@ describe("CASE-METEO-06 — origine des critères et autres données", () => {
       const resultat = controlerOriginesCatalogueSources(
         catalogue,
         originesApp,
-      ) as ResultatControleOriginesCatalogue;
+      );
 
       expect(
         estAccepte(resultat),
@@ -380,8 +378,7 @@ describe("CASE-METEO-06 — origine des critères et autres données", () => {
     }
 
     // Origines applicatives réelles lues (non recopiées) — garde-fou revue.
-    const originesReelles =
-      originesCriteresApplication as readonly OrigineElementCatalogue[];
+    const originesReelles = originesCriteresApplication;
     expect(Array.isArray(originesReelles)).toBe(true);
     expect(originesReelles.length).toBeGreaterThan(0);
     for (const critere of [
@@ -392,11 +389,10 @@ describe("CASE-METEO-06 — origine des critères et autres données", () => {
       "pluie",
     ] as const) {
       expect(
-        originesReelles.some(
-          (o) =>
-            String((o as { element?: string }).element ?? "")
-              .toLowerCase()
-              .includes(critere.slice(0, 4)),
+        originesReelles.some((o) =>
+          String((o as { element?: string }).element ?? "")
+            .toLowerCase()
+            .includes(critere.slice(0, 4)),
         ),
         `origine applicative présente pour « ${critere} »`,
       ).toBe(true);

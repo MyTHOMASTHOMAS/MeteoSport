@@ -66,11 +66,8 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
   Object.freeze({
     sousDomaine: "calc",
     indexId: "SRV-DOM-038",
-    moteurs: Object.freeze([
-      "verdict.engine",
-      "travel-time.engine",
-    ] as const),
-    module: calcDomaine as Record<string, unknown>,
+    moteurs: Object.freeze(["verdict.engine", "travel-time.engine"] as const),
+    module: calcDomaine,
     candidats: Object.freeze([
       "evaluerVerdict",
       "calculerVerdict",
@@ -87,7 +84,7 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
       "constrained-path.engine",
       "advised-route.engine",
     ] as const),
-    module: trailDomaine as Record<string, unknown>,
+    module: trailDomaine,
     candidats: Object.freeze([
       "trouverCheminContraint",
       "calculerCheminContraint",
@@ -100,14 +97,14 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
     sousDomaine: "peche",
     indexId: "SRV-DOM-053",
     moteurs: Object.freeze(["spot-scoring.engine"] as const),
-    module: pecheDomaine as Record<string, unknown>,
+    module: pecheDomaine,
     candidats: Object.freeze(["scorerSpots", "classerSpots", "evaluerSpots"]),
   }),
   Object.freeze({
     sousDomaine: "comp",
     indexId: "SRV-DOM-060",
     moteurs: Object.freeze(["comparator.engine"] as const),
-    module: compDomaine as Record<string, unknown>,
+    module: compDomaine,
     candidats: Object.freeze([
       "comparerActivites",
       "calculerScoreComparatif",
@@ -121,7 +118,7 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
       "track-simplification.engine",
       "gpx-document.engine",
     ] as const),
-    module: gpxDomaine as Record<string, unknown>,
+    module: gpxDomaine,
     candidats: Object.freeze([
       "simplifierTrace",
       "construireDocumentGpx",
@@ -137,7 +134,9 @@ const ECHANTILLONS_OBLIGATOIRES = Object.freeze([
  */
 const NOW_FIXE = Object.freeze(new Date("2026-12-01T08:00:00.000+04:00"));
 
-function creerFixtureEntree(permutationCollections: boolean): Record<string, unknown> {
+function creerFixtureEntree(
+  permutationCollections: boolean,
+): Record<string, unknown> {
   const criteres = permutationCollections
     ? [
         Object.freeze({ id: "c2", issue: "non_declenchee" }),
@@ -147,15 +146,12 @@ function creerFixtureEntree(permutationCollections: boolean): Record<string, unk
         Object.freeze({ id: "c1", issue: "declenchee" }),
         Object.freeze({ id: "c2", issue: "non_declenchee" }),
       ];
-  const points = permutationCollections
-    ? [
-        Object.freeze({ lat: -21.01, lon: 55.27, alt: 800 }),
-        Object.freeze({ lat: -20.882, lon: 55.45, alt: 50 }),
-      ]
-    : [
-        Object.freeze({ lat: -20.882, lon: 55.45, alt: 50 }),
-        Object.freeze({ lat: -21.01, lon: 55.27, alt: 800 }),
-      ];
+  // Les points d'une trace forment une séquence ordonnée : les permuter
+  // décrirait une autre trace. Permutation « non applicable » (Données CASE).
+  const points = [
+    Object.freeze({ lat: -20.882, lon: 55.45, alt: 50 }),
+    Object.freeze({ lat: -21.01, lon: 55.27, alt: 800 }),
+  ];
   const spots = permutationCollections
     ? [
         Object.freeze({ id: "s2", distanceM: 2000 }),
@@ -234,7 +230,7 @@ function deepFreeze<T>(valeur: T): T {
   }
   const objet = valeur as object;
   for (const cle of Reflect.ownKeys(objet)) {
-    const enfant = Reflect.get(objet, cle);
+    const enfant: unknown = Reflect.get(objet, cle);
     if (enfant !== null && typeof enfant === "object") {
       deepFreeze(enfant);
     }
@@ -345,7 +341,10 @@ function detecterEtatMutableModule(
       }
     }
 
-    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken
+    ) {
       const gauche = node.left;
       if (
         ts.isPropertyAccessExpression(gauche) &&

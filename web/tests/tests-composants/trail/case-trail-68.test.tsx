@@ -21,22 +21,20 @@
  *   `formaterDateHeureReunion` ← SHD-UTL-001 (`signature-shared.md`)
  * - Schéma itinéraire ← SHD-SCH-006 (`signature-shared.md`)
  */
-import {
-  cleanup,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   ETAT_SENTIER_DESACTIVE,
   ETAT_SENTIER_FERME,
+  ETAT_SENTIER_INCONNU,
   ETAT_SENTIER_OUVERT,
   SENS_PASSAGE_RETOUR,
 } from "@meteosport/shared/constants/trail.constants.js";
+import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
 
 import { TrailStatusList } from "../../../src/components/features/trail/trail-status-list.js";
+import { creerTrajet } from "../../helpers/itineraire.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 
@@ -68,154 +66,75 @@ const LIBELLE_NON_EVALUABLE = "non évaluable";
 const REGLE_RADIER = "radier submersible";
 const REGLE_PLUIE = "pluie forte";
 const ZONE_MAFATE = "Cirque de Mafate";
-const HEURE_PASSAGE_RETOUR = "13h10";
-
-type SentierReponse = {
-  readonly sentierId: string;
-  readonly nom: string;
-  readonly etat: string;
-  readonly etatAffiche: string;
-  readonly dateInfoEtat: string | null;
-  readonly desactive: boolean;
-  readonly alertes: readonly Record<string, unknown>[];
-  readonly messages: readonly Record<string, unknown>[];
-};
 
 /**
- * Réponse serveur simulée — Données / Gherkin (6 sentiers).
- * Dates en UTC ; libellés et messages déjà calculés côté serveur.
+ * Réponse serveur simulée — Données / Gherkin (6 sentiers), conforme à
+ * `schemaTrajet`. Dates en UTC ; libellés et messages calculés côté serveur.
  */
-function reponseServeurSimulee(): {
-  readonly trajetChoisi: {
-    readonly passages: readonly SentierReponse[];
-    readonly etatsSentiers: readonly SentierReponse[];
-  };
-} {
-  const sentiers = Object.freeze([
-    Object.freeze({
-      sentierId: "S1",
-      nom: "S1",
-      etat: ETAT_SENTIER_OUVERT,
-      etatAffiche: LIBELLE_OUVERT,
-      dateInfoEtat: DATE_S1_UTC,
-      desactive: false,
-      alertes: Object.freeze([] as Record<string, unknown>[]),
-      messages: Object.freeze([] as Record<string, unknown>[]),
-    }),
-    Object.freeze({
-      sentierId: "S2",
-      nom: "S2",
-      etat: ETAT_SENTIER_FERME,
-      etatAffiche: LIBELLE_FERME,
-      dateInfoEtat: DATE_S2_UTC,
-      desactive: true,
-      alertes: Object.freeze([
-        Object.freeze({
-          type: "fermeture",
-          code: "SENTIER_FERME",
-          message: "Sentier fermé",
-        }),
-      ]),
-      messages: Object.freeze([] as Record<string, unknown>[]),
-    }),
-    Object.freeze({
-      sentierId: "S3",
-      nom: "S3",
-      etat: ETAT_SENTIER_DESACTIVE,
-      etatAffiche: LIBELLE_DESACTIVE,
-      dateInfoEtat: DATE_S3_UTC,
-      desactive: true,
-      alertes: Object.freeze([
-        Object.freeze({
-          type: "regle_securite",
-          code: "REGLE_DECLENCHEE",
-          regle: REGLE_RADIER,
-          sensibilite: REGLE_RADIER,
-          sensPassage: SENS_PASSAGE_RETOUR,
-          passage: "retour",
-          heurePassage: "2027-01-15T09:10:00.000Z", // 13h10 Réunion
-          message: `${REGLE_RADIER} — retour à partir de ${HEURE_PASSAGE_RETOUR}`,
-        }),
-      ]),
-      messages: Object.freeze([] as Record<string, unknown>[]),
-    }),
-    Object.freeze({
-      sentierId: "S4",
-      nom: "S4",
-      etat: "inconnu",
-      etatAffiche: LIBELLE_INCONNU,
-      dateInfoEtat: DATE_S4_UTC,
-      desactive: false,
-      alertes: Object.freeze([] as Record<string, unknown>[]),
-      messages: Object.freeze([
-        Object.freeze({
-          type: "source_indisponible",
-          code: "INVITE_VERIFIER",
-          sentierId: "S4",
-          message:
-            "S4 : source indisponible — vérifiez l'état avant de partir",
-        }),
-      ]),
-    }),
-    Object.freeze({
-      sentierId: "S5",
-      nom: "S5",
-      etat: "defaut",
-      etatAffiche: LIBELLE_DEFAUT,
-      dateInfoEtat: null,
-      desactive: false,
-      alertes: Object.freeze([] as Record<string, unknown>[]),
-      messages: Object.freeze([] as Record<string, unknown>[]),
-    }),
-    Object.freeze({
-      sentierId: "S6",
-      nom: "S6",
-      etat: ETAT_SENTIER_OUVERT,
-      etatAffiche: LIBELLE_OUVERT,
-      dateInfoEtat: DATE_S6_UTC,
-      desactive: false,
-      alertes: Object.freeze([] as Record<string, unknown>[]),
-      messages: Object.freeze([
-        Object.freeze({
-          type: "regle_non_evaluable",
-          code: "NON_EVALUABLE",
-          regle: REGLE_PLUIE,
-          sensibilite: REGLE_PLUIE,
-          issue: LIBELLE_NON_EVALUABLE,
-          zone: ZONE_MAFATE,
-          zoneId: "Z_MAFATE",
-          sentierId: "S6",
-          message: `S6 — ${REGLE_PLUIE} ${LIBELLE_NON_EVALUABLE} (${ZONE_MAFATE}) ; vérifiez l'état avant de partir`,
-        }),
-      ]),
-    }),
-  ]) as readonly SentierReponse[];
-
-  return Object.freeze({
-    trajetChoisi: Object.freeze({
-      passages: sentiers,
-      etatsSentiers: sentiers,
-    }),
+function reponseServeurSimulee(): Trajet {
+  return creerTrajet({
+    sentiers: [
+      {
+        id: "S1",
+        etat: ETAT_SENTIER_OUVERT,
+        libelleEtat: LIBELLE_OUVERT,
+        miseAJour: DATE_S1_UTC,
+      },
+      {
+        id: "S2",
+        etat: ETAT_SENTIER_FERME,
+        libelleEtat: LIBELLE_FERME,
+        miseAJour: DATE_S2_UTC,
+      },
+      {
+        id: "S3",
+        etat: ETAT_SENTIER_DESACTIVE,
+        libelleEtat: LIBELLE_DESACTIVE,
+        miseAJour: DATE_S3_UTC,
+        reglesDeclenchees: [
+          {
+            code: "REGLE_RADIER",
+            libelle: REGLE_RADIER,
+            sens: SENS_PASSAGE_RETOUR,
+            heurePassage: "2027-01-15T09:10:00.000Z", // 13h10 Réunion
+          },
+        ],
+      },
+      {
+        id: "S4",
+        etat: ETAT_SENTIER_INCONNU,
+        libelleEtat: LIBELLE_INCONNU,
+        miseAJour: DATE_S4_UTC,
+        message: "S4 : source indisponible — vérifiez l'état avant de partir",
+      },
+      {
+        id: "S5",
+        etat: ETAT_SENTIER_INCONNU,
+        libelleEtat: LIBELLE_DEFAUT,
+        miseAJour: null,
+      },
+      {
+        id: "S6",
+        etat: ETAT_SENTIER_OUVERT,
+        libelleEtat: LIBELLE_OUVERT,
+        miseAJour: DATE_S6_UTC,
+        reglesNonEvaluables: [
+          {
+            code: "REGLE_PLUIE",
+            libelle: `${REGLE_PLUIE} (${ZONE_MAFATE})`,
+          },
+        ],
+      },
+    ],
   });
 }
 
 function monterListe(): void {
-  const reponse = reponseServeurSimulee();
-  render(
-    <TrailStatusList
-      trajetChoisi={reponse.trajetChoisi as never}
-      passages={reponse.trajetChoisi.passages as never}
-      etatsSentiers={reponse.trajetChoisi.etatsSentiers as never}
-      sentiers={reponse.trajetChoisi.etatsSentiers as never}
-    />,
-  );
+  render(<TrailStatusList sentiers={reponseServeurSimulee().sentiers} />);
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 /**
@@ -290,7 +209,10 @@ function aInviteVerifier(texte: string): boolean {
 
 function aSourceIndisponible(texte: string): boolean {
   const t = sansAccents(texte);
-  return t.includes("source indisponible") || t.includes(sansAccents(LIBELLE_INCONNU));
+  return (
+    t.includes("source indisponible") ||
+    t.includes(sansAccents(LIBELLE_INCONNU))
+  );
 }
 
 describe("CASE-TRAIL-68 — états, dates et messages affichés", () => {
@@ -332,9 +254,7 @@ describe("CASE-TRAIL-68 — états, dates et messages affichés", () => {
     // Comparaison exacte du libellé inconnu (revue CASE).
     expect(t4).toContain(LIBELLE_INCONNU);
     // S5 : sens « disponible par défaut », distinct d'ouvert et d'inconnu.
-    expect(sansAccents(t5)).toMatch(
-      /aucune information|disponible par defaut/,
-    );
+    expect(sansAccents(t5)).toMatch(/aucune information|disponible par defaut/);
     expect(sansAccents(t5)).not.toMatch(/^ouvert$/);
     expect(t5).not.toContain(LIBELLE_INCONNU);
     expect(sansAccents(t6)).toMatch(/ouvert/);
@@ -423,7 +343,8 @@ describe("CASE-TRAIL-68 — états, dates et messages affichés", () => {
     expect(avecNonEvaluable).toHaveLength(1);
 
     const sansAlerteNiIndispo = [t1, t5].filter(
-      (t) => !aAlerteFermeture(t) && !aSourceIndisponible(t) && !aInviteVerifier(t),
+      (t) =>
+        !aAlerteFermeture(t) && !aSourceIndisponible(t) && !aInviteVerifier(t),
     );
     expect(sansAlerteNiIndispo).toHaveLength(2);
 

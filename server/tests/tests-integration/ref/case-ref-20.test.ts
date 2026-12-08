@@ -22,12 +22,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import { creerReferentialImportRepository } from "../../../src/libs/db/referential-import.repository.js";
 import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceImportReferentiels } from "../../../src/services/referential/referential-import.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -37,9 +37,37 @@ const CHEMIN_FICHIER_IMPORT =
 
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
 
+/**
+ * UUID déterministe dérivé d'une clé lisible : les clés du MPD sont des UUID
+ * (identifiants des Données CASE convertis, comme dans les autres CASE-REF).
+ */
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Identifiants — Données CASE. */
-const ID_S_VALIDE = "S_VALIDE";
-const ID_S_SANS_ALTITUDE = "S_SANS_ALTITUDE";
+const ID_S_VALIDE = uuidTest("S_VALIDE");
+const ID_S_SANS_ALTITUDE = uuidTest("S_SANS_ALTITUDE");
 
 /** Compteurs — Résultat attendu. */
 const AJOUTES = 1;
@@ -63,17 +91,10 @@ const TRACE_S_SANS_ALTITUDE = Object.freeze([
  * Jonctions (fixtures techniques hors Données CASE — structure import
  * ADR-007 / SRV-CFG-004).
  */
-const ID_J_VALIDE_DEP = "ref20-j-valide-dep";
-const ID_J_VALIDE_ARR = "ref20-j-valide-arr";
-const ID_J_SANS_ALT_DEP = "ref20-j-sans-alt-dep";
-const ID_J_SANS_ALT_ARR = "ref20-j-sans-alt-arr";
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
+const ID_J_VALIDE_DEP = uuidTest("ref20-j-valide-dep");
+const ID_J_VALIDE_ARR = uuidTest("ref20-j-valide-arr");
+const ID_J_SANS_ALT_DEP = uuidTest("ref20-j-sans-alt-dep");
+const ID_J_SANS_ALT_ARR = uuidTest("ref20-j-sans-alt-arr");
 
 type LigneRefus = {
   readonly id?: string;
@@ -165,40 +186,45 @@ function creerLecteurImport(
 ): LecteurDonneesDemarrage {
   return {
     lireEnvironnementBrut: () => ({}),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        throw new Error(`Fichier d'import introuvable: ${chemin}`);
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
-      return JSON.stringify(contenu);
+      return Promise.resolve(JSON.stringify(contenu));
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        throw new Error(`Fichier d'import introuvable: ${chemin}`);
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
-      return structuredClone(contenu);
+      return Promise.resolve(structuredClone(contenu));
     },
-    ecrireRapport: async (chemin: string, contenu: unknown) => {
+    ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
+      return Promise.resolve();
     },
-  } as LecteurDonneesDemarrage;
+  };
 }
 
 describe("CASE-REF-20 — refus import sentier sans altitude", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let serviceImport: ServiceImportReferentiels;
   let fichiersParChemin: Map<string, unknown>;
   let rapportsEcrits: { chemin: string; contenu: unknown }[];
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 
@@ -218,7 +244,7 @@ describe("CASE-REF-20 — refus import sentier sans altitude", () => {
       depotReferentiel,
       lecteurDonnees: lecteur,
       echelleCotationOfficielle: ECHELLE_COTATION_OFFICIELLE,
-    }) as ServiceImportReferentiels;
+    });
   });
 
   afterAll(async () => {

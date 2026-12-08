@@ -76,7 +76,7 @@ const ECHANTILLONS_UTILS = Object.freeze([
   Object.freeze({
     id: "SHD-UTL-001",
     fichier: "shared/src/utils/datetime.utils.ts",
-    module: datetimeUtils as Record<string, unknown>,
+    module: datetimeUtils,
     candidats: Object.freeze([
       "estMemeJour",
       "versFuseauReunion",
@@ -87,7 +87,7 @@ const ECHANTILLONS_UTILS = Object.freeze([
   Object.freeze({
     id: "SHD-UTL-002",
     fichier: "shared/src/utils/display-rounding.utils.ts",
-    module: displayRoundingUtils as Record<string, unknown>,
+    module: displayRoundingUtils,
     candidats: Object.freeze([
       "arrondirTempsAffichage",
       "arrondirEauAffichage",
@@ -98,7 +98,7 @@ const ECHANTILLONS_UTILS = Object.freeze([
   Object.freeze({
     id: "SHD-UTL-003",
     fichier: "shared/src/utils/geo-distance.utils.ts",
-    module: geoDistanceUtils as Record<string, unknown>,
+    module: geoDistanceUtils,
     candidats: Object.freeze([
       "distanceGeodesique",
       "calculerDistanceGeodesique",
@@ -108,7 +108,7 @@ const ECHANTILLONS_UTILS = Object.freeze([
   Object.freeze({
     id: "SHD-UTL-004",
     fichier: "shared/src/utils/schema-parse.utils.ts",
-    module: schemaParseUtils as Record<string, unknown>,
+    module: schemaParseUtils,
     candidats: Object.freeze([
       "parserSchema",
       "validerParSchema",
@@ -127,22 +127,28 @@ const ECHANTILLONS_DOMAIN = Object.freeze([
     id: "SRV-DOM-027",
     moteur: "track-simplification.engine",
     sousDomaine: "gpx",
-    module: gpxDomaine as Record<string, unknown>,
+    module: gpxDomaine,
     candidats: Object.freeze(["simplifierTrace"]),
   }),
   Object.freeze({
     id: "SRV-DOM-042",
     moteur: "constrained-path.engine",
     sousDomaine: "trail",
-    module: trailDomaine as Record<string, unknown>,
-    candidats: Object.freeze(["trouverCheminContraint"]),
+    module: trailDomaine,
+    // Export réel du moteur (utilisé par CASE-TRAIL-*) + nom imaginé.
+    candidats: Object.freeze([
+      "construireTrajetChoisi",
+      "trouverCheminContraint",
+    ]),
   }),
   Object.freeze({
     id: "SRV-DOM-048",
     moteur: "advised-route.engine",
     sousDomaine: "trail",
-    module: trailDomaine as Record<string, unknown>,
+    module: trailDomaine,
+    // Export réel du moteur (utilisé par CASE-TRAIL-*) + noms imaginés.
     candidats: Object.freeze([
+      "choisirTrajetConseille",
       "evaluerTrajetConseille",
       "classerTrajetConseille",
       "filtrerTrajetConseille",
@@ -152,14 +158,14 @@ const ECHANTILLONS_DOMAIN = Object.freeze([
     id: "SRV-DOM-052",
     moteur: "spot-scoring.engine",
     sousDomaine: "peche",
-    module: pecheDomaine as Record<string, unknown>,
+    module: pecheDomaine,
     candidats: Object.freeze(["scorerSpots", "classerSpots"]),
   }),
   Object.freeze({
     id: "SRV-DOM-059",
     moteur: "comparator.engine",
     sousDomaine: "comp",
-    module: compDomaine as Record<string, unknown>,
+    module: compDomaine,
     candidats: Object.freeze([
       "comparerActivites",
       "calculerScoreComparatif",
@@ -170,7 +176,7 @@ const ECHANTILLONS_DOMAIN = Object.freeze([
     id: "SRV-DOM-036",
     moteur: "water-points.engine",
     sousDomaine: "calc",
-    module: calcDomaine as Record<string, unknown>,
+    module: calcDomaine,
     // Candidat confirmé CASE-CALC-18..20 : calculerPointsEau
     candidats: Object.freeze([
       "calculerPointsEau",
@@ -183,7 +189,7 @@ const ECHANTILLONS_DOMAIN = Object.freeze([
     id: "SRV-DOM-035",
     moteur: "equipment.engine",
     sousDomaine: "calc",
-    module: calcDomaine as Record<string, unknown>,
+    module: calcDomaine,
     // Candidat confirmé CASE-CALC-14..17 : calculerEquipement
     candidats: Object.freeze([
       "calculerEquipement",
@@ -259,7 +265,7 @@ function deepFreeze<T>(valeur: T): T {
   }
   const objet = valeur as object;
   for (const cle of Reflect.ownKeys(objet)) {
-    const enfant = Reflect.get(objet, cle);
+    const enfant: unknown = Reflect.get(objet, cle);
     if (enfant !== null && typeof enfant === "object") {
       deepFreeze(enfant);
     }
@@ -304,7 +310,9 @@ function nomsParametres(
  */
 function typeParametreSansReadonly(typeNode: ts.TypeNode): boolean {
   if (ts.isArrayTypeNode(typeNode)) {
-    return typeNode.readonlyToken === undefined;
+    // `readonly T[]` est un `TypeOperatorNode` enveloppant le tableau : un
+    // `ArrayTypeNode` nu est donc toujours mutable.
+    return true;
   }
   if (ts.isTypeReferenceNode(typeNode)) {
     const nom = typeNode.typeName.getText();
@@ -427,15 +435,18 @@ function detecterMutationsEtReadonlyParametres(
   };
 
   const visiterExports = (node: ts.Node): void => {
-    if (ts.isFunctionDeclaration(node) && node.name && node.modifiers?.some(
-      (m) => m.kind === ts.SyntaxKind.ExportKeyword,
-    )) {
+    if (
+      ts.isFunctionDeclaration(node) &&
+      node.name &&
+      node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+    ) {
       analyserFonction(node, node.name.text);
     }
 
-    if (ts.isVariableStatement(node) && node.modifiers?.some(
-      (m) => m.kind === ts.SyntaxKind.ExportKeyword,
-    )) {
+    if (
+      ts.isVariableStatement(node) &&
+      node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+    ) {
       for (const decl of node.declarationList.declarations) {
         if (
           ts.isIdentifier(decl.name) &&
@@ -448,9 +459,10 @@ function detecterMutationsEtReadonlyParametres(
       }
     }
 
-    if (ts.isClassDeclaration(node) && node.modifiers?.some(
-      (m) => m.kind === ts.SyntaxKind.ExportKeyword,
-    )) {
+    if (
+      ts.isClassDeclaration(node) &&
+      node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+    ) {
       const nomClasse = node.name?.text ?? "<classe>";
       for (const membre of node.members) {
         if (ts.isMethodDeclaration(membre) && membre.name) {
@@ -559,7 +571,7 @@ function resoudreExportExecutable(
 }
 
 function empreinteJson(valeur: unknown): string {
-  return JSON.stringify(valeur, (_cle, v) =>
+  return JSON.stringify(valeur, (_cle, v: unknown) =>
     v instanceof Date ? v.toISOString() : v,
   );
 }
@@ -573,7 +585,7 @@ function assertImmutabiliteRuntime(
   fn: (...args: unknown[]) => unknown,
 ): void {
   const clone = JSON.parse(
-    JSON.stringify(FIXTURE_ENTREE_BRUTE, (_c, v) =>
+    JSON.stringify(FIXTURE_ENTREE_BRUTE, (_c, v: unknown) =>
       v instanceof Date ? v.toISOString() : v,
     ),
   ) as Record<string, unknown>;
@@ -602,9 +614,7 @@ function assertImmutabiliteRuntime(
     empreinteJson(entree),
     `${libelle} : entrée modifiée après appel`,
   ).toBe(empreinteAvant);
-  expect(Reflect.get(entree, "items"), `${libelle} : ref items`).toBe(
-    refItems,
-  );
+  expect(Reflect.get(entree, "items"), `${libelle} : ref items`).toBe(refItems);
   expect(Reflect.get(entree, "trails"), `${libelle} : ref trails`).toBe(
     refTrails,
   );

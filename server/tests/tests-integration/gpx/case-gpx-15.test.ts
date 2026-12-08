@@ -29,10 +29,10 @@ import {
 import { creerApplication } from "../../../src/app.js";
 import { registreRoutes } from "../../../src/routes/route-registry.routes.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Données CASE — heure des demandes. */
 const INSTANT_ISO = "2027-01-15T07:00:00.000+04:00";
@@ -69,7 +69,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -118,23 +118,16 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 
-const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800, alt: 200 });
+const PT_BRULE = Object.freeze({ lon: 55.425, lat: -20.98, alt: 200 });
 /** Point repère S5-m — Données CASE (tracé Julien). */
-const PT_S5_M = Object.freeze({ lon: 55.4300, lat: -20.9850, alt: 300 });
-const PT_S5_P3 = Object.freeze({ lon: 55.4350, lat: -20.9900, alt: 400 });
-const PT_ROCHE = Object.freeze({ lon: 55.4400, lat: -20.9950, alt: 500 });
+const PT_S5_M = Object.freeze({ lon: 55.43, lat: -20.985, alt: 300 });
+const PT_S5_P3 = Object.freeze({ lon: 55.435, lat: -20.99, alt: 400 });
+const PT_ROCHE = Object.freeze({ lon: 55.44, lat: -20.995, alt: 500 });
 
 const TOLERANCE_COORD = 1e-5;
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -188,7 +181,10 @@ function extrairePointsTraceGpx(xml: string): PointWgs[] {
   return points;
 }
 
-function contientRepere(points: readonly PointWgs[], repere: PointWgs): boolean {
+function contientRepere(
+  points: readonly PointWgs[],
+  repere: PointWgs,
+): boolean {
   return points.some(
     (p) =>
       Math.abs(p.lat - repere.lat) <= TOLERANCE_COORD &&
@@ -235,7 +231,7 @@ describe("CASE-GPX-15 — tracé d'un autre utilisateur refusé", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);
@@ -293,6 +289,19 @@ describe("CASE-GPX-15 — tracé d'un autre utilisateur refusé", () => {
         [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_ISO],
       );
     }
+    const finHistMs = new Date(INSTANT_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, INSTANT_ISO],
+      );
+    }
 
     await accesBdd.query(
       `INSERT INTO activite (id, type_activite, nom, maj_le)
@@ -344,7 +353,14 @@ describe("CASE-GPX-15 — tracé d'un autre utilisateur refusé", () => {
          ($3, $4, $5, $6::timestamptz)
        ON CONFLICT (sentier_id, source) DO UPDATE
          SET etat = EXCLUDED.etat, maj_le = EXCLUDED.maj_le`,
-      [ID_S1, ID_S2, ID_S5, SOURCE_ETATS_SENTIERS, ETAT_SENTIER_OUVERT, INSTANT_ISO],
+      [
+        ID_S1,
+        ID_S2,
+        ID_S5,
+        SOURCE_ETATS_SENTIERS,
+        ETAT_SENTIER_OUVERT,
+        INSTANT_ISO,
+      ],
     );
   }
 
@@ -413,7 +429,7 @@ describe("CASE-GPX-15 — tracé d'un autre utilisateur refusé", () => {
   ): Promise<ReponseTelechargement> {
     const reponse = await client.fetch(chemin, { method: "GET" });
     const enTetes: string[] = [];
-    reponse.headers.forEach((valeur, cle) => {
+    reponse.headers.forEach((valeur: string, cle: string) => {
       enTetes.push(`${cle}: ${valeur}`);
     });
     return {
@@ -553,7 +569,7 @@ describe("CASE-GPX-15 — tracé d'un autre utilisateur refusé", () => {
     );
 
     // Registre : route téléchargement sans paramètre de compte ni de tracé
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     const routesTelechargement = registre.filter((route) => {
       const chemin = String(
         (route as { chemin?: string; path?: string }).chemin ??
@@ -581,14 +597,25 @@ describe("CASE-GPX-15 — tracé d'un autre utilisateur refusé", () => {
       expect(chemin).not.toMatch(MOTIF_PARAM_COMPTE_OU_TRACE);
 
       const schemaParams =
-        (route as { schema?: unknown; schemaParams?: unknown; parametres?: unknown })
-          .schemaParams ??
+        (
+          route as {
+            schema?: unknown;
+            schemaParams?: unknown;
+            parametres?: unknown;
+          }
+        ).schemaParams ??
         (route as { parametres?: unknown }).parametres ??
         (route as { schema?: { params?: unknown } }).schema?.params;
 
       const texteParams = JSON.stringify(schemaParams ?? {});
       expect(texteParams).not.toMatch(MOTIF_PARAM_COMPTE_OU_TRACE);
-      for (const nom of ["compte", "utilisateur", "trace", "userId", "compteId"]) {
+      for (const nom of [
+        "compte",
+        "utilisateur",
+        "trace",
+        "userId",
+        "compteId",
+      ]) {
         expect(
           new RegExp(`"${nom}"`, "i").test(texteParams),
           `registre : pas de paramètre « ${nom} » sur le téléchargement`,

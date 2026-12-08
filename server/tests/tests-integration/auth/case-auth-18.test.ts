@@ -25,6 +25,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Création du premier lien — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_PREMIER_LIEN_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -51,13 +52,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -78,13 +72,14 @@ type TransportCourrielTest = {
 };
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
-  ecrire?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
-  definir?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
+  ecrire?: (cle: string, valeur: unknown) => unknown;
+  definir?: (cle: string, valeur: unknown) => unknown;
 };
 
 const CLES_DUREE_LIEN = Object.freeze([
+  "AUTH.duree_lien_reinitialisation_min",
   "duree_validite_lien_reinitialisation_minutes",
   "auth.duree_lien_reinitialisation_minutes",
   "reinitialisation.duree_validite_minutes",
@@ -164,7 +159,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -174,7 +173,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -204,7 +209,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -300,8 +305,8 @@ describe("CASE-AUTH-18 — seul le dernier lien émis est valable", () => {
     horloge = {
       maintenant: () => new Date(instantCourant.getTime()),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -309,7 +314,7 @@ describe("CASE-AUTH-18 — seul le dernier lien émis est valable", () => {
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
@@ -415,7 +420,9 @@ describe("CASE-AUTH-18 — seul le dernier lien émis est valable", () => {
     await transportCourriel.attendreEnvoi?.();
     await transportCourriel.synchroniser?.();
     expect(transportCourriel.messages).toHaveLength(1);
-    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(IDENTIFIANT);
+    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(
+      IDENTIFIANT,
+    );
     const jetonPremier = extraireJetonReinitialisation(
       transportCourriel.messages[0]!,
     );
@@ -439,6 +446,20 @@ describe("CASE-AUTH-18 — seul le dernier lien émis est valable", () => {
     expect(jetonSecond.length).toBeGreaterThan(0);
     expect(jetonPremier).not.toBe(jetonSecond);
 
+    // Et — en base : un seul jeton subsiste pour le compte (jeton_compte_uq)
+    const idCompte = (
+      await accesBdd.query<{ id: string }>(
+        `SELECT id FROM compte WHERE lower(email) = lower($1)`,
+        [IDENTIFIANT],
+      )
+    ).rows[0]?.id;
+    expect(idCompte).toBeDefined();
+    const jetonsApresDemandes = await accesBdd.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM jeton_reinitialisation WHERE compte_id = $1`,
+      [idCompte],
+    );
+    expect(jetonsApresDemandes.rows[0]?.n).toBe(1);
+
     // Quand — essai des deux liens à 10h10 (aucun expiré : âges 10 et 5 < 30)
     avancerHorloge(instantEssais);
     const agePremier =
@@ -446,7 +467,9 @@ describe("CASE-AUTH-18 — seul le dernier lien émis est valable", () => {
     const ageSecond =
       (instantEssais.getTime() - instantSecond.getTime()) / MINUTE_MS;
     expect(agePremier).toBe(DECALAGE_ESSAIS_MINUTES);
-    expect(ageSecond).toBe(DECALAGE_ESSAIS_MINUTES - DECALAGE_SECOND_LIEN_MINUTES);
+    expect(ageSecond).toBe(
+      DECALAGE_ESSAIS_MINUTES - DECALAGE_SECOND_LIEN_MINUTES,
+    );
     expect(agePremier).toBeLessThan(dureeLienMinutes);
     expect(ageSecond).toBeLessThan(dureeLienMinutes);
 

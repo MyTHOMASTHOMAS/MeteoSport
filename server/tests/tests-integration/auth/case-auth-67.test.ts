@@ -26,6 +26,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const MINUTE_MS = 60_000;
 
@@ -71,6 +72,7 @@ const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
 const CLES_SEUIL = Object.freeze([
+  "AUTH.seuil_echecs_connexion",
   "seuil_echecs_connexion",
   "auth.seuil_echecs",
   "connexion.seuil_echecs",
@@ -78,6 +80,7 @@ const CLES_SEUIL = Object.freeze([
 ] as const);
 
 const CLES_DUREE_BLOCAGE = Object.freeze([
+  "AUTH.duree_blocage_min",
   "duree_blocage_minutes",
   "auth.duree_blocage_minutes",
   "connexion.duree_blocage_minutes",
@@ -85,6 +88,7 @@ const CLES_DUREE_BLOCAGE = Object.freeze([
 ] as const);
 
 const CLES_DUREE_LIEN = Object.freeze([
+  "AUTH.duree_lien_reinitialisation_min",
   "duree_validite_lien_reinitialisation_minutes",
   "auth.duree_lien_reinitialisation_minutes",
   "reinitialisation.duree_validite_minutes",
@@ -95,16 +99,11 @@ const RESULTAT_ATTENDU = Object.freeze({
   comptesAvecIdentifiant: 1,
   donneesFormeEtConsentement: 0,
   ageLienMinutes: 13,
+  /** Accès accordés avec les anciens éléments : 0 sur 3 essais. */
   accesAnciensElements: 0,
+  essaisAnciensElements: 3,
   connexionNouveauMdp: "acceptee",
 } as const);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -125,8 +124,8 @@ type TransportCourrielTest = {
 };
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 function estConnecte(corps: unknown): boolean {
@@ -221,7 +220,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -318,7 +317,13 @@ async function putJson(
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -448,6 +453,15 @@ async function compterAnciennesDecimales(accesBdd: AccesBdd): Promise<number> {
     `SELECT table_name, column_name, data_type
      FROM information_schema.columns
      WHERE table_schema = 'public'
+       -- Tables d'une extension (PostGIS : spatial_ref_sys…) : catalogue
+       -- technique installé avec la base, sans donnée de l'application.
+       AND table_name NOT IN (
+         SELECT c.relname
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         JOIN pg_depend d ON d.objid = c.oid AND d.deptype = 'e'
+         WHERE n.nspname = 'public'
+       )
        AND data_type IN (
          'text', 'character varying', 'character', 'json', 'jsonb',
          'numeric', 'double precision', 'real', 'decimal'
@@ -513,8 +527,8 @@ describe("CASE-AUTH-67 — réinscription sans donnée de l'ancien compte", () =
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_CREATION_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -522,7 +536,7 @@ describe("CASE-AUTH-67 — réinscription sans donnée de l'ancien compte", () =
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
@@ -624,16 +638,20 @@ describe("CASE-AUTH-67 — réinscription sans donnée de l'ancien compte", () =
         identifiant: IDENTIFIANT,
         motDePasse: MDP_ERRONE,
       });
-      expect(echec.statut < 200 || echec.statut >= 300 || !estConnecte(echec.corps)).toBe(
-        true,
-      );
+      expect(
+        echec.statut < 200 || echec.statut >= 300 || !estConnecte(echec.corps),
+      ).toBe(true);
     }
 
     // Et lien de réinitialisation demandé à 9h58, non utilisé
     avancerHorloge(INSTANT_LIEN_ISO);
-    const demandeLien = await postJson(creerClientTest(adresse), CHEMIN_REINIT, {
-      identifiant: IDENTIFIANT,
-    });
+    const demandeLien = await postJson(
+      creerClientTest(adresse),
+      CHEMIN_REINIT,
+      {
+        identifiant: IDENTIFIANT,
+      },
+    );
     expect(demandeLien.statut).toBeGreaterThanOrEqual(200);
     expect(demandeLien.statut).toBeLessThan(300);
     if (transportCourriel.attendreEnvoi) {
@@ -758,7 +776,11 @@ describe("CASE-AUTH-67 — réinscription sans donnée de l'ancien compte", () =
         !estConnecte(connexionAncienMdp.corps),
     ).toBe(true);
     accesAnciensRefuses += 1;
-    expect(accesAnciensRefuses).toBe(RESULTAT_ATTENDU.accesAnciensElements);
+    // Ancienne session, ancien lien et ancien mot de passe : 0 accès sur 3
+    expect(accesAnciensRefuses).toBe(RESULTAT_ATTENDU.essaisAnciensElements);
+    expect(RESULTAT_ATTENDU.essaisAnciensElements - accesAnciensRefuses).toBe(
+      RESULTAT_ATTENDU.accesAnciensElements,
+    );
 
     // Quand connexion avec Lagon-2027
     const connexionNouveau = await postJson(

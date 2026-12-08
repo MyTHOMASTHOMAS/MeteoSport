@@ -23,6 +23,7 @@ import { describe, expect, it } from "vitest";
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
 import { calculerMeteoAuPassage } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const INSTANT_ISO = "2027-01-15T08:00:00.000+04:00";
@@ -84,7 +85,10 @@ function instant(jour: string, hhMm: string): string {
  * Mesures distinctes par heure — Données.
  * Mafate 11h et 12h : toutes les mesures identiques (parties 3 et 4 séparées).
  */
-function mesuresMafate(heure: number, jour: string): Omit<PrevisionHoraire, "debutIso"> {
+function mesuresMafate(
+  heure: number,
+  jour: string,
+): Omit<PrevisionHoraire, "debutIso"> {
   if (jour === JOUR_SUIVANT && heure === 0) {
     return {
       temperatureC: 16,
@@ -252,32 +256,18 @@ function debutPartie(partie: unknown): string | null {
 function finPartie(partie: unknown): string | null {
   const o = commeObjet(partie);
   return chaine(
-    champMesure(o, [
-      "finIso",
-      "heurePassageFin",
-      "au",
-      "fin",
-      "heureFin",
-    ]),
+    champMesure(o, ["finIso", "heurePassageFin", "au", "fin", "heureFin"]),
   );
 }
 
 function nomZone(partie: unknown): string | null {
   const o = commeObjet(partie);
   if (!o) return null;
-  const brut = champMesure(o, [
-    "zoneId",
-    "nomZone",
-    "zoneNom",
-    "nom",
-    "zone",
-  ]);
+  const brut = champMesure(o, ["zoneId", "nomZone", "zoneNom", "nom", "zone"]);
   if (typeof brut === "string") return brut;
   const nested = commeObjet(brut);
   if (nested) {
-    return chaine(
-      champMesure(nested, ["nom", "identifiant", "zoneId", "id"]),
-    );
+    return chaine(champMesure(nested, ["nom", "identifiant", "zoneId", "id"]));
   }
   return null;
 }
@@ -302,9 +292,7 @@ function heurePrevision(partie: unknown): string | null {
   // Parfois debutIso de la prévision est distinct du début de partie.
   const prev = commeObjet(champMesure(o, ["prevision", "meteo"]));
   if (prev) {
-    return chaine(
-      champMesure(prev, ["debutIso", "heure", "creneau", "debut"]),
-    );
+    return chaine(champMesure(prev, ["debutIso", "heure", "creneau", "debut"]));
   }
   return null;
 }
@@ -312,12 +300,7 @@ function heurePrevision(partie: unknown): string | null {
 function longueurKm(partie: unknown): number | null {
   const o = commeObjet(partie);
   return nombre(
-    champMesure(o, [
-      "longueurKm",
-      "longueur",
-      "distanceKm",
-      "distance",
-    ]),
+    champMesure(o, ["longueurKm", "longueur", "distanceKm", "distance"]),
   );
 }
 
@@ -329,9 +312,8 @@ function mesures(partie: unknown): {
 } {
   const o = commeObjet(partie);
   const source =
-    commeObjet(
-      champMesure(o, ["mesures", "prevision", "meteo", "valeurs"]),
-    ) ?? o;
+    commeObjet(champMesure(o, ["mesures", "prevision", "meteo", "valeurs"])) ??
+    o;
   return {
     temperatureC: nombre(
       champMesure(source, ["temperatureC", "temperature", "tempC"]),
@@ -352,7 +334,7 @@ function estIndisponible(partie: unknown): boolean {
   const o = commeObjet(partie);
   if (!o) return true;
   if (o.indisponible === true) return true;
-  const statut = String(
+  const statut = enTexte(
     o.statut ?? o.motif ?? o.code ?? o.raison ?? "",
   ).toLowerCase();
   if (statut.includes("indisponible") || statut.includes("manquante")) {
@@ -382,7 +364,7 @@ function calculer(
       instant: INSTANT_ISO,
       ageMaxHeures: AGE_MAX_HEURES,
       fuseau: FUSEAU_REUNION,
-    }),
+    }) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
   );
 }
 
@@ -451,8 +433,8 @@ function assertPartie(
 
 function assertChainage(parties: unknown[]): void {
   for (let i = 0; i < parties.length - 1; i += 1) {
-    const fin = finPartie(parties[i]!);
-    const debutSuivant = debutPartie(parties[i + 1]!);
+    const fin = finPartie(parties[i]);
+    const debutSuivant = debutPartie(parties[i + 1]);
     expect(fin).not.toBeNull();
     expect(debutSuivant).not.toBeNull();
     expect(
@@ -542,7 +524,7 @@ describe("CASE-METEO-34 — une prévision par heure parcourue", () => {
 
     for (let i = 0; i < attentesTraversee.length; i += 1) {
       assertPartie(
-        partiesTraversee[i]!,
+        partiesTraversee[i],
         attentesTraversee[i]!,
         `traversée partie ${i + 1}`,
       );
@@ -550,17 +532,17 @@ describe("CASE-METEO-34 — une prévision par heure parcourue", () => {
 
     // Parties 3 et 4 séparées malgré mesures identiques.
     expect(partiesTraversee[2]).not.toBe(partiesTraversee[3]);
-    expect(mesures(partiesTraversee[2]!).pluieMm).toBe(
-      mesures(partiesTraversee[3]!).pluieMm,
+    expect(mesures(partiesTraversee[2]).pluieMm).toBe(
+      mesures(partiesTraversee[3]).pluieMm,
     );
     expect(
       instantEquivalent(
-        debutPartie(partiesTraversee[2]!)!,
-        debutPartie(partiesTraversee[3]!)!,
+        debutPartie(partiesTraversee[2])!,
+        debutPartie(partiesTraversee[3])!,
       ),
     ).toBe(false);
 
-    const sommeLongueurs = partiesTraversee.reduce((acc, p) => {
+    const sommeLongueurs = partiesTraversee.reduce((acc: number, p) => {
       const l = longueurKm(p);
       return acc + (l ?? 0);
     }, 0);
@@ -569,8 +551,8 @@ describe("CASE-METEO-34 — une prévision par heure parcourue", () => {
     );
 
     // Pas seulement l'heure de début ou du milieu.
-    expect(mesures(partiesTraversee[0]!).pluieMm).toBe(1);
-    expect(mesures(partiesTraversee[1]!).pluieMm).toBe(12);
+    expect(mesures(partiesTraversee[0]).pluieMm).toBe(1);
+    expect(mesures(partiesTraversee[1]).pluieMm).toBe(12);
     expect(partiesTraversee).toHaveLength(4);
 
     // --- Début et fin du passage (P-9 : fin exclue) ---
@@ -602,10 +584,7 @@ describe("CASE-METEO-34 — une prévision par heure parcourue", () => {
         n: 4,
         debut: instant(JOUR, "23:30"),
         fin: instant(JOUR_SUIVANT, "00:30"),
-        heures: Object.freeze([
-          creneau(JOUR, 23),
-          creneau(JOUR_SUIVANT, 0),
-        ]),
+        heures: Object.freeze([creneau(JOUR, 23), creneau(JOUR_SUIVANT, 0)]),
       }),
     ]);
 
@@ -634,21 +613,17 @@ describe("CASE-METEO-34 — une prévision par heure parcourue", () => {
       if (cas.n === 1) {
         // 10h00 exclue.
         expect(
-          heuresObtenues.some((h) =>
-            instantEquivalent(h, creneau(JOUR, 10)),
-          ),
+          heuresObtenues.some((h) => instantEquivalent(h, creneau(JOUR, 10))),
         ).toBe(false);
       }
       if (cas.n === 2) {
         expect(
-          heuresObtenues.some((h) =>
-            instantEquivalent(h, creneau(JOUR, 10)),
-          ),
+          heuresObtenues.some((h) => instantEquivalent(h, creneau(JOUR, 10))),
         ).toBe(true);
       }
       if (cas.n === 4) {
-        expect(mesures(parties[0]!).pluieMm).toBe(M23.pluieMm);
-        expect(mesures(parties[1]!).pluieMm).toBe(M00.pluieMm);
+        expect(mesures(parties[0]).pluieMm).toBe(M23.pluieMm);
+        expect(mesures(parties[1]).pluieMm).toBe(M00.pluieMm);
       }
     }
 
@@ -716,16 +691,16 @@ describe("CASE-METEO-34 — une prévision par heure parcourue", () => {
 
     for (let i = 0; i < attentesZones.length; i += 1) {
       assertPartie(
-        partiesZones[i]!,
+        partiesZones[i],
         attentesZones[i]!,
         `zone+heure partie ${i + 1}`,
       );
     }
 
     // Pas une seule zone pour tout le passage.
-    expect(nomZone(partiesZones[0]!)).toBe(ZONE_MAFATE);
-    expect(nomZone(partiesZones[2]!)).toBe(ZONE_POSSESSION);
-    expect(nomZone(partiesZones[3]!)).toBe(ZONE_POSSESSION);
+    expect(nomZone(partiesZones[0])).toBe(ZONE_MAFATE);
+    expect(nomZone(partiesZones[2])).toBe(ZONE_POSSESSION);
+    expect(nomZone(partiesZones[3])).toBe(ZONE_POSSESSION);
 
     // --- Heure manquante (nouvelle copie sans 10h00 Mafate) ---
     const sans10h = previsionsParZoneCompletes({ sans10hMafate: true });
@@ -744,18 +719,18 @@ describe("CASE-METEO-34 — une prévision par heure parcourue", () => {
     expect(partiesSans10).toHaveLength(4);
 
     // Partie 10h–11h indisponible ; les 3 autres inchangées.
-    assertPartie(partiesSans10[0]!, attentesTraversee[0]!, "sans10 partie 1");
-    expect(estIndisponible(partiesSans10[1]!), "partie 10h indisponible").toBe(
+    assertPartie(partiesSans10[0], attentesTraversee[0]!, "sans10 partie 1");
+    expect(estIndisponible(partiesSans10[1]), "partie 10h indisponible").toBe(
       true,
     );
-    expect(mesures(partiesSans10[1]!).pluieMm).toBeNull();
-    expect(mesures(partiesSans10[1]!).pluieMm).not.toBe(1);
-    expect(mesures(partiesSans10[1]!).pluieMm).not.toBe(2);
+    expect(mesures(partiesSans10[1]).pluieMm).toBeNull();
+    expect(mesures(partiesSans10[1]).pluieMm).not.toBe(1);
+    expect(mesures(partiesSans10[1]).pluieMm).not.toBe(2);
     // Pas de moyenne 1 et 2 mm.
-    expect(mesures(partiesSans10[1]!).pluieMm).not.toBe(1.5);
+    expect(mesures(partiesSans10[1]).pluieMm).not.toBe(1.5);
 
-    assertPartie(partiesSans10[2]!, attentesTraversee[2]!, "sans10 partie 3");
-    assertPartie(partiesSans10[3]!, attentesTraversee[3]!, "sans10 partie 4");
+    assertPartie(partiesSans10[2], attentesTraversee[2]!, "sans10 partie 3");
+    assertPartie(partiesSans10[3], attentesTraversee[3]!, "sans10 partie 4");
 
     const avecMeteo = partiesSans10.filter((p) => !estIndisponible(p));
     expect(avecMeteo, "3 parties sur 4 avec météo").toHaveLength(3);

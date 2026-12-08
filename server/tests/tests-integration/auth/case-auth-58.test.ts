@@ -25,6 +25,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Création des deux liens — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_CREATION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -59,18 +60,12 @@ const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 
 const CLES_DUREE_LIEN = Object.freeze([
+  "AUTH.duree_lien_reinitialisation_min",
   "duree_validite_lien_reinitialisation_minutes",
   "auth.duree_lien_reinitialisation_minutes",
   "reinitialisation.duree_validite_minutes",
   "password_reset.link_ttl_minutes",
 ] as const);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -92,8 +87,8 @@ type TransportCourrielTest = {
 };
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 function corpsInscription(identifiant: string, motDePasse: string) {
@@ -193,7 +188,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -203,7 +202,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -233,7 +238,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -296,8 +301,8 @@ describe("CASE-AUTH-58 — lien antérieur annulé par changement", () => {
     horloge = {
       maintenant: () => new Date(instantCourant.getTime()),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -305,7 +310,7 @@ describe("CASE-AUTH-58 — lien antérieur annulé par changement", () => {
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
@@ -478,11 +483,12 @@ describe("CASE-AUTH-58 — lien antérieur annulé par changement", () => {
     expect(ageLiensMinutes).toBe(DECALAGE_ESSAIS_MINUTES);
     expect(ageLiensMinutes).toBeLessThan(dureeLienMinutes);
 
-    const reinitJulien = await confirmerReinit(jetonJulien, MDP_JULIEN_VIA_LIEN);
+    const reinitJulien = await confirmerReinit(
+      jetonJulien,
+      MDP_JULIEN_VIA_LIEN,
+    );
     // Alors — la réinitialisation est refusée (pas de code HTTP inventé)
-    expect(
-      reinitJulien.statut < 200 || reinitJulien.statut >= 300,
-    ).toBe(true);
+    expect(reinitJulien.statut < 200 || reinitJulien.statut >= 300).toBe(true);
 
     // Et — connexion Julien avec Volcan-2028 refusée
     const connexionVolcan = await tenterConnexion(

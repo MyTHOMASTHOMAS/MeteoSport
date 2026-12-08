@@ -38,6 +38,7 @@ import {
   type ResultatEtatSentier,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -92,7 +93,7 @@ type Situation = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 /** Dates d'état explicites — Données CASE. */
@@ -264,7 +265,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
         previsionAbsente: situation.previsionAbsente,
         instant: new Date(INSTANT),
       }),
-    }),
+    }) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   return evaluerEtatSentier(
@@ -304,7 +305,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
       ageMaxPrevisionsHeures: 24,
       instant: new Date(INSTANT),
     }),
-  ) as ResultatEtatSentier;
+  );
 }
 
 function choisirConseille(
@@ -411,7 +412,7 @@ function choisirConseille(
       vigilance: null,
       typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
     }),
-  ) as ResultatTrajetConseille;
+  );
 }
 
 function texteAgrege(valeur: unknown): string {
@@ -430,10 +431,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function analyserInfoP1(etat: ResultatEtatSentier): {
@@ -445,7 +443,7 @@ function analyserInfoP1(etat: ResultatEtatSentier): {
 } {
   const o = etat as Record<string, unknown>;
   const etatCode = normaliser(
-    String(o.etat ?? o.etatSentier ?? o.statut ?? ""),
+    enTexte(o.etat ?? o.etatSentier ?? o.statut ?? ""),
   );
   const texte = normaliser(texteAgrege(etat));
   const message = normaliser(
@@ -520,7 +518,7 @@ function extraireConseille(
 }
 
 function estRocheEcrite(trajet: Record<string, unknown>): boolean {
-  const id = String(trajet.parcoursId ?? trajet.id ?? "");
+  const id = enTexte(trajet.parcoursId ?? trajet.id ?? "");
   if (id === ID_PARCOURS_RE) return true;
   return normaliser(texteAgrege(trajet)).includes("roche");
 }
@@ -531,7 +529,7 @@ function messagesAbsenceConseille(resultat: ResultatTrajetConseille): {
 } {
   const r = resultat as Record<string, unknown>;
   const typeMsg = normaliser(
-    String(r.typeMessage ?? r.issue ?? r.messageType ?? ""),
+    enTexte(r.typeMessage ?? r.issue ?? r.messageType ?? ""),
   );
   const texte = normaliser(texteAgrege(r.message ?? r.messages ?? r));
   return {
@@ -637,7 +635,7 @@ describe("CASE-TRAIL-36 — information manquante, sans trajet conseillé", () =
         situation.n !== 3
       ) {
         const o = etatP1 as Record<string, unknown>;
-        const issue = String(o.issueRegle ?? o.issue ?? "");
+        const issue = enTexte(o.issueRegle ?? o.issue ?? "");
         if (issue.length > 0 && situation.n !== 7) {
           expect(
             issue === ISSUE_NON_DECLENCHEE ||

@@ -21,6 +21,7 @@ import {
   type ContexteCalcul,
   type ResultatPointsEau,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -84,7 +85,7 @@ function contexteAvecHistoriqueVu(): ContexteCalcul {
       distanceMaxPointEauMetres: 500,
       rayonMaxM: 500,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 function idsDuResultat(resultat: ResultatPointsEau): string[] {
@@ -96,8 +97,8 @@ function idsDuResultat(resultat: ResultatPointsEau): string[] {
   expect(brut, "liste de points d'eau absente du résultat").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
 
-  return (brut as readonly Record<string, unknown>[]).map((item) => {
-    const id = String(item.identifiant ?? item.id ?? item.code ?? "");
+  return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
+    const id = enTexte(item.identifiant ?? item.id ?? item.code ?? "");
     expect(id.length, "point d'eau sans identifiant").toBeGreaterThan(0);
     return id;
   });
@@ -115,16 +116,16 @@ type AvertissementR09Lu = {
  * avec `masquable` forcé à `false` (non masquable par construction).
  */
 function lireAvertissementR09(resultat: ResultatPointsEau): AvertissementR09Lu {
-  const brut =
+  const brut: unknown =
     resultat.avertissementObligatoireR09 ??
     resultat.avertissementR09 ??
     resultat.trace?.avertissementObligatoireR09;
 
+  expect(brut, "avertissementObligatoireR09 absent du résultat").toBeDefined();
   expect(
     brut,
-    "avertissementObligatoireR09 absent du résultat",
-  ).toBeDefined();
-  expect(brut, "avertissementObligatoireR09 ne doit pas être null").not.toBeNull();
+    "avertissementObligatoireR09 ne doit pas être null",
+  ).not.toBeNull();
 
   if (typeof brut === "string") {
     return {
@@ -135,13 +136,8 @@ function lireAvertissementR09(resultat: ResultatPointsEau): AvertissementR09Lu {
   }
 
   const obj = brut as Record<string, unknown>;
-  const texte = String(
-    obj.texte ??
-      obj.message ??
-      obj.libelle ??
-      obj.contenu ??
-      obj.valeur ??
-      "",
+  const texte = enTexte(
+    obj.texte ?? obj.message ?? obj.libelle ?? obj.contenu ?? obj.valeur ?? "",
   );
   const masquableBrut =
     obj.masquable ?? obj.estMasquable ?? obj.masquableParUtilisateur;

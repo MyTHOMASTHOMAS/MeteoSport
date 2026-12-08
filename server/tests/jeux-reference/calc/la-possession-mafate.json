@@ -1,0 +1,985 @@
+{
+  "nom": "La Possession -> Mafate",
+  "sentierPilote": "La Possession -> Mafate",
+  "scenario": "nominal avec VMA, météo clémente",
+  "note": "Jeu de non-régression (ADR-011 pt 15) : attendu consigné depuis les tables provisoires server/data/regles (2026-12-03-provisoire) ; à revalider à la recette R-05 / R-19.",
+  "contexte": {
+    "now": "2026-06-15T06:00:00.000+04:00",
+    "instantReference": "2026-06-15T06:00:00.000+04:00",
+    "heureDepart": "2026-06-15T06:00:00.000+04:00",
+    "profil": {
+      "vma": 12,
+      "poidsKg": 68
+    },
+    "previsions": [
+      {
+        "identifiant": "prev-nord",
+        "zone": "Zone Nord",
+        "dateProducteur": "2026-06-15T05:00:00.000+04:00",
+        "temperatureC": 24,
+        "ventRafalesKmh": 25,
+        "pluieMmh": 0,
+        "indiceUv": 6
+      },
+      {
+        "identifiant": "prev-mafate",
+        "zone": "Zone Mafate",
+        "dateProducteur": "2026-06-15T05:00:00.000+04:00",
+        "temperatureC": 26,
+        "ventRafalesKmh": 20,
+        "pluieMmh": 0,
+        "indiceUv": 8
+      }
+    ],
+    "criteres": [],
+    "vigilances": [],
+    "etatsSentiers": [
+      {
+        "sentier": "La Possession -> Mafate",
+        "etat": "ouvert",
+        "estPilote": true
+      }
+    ],
+    "parametres": {
+      "vmaDefaut": 9,
+      "poidsDefaut": 70,
+      "pourcentageAllureRandonnee": 55,
+      "pourcentageAllureTrail": 70,
+      "pasArrondiAffichageMinutes": 5,
+      "pasArrondiEauL": 0.25,
+      "pasArrondiCaloriesKcal": 100
+    },
+    "tablesRegles": {
+      "effortEquivalent": {
+        "identifiant": "temps-parcours-effort-equivalent",
+        "version": "2026-12-03-provisoire",
+        "referencePublique": "Kilomètre-effort (distance en km + dénivelé positif en m / 100), barème public de l'International Trail Running Association (ITRA) ; formule exacte à arrêter à la recette (R-05, SPEC-CALC-01)",
+        "dateValidationClient": null,
+        "kmEffortPar100mDenivelePositif": 1,
+        "kmEffortPar100mDeniveleNegatif": 0,
+        "allures": {
+          "randonnee": {
+            "parametrePourcentageVma": "CALC.pourcentage_vma_allure_randonnee"
+          },
+          "trail": {
+            "parametrePourcentageVma": "CALC.pourcentage_vma_allure_trail"
+          }
+        },
+        "pasArrondiAffichageMin": 5
+      },
+      "paliersVma": [
+        {
+          "identifiant": "debutant",
+          "vminInclusive": 0,
+          "vmaxExclusive": 11,
+          "modeAllure": "randonnee"
+        },
+        {
+          "identifiant": "intermediaire",
+          "vminInclusive": 11,
+          "vmaxExclusive": 14,
+          "modeAllure": "randonnee"
+        },
+        {
+          "identifiant": "confirme",
+          "vminInclusive": 14,
+          "vmaxExclusive": 30,
+          "modeAllure": "trail"
+        }
+      ],
+      "ravitaillement": {
+        "identifiant": "ravitaillement-eau-nourriture",
+        "version": "2026-12-03-provisoire",
+        "referencePublique": "Eau : ACSM Position Stand « Exercise and Fluid Replacement » (2007), apport de 0,4 à 0,8 L/h modulé par la chaleur ; nourriture : apport glucidique de 30 à 60 g/h en effort d'endurance (ACSM, Nutrition and Athletic Performance, 2016) ; coefficients à arrêter à la recette (R-05, SPEC-CALC-03)",
+        "dateValidationClient": null,
+        "eauBaseMlParKgParHeure": 7,
+        "nourritureKcalParKgParHeure": 3,
+        "pasArrondiEauL": 0.25,
+        "pasArrondiNourritureKcal": 100,
+        "coefficientsThermiquesEau": [
+          {
+            "temperatureMinC": null,
+            "temperatureMaxC": 20,
+            "coefficient": 1
+          },
+          {
+            "temperatureMinC": 20,
+            "temperatureMaxC": 25,
+            "coefficient": 1.2
+          },
+          {
+            "temperatureMinC": 25,
+            "temperatureMaxC": 30,
+            "coefficient": 1.4
+          },
+          {
+            "temperatureMinC": 30,
+            "temperatureMaxC": null,
+            "coefficient": 1.6
+          }
+        ]
+      },
+      "equipement": {
+        "identifiant": "grille-equipement",
+        "version": "2026-12-03-provisoire",
+        "referencePublique": "Contenu à arrêter à la recette (REQ-012, CR-001/§6) ; liste de base reprise de SPEC-CALC-04 ; indice UV : guide OMS « Global Solar UV Index » (protection dès l'indice 3) ; pluie : seuil de précipitation mesurable OMM (0,1 mm) ; vent : échelle de Beaufort (force 6 >= 39 km/h)",
+        "dateValidationClient": null,
+        "listeBase": [
+          "Lampe frontale",
+          "Couverture de survie",
+          "Trousse de secours"
+        ],
+        "lignes": [
+          {
+            "donnee": "pluie",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 0.1,
+            "unite": "mm/h",
+            "libelleCondition": "Pluie prévue à l'heure de passage (au moins 0,1 mm/h)",
+            "article": "Veste imperméable"
+          },
+          {
+            "donnee": "pluie",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 0.1,
+            "unite": "mm/h",
+            "libelleCondition": "Pluie prévue à l'heure de passage (au moins 0,1 mm/h)",
+            "article": "Housse de sac étanche"
+          },
+          {
+            "donnee": "indiceUv",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 3,
+            "unite": "",
+            "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+            "article": "Crème solaire"
+          },
+          {
+            "donnee": "indiceUv",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 3,
+            "unite": "",
+            "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+            "article": "Lunettes de soleil"
+          },
+          {
+            "donnee": "indiceUv",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 3,
+            "unite": "",
+            "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+            "article": "Chapeau ou casquette"
+          },
+          {
+            "donnee": "temperature",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": "<=",
+            "seuil": 10,
+            "unite": "°C",
+            "libelleCondition": "Fraîcheur à l'heure de passage (10 °C ou moins)",
+            "article": "Polaire ou doudoune légère"
+          },
+          {
+            "donnee": "temperature",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": "<=",
+            "seuil": 5,
+            "unite": "°C",
+            "libelleCondition": "Froid à l'heure de passage (5 °C ou moins)",
+            "article": "Gants et bonnet"
+          },
+          {
+            "donnee": "ventRafales",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 39,
+            "unite": "km/h",
+            "libelleCondition": "Vent frais en rafales à l'heure de passage (au moins 39 km/h)",
+            "article": "Coupe-vent"
+          }
+        ]
+      },
+      "grilleGenerale": {
+        "identifiant": "grille-generale-verdict",
+        "version": "2026-12-03-provisoire",
+        "referencePublique": "Seuils provisoires à arrêter à la recette (R-19, CR-001/§6) ; pluie horaire : classes d'intensité OMM/AMS (modérée >= 2,5 mm/h, forte >= 7,6 mm/h) ; vent : échelle de Beaufort (force 7 >= 50 km/h, force 9 >= 75 km/h) ; chaleur : seuils « caution » 27 °C et « extreme caution » 32 °C de l'indice de chaleur NOAA",
+        "dateValidationClient": null,
+        "vigilanceMajeure": {
+          "niveaux": ["orange", "rouge"],
+          "inclureAlertesCycloniques": true,
+          "resultat": "a_risque"
+        },
+        "lignes": [
+          {
+            "donnee": "pluie",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 2.5,
+            "unite": "mm/h",
+            "libelleCondition": "Pluie modérée à l'heure de passage (au moins 2,5 mm/h)",
+            "resultat": "defavorable",
+            "severite": "inconfort"
+          },
+          {
+            "donnee": "pluie",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 7.6,
+            "unite": "mm/h",
+            "libelleCondition": "Pluie forte à l'heure de passage (au moins 7,6 mm/h)",
+            "resultat": "a_risque",
+            "severite": "danger"
+          },
+          {
+            "donnee": "ventRafales",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 50,
+            "unite": "km/h",
+            "libelleCondition": "Rafales de grand frais à l'heure de passage (au moins 50 km/h)",
+            "resultat": "defavorable",
+            "severite": "inconfort"
+          },
+          {
+            "donnee": "ventRafales",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 75,
+            "unite": "km/h",
+            "libelleCondition": "Rafales de fort coup de vent à l'heure de passage (au moins 75 km/h)",
+            "resultat": "a_risque",
+            "severite": "danger"
+          },
+          {
+            "donnee": "temperature",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 27,
+            "unite": "°C",
+            "libelleCondition": "Chaleur à l'heure de passage (au moins 27 °C)",
+            "resultat": "defavorable",
+            "severite": "inconfort"
+          },
+          {
+            "donnee": "temperature",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 32,
+            "unite": "°C",
+            "libelleCondition": "Forte chaleur à l'heure de passage (au moins 32 °C)",
+            "resultat": "a_risque",
+            "severite": "danger"
+          },
+          {
+            "donnee": "pluieRecente",
+            "agregation": "cumul_fenetre",
+            "operateur": ">=",
+            "seuil": 30,
+            "unite": "mm",
+            "libelleCondition": "Pluies récentes abondantes sur la fenêtre paramétrée (au moins 30 mm)",
+            "resultat": "defavorable",
+            "severite": "inconfort"
+          },
+          {
+            "donnee": "pluieRecente",
+            "agregation": "cumul_fenetre",
+            "operateur": ">=",
+            "seuil": 100,
+            "unite": "mm",
+            "libelleCondition": "Pluies récentes très abondantes sur la fenêtre paramétrée (au moins 100 mm)",
+            "resultat": "a_risque",
+            "severite": "danger"
+          }
+        ]
+      },
+      "verdict": {
+        "identifiant": "grille-generale-verdict",
+        "version": "2026-12-03-provisoire",
+        "referencePublique": "Seuils provisoires à arrêter à la recette (R-19, CR-001/§6) ; pluie horaire : classes d'intensité OMM/AMS (modérée >= 2,5 mm/h, forte >= 7,6 mm/h) ; vent : échelle de Beaufort (force 7 >= 50 km/h, force 9 >= 75 km/h) ; chaleur : seuils « caution » 27 °C et « extreme caution » 32 °C de l'indice de chaleur NOAA",
+        "dateValidationClient": null,
+        "vigilanceMajeure": {
+          "niveaux": ["orange", "rouge"],
+          "inclureAlertesCycloniques": true,
+          "resultat": "a_risque"
+        },
+        "lignes": [
+          {
+            "donnee": "pluie",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 2.5,
+            "unite": "mm/h",
+            "libelleCondition": "Pluie modérée à l'heure de passage (au moins 2,5 mm/h)",
+            "resultat": "defavorable",
+            "severite": "inconfort"
+          },
+          {
+            "donnee": "pluie",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 7.6,
+            "unite": "mm/h",
+            "libelleCondition": "Pluie forte à l'heure de passage (au moins 7,6 mm/h)",
+            "resultat": "a_risque",
+            "severite": "danger"
+          },
+          {
+            "donnee": "ventRafales",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 50,
+            "unite": "km/h",
+            "libelleCondition": "Rafales de grand frais à l'heure de passage (au moins 50 km/h)",
+            "resultat": "defavorable",
+            "severite": "inconfort"
+          },
+          {
+            "donnee": "ventRafales",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 75,
+            "unite": "km/h",
+            "libelleCondition": "Rafales de fort coup de vent à l'heure de passage (au moins 75 km/h)",
+            "resultat": "a_risque",
+            "severite": "danger"
+          },
+          {
+            "donnee": "temperature",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 27,
+            "unite": "°C",
+            "libelleCondition": "Chaleur à l'heure de passage (au moins 27 °C)",
+            "resultat": "defavorable",
+            "severite": "inconfort"
+          },
+          {
+            "donnee": "temperature",
+            "agregation": "valeur_a_heure_passage",
+            "operateur": ">=",
+            "seuil": 32,
+            "unite": "°C",
+            "libelleCondition": "Forte chaleur à l'heure de passage (au moins 32 °C)",
+            "resultat": "a_risque",
+            "severite": "danger"
+          },
+          {
+            "donnee": "pluieRecente",
+            "agregation": "cumul_fenetre",
+            "operateur": ">=",
+            "seuil": 30,
+            "unite": "mm",
+            "libelleCondition": "Pluies récentes abondantes sur la fenêtre paramétrée (au moins 30 mm)",
+            "resultat": "defavorable",
+            "severite": "inconfort"
+          },
+          {
+            "donnee": "pluieRecente",
+            "agregation": "cumul_fenetre",
+            "operateur": ">=",
+            "seuil": 100,
+            "unite": "mm",
+            "libelleCondition": "Pluies récentes très abondantes sur la fenêtre paramétrée (au moins 100 mm)",
+            "resultat": "a_risque",
+            "severite": "danger"
+          }
+        ]
+      }
+    },
+    "trajet": {
+      "type": "choisi",
+      "troncons": [
+        {
+          "identifiant": "T1",
+          "zone": "Zone Nord",
+          "sens": "aller",
+          "longueurKm": 5.2,
+          "denivelePositifM": 420,
+          "deniveleNegatifM": 60,
+          "altitudes": [20, 380],
+          "sentier": "La Possession -> Mafate",
+          "temperaturePrevueC": 24,
+          "dureeHeures": 1.424242424
+        },
+        {
+          "identifiant": "T2",
+          "zone": "Zone Mafate",
+          "sens": "aller",
+          "longueurKm": 6.8,
+          "denivelePositifM": 350,
+          "deniveleNegatifM": 210,
+          "altitudes": [380, 520],
+          "sentier": "La Possession -> Mafate",
+          "temperaturePrevueC": 26,
+          "dureeHeures": 1.560606061
+        }
+      ],
+      "passages": [
+        {
+          "identifiant": "P1",
+          "zone": "Zone Nord",
+          "sens": "aller",
+          "heurePassage": "07:00",
+          "temperatureC": 24,
+          "ventRafalesKmh": 25,
+          "pluieMmh": 0,
+          "indiceUv": 6,
+          "sentier": "La Possession -> Mafate"
+        },
+        {
+          "identifiant": "P2",
+          "zone": "Zone Mafate",
+          "sens": "aller",
+          "heurePassage": "09:00",
+          "temperatureC": 26,
+          "ventRafalesKmh": 20,
+          "pluieMmh": 0,
+          "indiceUv": 8,
+          "sentier": "La Possession -> Mafate"
+        }
+      ]
+    }
+  },
+  "attendu": {
+    "dureeBruteMinutes": 179.090909091,
+    "verdict": "defavorable",
+    "criteresDeclenches": [
+      {
+        "libelle": "Pluies récentes abondantes sur la fenêtre paramétrée (au moins 30 mm)",
+        "donnee": "pluieRecente",
+        "zone": "Zone Nord",
+        "sentier": "La Possession -> Mafate",
+        "estReglePropreSentier": false,
+        "motif": "pluie récente",
+        "issue": "non_evaluable",
+        "statut": "non_evaluable"
+      },
+      {
+        "libelle": "Pluies récentes très abondantes sur la fenêtre paramétrée (au moins 100 mm)",
+        "donnee": "pluieRecente",
+        "zone": "Zone Nord",
+        "sentier": "La Possession -> Mafate",
+        "estReglePropreSentier": false,
+        "motif": "pluie récente",
+        "issue": "non_evaluable",
+        "statut": "non_evaluable"
+      },
+      {
+        "libelle": "Pluies récentes abondantes sur la fenêtre paramétrée (au moins 30 mm)",
+        "donnee": "pluieRecente",
+        "zone": "Zone Mafate",
+        "sentier": "La Possession -> Mafate",
+        "estReglePropreSentier": false,
+        "motif": "pluie récente",
+        "issue": "non_evaluable",
+        "statut": "non_evaluable"
+      },
+      {
+        "libelle": "Pluies récentes très abondantes sur la fenêtre paramétrée (au moins 100 mm)",
+        "donnee": "pluieRecente",
+        "zone": "Zone Mafate",
+        "sentier": "La Possession -> Mafate",
+        "estReglePropreSentier": false,
+        "motif": "pluie récente",
+        "issue": "non_evaluable",
+        "statut": "non_evaluable"
+      }
+    ],
+    "equipement": {
+      "equipements": [
+        {
+          "nom": "Lampe frontale",
+          "libelle": "Lampe frontale",
+          "article": "Lampe frontale",
+          "estBase": true,
+          "motifs": []
+        },
+        {
+          "nom": "Couverture de survie",
+          "libelle": "Couverture de survie",
+          "article": "Couverture de survie",
+          "estBase": true,
+          "motifs": []
+        },
+        {
+          "nom": "Trousse de secours",
+          "libelle": "Trousse de secours",
+          "article": "Trousse de secours",
+          "estBase": true,
+          "motifs": []
+        },
+        {
+          "nom": "Crème solaire",
+          "libelle": "Crème solaire",
+          "article": "Crème solaire",
+          "estBase": false,
+          "motifs": [
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Nord",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "07:00",
+              "heurePassage": "07:00",
+              "valeurObservee": 6,
+              "valeur": 6
+            },
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Mafate",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "09:00",
+              "heurePassage": "09:00",
+              "valeurObservee": 8,
+              "valeur": 8
+            }
+          ]
+        },
+        {
+          "nom": "Lunettes de soleil",
+          "libelle": "Lunettes de soleil",
+          "article": "Lunettes de soleil",
+          "estBase": false,
+          "motifs": [
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Nord",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "07:00",
+              "heurePassage": "07:00",
+              "valeurObservee": 6,
+              "valeur": 6
+            },
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Mafate",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "09:00",
+              "heurePassage": "09:00",
+              "valeurObservee": 8,
+              "valeur": 8
+            }
+          ]
+        },
+        {
+          "nom": "Chapeau ou casquette",
+          "libelle": "Chapeau ou casquette",
+          "article": "Chapeau ou casquette",
+          "estBase": false,
+          "motifs": [
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Nord",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "07:00",
+              "heurePassage": "07:00",
+              "valeurObservee": 6,
+              "valeur": 6
+            },
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Mafate",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "09:00",
+              "heurePassage": "09:00",
+              "valeurObservee": 8,
+              "valeur": 8
+            }
+          ]
+        }
+      ],
+      "articles": [
+        {
+          "nom": "Lampe frontale",
+          "libelle": "Lampe frontale",
+          "article": "Lampe frontale",
+          "estBase": true,
+          "motifs": []
+        },
+        {
+          "nom": "Couverture de survie",
+          "libelle": "Couverture de survie",
+          "article": "Couverture de survie",
+          "estBase": true,
+          "motifs": []
+        },
+        {
+          "nom": "Trousse de secours",
+          "libelle": "Trousse de secours",
+          "article": "Trousse de secours",
+          "estBase": true,
+          "motifs": []
+        },
+        {
+          "nom": "Crème solaire",
+          "libelle": "Crème solaire",
+          "article": "Crème solaire",
+          "estBase": false,
+          "motifs": [
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Nord",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "07:00",
+              "heurePassage": "07:00",
+              "valeurObservee": 6,
+              "valeur": 6
+            },
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Mafate",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "09:00",
+              "heurePassage": "09:00",
+              "valeurObservee": 8,
+              "valeur": 8
+            }
+          ]
+        },
+        {
+          "nom": "Lunettes de soleil",
+          "libelle": "Lunettes de soleil",
+          "article": "Lunettes de soleil",
+          "estBase": false,
+          "motifs": [
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Nord",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "07:00",
+              "heurePassage": "07:00",
+              "valeurObservee": 6,
+              "valeur": 6
+            },
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Mafate",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "09:00",
+              "heurePassage": "09:00",
+              "valeurObservee": 8,
+              "valeur": 8
+            }
+          ]
+        },
+        {
+          "nom": "Chapeau ou casquette",
+          "libelle": "Chapeau ou casquette",
+          "article": "Chapeau ou casquette",
+          "estBase": false,
+          "motifs": [
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Nord",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "07:00",
+              "heurePassage": "07:00",
+              "valeurObservee": 6,
+              "valeur": 6
+            },
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Mafate",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "09:00",
+              "heurePassage": "09:00",
+              "valeurObservee": 8,
+              "valeur": 8
+            }
+          ]
+        }
+      ],
+      "liste": [
+        {
+          "nom": "Lampe frontale",
+          "libelle": "Lampe frontale",
+          "article": "Lampe frontale",
+          "estBase": true,
+          "motifs": []
+        },
+        {
+          "nom": "Couverture de survie",
+          "libelle": "Couverture de survie",
+          "article": "Couverture de survie",
+          "estBase": true,
+          "motifs": []
+        },
+        {
+          "nom": "Trousse de secours",
+          "libelle": "Trousse de secours",
+          "article": "Trousse de secours",
+          "estBase": true,
+          "motifs": []
+        },
+        {
+          "nom": "Crème solaire",
+          "libelle": "Crème solaire",
+          "article": "Crème solaire",
+          "estBase": false,
+          "motifs": [
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Nord",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "07:00",
+              "heurePassage": "07:00",
+              "valeurObservee": 6,
+              "valeur": 6
+            },
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Mafate",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "09:00",
+              "heurePassage": "09:00",
+              "valeurObservee": 8,
+              "valeur": 8
+            }
+          ]
+        },
+        {
+          "nom": "Lunettes de soleil",
+          "libelle": "Lunettes de soleil",
+          "article": "Lunettes de soleil",
+          "estBase": false,
+          "motifs": [
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Nord",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "07:00",
+              "heurePassage": "07:00",
+              "valeurObservee": 6,
+              "valeur": 6
+            },
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Mafate",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "09:00",
+              "heurePassage": "09:00",
+              "valeurObservee": 8,
+              "valeur": 8
+            }
+          ]
+        },
+        {
+          "nom": "Chapeau ou casquette",
+          "libelle": "Chapeau ou casquette",
+          "article": "Chapeau ou casquette",
+          "estBase": false,
+          "motifs": [
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Nord",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "07:00",
+              "heurePassage": "07:00",
+              "valeurObservee": 6,
+              "valeur": 6
+            },
+            {
+              "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+              "zone": "Zone Mafate",
+              "sens": "aller",
+              "passage": "aller",
+              "heure": "09:00",
+              "heurePassage": "09:00",
+              "valeurObservee": 8,
+              "valeur": 8
+            }
+          ]
+        }
+      ],
+      "avertissements": [],
+      "signalements": [],
+      "messages": [],
+      "zonesSansPrevision": [],
+      "portionsNonEvaluables": [],
+      "zonesNonEvaluables": [],
+      "passagesEvalues": [
+        {
+          "zone": "Zone Nord",
+          "heurePassage": "07:00"
+        },
+        {
+          "zone": "Zone Mafate",
+          "heurePassage": "09:00"
+        }
+      ],
+      "trace": {
+        "equipements": [
+          {
+            "nom": "Lampe frontale",
+            "libelle": "Lampe frontale",
+            "article": "Lampe frontale",
+            "estBase": true,
+            "motifs": []
+          },
+          {
+            "nom": "Couverture de survie",
+            "libelle": "Couverture de survie",
+            "article": "Couverture de survie",
+            "estBase": true,
+            "motifs": []
+          },
+          {
+            "nom": "Trousse de secours",
+            "libelle": "Trousse de secours",
+            "article": "Trousse de secours",
+            "estBase": true,
+            "motifs": []
+          },
+          {
+            "nom": "Crème solaire",
+            "libelle": "Crème solaire",
+            "article": "Crème solaire",
+            "estBase": false,
+            "motifs": [
+              {
+                "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "zone": "Zone Nord",
+                "sens": "aller",
+                "passage": "aller",
+                "heure": "07:00",
+                "heurePassage": "07:00",
+                "valeurObservee": 6,
+                "valeur": 6
+              },
+              {
+                "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "zone": "Zone Mafate",
+                "sens": "aller",
+                "passage": "aller",
+                "heure": "09:00",
+                "heurePassage": "09:00",
+                "valeurObservee": 8,
+                "valeur": 8
+              }
+            ]
+          },
+          {
+            "nom": "Lunettes de soleil",
+            "libelle": "Lunettes de soleil",
+            "article": "Lunettes de soleil",
+            "estBase": false,
+            "motifs": [
+              {
+                "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "zone": "Zone Nord",
+                "sens": "aller",
+                "passage": "aller",
+                "heure": "07:00",
+                "heurePassage": "07:00",
+                "valeurObservee": 6,
+                "valeur": 6
+              },
+              {
+                "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "zone": "Zone Mafate",
+                "sens": "aller",
+                "passage": "aller",
+                "heure": "09:00",
+                "heurePassage": "09:00",
+                "valeurObservee": 8,
+                "valeur": 8
+              }
+            ]
+          },
+          {
+            "nom": "Chapeau ou casquette",
+            "libelle": "Chapeau ou casquette",
+            "article": "Chapeau ou casquette",
+            "estBase": false,
+            "motifs": [
+              {
+                "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "zone": "Zone Nord",
+                "sens": "aller",
+                "passage": "aller",
+                "heure": "07:00",
+                "heurePassage": "07:00",
+                "valeurObservee": 6,
+                "valeur": 6
+              },
+              {
+                "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "condition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+                "zone": "Zone Mafate",
+                "sens": "aller",
+                "passage": "aller",
+                "heure": "09:00",
+                "heurePassage": "09:00",
+                "valeurObservee": 8,
+                "valeur": 8
+              }
+            ]
+          }
+        ],
+        "avertissements": [],
+        "zonesSansPrevision": [],
+        "passagesEvalues": [
+          {
+            "zone": "Zone Nord",
+            "heurePassage": "07:00"
+          },
+          {
+            "zone": "Zone Mafate",
+            "heurePassage": "09:00"
+          }
+        ],
+        "manques": [],
+        "messages": []
+      }
+    },
+    "grandeursAffichees": {
+      "dureeMinutes": 180,
+      "eauLitres": 2,
+      "nourritureKcal": 700
+    }
+  }
+}

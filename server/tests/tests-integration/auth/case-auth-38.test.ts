@@ -22,6 +22,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2026-06-15T09:00:00.000+04:00";
@@ -56,13 +57,6 @@ const EXEMPLES_MEME_RANG = Object.freeze([
 
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_CLASSEMENT = "/api/moi/classement";
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -111,7 +105,7 @@ async function putJson(
 
 function lireMessage(corps: unknown): string {
   if (corps !== null && typeof corps === "object" && "message" in corps) {
-    const message = (corps as { message: unknown }).message;
+    const message = corps.message;
     return typeof message === "string" ? message : "";
   }
   return "";
@@ -195,9 +189,7 @@ async function lireClassementEnBase(
   if (resultat.rows.length === 0) {
     return undefined;
   }
-  return normaliserClassement(
-    resultat.rows.map((ligne) => ligne.code_sport),
-  );
+  return normaliserClassement(resultat.rows.map((ligne) => ligne.code_sport));
 }
 
 describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
@@ -209,8 +201,8 @@ describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
     const horloge: Horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -280,7 +272,9 @@ describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
         inscriptionJulien.statut,
         `inscription refusée (${exemple.libelle})`,
       ).toBe(400);
-      expect(inscriptionJulien.corps).toEqual({ message: expect.any(String) });
+      expect(inscriptionJulien.corps).toEqual({
+        message: expect.any(String) as unknown,
+      });
       expect(
         messageConcerneRangsDifferents(lireMessage(inscriptionJulien.corps)),
         `message inscription concerne les rangs (${exemple.libelle})`,
@@ -296,11 +290,12 @@ describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
       });
 
       // Alors — modification refusée ; message sur rangs différents
-      expect(
-        majSarah.statut,
-        `modification refusée (${exemple.libelle})`,
-      ).toBe(400);
-      expect(majSarah.corps).toEqual({ message: expect.any(String) });
+      expect(majSarah.statut, `modification refusée (${exemple.libelle})`).toBe(
+        400,
+      );
+      expect(majSarah.corps).toEqual({
+        message: expect.any(String) as unknown,
+      });
       expect(
         messageConcerneRangsDifferents(lireMessage(majSarah.corps)),
         `message profil concerne les rangs (${exemple.libelle})`,
@@ -308,9 +303,9 @@ describe("CASE-AUTH-38 — même rang pour deux sports refusé", () => {
       demandesRefusees += 1;
 
       // Et — classement de Sarah inchangé : 1. pêche, 2. trail
-      expect(
-        await lireClassementEnBase(accesBdd, SARAH.identifiant),
-      ).toEqual([...CLASSEMENT_SARAH]);
+      expect(await lireClassementEnBase(accesBdd, SARAH.identifiant)).toEqual([
+        ...CLASSEMENT_SARAH,
+      ]);
       // Et — toujours aucun compte Julien
       expect(await compteExiste(accesBdd, JULIEN.identifiant)).toBe(false);
     }

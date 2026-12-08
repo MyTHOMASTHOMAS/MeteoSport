@@ -24,6 +24,11 @@
  */
 import { expect, test, type Page, type Request } from "@playwright/test";
 
+import {
+  assurerReferentielsEtMeteoDemo,
+  connecterCompteDemo,
+} from "../_helpers/e2e-db.helper.js";
+
 /** Pile locale par défaut (Données CASE / ADR-001). */
 const PILE_LOCALE = Object.freeze({
   web: "nginx",
@@ -52,7 +57,10 @@ const PARCOURS_SMOKE = Object.freeze({
 
 /** Parcours suite démo (Données CASE : 4 / 4). */
 const PARCOURS_DEMO = Object.freeze({
-  trails: Object.freeze(["Roche Écrite", "Piton des Neiges"] as const),
+  trails: Object.freeze([
+    { nom: "Roche Écrite", depart: "Le Brûlé", arrivee: "Roche Écrite" },
+    { nom: "Piton des Neiges", depart: "Cilaos", arrivee: "Piton des Neiges" },
+  ] as const),
   peche: "recommandation pêche",
   comparateur: "comparateur trail/pêche",
 });
@@ -74,6 +82,12 @@ const GPX_11 = Object.freeze({
  * True si l'URL pointe exclusivement vers localhost / loopback
  * (Résultat attendu : 100 % localhost).
  */
+/** Hôtes de fonds de carte publics (tuiles IGN / OSM autorisées par ADR-006, hors hébergement applicatif). */
+const HOTES_TUILES_CARTO = Object.freeze([
+  "data.geopf.fr",
+  "tile.openstreetmap.org",
+]);
+
 function estUrlLocale(urlBrute: string): boolean {
   let url: URL;
   try {
@@ -84,7 +98,10 @@ function estUrlLocale(urlBrute: string): boolean {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     return true;
   }
-  return HOSTS_LOCAUX.includes(url.hostname);
+  return (
+    HOSTS_LOCAUX.includes(url.hostname) ||
+    HOTES_TUILES_CARTO.includes(url.hostname)
+  );
 }
 
 /**
@@ -125,7 +142,12 @@ function assertZeroExpositionPublique(urls: readonly string[]): void {
  * (aucun compte inventé hors Données CASE ; même approche que CASE-ARCH-22).
  */
 async function assurerSessionAuthentifiee(page: Page): Promise<void> {
-  await page.goto(CHEMINS.connexion, { waitUntil: "networkidle" });
+  await assurerReferentielsEtMeteoDemo();
+  await connecterCompteDemo(
+    page.context(),
+    "julien@exemple.re",
+    "Sentier-2026",
+  );
   await page.goto(CHEMINS.rechercheTrail, { waitUntil: "networkidle" });
   expect(
     page.url(),
@@ -142,8 +164,9 @@ async function executerRechercheTrail(
   arrivee: string,
 ): Promise<void> {
   await page.goto(CHEMINS.rechercheTrail, { waitUntil: "networkidle" });
-  await page.getByLabel(/départ/i).fill(depart);
-  await page.getByLabel(/arrivée/i).fill(arrivee);
+  await page.getByLabel("Départ", { exact: true }).fill(depart);
+  await page.getByLabel("Arrivée", { exact: true }).fill(arrivee);
+  await page.getByLabel(/dénivelé/i).fill("2000");
   await page.getByRole("button", { name: /rechercher/i }).click();
   await page.waitForURL(/\/trail\/resultat/, { waitUntil: "networkidle" });
 }
@@ -167,15 +190,22 @@ async function assertMeteoEtVerdictVisibles(page: Page): Promise<void> {
  * (SRV-CTL-009 / WEB-API-007).
  */
 async function exporterEtValiderGpx11(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /valider le tracé|valider/i }).click();
+  const confirmer = page.getByRole("button", {
+    name: /confirmer et valider|confirmer/i,
+  });
+  if (await confirmer.isVisible().catch(() => false)) {
+    await confirmer.click();
+  }
+  const boutonTelecharger = page.getByRole("button", {
+    name: /télécharger le fichier \.gpx|télécharger.*\.gpx/i,
+  });
+  await expect(boutonTelecharger).toBeVisible();
   const reponsePromise = page.waitForResponse(
     (reponse) =>
       reponse.url().includes("/api/gpx/telechargement") && reponse.ok(),
   );
-  await page
-    .getByRole("button", {
-      name: /télécharger|téléchargement|export.*gpx|\.gpx/i,
-    })
-    .click();
+  await boutonTelecharger.click();
   const reponse = await reponsePromise;
   const contenu = await reponse.text();
   expect(contenu, "contenu GPX non vide").toMatch(/<gpx\b/i);
@@ -184,15 +214,18 @@ async function exporterEtValiderGpx11(page: Page): Promise<void> {
 }
 
 /**
- * Parcours panel « Roche Écrite » / « Piton des Neiges » via trajet conseillé
- * (WEB-PG-009 / WEB-FT-016) — affichage météo/verdict + GPX applicable.
+ * Parcours panel « Roche Écrite » / « Piton des Neiges » (WEB-PG-007/008)
+ * — affichage météo/verdict + GPX applicable.
  */
 async function executerParcoursPanel(
   page: Page,
-  nomParcours: string,
+  parcours: {
+    readonly nom: string;
+    readonly depart: string;
+    readonly arrivee: string;
+  },
 ): Promise<void> {
-  await page.goto(CHEMINS.trajetConseille, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: new RegExp(nomParcours, "i") }).click();
+  await executerRechercheTrail(page, parcours.depart, parcours.arrivee);
   await assertMeteoEtVerdictVisibles(page);
   await exporterEtValiderGpx11(page);
 }
@@ -218,9 +251,7 @@ async function executerRecommandationPeche(page: Page): Promise<void> {
  */
 async function executerComparateur(page: Page): Promise<void> {
   await page.goto(CHEMINS.comparateur, { waitUntil: "networkidle" });
-  await page
-    .getByRole("button", { name: /comparer|lancer|calculer/i })
-    .click();
+  await page.getByRole("button", { name: /comparer|lancer|calculer/i }).click();
   await expect(
     page.getByText(/score|comparatif|recommand/i).first(),
     "affichage score comparateur",
@@ -278,10 +309,9 @@ test.describe("CASE-ARCH-35 — démo locale Docker Compose (REQ-111)", () => {
       page,
       baseURL,
     }) => {
-      expect(
-        baseURL ?? "",
-        "baseURL Playwright = localhost",
-      ).toMatch(/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/);
+      expect(baseURL ?? "", "baseURL Playwright = localhost").toMatch(
+        /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/,
+      );
 
       const observateur = installerObservateurLocalhost(page);
       let parcoursReussis = 0;
@@ -289,8 +319,8 @@ test.describe("CASE-ARCH-35 — démo locale Docker Compose (REQ-111)", () => {
       try {
         await assurerSessionAuthentifiee(page);
 
-        for (const nom of PARCOURS_DEMO.trails) {
-          await executerParcoursPanel(page, nom);
+        for (const parcours of PARCOURS_DEMO.trails) {
+          await executerParcoursPanel(page, parcours);
           parcoursReussis += 1;
         }
 
@@ -308,7 +338,7 @@ test.describe("CASE-ARCH-35 — démo locale Docker Compose (REQ-111)", () => {
 
         expect(
           parcoursReussis,
-          `suite démo ${PARCOURS_DEMO.trails.join(", ")}, ${PARCOURS_DEMO.peche}, ${PARCOURS_DEMO.comparateur}`,
+          `suite démo ${PARCOURS_DEMO.trails.map((p) => p.nom).join(", ")}, ${PARCOURS_DEMO.peche}, ${PARCOURS_DEMO.comparateur}`,
         ).toBe(RESULTAT_ATTENDU.demoReussis);
       } finally {
         observateur.dispose();

@@ -40,6 +40,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -224,7 +225,7 @@ function tenterTrajetChoisi(
       deniveleAccepteM: options.deniveleAccepteM,
       difficulteMaximale: null,
     }),
-  ) as TrajetChoisi | null | undefined;
+  );
 }
 
 function diagnostiquer(
@@ -248,10 +249,8 @@ function diagnostiquer(
   return resultat;
 }
 
-function codesContraintes(
-  resultat: ResultatContraintesBloquantes,
-): string[] {
-  const o = resultat as Record<string, unknown>;
+function codesContraintes(resultat: ResultatContraintesBloquantes): string[] {
+  const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
     o.blockingConstraints ??
@@ -260,7 +259,7 @@ function codesContraintes(
   return liste.map((c) => {
     if (typeof c === "string") return c;
     const co = c as Record<string, unknown>;
-    return String(
+    return enTexte(
       co.code ??
         co.contrainte ??
         co.type ??
@@ -274,7 +273,7 @@ function codesContraintes(
 function deniveleMinimalNecessaireM(
   resultat: ResultatContraintesBloquantes,
 ): number | null {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if (typeof o.deniveleMinimalNecessaireM === "number") {
     return o.deniveleMinimalNecessaireM;
   }
@@ -283,9 +282,10 @@ function deniveleMinimalNecessaireM(
   }
   if (typeof o.deniveleMinimalM === "number") return o.deniveleMinimalM;
 
-  const liste = (o.contraintes ??
-    o.contraintesBloquantes ??
-    []) as Record<string, unknown>[];
+  const liste = (o.contraintes ?? o.contraintesBloquantes ?? []) as Record<
+    string,
+    unknown
+  >[];
   for (const c of liste) {
     if (typeof c?.deniveleMinimalNecessaireM === "number") {
       return c.deniveleMinimalNecessaireM;
@@ -301,7 +301,7 @@ function deniveleMinimalNecessaireM(
 function parcoursProcheDuResultat(
   resultat: ResultatContraintesBloquantes,
 ): TrajetChoisi {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const proche =
     o.parcoursProche ??
     o.parcours_proche ??
@@ -317,17 +317,17 @@ function parcoursProcheDuResultat(
 function trajetChoisiDuResultat(
   resultat: ResultatContraintesBloquantes,
 ): unknown {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   return o.trajetChoisi ?? o.trajet_choisi ?? o.itineraireChoisi ?? null;
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  const o = passage as unknown as Record<string, unknown>;
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDuParcours(parcours: TrajetChoisi): PassageTrajet[] {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "passages du parcours proche").toBe(true);
   return passages;
@@ -336,10 +336,10 @@ function passagesDuParcours(parcours: TrajetChoisi): PassageTrajet[] {
 function passagesAller(parcours: TrajetChoisi): PassageTrajet[] {
   return passagesDuParcours(parcours).filter((p) => {
     const sens =
-      (p as Record<string, unknown>).sens ??
-      (p as Record<string, unknown>).sensPassage;
+      (p as unknown as Record<string, unknown>).sens ??
+      (p as unknown as Record<string, unknown>).sensPassage;
     if (sens == null) return true;
-    const t = String(sens).toLowerCase();
+    const t = enTexte(sens).toLowerCase();
     return !t.includes("retour");
   });
 }
@@ -347,10 +347,10 @@ function passagesAller(parcours: TrajetChoisi): PassageTrajet[] {
 function passagesRetour(parcours: TrajetChoisi): PassageTrajet[] {
   return passagesDuParcours(parcours).filter((p) => {
     const sens =
-      (p as Record<string, unknown>).sens ??
-      (p as Record<string, unknown>).sensPassage;
+      (p as unknown as Record<string, unknown>).sens ??
+      (p as unknown as Record<string, unknown>).sensPassage;
     if (sens == null) return false;
-    return String(sens).toLowerCase().includes("retour");
+    return enTexte(sens).toLowerCase().includes("retour");
   });
 }
 
@@ -359,14 +359,14 @@ function idsSentiersAller(parcours: TrajetChoisi): string[] {
 }
 
 function finParcoursId(parcours: TrajetChoisi): string {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const direct = o.arriveeId ?? o.finId ?? o.jonctionArriveeId ?? o.extremiteId;
-  if (direct != null && String(direct) !== "") return String(direct);
+  if (direct != null && enTexte(direct) !== "") return enTexte(direct);
 
   const aller = passagesAller(parcours);
   expect(aller.length, "au moins un passage aller").toBeGreaterThan(0);
-  const dernier = aller[aller.length - 1] as Record<string, unknown>;
-  return String(
+  const dernier = aller[aller.length - 1] as unknown as Record<string, unknown>;
+  return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
       dernier.finId ??
@@ -376,16 +376,16 @@ function finParcoursId(parcours: TrajetChoisi): string {
 }
 
 function denivelePositifM(parcours: TrajetChoisi): number | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   if (typeof o.denivelePositifM === "number") return o.denivelePositifM;
   if (typeof o.denivelePositif === "number") return o.denivelePositif;
   return null;
 }
 
 function typeParcours(parcours: TrajetChoisi): string | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const t = o.type ?? o.typeTrajet ?? o.typeTrace;
-  return t == null ? null : String(t);
+  return t == null ? null : enTexte(t);
 }
 
 function assertAucunTrajetJusquaB(
@@ -397,13 +397,12 @@ function assertAucunTrajetJusquaB(
   const construitJusquaB =
     trajet != null &&
     typeof trajet === "object" &&
-    (finParcoursId(trajet as TrajetChoisi) === ID_B ||
-      idsSentiersAller(trajet as TrajetChoisi).includes(ID_S2) ||
-      idsSentiersAller(trajet as TrajetChoisi).includes(ID_S5));
-  expect(
-    construitJusquaB,
-    "aucun trajet choisi construit jusqu'à B",
-  ).toBe(false);
+    (finParcoursId(trajet) === ID_B ||
+      idsSentiersAller(trajet).includes(ID_S2) ||
+      idsSentiersAller(trajet).includes(ID_S5));
+  expect(construitJusquaB, "aucun trajet choisi construit jusqu'à B").toBe(
+    false,
+  );
 
   const depuisDiagnostic = trajetChoisiDuResultat(diagnostic);
   if (depuisDiagnostic != null && typeof depuisDiagnostic === "object") {
@@ -424,19 +423,19 @@ describe("CASE-TRAIL-11 — dénivelé insuffisant avec parcours proche", () => 
     expect(DIST_M_B_M).toBeLessThan(DIST_P_B_M);
 
     // Préconditions métier (S1+S2 = 1 800 ; S5 = 2 000 ; AR S4 = 1 300)
-    expect(
-      SENTIER_S1.denivelePositifM + SENTIER_S2.denivelePositifM,
-    ).toBe(DENIVELE_MIN_ALLER_M);
+    expect(SENTIER_S1.denivelePositifM! + SENTIER_S2.denivelePositifM!).toBe(
+      DENIVELE_MIN_ALLER_M,
+    );
     expect(SENTIER_S5.denivelePositifM).toBe(2_000);
-    expect(DENIVELE_MIN_ALLER_M).toBeLessThan(SENTIER_S5.denivelePositifM);
+    expect(DENIVELE_MIN_ALLER_M).toBeLessThan(SENTIER_S5.denivelePositifM!);
     expect(
       DENIVELE_MIN_ALLER_M +
-        SENTIER_S1.deniveleNegatifM +
-        SENTIER_S2.deniveleNegatifM,
+        SENTIER_S1.deniveleNegatifM! +
+        SENTIER_S2.deniveleNegatifM!,
     ).toBe(DENIVELE_MIN_AR_M);
-    expect(
-      SENTIER_S4.denivelePositifM + SENTIER_S4.deniveleNegatifM,
-    ).toBe(DENIVELE_PROCHE_AR_M);
+    expect(SENTIER_S4.denivelePositifM! + SENTIER_S4.deniveleNegatifM!).toBe(
+      DENIVELE_PROCHE_AR_M,
+    );
 
     const graphe = construireGrapheTest();
 
@@ -487,7 +486,7 @@ describe("CASE-TRAIL-11 — dénivelé insuffisant avec parcours proche", () => 
     expect(dPlusAller!).toBeLessThanOrEqual(DENIVELE_ACCEPTE_ALLER_M);
     // Écart à la limite : S3 à 50 m, S1 à 100 m — S3 gagne malgré M plus proche
     expect(DENIVELE_ACCEPTE_ALLER_M - DENIVELE_PROCHE_ALLER_M).toBe(50);
-    expect(DENIVELE_ACCEPTE_ALLER_M - SENTIER_S1.denivelePositifM).toBe(100);
+    expect(DENIVELE_ACCEPTE_ALLER_M - SENTIER_S1.denivelePositifM!).toBe(100);
     expect(SENTIER_S4.denivelePositifM).toBeGreaterThan(
       DENIVELE_ACCEPTE_ALLER_M,
     );

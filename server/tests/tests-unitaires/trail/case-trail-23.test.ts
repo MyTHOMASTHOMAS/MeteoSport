@@ -33,6 +33,7 @@ import {
   determinerDifficulteParcours,
   type ResultatDifficulteParcours,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Échelle de cotation de test — Données CASE (ordre croissant fourni). */
 const COTATION_FACILE = "facile";
@@ -100,7 +101,7 @@ const SENTIERS_PAR_ID = Object.freeze({
 type PassageEntree = Readonly<{
   sentierId: string;
   cotation: string;
-  sens: typeof SENS_PASSAGE_ALLER | typeof SENS_PASSAGE_RETOUR | string;
+  sens: string;
   longueurM: number;
   denivelePositifM: number;
 }>;
@@ -222,24 +223,26 @@ function passagesDuResultat(
 ): readonly Record<string, unknown>[] {
   const o = resultat as Record<string, unknown>;
   const liste = (o.passages ?? o.troncons ?? o.sentiersEmpruntes ?? []) as
-    | unknown[]
-    | undefined;
+    unknown[] | undefined;
   expect(Array.isArray(liste), "passages / sentiers du résultat").toBe(true);
   return liste as Record<string, unknown>[];
 }
 
 function idSentierPassage(passage: Record<string, unknown>): string {
-  return String(
-    passage.sentierId ?? passage.sentier ?? passage.idSentier ?? passage.id ?? "",
+  return enTexte(
+    passage.sentierId ??
+      passage.sentier ??
+      passage.idSentier ??
+      passage.id ??
+      "",
   );
 }
 
 function cotationPassage(passage: Record<string, unknown>): string {
   const c = passage.cotation ?? passage.difficulte;
-  expect(
-    typeof c,
-    `cotation du sentier ${idSentierPassage(passage)}`,
-  ).toBe("string");
+  expect(typeof c, `cotation du sentier ${idSentierPassage(passage)}`).toBe(
+    "string",
+  );
   return String(c);
 }
 
@@ -254,7 +257,7 @@ function sensPassage(
   if (sens === SENS_PASSAGE_RETOUR || sens === "retour" || sens === "RETOUR") {
     return "retour";
   }
-  const t = String(sens).toLowerCase();
+  const t = enTexte(sens).toLowerCase();
   if (t.includes("retour")) return "retour";
   if (t.includes("aller")) return "aller";
   return null;
@@ -283,11 +286,13 @@ function aMentionDifficulteDedduite(
   const mention = o.mention ?? o.mentionDifficulte;
   if (mention && typeof mention === "object") {
     const m = mention as Record<string, unknown>;
-    const t = String(m.type ?? m.code ?? m.kind ?? "").toLowerCase();
+    const t = enTexte(m.type ?? m.code ?? m.kind ?? "").toLowerCase();
     if (t.includes("deduit") || t === TYPE_MENTION_DIFFICULTE_DEDDUITE) {
       return true;
     }
-    const texte = String(m.texte ?? m.libelle ?? m.message ?? "").toLowerCase();
+    const texte = enTexte(
+      m.texte ?? m.libelle ?? m.message ?? "",
+    ).toLowerCase();
     if (texte.includes("déduit") || texte.includes("deduit")) return true;
   }
 
@@ -321,8 +326,12 @@ describe("CASE-TRAIL-23 — cotation la plus élevée du parcours", () => {
 
     expect(SENTIER_S2.longueurM).toBeLessThan(SENTIER_S3.longueurM);
     expect(SENTIER_S2.longueurM).toBeLessThan(SENTIER_S4.longueurM);
-    expect(SENTIER_S2.denivelePositifM).toBeLessThan(SENTIER_S3.denivelePositifM);
-    expect(SENTIER_S2.denivelePositifM).toBeLessThan(SENTIER_S4.denivelePositifM);
+    expect(SENTIER_S2.denivelePositifM).toBeLessThan(
+      SENTIER_S3.denivelePositifM,
+    );
+    expect(SENTIER_S2.denivelePositifM).toBeLessThan(
+      SENTIER_S4.denivelePositifM,
+    );
     const cotationsP2 = cotationsAttenduesAller(PARCOURS[1]!.idsAller);
     expect(cotationsP2.filter((c) => c === COTATION_FACILE)).toHaveLength(2);
     expect(cotationsP2.filter((c) => c === COTATION_DIFFICILE)).toHaveLength(1);

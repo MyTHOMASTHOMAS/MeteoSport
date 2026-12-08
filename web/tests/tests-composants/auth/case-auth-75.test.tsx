@@ -14,8 +14,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 /** Données CASE-AUTH-75. */
+import {
+  creerConsentement,
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
+
 const IDENTIFIANT = "julien@exemple.re";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CONSENTEMENT = "/api/moi/consentement";
@@ -47,6 +55,22 @@ type EtatSimule = {
   taille: number | null;
   vma: number | null;
 };
+
+/** Corps `GET /api/moi/profil` conforme au contrat, d'après l'état simulé. */
+function corpsProfil(etat: EtatSimule): unknown {
+  return creerProfil({
+    consentementActif: etat.consentement,
+    age: etat.age,
+    poids: etat.poids,
+    taille: etat.taille,
+    vma: etat.vma,
+  });
+}
+
+/** Corps `GET /api/moi/consentement` conforme au contrat. */
+function corpsConsentement(etat: EtatSimule): unknown {
+  return creerConsentement(etat.consentement ? "accorde" : "non_accorde");
+}
 
 function champParLibelle(libelle: RegExp): HTMLElement | null {
   return (
@@ -122,12 +146,12 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url =
           typeof entree === "string"
             ? entree
@@ -139,49 +163,36 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
           typeof init?.body === "string"
             ? init.body
             : init?.body != null
-              ? String(init.body)
+              ? enTexte(init.body)
               : "";
         demandes.push({ url, method, corps });
 
         if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-          return new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: Object.freeze(["utilisateur"]),
-            }),
-            {
+          return Promise.resolve(
+            new Response(JSON.stringify(creerSessionOuverte(IDENTIFIANT)), {
               status: 200,
               headers: { "content-type": "application/json" },
-            },
+            }),
           );
         }
 
         if (url.includes(CHEMIN_CONSENTEMENT) && method === "GET") {
-          return new Response(
-            JSON.stringify({
-              consentement: etat.consentement,
-              accorde: etat.consentement,
-            }),
-            {
+          return Promise.resolve(
+            new Response(JSON.stringify(corpsConsentement(etat)), {
               status: 200,
               headers: { "content-type": "application/json" },
-            },
+            }),
           );
         }
 
         if (url.includes(CHEMIN_CONSENTEMENT) && method === "PUT") {
           // Réponse simulée : accord accepté
           etat.consentement = true;
-          return new Response(
-            JSON.stringify({
-              consentement: true,
-              accorde: true,
-            }),
-            {
+          return Promise.resolve(
+            new Response(JSON.stringify(creerConsentement("accorde")), {
               status: 200,
               headers: { "content-type": "application/json" },
-            },
+            }),
           );
         }
 
@@ -191,25 +202,20 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
           etat.poids = null;
           etat.taille = null;
           etat.vma = null;
-          return new Response(JSON.stringify({ consentement: false }), {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          });
+          return Promise.resolve(
+            new Response(JSON.stringify(creerConsentement("retire")), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            }),
+          );
         }
 
         if (url.includes(CHEMIN_PROFIL) && method === "GET") {
-          return new Response(
-            JSON.stringify({
-              consentement: etat.consentement,
-              age: etat.age,
-              poids: etat.poids,
-              taille: etat.taille,
-              vma: etat.vma,
-            }),
-            {
+          return Promise.resolve(
+            new Response(JSON.stringify(corpsProfil(etat)), {
               status: 200,
               headers: { "content-type": "application/json" },
-            },
+            }),
           );
         }
 
@@ -230,43 +236,31 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
                   : Number(valeur);
             }
           }
-          return new Response(
-            JSON.stringify({
-              consentement: etat.consentement,
-              age: etat.age,
-              poids: etat.poids,
-              taille: etat.taille,
-              vma: etat.vma,
-            }),
-            {
+          return Promise.resolve(
+            new Response(JSON.stringify(corpsProfil(etat)), {
               status: 200,
               headers: { "content-type": "application/json" },
-            },
+            }),
           );
         }
 
         if (url.includes("/api/moi/")) {
-          return new Response(
-            JSON.stringify({
-              consentement: etat.consentement,
-              age: etat.age,
-              poids: etat.poids,
-              taille: etat.taille,
-              vma: etat.vma,
-            }),
-            {
+          return Promise.resolve(
+            new Response(JSON.stringify(corpsProfil(etat)), {
               status: 200,
               headers: { "content-type": "application/json" },
-            },
+            }),
           );
         }
 
-        return new Response(JSON.stringify({}), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
+        return Promise.resolve(
+          new Response(JSON.stringify({}), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {
@@ -319,7 +313,10 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
       screen.queryByRole("link", {
         name: /donne?r? mon consentement|consentement/i,
       });
-    expect(boutonConsentement, "action d'accord proposée à l'écran").toBeTruthy();
+    expect(
+      boutonConsentement,
+      "action d'accord proposée à l'écran",
+    ).toBeTruthy();
     await user.click(boutonConsentement!);
 
     // Confirmation éventuelle du geste d'accord (case / radio / bouton valider)
@@ -336,8 +333,7 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
     const boutonConfirmer =
       screen.queryByRole("button", {
         name: /confirmer|enregistrer|valider|accorder|donne?r? mon consentement/i,
-      }) ??
-      screen.queryByRole("button", { name: /envoyer|soumettre/i });
+      }) ?? screen.queryByRole("button", { name: /envoyer|soumettre/i });
     if (
       boutonConfirmer &&
       boutonConfirmer !== boutonConsentement &&
@@ -366,7 +362,10 @@ describe("CASE-AUTH-75 — champs du profil selon le consentement", () => {
       screen.queryByRole("button", {
         name: /enregistrer|sauvegarder|valider|mettre à jour/i,
       }) ?? screen.queryByRole("button", { name: /sauver/i });
-    expect(boutonEnregistrer, "bouton d'enregistrement du profil attendu").toBeTruthy();
+    expect(
+      boutonEnregistrer,
+      "bouton d'enregistrement du profil attendu",
+    ).toBeTruthy();
     await user.click(boutonEnregistrer!);
 
     await waitFor(() => {

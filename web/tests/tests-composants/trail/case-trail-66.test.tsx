@@ -34,6 +34,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RouteSuggestionForm } from "../../../src/components/features/trail/route-suggestion-form.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE — fuseau métier La Réunion (UTC+4), tests en UTC. */
 const FUSEAU_PROCESSUS = "UTC";
@@ -101,15 +103,13 @@ function reponseSuggestionAcceptee(): Response {
   );
 }
 
-async function lireCorpsJson(
-  init?: RequestInit,
-): Promise<Record<string, unknown>> {
-  if (!init?.body) return {};
+function lireCorpsJson(init?: RequestInit): Promise<Record<string, unknown>> {
+  if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
-      return JSON.parse(init.body) as Record<string, unknown>;
+      return Promise.resolve(JSON.parse(init.body) as Record<string, unknown>);
     } catch {
-      return {};
+      return Promise.resolve({});
     }
   }
   if (init.body instanceof FormData) {
@@ -117,9 +117,9 @@ async function lireCorpsJson(
     init.body.forEach((valeur, cle) => {
       objet[cle] = valeur;
     });
-    return objet;
+    return Promise.resolve(objet);
   }
-  return {};
+  return Promise.resolve({});
 }
 
 /**
@@ -167,7 +167,7 @@ function lireChamp(
 
 function normaliserNiveau(valeur: unknown): string | null {
   if (valeur == null) return null;
-  const texte = String(valeur)
+  const texte = enTexte(valeur)
     .trim()
     .toLowerCase()
     .normalize("NFD")
@@ -243,17 +243,21 @@ function niveauSelectionneAffiche(): string | null {
 
 /** Aucun avertissement de valeur par défaut (VMA renseignée). */
 function aucunAvertissementValeurParDefaut(): void {
-  const candidats = screen.queryAllByRole("alert").concat(
-    Array.from(
-      document.querySelectorAll(
-        '[role="status"], .avertissement, [data-testid*="avertissement" i], [data-testid*="warning" i]',
+  const candidats = screen
+    .queryAllByRole("alert")
+    .concat(
+      Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '[role="status"], .avertissement, [data-testid*="avertissement" i], [data-testid*="warning" i]',
+        ),
       ),
-    ) as HTMLElement[],
-  );
+    );
   const suspect = candidats.find((el) => {
     const t = (el.textContent ?? "").toLowerCase();
     return (
-      (t.includes("défaut") || t.includes("defaut") || t.includes("par défaut")) &&
+      (t.includes("défaut") ||
+        t.includes("defaut") ||
+        t.includes("par défaut")) &&
       (t.includes("vma") ||
         t.includes("non renseign") ||
         t.includes("absente") ||
@@ -265,10 +269,9 @@ function aucunAvertissementValeurParDefaut(): void {
     "aucun avertissement de valeur par défaut (VMA renseignée)",
   ).toBeFalsy();
 
-  const texteDefaut =
-    screen.queryByText(
-      /valeur\s+par\s+défaut.*vma|vma.*pas\s+renseign|vma.*absente|par\s+défaut.*vma\s+n['']est\s+pas/i,
-    );
+  const texteDefaut = screen.queryByText(
+    /valeur\s+par\s+défaut.*vma|vma.*pas\s+renseign|vma.*absente|par\s+défaut.*vma\s+n['']est\s+pas/i,
+  );
   expect(
     texteDefaut,
     "aucun texte d'avertissement VMA / valeur par défaut",
@@ -292,9 +295,7 @@ function niveauxProposes(): string[] {
     }),
   );
   const depuisOptions = options
-    .map((o) =>
-      normaliserNiveau(o.textContent ?? o.getAttribute("value")),
-    )
+    .map((o) => normaliserNiveau(o.textContent ?? o.getAttribute("value")))
     .filter((n): n is string => n != null);
   if (depuisOptions.length > 0) {
     return [...new Set(depuisOptions)];
@@ -391,8 +392,7 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /suggérer\s+une\s+trace|lancer\s+la\s+recherche|rechercher|suggérer/i,
-    }) ??
-    screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
+    }) ?? screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
   expect(bouton, "bouton de lancement attendu").toBeTruthy();
   await user.click(bouton!);
 }
@@ -428,7 +428,7 @@ describe("CASE-TRAIL-66 — niveau proposé selon VMA et modifiable", () => {
               Object.freeze({
                 connecte: true,
                 identifiant: "utilisateur-test@exemple.re",
-                roles: Object.freeze(["utilisateur"]),
+                roles: [ROLE_UTILISATEUR],
               }),
             );
           }
@@ -443,11 +443,7 @@ describe("CASE-TRAIL-66 — niveau proposé selon VMA et modifiable", () => {
               }),
             );
           }
-          if (
-            method === "PUT" ||
-            method === "PATCH" ||
-            method === "POST"
-          ) {
+          if (method === "PUT" || method === "PATCH" || method === "POST") {
             const corps = await lireCorpsJson(init);
             controle.modificationsProfil.push(
               Object.freeze({
@@ -477,7 +473,7 @@ describe("CASE-TRAIL-66 — niveau proposé selon VMA et modifiable", () => {
         }
         return reponseJson(Object.freeze({ message: "non prévu" }), 404);
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

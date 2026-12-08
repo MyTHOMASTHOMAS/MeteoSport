@@ -17,6 +17,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2026-06-15T09:00:00.000+04:00";
@@ -46,13 +47,6 @@ const VALEURS_MODIFICATION = Object.freeze({
 
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_PROFIL = "/api/moi/profil";
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -173,8 +167,8 @@ describe("CASE-AUTH-33 — saisie, modification et effacement du profil", () => 
       maintenant: () => new Date(INSTANT_FIXE),
     };
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -241,9 +235,7 @@ describe("CASE-AUTH-33 — saisie, modification et effacement du profil", () => 
       etat[champ] = VALEURS_SAISIE[champ];
       const stocke = await lireProfilEnBase(accesBdd, IDENTIFIANT);
       assertProfilCorrespond(stocke, etat, `après saisie « ${champ} »`);
-      expect(compterDonneesEnregistrees(etat)).toBe(
-        CHAMPS.indexOf(champ) + 1,
-      );
+      expect(compterDonneesEnregistrees(etat)).toBe(CHAMPS.indexOf(champ) + 1);
     }
     expect(compterDonneesEnregistrees(etat)).toBe(4);
 
@@ -280,9 +272,7 @@ describe("CASE-AUTH-33 — saisie, modification et effacement du profil", () => 
       etat[champ] = null;
       const stocke = await lireProfilEnBase(accesBdd, IDENTIFIANT);
       assertProfilCorrespond(stocke, etat, `après effacement « ${champ} »`);
-      expect(compterDonneesEnregistrees(etat)).toBe(
-        3 - CHAMPS.indexOf(champ),
-      );
+      expect(compterDonneesEnregistrees(etat)).toBe(3 - CHAMPS.indexOf(champ));
     }
     expect(compterDonneesEnregistrees(etat)).toBe(0);
 

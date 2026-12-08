@@ -24,6 +24,11 @@ import {
   type ResultatQuantites,
 } from "../../../src/domain/calc/index.js";
 
+/** Vue d'inspection permissive de `ResultatQuantites` : variantes de noms de champs tolérées par le CASE. */
+type ResultatQuantitesInspecte = ResultatQuantites & {
+  readonly quantiteEauLitres?: unknown;
+};
+
 /** Données CASE — durée totale aller-retour sur une zone unique. */
 const DUREE_TOTALE_H = 3.0;
 
@@ -138,17 +143,20 @@ function contextePourMeteo(
     tablesRegles: {
       ravitaillement: REGLE_RAVITAILLEMENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
-function eauDuResultat(resultat: ResultatQuantites): number {
+function eauDuResultat(resultat: ResultatQuantitesInspecte): number {
   const eau =
     resultat.eauLitres ??
     resultat.eau ??
     resultat.quantiteEauLitres ??
     resultat.trace?.eauLitres;
   expect(eau, "quantité d'eau absente du résultat").toBeDefined();
-  expect(eau, "quantité d'eau non estimable alors qu'elle devrait l'être").not.toBeNull();
+  expect(
+    eau,
+    "quantité d'eau non estimable alors qu'elle devrait l'être",
+  ).not.toBeNull();
   return eau as number;
 }
 
@@ -175,15 +183,15 @@ describe("CASE-CALC-10 — monotonie chaleur eau et neutralité humidité", () =
     }
 
     // Alors : eau(26 °C) > eau(21 °C) > eau(18 °C) (bruts et affichés)
-    expect(eauxBrutes["26C_40"]).toBeGreaterThan(eauxBrutes["21C_40"]);
-    expect(eauxBrutes["21C_40"]).toBeGreaterThan(eauxBrutes["18C_40"]);
-    expect(eauxArrondies["26C_40"]).toBeGreaterThan(eauxArrondies["21C_40"]);
-    expect(eauxArrondies["21C_40"]).toBeGreaterThan(eauxArrondies["18C_40"]);
+    expect(eauxBrutes["26C_40"]).toBeGreaterThan(eauxBrutes["21C_40"]!);
+    expect(eauxBrutes["21C_40"]).toBeGreaterThan(eauxBrutes["18C_40"]!);
+    expect(eauxArrondies["26C_40"]).toBeGreaterThan(eauxArrondies["21C_40"]!);
+    expect(eauxArrondies["21C_40"]).toBeGreaterThan(eauxArrondies["18C_40"]!);
 
     // Et : eau(23 °C) >= eau(21 °C) dans le même palier (cas limite 7)
-    expect(eauxBrutes["23C_40"]).toBeGreaterThanOrEqual(eauxBrutes["21C_40"]);
+    expect(eauxBrutes["23C_40"]).toBeGreaterThanOrEqual(eauxBrutes["21C_40"]!);
     expect(eauxArrondies["23C_40"]).toBeGreaterThanOrEqual(
-      eauxArrondies["21C_40"],
+      eauxArrondies["21C_40"]!,
     );
 
     // Et : humidité 40 % → 90 % à 21 °C laisse l'eau strictement inchangée
@@ -191,7 +199,7 @@ describe("CASE-CALC-10 — monotonie chaleur eau et neutralité humidité", () =
     expect(eauxArrondies["21C_90"]).toBe(eauxArrondies["21C_40"]);
 
     // Croissance stricte au franchissement du palier supérieur (26 vs 23)
-    expect(eauxBrutes["26C_40"]).toBeGreaterThan(eauxBrutes["23C_40"]);
-    expect(eauxArrondies["26C_40"]).toBeGreaterThan(eauxArrondies["23C_40"]);
+    expect(eauxBrutes["26C_40"]).toBeGreaterThan(eauxBrutes["23C_40"]!);
+    expect(eauxArrondies["26C_40"]).toBeGreaterThan(eauxArrondies["23C_40"]!);
   });
 });

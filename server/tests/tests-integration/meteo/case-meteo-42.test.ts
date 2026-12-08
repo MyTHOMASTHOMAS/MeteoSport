@@ -26,6 +26,7 @@ import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants
 
 import { creerApplication } from "../../../src/app.js";
 import { calculerCumulPluies } from "../../../src/domain/meteo/index.js";
+import { creerSourceQuotaRepository } from "../../../src/libs/db/source-quota.repository.js";
 import { creerDepotCacheMeteo } from "../../../src/libs/db/weather-cache.repository.js";
 import { creerServiceCollecteMeteo } from "../../../src/services/meteo/weather-collection.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
@@ -34,6 +35,7 @@ import type { DepotMeteo } from "../../../src/types/weather-repository.types.js"
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -53,13 +55,6 @@ const ID_SOURCE = "src-previsions-meteo42";
 const PLUIE_A1 = 0.5;
 const PLUIE_B = 0.25;
 const PLUIE_A2 = 1;
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
@@ -87,11 +82,7 @@ type SourceSimulee = SourceExterne & {
   dateReception: string;
   zonesDemandees: string[];
   historiqueZones: string[][];
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
   resetZones: () => void;
@@ -133,7 +124,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 function polygoneRect(
@@ -167,6 +158,7 @@ function decoupage1(): FeatureCollection {
         properties: Object.freeze({
           identifiant: ID_A1,
           nom: NOM_A,
+          type: "secteur_altitude",
         }),
         geometry: polygoneRect(55.2, -21.2, 55.4, -21.0),
       },
@@ -176,6 +168,7 @@ function decoupage1(): FeatureCollection {
         properties: Object.freeze({
           identifiant: ID_B,
           nom: "Zone B",
+          type: "secteur_altitude",
         }),
         geometry: polygoneRect(55.4, -21.2, 55.6, -21.0),
       },
@@ -194,8 +187,10 @@ function decoupage2(): FeatureCollection {
         properties: Object.freeze({
           identifiant: ID_A2,
           nom: NOM_A,
+          type: "secteur_altitude",
         }),
-        geometry: polygoneRect(55.15, -21.25, 55.45, -20.95),
+        // Emprise plus grande que A-1, dans celle de La Réunion.
+        geometry: polygoneRect(55.2, -21.25, 55.45, -20.95),
       },
       {
         type: "Feature" as const,
@@ -203,6 +198,7 @@ function decoupage2(): FeatureCollection {
         properties: Object.freeze({
           identifiant: ID_B,
           nom: "Zone B",
+          type: "secteur_altitude",
         }),
         geometry: polygoneRect(55.4, -21.2, 55.6, -21.0),
       },
@@ -228,28 +224,28 @@ function creerLecteur(fichier: FichierDecoupage): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier.contenu);
+        return Promise.resolve(JSON.stringify(fichier.contenu));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier.contenu);
+        return Promise.resolve(structuredClone(fichier.contenu));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creerSourceSimulee(): SourceSimulee {
@@ -275,26 +271,30 @@ function creerSourceSimulee(): SourceSimulee {
     resetZones() {
       source.zonesDemandees = [];
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       source.zonesDemandees.push(zoneId);
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        });
+        return Promise.reject(
+          Object.assign(new Error(`zone ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
-      return Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: parZone,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: parZone,
+          }),
         }),
-      });
+      );
     },
   };
   return source;
@@ -404,11 +404,19 @@ function resoudreDepot(
   dependances: Record<string, unknown>,
   accesBdd: AccesBdd,
 ): DepotMeteo {
-  for (const cle of ["depotMeteo", "depotCacheMeteo", "weatherCacheRepository"]) {
+  for (const cle of [
+    "depotMeteo",
+    "depotCacheMeteo",
+    "weatherCacheRepository",
+  ]) {
     const c = dependances[cle];
     if (c !== null && typeof c === "object") return c as DepotMeteo;
   }
-  return creerDepotCacheMeteo({ accesBdd }) as DepotMeteo;
+  // DepotMeteo complet : cache + compteurs de quota, comme le service.
+  return Object.freeze({
+    ...creerDepotCacheMeteo({ accesBdd }),
+    ...creerSourceQuotaRepository({ accesBdd }),
+  });
 }
 
 async function demarrerContexte(options: {
@@ -424,6 +432,7 @@ async function demarrerContexte(options: {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: fichierDecoupage.contenu,
     accesBdd: options.accesBddExistant,
     registreSources: [source],
     parametresMetier: Object.freeze({
@@ -436,7 +445,7 @@ async function demarrerContexte(options: {
         typesDonnees: Object.freeze(["previsions"]),
       }),
     }),
-  }) as Record<string, unknown> & { accesBdd: AccesBdd };
+  }) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   if (options.reinitialiser !== false && !options.accesBddExistant) {
     await reinitialiserBaseTest(dependances.accesBdd);
@@ -445,21 +454,33 @@ async function demarrerContexte(options: {
   }
 
   // Recréation applicative (Composition Root) — Revue.
-  creerApplication(dependances);
+  creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
 
   const depot = resoudreDepot(dependances, dependances.accesBdd);
   const serviceCollecte = creerServiceCollecteMeteo({
-    horloge: dependances.horloge ?? horloge,
-    configValidee: dependances.configValidee,
-    registreSources: dependances.registreSources ?? [source],
+    horloge: (dependances.horloge ?? horloge) as unknown as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["horloge"],
+    configValidee: dependances.configValidee as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["configValidee"],
+    registreSources: (dependances.registreSources ?? [
+      source,
+    ]) as unknown as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["registreSources"],
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: dependances.journaliseur,
+    journaliseur: dependances.journaliseur as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["journaliseur"],
   });
 
   const collecterMaintenant = async (): Promise<void> => {
     source.resetZones();
-    const svc = serviceCollecte as {
+    const svc = serviceCollecte as unknown as {
       collecterMaintenant?: () => Promise<void>;
       collecter?: () => Promise<void>;
       executer?: () => Promise<void>;
@@ -553,14 +574,12 @@ async function demanderCumul(
       fuseau: FUSEAU_REUNION,
       // Découpage courant injecté pour que A-1 soit refusé après redémarrage.
       zonesDecoupage: (
-        ctx.dependances.configValidee as
-          | { decoupage?: { features?: { id?: string }[] } }
-          | undefined
-      )?.decoupage?.features?.map((f) => f.id) ??
-        (
-          ctx.dependances.zonesDecoupage as string[] | undefined
-        ) ??
-        undefined,
+        ctx.dependances.configValidee as {
+          decoupageMeteo: {
+            features: { properties: { identifiant: string } }[];
+          };
+        }
+      ).decoupageMeteo.features.map((f) => f.properties.identifiant),
       historiques: Object.freeze({
         [ID_A1]: histA1,
         [ID_A2]: histA2,
@@ -585,9 +604,7 @@ function assertCumul(
   expect(extrait.cumulMm, libelle).toBe(attendu);
 }
 
-function empreintePluies(
-  pluies: readonly Record<string, unknown>[],
-): string {
+function empreintePluies(pluies: readonly Record<string, unknown>[]): string {
   return JSON.stringify(
     pluies.map((p) => ({
       debut: p.debutIso,
@@ -792,5 +809,7 @@ describe("CASE-METEO-42 — historique d'une zone retirée", () => {
     // Aucun appel A-1 sur tout l'historique post-redémarrage.
     const tousAppels = source.historiqueZones.flat();
     expect(tousAppels.includes(ID_A1)).toBe(false);
-  });
+    // Une journée de collectes horaires après le redémarrage : au-delà des 5 s
+    // par défaut.
+  }, 30_000);
 });

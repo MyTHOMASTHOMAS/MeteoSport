@@ -104,7 +104,7 @@ function chargerJeu(nomFichier: string): JeuGpx10 {
   const brut = JSON.parse(
     fs.readFileSync(path.join(REPERTOIRE_JEUX, nomFichier), "utf8"),
   ) as JeuGpx10;
-  return gelerProfond(brut) as JeuGpx10;
+  return gelerProfond(brut);
 }
 
 function creerHorloge(instant: Date): Horloge {
@@ -128,21 +128,28 @@ function produire(
   return construireDocumentGpx(contexte);
 }
 
-function documentOuProduction(
-  production: ProductionDocumentGpx,
-): DocumentGpx {
+function documentOuProduction(production: ProductionDocumentGpx): DocumentGpx {
   return production.document ?? (production as unknown as DocumentGpx);
 }
 
 function nomFichierDe(production: ProductionDocumentGpx): string {
-  return (
-    production.nomFichier ??
-    (production as { name?: string }).name ??
-    ""
-  );
+  return production.nomFichier ?? (production as { name?: string }).name ?? "";
 }
 
-function nomParcoursDe(document: DocumentGpx): string {
+/**
+ * Vue d'inspection permissive : le CASE n'impose pas où le document porte
+ * nom, mention et date (champs à plat, `metadata` GPX ou `metadonnees`).
+ */
+type DocumentInspecte = DocumentGpx & {
+  readonly metadata?: unknown;
+  readonly nomParcours?: string;
+  readonly mention?: string;
+  readonly datePreparation?: string;
+  readonly heurePreparation?: string;
+  readonly creator?: string;
+};
+
+function nomParcoursDe(document: DocumentInspecte): string {
   const meta = document.metadata ?? document.metadonnees ?? {};
   return String(
     document.nomParcours ??
@@ -152,7 +159,7 @@ function nomParcoursDe(document: DocumentGpx): string {
   );
 }
 
-function mentionDe(document: DocumentGpx): string {
+function mentionDe(document: DocumentInspecte): string {
   const meta = document.metadata ?? document.metadonnees ?? {};
   return String(
     document.mention ??
@@ -162,7 +169,7 @@ function mentionDe(document: DocumentGpx): string {
   );
 }
 
-function dateHeurePreparationDe(document: DocumentGpx): string {
+function dateHeurePreparationDe(document: DocumentInspecte): string {
   const meta = document.metadata ?? document.metadonnees ?? {};
   const morceaux = [
     document.datePreparation,
@@ -176,7 +183,7 @@ function dateHeurePreparationDe(document: DocumentGpx): string {
   return morceaux.filter((m) => m != null && m !== "").join(" ");
 }
 
-function creatorDe(document: DocumentGpx): string {
+function creatorDe(document: DocumentInspecte): string {
   return String(document.creator ?? document.createur ?? "");
 }
 
@@ -194,8 +201,7 @@ function sansDateHeurePreparation(document: DocumentGpx): unknown {
   delete clone.datePreparation;
   delete clone.heurePreparation;
   const meta = (clone.metadata ?? clone.metadonnees) as
-    | Record<string, unknown>
-    | undefined;
+    Record<string, unknown> | undefined;
   if (meta) {
     delete meta.time;
     delete meta.datePreparation;
@@ -261,9 +267,10 @@ describe("CASE-GPX-10 — nom parcours, date, mention, nom fichier", () => {
     // Translittération des accents dans le nom de fichier.
     expect(nomFichierDe(prod2)).toContain("le-brule");
     expect(nomFichierDe(prod2)).toContain("roche-ecrite");
-    expect(nomFichierDe(prod2).includes("brûlé") || nomFichierDe(prod2).includes("écrite")).toBe(
-      false,
-    );
+    expect(
+      nomFichierDe(prod2).includes("brûlé") ||
+        nomFichierDe(prod2).includes("écrite"),
+    ).toBe(false);
 
     // --- Situation 3 : trajet conseillé autre secteur, aller-retour / demi-tour ---
     const jeu3 = chargerJeu("conseille-autre-secteur-cilaos.json");

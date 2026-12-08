@@ -20,8 +20,13 @@ import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : 2026-06-15T10:00:00+04:00 (TZ=UTC, Indian/Reunion). */
 const INSTANT_FIXE_ISO = "2026-06-15T10:00:00.000+04:00";
@@ -74,7 +79,6 @@ const POS_SP3 = Object.freeze({ latitude: -21.3725, longitude: 55.565 });
 const POS_SP_HORS = Object.freeze({ latitude: -20.1609, longitude: 57.5012 });
 
 /** Alerte littorale SP1 (Données / Gherkin AC-3). */
-const TITRE_ALERTE_SP1 = "Réserve naturelle marine";
 const TEXTE_ALERTE_SP1 =
   "Réserve naturelle marine — Vérifiez la réglementation locale sur place";
 const INVITATION_FRAGMENT = "réglementation locale";
@@ -95,13 +99,6 @@ const COMPTE_ADMIN = Object.freeze({
   identifiant: "admin.peche03@exemple.re",
   motDePasse: "Mafate-2025",
 });
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -185,7 +182,7 @@ function payloadPrevisions3Jours(): Readonly<{
 }
 
 function assertCorpsMessageSeul(corps: unknown): void {
-  expect(corps).toEqual({ message: expect.any(String) });
+  expect(corps).toEqual({ message: expect.any(String) as unknown });
   const enregistre = corps as { message: string };
   expect(Object.keys(enregistre)).toEqual(["message"]);
   expect(enregistre.message.length).toBeGreaterThan(0);
@@ -247,9 +244,7 @@ function lireChamp(corps: unknown, ...cles: string[]): unknown {
   return undefined;
 }
 
-function extraireListeAlertes(
-  conteneur: unknown,
-): Record<string, unknown>[] {
+function extraireListeAlertes(conteneur: unknown): Record<string, unknown>[] {
   if (Array.isArray(conteneur)) {
     return conteneur.filter(
       (element): element is Record<string, unknown> =>
@@ -376,10 +371,10 @@ function alertePrioritaireR19Presente(corps: unknown): boolean {
   const alertes = extraireListeAlertes(corps);
   for (const alerte of alertes) {
     const texte = texteAgrege(alerte).toLocaleLowerCase("fr-FR");
-    const niveau = String(
+    const niveau = enTexte(
       alerte.niveau ?? alerte.niveauVigilance ?? alerte.priorite ?? "",
     ).toLocaleLowerCase("fr-FR");
-    const type = String(
+    const type = enTexte(
       alerte.type ?? alerte.code ?? alerte.origine ?? "",
     ).toLocaleLowerCase("fr-FR");
     if (
@@ -480,13 +475,7 @@ function extraireJoursPrevisions(corps: unknown): string[] {
     if (Array.isArray(conteneur)) {
       for (const element of conteneur) {
         if (element !== null && typeof element === "object") {
-          const jour = lireChamp(
-            element,
-            "date",
-            "jour",
-            "jourLocal",
-            "day",
-          );
+          const jour = lireChamp(element, "date", "jour", "jourLocal", "day");
           ajouterSiJour(jour);
         }
       }
@@ -561,7 +550,9 @@ function extraireHeuresPourJour(corps: unknown, jour: string): string[] {
             enregistre.hour ??
             enregistre.debut ??
             enregistre.time ??
-            enregistre.horaire,
+            enregistre.horaire ??
+            // Contrat partagé des créneaux horaires : heure de La Réunion.
+            enregistre.heureLocale,
         ) ??
         (() => {
           const iso =
@@ -589,13 +580,7 @@ function extraireHeuresPourJour(corps: unknown, jour: string): string[] {
       continue;
     }
     const enregistre = noeud as Record<string, unknown>;
-    const dateNoeud = lireChamp(
-      enregistre,
-      "date",
-      "jour",
-      "jourLocal",
-      "day",
-    );
+    const dateNoeud = lireChamp(enregistre, "date", "jour", "jourLocal", "day");
     if (typeof dateNoeud === "string" && dateNoeud.slice(0, 10) === jour) {
       traiterCreneaux(
         enregistre.creneaux ??
@@ -675,7 +660,7 @@ function marineIndisponibleSansSource(corps: unknown): boolean {
     ) {
       return true;
     }
-    const motif = String(
+    const motif = enTexte(
       enregistre.motif ?? enregistre.message ?? enregistre.raison ?? "",
     ).toLocaleLowerCase("fr-FR");
     if (
@@ -686,7 +671,9 @@ function marineIndisponibleSansSource(corps: unknown): boolean {
       return true;
     }
   }
-  return motifSansSource && (texte.includes("marine") || texte.includes("houle"));
+  return (
+    motifSansSource && (texte.includes("marine") || texte.includes("houle"))
+  );
 }
 
 function signalementVigilanceIndisponible(corps: unknown): boolean {
@@ -832,7 +819,15 @@ async function preparerReferentielComplet(): Promise<void> {
        ($1, 'spot_peche', $2, $7::timestamptz),
        ($3, 'spot_peche', $4, $7::timestamptz),
        ($5, 'spot_peche', $6, $7::timestamptz)`,
-    [ID_SP1, NOM_SP1, ID_SP3, NOM_SP3, ID_SP_HORS, NOM_SP_HORS, INSTANT_FIXE_ISO],
+    [
+      ID_SP1,
+      NOM_SP1,
+      ID_SP3,
+      NOM_SP3,
+      ID_SP_HORS,
+      NOM_SP_HORS,
+      INSTANT_FIXE_ISO,
+    ],
   );
 
   await accesBdd.query(
@@ -908,7 +903,9 @@ async function preparerReferentielComplet(): Promise<void> {
   for (const jour of JOURS_HORIZON) {
     for (let h = 0; h < 24; h += 1) {
       const creneauIso = `${jour}T${String(h).padStart(2, "0")}:00:00.000+04:00`;
-      const spotsMarines: ReadonlyArray<readonly [string, number, number, number]> = [
+      const spotsMarines: ReadonlyArray<
+        readonly [string, number, number, number]
+      > = [
         [ID_SP1, 0.8, 12, 0.7],
         [ID_SP3, 0.6, 12, 0.5],
       ];
@@ -952,15 +949,16 @@ async function preparerReferentielComplet(): Promise<void> {
   );
 }
 
-async function creerAlerteLittoralSp1(clientAdmin: ClientTest): Promise<string> {
+async function creerAlerteLittoralSp1(
+  clientAdmin: ClientTest,
+): Promise<string> {
   const reponse = await clientAdmin.fetch("/api/admin/alertes", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       activiteIds: [ID_SP1],
       expireLe: null,
-      titre: TITRE_ALERTE_SP1,
-      texte: TEXTE_ALERTE_SP1,
+      contenu: TEXTE_ALERTE_SP1,
     }),
   });
   expect(reponse.status).toBeLessThan(400);
@@ -981,7 +979,7 @@ describe("CASE-PECHE-03 — consultation spot prévisions 3 jours alertes vigila
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
     configurerSourcesNominalesVerte();
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: {
         meteo: sourceMeteo,
@@ -991,9 +989,17 @@ describe("CASE-PECHE-03 — consultation spot prévisions 3 jours alertes vigila
       parametresMetier: Object.freeze({
         fuseau: FUSEAU_REUNION,
       }),
+      // Seules les zones du découpage courant sont lues : celui du test
+      // couvre les spots de La Réunion dans `OUEST-COTIER`.
+      decoupageMeteo: decoupageRectangles([
+        {
+          identifiant: ZONE_OUEST_COTIER,
+          emprise: [55.2, -21.4, 55.85, -20.85],
+        },
+      ]),
     });
 
-    dependancesCourantes = dependances as DependancesPeche03 &
+    dependancesCourantes = dependances as unknown as DependancesPeche03 &
       Record<string, unknown>;
     accesBdd = dependancesCourantes.accesBdd;
 

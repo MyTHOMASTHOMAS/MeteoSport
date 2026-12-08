@@ -26,7 +26,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   MODE_RECHERCHE_NIVEAU,
-  SENS_PASSAGE_ALLER,
   SENS_PASSAGE_RETOUR,
   TYPE_SORTIE_ALLER_RETOUR,
   TYPE_SORTIE_ALLER_SIMPLE,
@@ -41,6 +40,7 @@ import {
   type SentierReferentiel,
   type TraceSuggeree,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -199,7 +199,7 @@ const SENTIERS = Object.freeze([
   SENTIER_S4,
 ]);
 
-const COTATION_PAR_SENTIER = Object.freeze({
+const COTATION_PAR_SENTIER: Readonly<Record<string, string>> = Object.freeze({
   [ID_S1]: COTATION_DIFFICILE,
   [ID_S2]: COTATION_MOYEN,
   [ID_S3]: COTATION_FACILE,
@@ -283,20 +283,17 @@ function construireGrapheTest(): GrapheSentiers {
       jonctions: [...JONCTIONS],
     }),
   );
-  expect(
-    graphe,
-    "graphe construit : S1..S4, jonction A commune",
-  ).toBeTruthy();
+  expect(graphe, "graphe construit : S1..S4, jonction A commune").toBeTruthy();
   return graphe;
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  const o = passage as unknown as Record<string, unknown>;
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDeLaTrace(trace: TraceSuggeree): PassageTrajet[] {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "liste de passages / tronçons").toBe(true);
   return passages;
@@ -306,25 +303,25 @@ function idsSentiersAller(trace: TraceSuggeree): string[] {
   return passagesDeLaTrace(trace)
     .filter((p) => {
       const sens =
-        (p as Record<string, unknown>).sens ??
-        (p as Record<string, unknown>).sensPassage;
+        (p as unknown as Record<string, unknown>).sens ??
+        (p as unknown as Record<string, unknown>).sensPassage;
       if (sens == null) return true;
       if (sens === SENS_PASSAGE_RETOUR || sens === "retour") return false;
-      const t = String(sens).toLowerCase();
+      const t = enTexte(sens).toLowerCase();
       return !t.includes("retour");
     })
     .map(idSentier);
 }
 
 function cotationDuPassage(passage: PassageTrajet): string | null {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   if (typeof o.cotation === "string") return o.cotation;
   if (typeof o.difficulte === "string") return o.difficulte;
   return null;
 }
 
 function cotationDeLaTrace(trace: TraceSuggeree): string | null {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (typeof o.cotation === "string") return o.cotation;
   if (typeof o.difficulte === "string") return o.difficulte;
   if (typeof o.difficulteGlobale === "string") return o.difficulteGlobale;
@@ -342,7 +339,7 @@ function cotationDeLaTrace(trace: TraceSuggeree): string | null {
  * Ne pas inventer la durée : lire le résultat du moteur.
  */
 function dureeEstimeeMinutes(trace: TraceSuggeree): number {
-  const o = trace as Record<string, unknown>;
+  const o = trace as unknown as Record<string, unknown>;
   if (typeof o.dureeEstimeeMinutes === "number") return o.dureeEstimeeMinutes;
   if (typeof o.dureeMinutes === "number") return o.dureeMinutes;
   if (typeof o.tempsTotalBrutMin === "number") return o.tempsTotalBrutMin;
@@ -427,10 +424,9 @@ describe("CASE-TRAIL-15 — suggestion par niveau selon la durée", () => {
       });
 
       const idsAller = idsSentiersAller(trace);
-      expect(
-        idsAller,
-        `demande ${demande.n} : sentier(s) aller`,
-      ).toEqual([demande.sentierAttendu]);
+      expect(idsAller, `demande ${demande.n} : sentier(s) aller`).toEqual([
+        demande.sentierAttendu,
+      ]);
 
       // Durée calculée par le moteur (avant arrondi), plage du niveau choisi
       const dureeMin = dureeEstimeeMinutes(trace);
@@ -498,12 +494,12 @@ describe("CASE-TRAIL-15 — suggestion par niveau selon la durée", () => {
     const passages5 = passagesDeLaTrace(t5);
     const aUnRetour = passages5.some((p) => {
       const sens =
-        (p as Record<string, unknown>).sens ??
-        (p as Record<string, unknown>).sensPassage;
+        (p as unknown as Record<string, unknown>).sens ??
+        (p as unknown as Record<string, unknown>).sensPassage;
       return (
         sens === SENS_PASSAGE_RETOUR ||
         sens === "retour" ||
-        String(sens ?? "")
+        enTexte(sens ?? "")
           .toLowerCase()
           .includes("retour")
       );
@@ -512,9 +508,9 @@ describe("CASE-TRAIL-15 — suggestion par niveau selon la durée", () => {
     if (passages5.length >= 2) {
       expect(aUnRetour || passages5.length >= 2).toBe(true);
     }
-    expect(passages5.map(idSentier).filter((id) => id === ID_S1).length).toBeGreaterThanOrEqual(
-      1,
-    );
+    expect(
+      passages5.map(idSentier).filter((id) => id === ID_S1).length,
+    ).toBeGreaterThanOrEqual(1);
 
     // Demande 6 : niveau « débutant » choisi ≠ palier VMA « confirmé » ;
     // vitesse liée à la VMA 20 (10 km/h) → S2 en 2 h (milieu plage débutant)

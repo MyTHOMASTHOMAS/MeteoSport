@@ -92,7 +92,10 @@ function gelerProfond<T>(valeur: T): T {
 function texteAvertissements(resultat: {
   avertissements?: readonly unknown[];
   defautsAppliques?: readonly unknown[];
-  trace?: { avertissements?: readonly unknown[]; defautsAppliques?: readonly unknown[] };
+  trace?: {
+    avertissements?: readonly unknown[];
+    defautsAppliques?: readonly unknown[];
+  };
 }): string {
   const parties = [
     ...(resultat.avertissements ?? []),
@@ -120,7 +123,7 @@ function contexteAvecProfilEffectif(
         kmPar100mDenivelePositif: 1,
       }),
     },
-  }) as ContexteCalcul;
+  });
 }
 
 describe("CASE-CALC-03 — VMA absente, allure défaut et avertissement R-17", () => {

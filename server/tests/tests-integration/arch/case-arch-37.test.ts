@@ -42,6 +42,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe — même jour pour les 2 redémarrages (Horloge, ADR-011 pt 6). */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -51,9 +52,15 @@ const QUOTA_MAX = 1;
 
 /** Source observée (ADR-005 / Open-Meteo Forecast, SRV-LIB-019). */
 const SOURCE_OBSERVEE = "openMeteoForecast";
+/** Code catalogue (`source.code_source`) : clé de `compteur_appels`. */
+const CODE_SOURCE_OBSERVEE = "open-meteo-forecast";
 
 /** Zone sollicitée pour collecte + lecture API. */
-const ZONE_COLLECTE = "ZONE-ARCH37-QUOTA";
+/**
+ * Zone du découpage `server/data/weather-zones.geojson` : la route des
+ * prévisions répond 404 pour une zone absente du découpage configuré.
+ */
+const ZONE_COLLECTE = "Z-NORD-BAS";
 
 /** URL Open-Meteo Forecast interceptée (msw). */
 const URL_OPEN_METEO_FORECAST = "https://api.open-meteo.com";
@@ -86,13 +93,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   valeursMeteoInventees: 0,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<unknown>;
-};
-
 type DependancesApplication = {
   horloge: Horloge;
   configValidee: AppConfig;
@@ -106,7 +106,9 @@ type DependancesApplication = {
 };
 
 function estEnregistrement(valeur: unknown): valeur is Record<string, unknown> {
-  return typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
+  return (
+    typeof valeur === "object" && valeur !== null && !Array.isArray(valeur)
+  );
 }
 
 function configAvecQuotaMax(
@@ -131,7 +133,7 @@ function configAvecQuotaMax(
   });
   clone.quotas = Object.freeze(quotasExistants);
 
-  return Object.freeze(clone) as AppConfig;
+  return Object.freeze(clone) as unknown as AppConfig;
 }
 
 /** Compteur HTTP sortants observés via msw (Résultat attendu). */
@@ -164,7 +166,9 @@ const gardeReseauMsw = setupServer(
 async function demarrerHttp(
   dependances: DependancesApplication,
 ): Promise<{ adresse: string; fermer: () => Promise<void>; serveur: Server }> {
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -189,9 +193,13 @@ async function solliciterCollecte(
   const service = creerServiceCollecteMeteo({
     horloge: dependances.horloge,
     configValidee: dependances.configValidee,
-    registreSources: dependances.registreSources,
+    registreSources: dependances.registreSources as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["registreSources"],
     accesBdd: dependances.accesBdd,
-    journaliseur: dependances.journaliseur,
+    journaliseur: dependances.journaliseur as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["journaliseur"],
   });
 
   if (typeof service.collecterMaintenant === "function") {
@@ -263,7 +271,7 @@ async function lireCompteurQuotaQuotidien(
     : estEnregistrement(brut) && Array.isArray(brut.rows)
       ? brut.rows
       : [];
-  const premiere = lignes[0];
+  const premiere: unknown = lignes[0];
   if (estEnregistrement(premiere) && typeof premiere.c === "number") {
     return premiere.c;
   }
@@ -329,7 +337,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
   let accesBdd: AccesBdd;
   let fermerServeur: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     gardeReseauMsw.listen({
       onUnhandledRequest(request, print) {
         try {
@@ -346,10 +354,10 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependancesBase = (await creerDependancesTest({
+    const dependancesBase = creerDependancesTest({
       horloge,
       adaptateursHttpReels: true,
-    })) as DependancesApplication;
+    }) as unknown as DependancesApplication;
     configAvecPlafond = configAvecQuotaMax(
       dependancesBase.configValidee,
       QUOTA_MAX,
@@ -384,18 +392,18 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
     // Étant donné — limite 1 appel/jour + source interceptée par msw
     expect(
       (
-        (configAvecPlafond as unknown as {
+        configAvecPlafond as unknown as {
           quotas: Record<string, { quotaMax: number }>;
-        }).quotas[SOURCE_OBSERVEE]
-      ).quotaMax,
+        }
+      ).quotas[SOURCE_OBSERVEE]!.quotaMax,
     ).toBe(QUOTA_MAX);
 
-    const dependances1 = (await creerDependancesTest({
+    const dependances1 = creerDependancesTest({
       horloge,
       configValidee: configAvecPlafond,
       adaptateursHttpReels: true,
       accesBdd,
-    })) as DependancesApplication;
+    }) as unknown as DependancesApplication;
 
     const http1 = await demarrerHttp(dependances1);
     fermerServeur = http1.fermer;
@@ -413,7 +421,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
 
     const compteurApresCollecte = await lireCompteurQuotaQuotidien(
       accesBdd,
-      SOURCE_OBSERVEE,
+      CODE_SOURCE_OBSERVEE,
       INSTANT_FIXE,
     );
     expect(compteurApresCollecte).toBeGreaterThanOrEqual(QUOTA_MAX);
@@ -430,19 +438,19 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
     // Pas de TRUNCATE ici : le compteur doit survivre (Données CASE).
 
     // --- 1er redémarrage le même jour (Horloge figée) ---
-    const dependances2 = (await creerDependancesTest({
+    const dependances2 = creerDependancesTest({
       horloge,
       configValidee: configAvecPlafond,
       adaptateursHttpReels: true,
       accesBdd,
-    })) as DependancesApplication;
+    }) as unknown as DependancesApplication;
 
     const http2 = await demarrerHttp(dependances2);
     fermerServeur = http2.fermer;
 
     const compteurApres1erRedemarrage = await lireCompteurQuotaQuotidien(
       accesBdd,
-      SOURCE_OBSERVEE,
+      CODE_SOURCE_OBSERVEE,
       INSTANT_FIXE,
     );
     expect(
@@ -461,19 +469,19 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
     fermerServeur = undefined;
 
     // --- 2ᵉ redémarrage le même jour ---
-    const dependances3 = (await creerDependancesTest({
+    const dependances3 = creerDependancesTest({
       horloge,
       configValidee: configAvecPlafond,
       adaptateursHttpReels: true,
       accesBdd,
-    })) as DependancesApplication;
+    }) as unknown as DependancesApplication;
 
     const http3 = await demarrerHttp(dependances3);
     fermerServeur = http3.fermer;
 
     const compteurApres2eRedemarrage = await lireCompteurQuotaQuotidien(
       accesBdd,
-      SOURCE_OBSERVEE,
+      CODE_SOURCE_OBSERVEE,
       INSTANT_FIXE,
     );
     expect(
@@ -501,7 +509,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
           attestationAge: true,
           acceptationCgu: true,
           consentement: true,
-          classementSports: Object.freeze(["trail"]),
+          classementSports: Object.freeze(["trail", "peche"]),
         }),
       ),
     });
@@ -525,7 +533,7 @@ describe("CASE-ARCH-37 — quota runtime persisté après 2ᵉ redémarrage", ()
     );
     expect(reponsePrevisions.status).toBeLessThan(500);
 
-    const corps = (await reponsePrevisions.json()) as unknown;
+    const corps = await reponsePrevisions.json();
     const texteCorps = JSON.stringify(corps);
     const signaleOuCache =
       MOTIFS_INDISPONIBILITE.some((m) => m.test(texteCorps)) ||

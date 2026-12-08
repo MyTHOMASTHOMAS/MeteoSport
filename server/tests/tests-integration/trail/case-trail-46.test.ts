@@ -42,6 +42,8 @@ import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.type
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU = "+04:00";
 const JOUR = "2027-01-15";
@@ -73,9 +75,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -129,12 +132,6 @@ const COMPTE_PAUL = Object.freeze({
 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
-type AccesBdd = {
-  query: (
-    sql: string,
-    params?: unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
 type Contexte = {
@@ -151,7 +148,7 @@ type AlerteCreee = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -165,10 +162,7 @@ function creerHorloge(isoInitial: string): HorlogeTest {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function geoLine(
@@ -198,10 +192,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => "{}",
-    lireFichierJson: async () => ({}),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve("{}"),
+    lireFichierJson: () => Promise.resolve({}),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /**
@@ -325,12 +319,14 @@ async function demarrerContexte(): Promise<Contexte> {
     horloge,
     lecteurDonnees: creerLecteur(),
     cacheExterneVide: true,
-  }) as { accesBdd: AccesBdd } & Record<string, unknown>;
+  }) as unknown as { accesBdd: AccesBdd } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -411,7 +407,7 @@ function lireIdAlerte(corps: unknown): string | undefined {
   }
   const enregistre = corps as Record<string, unknown>;
   const id = enregistre.id ?? enregistre.alerteId ?? enregistre.identifiant;
-  return id === undefined || id === null ? undefined : String(id);
+  return id === undefined || id === null ? undefined : enTexte(id);
 }
 
 function texteAgrege(valeur: unknown): string {
@@ -453,10 +449,15 @@ function extraireAlertesPage(corps: unknown): readonly {
     }
     if (typeof a !== "object") continue;
     const o = a as Record<string, unknown>;
-    const titre = String(
-      o.titre ?? o.message ?? o.texte ?? o.libelle ?? texteAgrege(a),
+    const titre = enTexte(
+      o.titre ??
+        o.contenu ??
+        o.message ??
+        o.texte ??
+        o.libelle ??
+        texteAgrege(a),
     );
-    const id = String(o.id ?? o.alerteId ?? o.identifiant ?? "");
+    const id = enTexte(o.id ?? o.alerteId ?? o.identifiant ?? "");
     if (titre.length > 0) resultats.push({ id, titre });
   }
   return Object.freeze(resultats);
@@ -465,9 +466,9 @@ function extraireAlertesPage(corps: unknown): readonly {
 function titresNormalises(
   alertes: readonly { titre: string }[],
 ): readonly string[] {
-  return Object.freeze(
-    [...new Set(alertes.map((a) => sansAccents(a.titre)).filter((t) => t))],
-  );
+  return Object.freeze([
+    ...new Set(alertes.map((a) => sansAccents(a.titre)).filter((t) => t)),
+  ]);
 }
 
 function attendusNormalises(libelles: readonly string[]): readonly string[] {
@@ -530,20 +531,21 @@ async function creerCinqAlertes(
 
   const creees: AlerteCreee[] = [];
   for (const d of definitions) {
-    const { statut, corps } = await lireJson(clientAdmin, "/api/admin/alertes", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(
-        gelerProfond({
-          activiteIds: [...d.sentiers],
-          sentierIds: [...d.sentiers],
-          titre: d.titre,
-          texte: d.titre,
-          message: d.titre,
-          expireLe: d.expireLe,
-        }),
-      ),
-    });
+    const { statut, corps } = await lireJson(
+      clientAdmin,
+      "/api/admin/alertes",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(
+          gelerProfond({
+            activiteIds: [...d.sentiers],
+            expireLe: d.expireLe,
+            contenu: d.titre,
+          }),
+        ),
+      },
+    );
     expect(statut, `création « ${d.titre} »`).toBeLessThan(400);
     const id = lireIdAlerte(corps);
     expect(id, `id alerte « ${d.titre} »`).toBeDefined();

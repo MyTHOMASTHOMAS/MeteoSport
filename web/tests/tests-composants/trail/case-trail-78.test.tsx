@@ -20,16 +20,12 @@
  * - `POST /api/trail/suggestion` ← SRV-CTL-004
  *   (`signature-server-controllers.md`)
  */
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RouteSuggestionForm } from "../../../src/components/features/trail/route-suggestion-form.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 /** 15/01/2027 07h30 La Réunion = 03h30 UTC (Données). */
@@ -80,15 +76,13 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
-async function lireCorpsJson(
-  init?: RequestInit,
-): Promise<Record<string, unknown>> {
-  if (!init?.body) return {};
+function lireCorpsJson(init?: RequestInit): Promise<Record<string, unknown>> {
+  if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
-      return JSON.parse(init.body) as Record<string, unknown>;
+      return Promise.resolve(JSON.parse(init.body) as Record<string, unknown>);
     } catch {
-      return {};
+      return Promise.resolve({});
     }
   }
   if (init.body instanceof FormData) {
@@ -96,15 +90,15 @@ async function lireCorpsJson(
     init.body.forEach((valeur, cle) => {
       objet[cle] = valeur;
     });
-    return objet;
+    return Promise.resolve(objet);
   }
-  return {};
+  return Promise.resolve({});
 }
 
 function monterFormulaire(): void {
   render(
     <RouteSuggestionForm
-      profil={Object.freeze({ vma: null as null })}
+      profil={Object.freeze({ vma: null })}
       niveauParDefaut={NIVEAU_DEBUTANT}
       niveaux={NIVEAUX_TEST}
     />,
@@ -170,7 +164,7 @@ async function saisirHeure08h(
 ): Promise<void> {
   const heure =
     screen.queryByLabelText(/heure\s+de\s+départ/i) ??
-    (document.querySelector('input[type="time"]') as HTMLElement | null);
+    document.querySelector<HTMLElement>('input[type="time"]');
   expect(heure, "champ heure").toBeTruthy();
   await user.clear(heure!);
   if (heure instanceof HTMLInputElement && heure.type === "time") {
@@ -249,13 +243,12 @@ async function deplierOptionsSiBesoin(
   const denivele =
     screen.queryByLabelText(/dénivelé/i) ??
     screen.queryByRole("spinbutton", { name: /dénivelé/i });
-  if (denivele && (denivele as HTMLElement).offsetParent !== null) return;
+  if (denivele && denivele.offsetParent !== null) return;
 
   const bouton =
     screen.queryByRole("button", {
       name: /options|filtres|plus\s+d['']options|afficher\s+les\s+filtres/i,
-    }) ??
-    screen.queryByRole("button", { name: /dénivelé|difficulté/i });
+    }) ?? screen.queryByRole("button", { name: /dénivelé|difficulté/i });
   if (bouton) await user.click(bouton);
 }
 
@@ -307,19 +300,13 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /suggérer\s+une\s+trace|lancer\s+la\s+recherche|rechercher|suggérer/i,
-    }) ??
-    screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
+    }) ?? screen.queryByRole("button", { name: /suggestion|recherche|trace/i });
   expect(bouton, "bouton lancement").toBeTruthy();
   await user.click(bouton!);
 }
 
 type RoleChamp =
-  | "depart"
-  | "heure"
-  | "denivele"
-  | "distanceMin"
-  | "distanceMax"
-  | "plage";
+  "depart" | "heure" | "denivele" | "distanceMin" | "distanceMax" | "plage";
 
 function champParRole(role: RoleChamp): HTMLElement {
   if (role === "plage") {
@@ -349,15 +336,13 @@ function champParRole(role: RoleChamp): HTMLElement {
       screen.queryByRole("textbox", { name: libelle }) ??
       screen.queryByRole("spinbutton", { name: libelle }) ??
       (role === "heure"
-        ? (document.querySelector('input[type="time"]') as HTMLElement | null)
+        ? document.querySelector<HTMLElement>('input[type="time"]')
         : role === "distanceMin"
-          ? (document.querySelector(
-              'input[name*="distanceMin" i]',
-            ) as HTMLElement | null)
+          ? document.querySelector<HTMLElement>('input[name*="distanceMin" i]')
           : role === "distanceMax"
-            ? (document.querySelector(
+            ? document.querySelector<HTMLElement>(
                 'input[name*="distanceMax" i]',
-              ) as HTMLElement | null)
+              )
             : null);
     if (champ) return champ;
   }
@@ -405,7 +390,10 @@ function messageDuChamp(champ: HTMLElement): string {
 
 function champEstSignale(champ: HTMLElement): boolean {
   if (champ.getAttribute("aria-invalid") === "true") return true;
-  if (champ.classList.contains("error") || champ.classList.contains("invalid")) {
+  if (
+    champ.classList.contains("error") ||
+    champ.classList.contains("invalid")
+  ) {
     return true;
   }
   const msg = messageDuChamp(champ);
@@ -550,7 +538,7 @@ describe("CASE-TRAIL-78 — erreurs du formulaire de suggestion", () => {
               Object.freeze({
                 connecte: true,
                 identifiant: "utilisateur-test@exemple.re",
-                roles: Object.freeze(["utilisateur"]),
+                roles: [ROLE_UTILISATEUR],
               }),
             );
           }
@@ -583,7 +571,7 @@ describe("CASE-TRAIL-78 — erreurs du formulaire de suggestion", () => {
         if (method === "GET") return reponseJson(Object.freeze({}));
         return reponseJson(Object.freeze({ message: "non prévu" }), 404);
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {
@@ -779,10 +767,9 @@ describe("CASE-TRAIL-78 — erreurs du formulaire de suggestion", () => {
         controle.suggestions.length,
         `essai ${essai.n} plage : aucune recherche`,
       ).toBe(avant);
-      expect(
-        plageEstSignalee(),
-        `essai ${essai.n} : plage signalée`,
-      ).toBe(true);
+      expect(plageEstSignalee(), `essai ${essai.n} : plage signalée`).toBe(
+        true,
+      );
       expect(
         messagePlage().trim().length,
         `essai ${essai.n} : message plage`,
@@ -843,9 +830,9 @@ describe("CASE-TRAIL-78 — erreurs du formulaire de suggestion", () => {
     expect(contientDistance(envoiMasque.corps)).toBe(false);
     expect(
       plageEstSignalee() &&
-        screen.queryAllByRole("alert").some((a) =>
-          /distance|plage/i.test(a.textContent ?? ""),
-        ),
+        screen
+          .queryAllByRole("alert")
+          .some((a) => /distance|plage/i.test(a.textContent ?? "")),
       "aucune erreur de distance affichée",
     ).toBe(false);
 
@@ -886,18 +873,16 @@ describe("CASE-TRAIL-78 — erreurs du formulaire de suggestion", () => {
     expect((champParRole("depart") as HTMLInputElement).value).toBe(
       valeursAvant.depart || DEPART,
     );
-    expect(
-      (champParRole("heure") as HTMLInputElement).value,
-    ).toContain("08");
+    expect((champParRole("heure") as HTMLInputElement).value).toContain("08");
     expect((champParRole("denivele") as HTMLInputElement).value).toContain(
       "500",
     );
-    expect(
-      (champParRole("distanceMin") as HTMLInputElement).value,
-    ).toContain("40");
-    expect(
-      (champParRole("distanceMax") as HTMLInputElement).value,
-    ).toContain("50");
+    expect((champParRole("distanceMin") as HTMLInputElement).value).toContain(
+      "40",
+    );
+    expect((champParRole("distanceMax") as HTMLInputElement).value).toContain(
+      "50",
+    );
 
     // Correction : autre départ, recherche acceptée
     controle.mode = "accepte";

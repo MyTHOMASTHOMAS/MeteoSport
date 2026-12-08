@@ -38,10 +38,16 @@ import {
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -71,9 +77,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -128,13 +135,10 @@ const COMPTE = Object.freeze({
 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
-type AccesBdd = {
-  query: (sql: string, params?: unknown[]) => Promise<unknown>;
-};
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 type SourceSimulee = SourceExterne & {
   id: string;
-  typeDonnee: string;
+  typeDonnee: TypeDonneeSource;
   mode: "repondre" | "panne" | "arretee";
   payloads: Map<string, { payload: unknown; maj: string; rec: string }>;
   payloadDefaut: unknown;
@@ -147,7 +151,6 @@ type SourceSimulee = SourceExterne & {
     maj: string,
     rec: string,
   ) => void;
-  collecter: (secteur: Record<string, unknown>) => Promise<unknown>;
 };
 
 type Contexte = {
@@ -168,7 +171,7 @@ type Essai = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const ESSAIS: readonly Essai[] = Object.freeze([
@@ -228,9 +231,9 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE,
           nom: ID_ZONE,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
-        geometry: polygone(LON_A - 0.05, LON_PN_B + 0.05),
+        geometry: polygone(LON_A - 0.05, LON_PN_B),
       },
     ],
   });
@@ -255,10 +258,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creneau(heure: number): string {
@@ -283,7 +286,7 @@ function payloadPrevisions(zoneId: string): unknown {
   return gelerProfond({ zoneId, previsionsHoraires: heures });
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -301,7 +304,10 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(secteur: Record<string, unknown>) {
+    collecter(
+      secteur: SecteurCollecte &
+        Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
+    ) {
       const sid = String(
         secteur.zoneId ??
           secteur.sentierId ??
@@ -311,19 +317,23 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return gelerProfond({
-          payload: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        });
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return gelerProfond({
-        payload: source.payloadDefaut,
-        dateMiseAJour: source.majDefaut,
-        dateReception: source.recDefaut,
-        natureDate: "producteur",
-      });
+      return Promise.resolve(
+        gelerProfond({
+          donnees: source.payloadDefaut,
+          dateMiseAJour: source.majDefaut,
+          dateReception: source.recDefaut,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -472,14 +482,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
      VALUES ($1, 1, $2), ($3, 1, $4), ($5, 1, $6)
      ON CONFLICT (parcours_id, ordre) DO NOTHING`,
-    [
-      ID_PARCOURS_LPM,
-      ID_S2,
-      ID_PARCOURS_RE,
-      ID_S4,
-      ID_PARCOURS_PN,
-      ID_S5,
-    ],
+    [ID_PARCOURS_LPM, ID_S2, ID_PARCOURS_RE, ID_S4, ID_PARCOURS_PN, ID_S5],
   );
 }
 
@@ -493,6 +496,7 @@ async function demarrerContexte(): Promise<Contexte> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [sourcePrevisions, sourceEtat],
     ordreCollecte: [sourcePrevisions.id, sourceEtat.id],
     cacheExterneVide: true,
@@ -505,7 +509,7 @@ async function demarrerContexte(): Promise<Contexte> {
       // Plage niveau « endurant » 8–10 h (paramètre de test)
       "suggestion.plage_duree.endurant_min_min": PLAGE_ENDURANT_MIN_MIN,
       "suggestion.plage_duree.endurant_max_min": PLAGE_ENDURANT_MAX_MIN,
-      "nombre_max_chemins_explores": 100,
+      nombre_max_chemins_explores: 100,
     }),
     catalogueSources: gelerProfond({
       [sourcePrevisions.id]: {
@@ -517,7 +521,7 @@ async function demarrerContexte(): Promise<Contexte> {
         typesDonnees: ["etat_sentiers"],
       },
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -526,7 +530,9 @@ async function demarrerContexte(): Promise<Contexte> {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -699,10 +705,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function idsSentiersDuCorps(corps: unknown): string[] {
@@ -724,10 +727,14 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     }
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
-    if (typeof sid === "string" && /^S\d+$/.test(sid)) ids.push(sid);
+    if (
+      typeof sid === "string" &&
+      /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)
+    )
+      ids.push(sid);
     if (
       typeof o.id === "string" &&
-      /^S\d+$/.test(o.id) &&
+      /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(o.id) &&
       (o.longueurM != null || o.longueur_m != null)
     ) {
       ids.push(o.id);
@@ -738,9 +745,7 @@ function idsSentiersDuCorps(corps: unknown): string[] {
   return [...new Set(ids)];
 }
 
-function extraireTrajetChoisi(
-  corps: unknown,
-): Record<string, unknown> | null {
+function extraireTrajetChoisi(corps: unknown): Record<string, unknown> | null {
   if (corps == null || typeof corps !== "object") return null;
   const o = corps as Record<string, unknown>;
   const c =
@@ -794,11 +799,11 @@ function estSuggestionS2DansLaPlage(corps: unknown): boolean {
   if (o.dansLaPlage === false || o.suggestionValide === false) return false;
   if (o.aucuneTraceDansPlage === true) return false;
 
-  const trace = (o.trace ??
-    o.itineraire ??
-    o.trajetChoisi ??
-    o) as Record<string, unknown>;
-  const type = String(trace.type ?? trace.typeTrajet ?? "").toLowerCase();
+  const trace = (o.trace ?? o.itineraire ?? o.trajetChoisi ?? o) as Record<
+    string,
+    unknown
+  >;
+  const type = enTexte(trace.type ?? trace.typeTrajet ?? "").toLowerCase();
   if (type.includes("proche")) return false;
   if (trace.dansLaPlage === false || trace.estTraceProche === true) {
     return false;
@@ -811,36 +816,49 @@ function infoSentier(
   trajet: Record<string, unknown>,
   sentierId: string,
 ): Record<string, unknown> | null {
-  const listes = [
-    trajet.passages,
+  // Contrat : `sentiers[]` porte l'état (objet imbriqué) et les alertes ;
+  // les tronçons portent la météo et les heures. Vue fusionnée des deux.
+  const trouves: Record<string, unknown>[] = [];
+  for (const liste of [
     trajet.troncons,
+    trajet.passages,
     trajet.sentiers,
     trajet.etatsSentiers,
-  ];
-  for (const liste of listes) {
+    trajet.etats,
+  ]) {
     if (!Array.isArray(liste)) continue;
-    for (const item of liste) {
-      if (item == null || typeof item !== "object") continue;
-      const o = item as Record<string, unknown>;
-      const id = String(o.sentierId ?? o.sentier ?? o.id ?? "");
-      if (id === sentierId) return o;
+    for (const e of liste) {
+      if (e == null || typeof e !== "object") continue;
+      const o = e as Record<string, unknown>;
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+      if (id === sentierId) {
+        trouves.push(o);
+        break;
+      }
     }
   }
-  if (
-    trajet.etatsSentiers != null &&
-    typeof trajet.etatsSentiers === "object" &&
-    !Array.isArray(trajet.etatsSentiers)
-  ) {
-    const map = trajet.etatsSentiers as Record<string, unknown>;
-    if (map[sentierId] != null && typeof map[sentierId] === "object") {
-      return map[sentierId] as Record<string, unknown>;
-    }
+  if (trouves.length === 0) return null;
+  const vue: Record<string, unknown> = {};
+  for (const trouve of trouves) {
+    Object.assign(vue, trouve);
   }
-  return null;
+  const etat = vue.etat;
+  if (etat != null && typeof etat === "object" && !Array.isArray(etat)) {
+    const e = etat as Record<string, unknown>;
+    const miseAJour = e.miseAJour as { date?: string } | null | undefined;
+    vue.etatDetail = e;
+    vue.etat = e.etat;
+    vue.etatAffiche = e.libelle;
+    vue.dateInfoEtat = miseAJour?.date ?? null;
+    vue.estDesactive = e.etat === "ferme" || e.etat === "desactive";
+    vue.alerte ??= e.alerte;
+    vue.message ??= e.message;
+  }
+  return vue;
 }
 
 function normaliserEtat(valeur: unknown): string {
-  const t = normaliser(String(valeur ?? ""));
+  const t = normaliser(enTexte(valeur ?? ""));
   if (t.includes("ferm")) return "ferme";
   if (t.includes("ouvert")) return "ouvert";
   return t;
@@ -879,7 +897,7 @@ function estRocheEcrite(conseille: Record<string, unknown>): boolean {
 function messageAucunTrajetConseille(corps: unknown): boolean {
   const t = normaliser(texteAgrege(corps));
   const typeMsg = normaliser(
-    String(
+    enTexte(
       (corps as Record<string, unknown> | null)?.typeMessage ??
         (corps as Record<string, unknown> | null)?.messageType ??
         (corps as Record<string, unknown> | null)?.issue ??
@@ -889,8 +907,7 @@ function messageAucunTrajetConseille(corps: unknown): boolean {
   return (
     typeMsg.includes("aucun_trajet_conseille") ||
     t.includes("aucun trajet conseille disponible") ||
-    (t.includes("aucun trajet conseille") &&
-      !t.includes("pour ce parcours"))
+    (t.includes("aucun trajet conseille") && !t.includes("pour ce parcours"))
   );
 }
 
@@ -921,15 +938,15 @@ async function suggererAvecConseille(
 
   expect(sugg.statut, `essai ${essai.n} : suggestion acceptée`).toBe(200);
   const choisi = extraireTrajetChoisi(sugg.corps);
-  expect(choisi, `essai ${essai.n} : trajet choisi issu de la suggestion`).toBeTruthy();
+  expect(
+    choisi,
+    `essai ${essai.n} : trajet choisi issu de la suggestion`,
+  ).toBeTruthy();
 
   let conseille = extraireTrajetConseille(sugg.corps);
   let corpsFinal: unknown = sugg.corps;
 
-  if (
-    conseille == null &&
-    !messageAucunTrajetConseille(sugg.corps)
-  ) {
+  if (conseille == null && !messageAucunTrajetConseille(sugg.corps)) {
     const tc = await lireJson(client, "/api/trail/trajet-conseille", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -941,10 +958,7 @@ async function suggererAvecConseille(
     if (tc.statut === 200 && tc.corps != null) {
       corpsFinal = tc.corps;
       conseille = extraireTrajetConseille(tc.corps);
-      if (
-        conseille == null &&
-        messageAucunTrajetConseille(tc.corps)
-      ) {
+      if (conseille == null && messageAucunTrajetConseille(tc.corps)) {
         conseille = null;
       }
     }
@@ -999,7 +1013,8 @@ describe("CASE-TRAIL-44 — plage de suggestion sans effet sur le conseil", () =
         `SELECT etat FROM etat_sentier_recu WHERE sentier_id = $1 LIMIT 1`,
         [ID_S3],
       );
-      const ligneS3 = (etatS3 as { rows?: Array<{ etat: string }> }).rows?.[0];
+      const ligneS3 = (etatS3 as unknown as { rows?: Array<{ etat: string }> })
+        .rows?.[0];
       expect(
         normaliserEtat(ligneS3?.etat),
         `essai ${essai.n} : S3 ouvert (précondition)`,
@@ -1026,7 +1041,10 @@ describe("CASE-TRAIL-44 — plage de suggestion sans effet sur le conseil", () =
 
       // État fermé de S2 + alerte de fermeture
       const infoS2 = infoSentier(choisi, ID_S2);
-      expect(infoS2, `essai ${essai.n} : S2 présent dans le choisi`).toBeTruthy();
+      expect(
+        infoS2,
+        `essai ${essai.n} : S2 présent dans le choisi`,
+      ).toBeTruthy();
       expect(
         normaliserEtat(infoS2!.etat ?? infoS2!.etatSentier ?? infoS2!.statut),
         `essai ${essai.n} : S2 fermé`,

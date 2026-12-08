@@ -14,6 +14,8 @@
  *   `SRV-LIB-006` (`fermer`)
  * Helper hors inventaire : `creerDependancesTest` ← `server/tests/helpers/`
  */
+import { Server } from "node:http";
+
 import { describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
@@ -109,37 +111,67 @@ function totalEffetsDeBord(delta: {
   return delta.timers + delta.serveursEnEcoute + delta.connexionsReseau;
 }
 
+/**
+ * Promesse résolue dès qu'un serveur HTTP reçoit une requête : le signal
+ * d'arrêt part alors sur une requête réellement en cours, et non avant
+ * qu'elle n'atteigne le serveur (course sans rapport avec l'arrêt gracieux).
+ */
+function attendreRequeteRecue(): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- rappelé avec le bon this ci-dessous
+  const emitOrigine = Server.prototype.emit;
+  return new Promise<void>((resolve) => {
+    Server.prototype.emit = function emettre(
+      this: Server,
+      evenement: string | symbol,
+      ...args: unknown[]
+    ): boolean {
+      if (evenement === "request") {
+        Server.prototype.emit = emitOrigine;
+        resolve();
+      }
+      return Reflect.apply(emitOrigine, this, [evenement, ...args]) as boolean;
+    };
+  });
+}
+
+/**
+ * Compte les appels à `port[methode]`. Un port gelé (fabrique
+ * `Object.freeze`) est remplacé dans `dependances` par une copie instrumentée ;
+ * un objet modifiable (instance de classe, ex. magasin de sessions) est
+ * instrumenté sur place pour garder son prototype.
+ */
+function instrumenterMethode(
+  dependances: Record<string, unknown>,
+  cle: string,
+  methode: string,
+  compter: () => void,
+): void {
+  const port = dependances[cle] as Record<string, unknown>;
+  const origine = port[methode] as (...args: unknown[]) => unknown;
+  const enveloppe = (...args: unknown[]): unknown => {
+    compter();
+    return origine.apply(port, args);
+  };
+  if (Object.isFrozen(port)) {
+    dependances[cle] = Object.freeze({ ...port, [methode]: enveloppe });
+  } else {
+    port[methode] = enveloppe;
+  }
+}
+
 function instrumenterFermetures(
   dependances: Record<string, unknown>,
   compteurs: CompteursFermeture,
 ): void {
-  const planificateur = dependances.planificateur as {
-    arreter: (...args: unknown[]) => unknown;
-  };
-  const magasinSessions = dependances.magasinSessions as {
-    close: (...args: unknown[]) => unknown;
-  };
-  const accesBdd = dependances.accesBdd as {
-    fermer: (...args: unknown[]) => Promise<unknown>;
-  };
-
-  const arreterOrigine = planificateur.arreter.bind(planificateur);
-  planificateur.arreter = (...args: unknown[]) => {
+  instrumenterMethode(dependances, "planificateur", "arreter", () => {
     compteurs.planificateurArreter += 1;
-    return arreterOrigine(...args);
-  };
-
-  const closeOrigine = magasinSessions.close.bind(magasinSessions);
-  magasinSessions.close = (...args: unknown[]) => {
+  });
+  instrumenterMethode(dependances, "magasinSessions", "close", () => {
     compteurs.magasinSessionsClose += 1;
-    return closeOrigine(...args);
-  };
-
-  const fermerOrigine = accesBdd.fermer.bind(accesBdd);
-  accesBdd.fermer = async (...args: unknown[]) => {
+  });
+  instrumenterMethode(dependances, "accesBdd", "fermer", () => {
     compteurs.poolFermer += 1;
-    return fermerOrigine(...args);
-  };
+  });
 }
 
 describe("CASE-ARCH-14 — Composition Root et arrêt gracieux", () => {
@@ -167,7 +199,7 @@ describe("CASE-ARCH-14 — Composition Root et arrêt gracieux", () => {
     );
 
     // Fabrique seule : toujours sans listen / timer / connexion BDD
-    const dependancesImport = await creerDependancesTest({ horloge });
+    const dependancesImport = creerDependancesTest({ horloge });
     const ressourcesAvantFabrique = compterRessourcesActives();
     const applicationIsolee = creerApplication(dependancesImport);
     expect(applicationIsolee).toBeDefined();
@@ -183,7 +215,7 @@ describe("CASE-ARCH-14 — Composition Root et arrêt gracieux", () => {
     // Cycle de vie Composition Root (écoute + collecte + handlers SIGINT/SIGTERM)
     // exposé testable via dependencies.ts ; index.ts l'invoque en production.
     const moduleDependencies = await import("../../../src/dependencies.js");
-    const { demarrerServeur } = moduleDependencies as {
+    const { demarrerServeur } = moduleDependencies as unknown as {
       demarrerServeur: (options: {
         dependances: Record<string, unknown>;
         port: number;
@@ -199,9 +231,9 @@ describe("CASE-ARCH-14 — Composition Root et arrêt gracieux", () => {
         poolFermer: 0,
       };
 
-      const dependances = (await creerDependancesTest({
+      const dependances = creerDependancesTest({
         horloge,
-      })) as Record<string, unknown>;
+      }) as unknown as Record<string, unknown>;
       instrumenterFermetures(dependances, compteurs);
 
       const ressourcesAvantDemarrage = compterRessourcesActives();
@@ -216,7 +248,9 @@ describe("CASE-ARCH-14 — Composition Root et arrêt gracieux", () => {
       const port = Number(new URL(serveur.adresse).port);
 
       // Requête en cours à achever avant fermeture (Gherkin Et)
+      const requeteRecue = attendreRequeteRecue();
       const requeteEnCours = fetch(`http://127.0.0.1:${port}/api/sante`);
+      await requeteRecue;
 
       process.emit(signal);
       await serveur.attenteArret;

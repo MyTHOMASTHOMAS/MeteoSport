@@ -31,10 +31,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge — Données CASE (15/01/2027 08h00 La Réunion, processus TZ=UTC). */
 const JOUR = "2027-01-15";
@@ -70,9 +74,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -136,13 +141,6 @@ const ANCIENS_IDS = Object.freeze([
   "est-1",
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -168,7 +166,15 @@ type FichierDecoupageMutable = {
   contenu: FeatureCollectionGeoJson;
 };
 
-type SourcePrevisionsSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourcePrevisionsSimulee = Omit<
+  SourceExterne,
+  "collecter" | "typeDonnee"
+> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
   temperaturesParZone: Readonly<Record<string, number>>;
   repondre: (
@@ -363,30 +369,30 @@ function creerLecteurDecoupageMutable(
 
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson") ||
         chemin.endsWith(".geojson")
       ) {
-        return JSON.stringify(fichier.contenu);
+        return Promise.resolve(JSON.stringify(fichier.contenu));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson") ||
         chemin.endsWith(".geojson")
       ) {
-        return structuredClone(fichier.contenu);
+        return Promise.resolve(structuredClone(fichier.contenu));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creerSourcePrevisions(): SourcePrevisionsSimulee {
@@ -402,27 +408,31 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const temperatureC = source.temperaturesParZone[zoneId];
       if (temperatureC === undefined) {
-        throw Object.assign(new Error(`zone inconnue ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        });
+        return Promise.reject(
+          Object.assign(new Error(`zone inconnue ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
-      return Object.freeze({
-        dateMiseAJour: MAJ_ISO,
-        dateReception: MAJ_ISO,
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: Object.freeze([
-            Object.freeze({
-              heure: HEURE_PASSAGE,
-              temperatureC,
-            }),
-          ]),
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: MAJ_ISO,
+          dateReception: MAJ_ISO,
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: Object.freeze([
+              Object.freeze({
+                heure: HEURE_PASSAGE,
+                temperatureC,
+              }),
+            ]),
+          }),
         }),
-      });
+      );
     },
   };
   return source;
@@ -522,6 +532,7 @@ async function demarrerApplication(options: {
     horloge,
     accesBdd: options.accesBddExistant,
     lecteurDonnees: lecteur,
+    decoupageMeteo: fichierDecoupage.contenu,
     registreSources: [source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
@@ -532,7 +543,7 @@ async function demarrerApplication(options: {
         typesDonnees: Object.freeze(["previsions"]),
       }),
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -543,7 +554,9 @@ async function demarrerApplication(options: {
     await preparerReferentiel(dependances.accesBdd);
   }
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -660,7 +673,13 @@ function extraireTemperature09h(corps: unknown): number | null {
     }
     const o = noeud as Record<string, unknown>;
     const heureBrute =
-      o.heure ?? o.heurePassage ?? o.creneau ?? o.debut ?? o.time;
+      o.heure ??
+      o.heurePassage ??
+      o.creneau ??
+      o.debut ??
+      o.time ??
+      // Contrat partagé des créneaux horaires (`debutIso` à +04:00).
+      o.debutIso;
     const heure =
       typeof heureBrute === "string"
         ? heureBrute
@@ -708,7 +727,9 @@ async function temperatureSentier(
       departId: jonctionDepart,
       arriveeId: jonctionArrivee,
       heureDepart: `${JOUR}T${HEURE_PASSAGE}:00.000${FUSEAU}`,
-      allerRetour: false,
+      typeSortie: "aller_simple",
+      // Dénivelé large : la contrainte de dénivelé est hors du cas.
+      deniveleAccepte: 5000,
     }),
   });
   expect(statut).toBeLessThan(500);
@@ -763,7 +784,15 @@ async function compterValeursAncienId(
     return 0;
   }
   const nombres = collecterNombres(corps).filter(
-    (n) => n === 24 || n === 15 || n === 28 || n === 26 || n === 14 || n === 23 || n === 25 || n === 27,
+    (n) =>
+      n === 24 ||
+      n === 15 ||
+      n === 28 ||
+      n === 26 ||
+      n === 14 ||
+      n === 23 ||
+      n === 25 ||
+      n === 27,
   );
   // Ancien id : aucune température des découpages ne doit rester exposée.
   return nombres.length;

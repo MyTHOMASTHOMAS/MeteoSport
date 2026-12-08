@@ -134,7 +134,7 @@ const RESULTATS_COMMUNS = Object.freeze({
 });
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function corpsReponse(ecran: EcranFiche): unknown {
@@ -195,10 +195,7 @@ function monterEcran(ecran: EcranFiche): void {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 /** Comparaison sans majuscules ni ponctuation autour (revue CASE). */
@@ -210,10 +207,7 @@ function normaliserPourComparaison(texte: string): string {
     .trim();
 }
 
-function texteContientNormalise(
-  haystack: string,
-  needle: string,
-): boolean {
+function texteContientNormalise(haystack: string, needle: string): boolean {
   return normaliserPourComparaison(haystack).includes(
     normaliserPourComparaison(needle),
   );
@@ -307,9 +301,7 @@ function signalManqueS3PourDifficulte(): boolean {
     t.includes("sans cotation") ||
     t.includes(normaliserPourComparaison(LIBELLE_COTATION_NON_RENSEIGNEE));
   const lieDifficulte =
-    t.includes("difficult") ||
-    t.includes("calcul") ||
-    t.includes("parcours");
+    t.includes("difficult") || t.includes("calcul") || t.includes("parcours");
   return nommeS3 && manque && lieDifficulte;
 }
 
@@ -457,11 +449,7 @@ describe("CASE-TRAIL-70 — cotations et difficulté affichées", () => {
         texteContientNormalise(
           zDiff.textContent ?? "",
           DIFFICULTE_NON_RENSEIGNEE,
-        ) ||
-          texteContientNormalise(
-            texteEcran(),
-            DIFFICULTE_NON_RENSEIGNEE,
-          ),
+        ) || texteContientNormalise(texteEcran(), DIFFICULTE_NON_RENSEIGNEE),
         "écran 3 : difficulté « non renseignée »",
       ).toBe(true);
 

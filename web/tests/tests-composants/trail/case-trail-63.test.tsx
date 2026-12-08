@@ -19,25 +19,23 @@
  * - `POST /api/trail/ajustement` ← SRV-CTL-004
  *   (`signature-server-controllers.md`)
  */
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { trailSearchStore } from "../../../src/stores/trail-search.store.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const CHEMIN_AJUSTEMENT = "/api/trail/ajustement";
 
 const MSG_HORS_REFERENTIEL =
   "Ce tracé ne fait pas partie des sentiers officiels.";
-const MSG_DISCONTINU =
-  "Ce tracé ne relie plus le départ et l'arrivée.";
+const MSG_DISCONTINU = "Ce tracé ne relie plus le départ et l'arrivée.";
 
 const ID_S1 = "S1";
 const ID_S2 = "S2";
@@ -47,10 +45,6 @@ type ControleFetch = {
   appels: number;
   sequence: ReadonlyArray<"hors_ref" | "discontinu" | "accepte">;
 };
-
-function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
-}
 
 function urlDepuisEntree(entree: RequestInfo | URL): string {
   if (typeof entree === "string") return entree;
@@ -65,88 +59,48 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
-/** Trajet de départ — Données CASE. */
+/** Trajet de départ — Données CASE, conforme au contrat. */
 function corpsDepart(): unknown {
-  return gelerProfond({
-    trajetChoisi: gelerProfond({
-      id: "trajet-depart",
-      type: "choisi",
-      longueurM: 5000,
-      longueurKm: 5,
-      denivelePositifM: 500,
-      difficulte: "moyen",
-      passages: gelerProfond([
-        gelerProfond({ sentierId: ID_S1, nom: "S1" }),
-        gelerProfond({ sentierId: ID_S2, nom: "S2" }),
-      ]),
-      sentiers: gelerProfond([
-        gelerProfond({ id: ID_S1, nom: "S1" }),
-        gelerProfond({ id: ID_S2, nom: "S2" }),
-      ]),
-      heureArrivee: "2027-01-15T06:00:00.000Z",
-      arriveeEstimee: "2027-01-15T06:00:00.000Z",
-    }),
-    resultats: gelerProfond({
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
+      sentiers: [
+        { id: ID_S1, nom: "S1", cotation: "moyen" },
+        { id: ID_S2, nom: "S2", cotation: "moyen" },
+      ],
+      longueurTotaleM: 5000,
+      denivelePositifTotalM: 500,
+      cotationGlobale: "moyen",
       verdict: "favorable",
-      heureArrivee: "2027-01-15T06:00:00.000Z",
-      denivelePositifM: 500,
-      difficulte: "moyen",
+      heureArriveeEstimee: "2027-01-15T06:00:00.000Z",
     }),
-    trajetConseille: null,
-    avertissements: gelerProfond([]),
-    message: null,
   });
 }
 
 /** Réponse acceptée S1+S5 avec deux dépassements — Données CASE. */
 function corpsAccepte(): unknown {
-  return gelerProfond({
-    accepte: true,
-    trajetChoisi: gelerProfond({
-      id: "trajet-apres",
-      type: "choisi",
-      longueurM: 6000,
-      longueurKm: 6,
-      denivelePositifM: 900,
-      difficulte: "difficile",
-      passages: gelerProfond([
-        gelerProfond({ sentierId: ID_S1, nom: "S1" }),
-        gelerProfond({ sentierId: ID_S5, nom: "S5" }),
-      ]),
-      sentiers: gelerProfond([
-        gelerProfond({ id: ID_S1, nom: "S1" }),
-        gelerProfond({ id: ID_S5, nom: "S5" }),
-      ]),
-      heureArrivee: "2027-01-15T07:00:00.000Z",
-      arriveeEstimee: "2027-01-15T07:00:00.000Z",
-    }),
-    resultats: gelerProfond({
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
+      sentiers: [
+        { id: ID_S1, nom: "S1", cotation: "moyen" },
+        { id: ID_S5, nom: "S5", cotation: "difficile" },
+      ],
+      longueurTotaleM: 6000,
+      denivelePositifTotalM: 900,
+      cotationGlobale: "difficile",
       verdict: "defavorable",
-      heureArrivee: "2027-01-15T07:00:00.000Z",
-      denivelePositifM: 900,
-      difficulte: "difficile",
+      heureArriveeEstimee: "2027-01-15T07:00:00.000Z",
+      avertissements: [
+        "Dénivelé accepté dépassé de 200 m.",
+        "Difficulté maximale dépassée.",
+      ],
     }),
-    trajetConseille: null,
-    avertissements: gelerProfond([
-      gelerProfond({
-        type: "depassement_denivele",
-        code: "DEPASSEMENT_DENIVELE",
-        message: "Dénivelé accepté dépassé",
-      }),
-      gelerProfond({
-        type: "depassement_difficulte",
-        code: "DEPASSEMENT_DIFFICULTE",
-        message: "Difficulté maximale dépassée",
-      }),
-    ]),
-    message: null,
   });
 }
 
 function installerFetch(ctrl: ControleFetch): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL, init?: RequestInit) => {
+    vi.fn((entree: RequestInfo | URL, init?: RequestInit) => {
       const url = urlDepuisEntree(entree);
       if (
         url.includes(CHEMIN_AJUSTEMENT) &&
@@ -155,30 +109,16 @@ function installerFetch(ctrl: ControleFetch): void {
         const etape = ctrl.sequence[ctrl.appels] ?? "accepte";
         ctrl.appels += 1;
         if (etape === "hors_ref") {
-          return reponseJson(
-            gelerProfond({
-              accepte: false,
-              refuse: true,
-              motif: "hors_referentiel",
-              message: MSG_HORS_REFERENTIEL,
-            }),
-            400,
+          return Promise.resolve(
+            reponseJson({ message: MSG_HORS_REFERENTIEL }, 422),
           );
         }
         if (etape === "discontinu") {
-          return reponseJson(
-            gelerProfond({
-              accepte: false,
-              refuse: true,
-              motif: "trajet_discontinu",
-              message: MSG_DISCONTINU,
-            }),
-            400,
-          );
+          return Promise.resolve(reponseJson({ message: MSG_DISCONTINU }, 422));
         }
-        return reponseJson(corpsAccepte(), 200);
+        return Promise.resolve(reponseJson(corpsAccepte(), 200));
       }
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }
@@ -188,13 +128,7 @@ function monterEcran(corps: unknown): void {
   trailSearchStore.mettreAJour?.({ resultat: corps });
   trailSearchStore.reinitialiser?.();
   trailSearchStore.definirResultat?.(corps);
-  render(
-    <TrailResultPage
-      resultat={corps as never}
-      reponse={corps as never}
-      trajetChoisi={(corps as { trajetChoisi: unknown }).trajetChoisi as never}
-    />,
-  );
+  render(<TrailResultPage resultat={corps as never} />);
 }
 
 function texteEcran(): string {
@@ -225,6 +159,19 @@ async function declencherAjustement(
   expect(bouton, "action d'ajustement à l'écran").toBeTruthy();
   await user.click(bouton!);
 
+  // Formulaire d'ajustement (choix laissé ouvert par la spec) : S2 → S5
+  const champRemplace = screen.queryByLabelText(/sentier à remplacer/i);
+  if (champRemplace) {
+    await user.selectOptions(champRemplace, ID_S2);
+  }
+  const champRemplacant = screen.queryByRole("textbox", {
+    name: /sentier de remplacement/i,
+  });
+  if (champRemplacant) {
+    await user.clear(champRemplacant);
+    await user.type(champRemplacant, ID_S5);
+  }
+
   // Choix éventuel du remplacant (S5) si l'UI le propose
   const optionS5 =
     screen.queryByRole("option", { name: /s5/i }) ??
@@ -235,8 +182,9 @@ async function declencherAjustement(
     await user.click(optionS5);
   }
 
-  const confirmer =
-    screen.queryByRole("button", { name: /appliquer|valider\s+l.?ajust|confirmer\s+l.?ajust/i });
+  const confirmer = screen.queryByRole("button", {
+    name: /appliquer|valider\s+l.?ajust|confirmer\s+l.?ajust/i,
+  });
   if (confirmer) {
     // Confirmation de choix d'ajustement (pas confirmation de dépassement)
     await user.click(confirmer);
@@ -270,9 +218,7 @@ describe("CASE-TRAIL-63 — réactions de l'écran à un ajustement", () => {
     // ——— Refus 1 : hors référentiel ———
     await declencherAjustement(user);
     await waitFor(() => {
-      expect(texteEcran()).toContain(
-        MSG_HORS_REFERENTIEL.toLowerCase(),
-      );
+      expect(texteEcran()).toContain(MSG_HORS_REFERENTIEL.toLowerCase());
     });
     assertInfosDepartVisibles();
     expect(ctrl.appels).toBe(1);
@@ -282,9 +228,7 @@ describe("CASE-TRAIL-63 — réactions de l'écran à un ajustement", () => {
     await waitFor(() => {
       expect(texteEcran()).toContain(MSG_DISCONTINU.toLowerCase());
     });
-    expect(texteEcran()).not.toContain(
-      MSG_HORS_REFERENTIEL.toLowerCase(),
-    );
+    expect(texteEcran()).not.toContain(MSG_HORS_REFERENTIEL.toLowerCase());
     assertInfosDepartVisibles();
     expect(ctrl.appels).toBe(2);
 
@@ -316,9 +260,7 @@ describe("CASE-TRAIL-63 — réactions de l'écran à un ajustement", () => {
 
     // Aucune confirmation bloquante (dialog)
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(
-      screen.queryByRole("alertdialog"),
-    ).toBeNull();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
 
     // Actions validation et ajustement encore disponibles
     const valider =

@@ -27,6 +27,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Heure de préparation — Données CASE : 15/01/2027 à 06h00 (La Réunion). */
 const INSTANT_PREPARATION_ISO = "2027-01-15T06:00:00.000+04:00";
@@ -45,7 +46,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -109,23 +110,16 @@ const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
 /** Point repère S2-m (milieu S2). */
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 /** Point repère S3-m (milieu S3, autre versant). */
-const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550, alt: 250 });
-const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800, alt: 200 });
-const PT_S5_P2 = Object.freeze({ lon: 55.4300, lat: -20.9850, alt: 300 });
-const PT_S5_P3 = Object.freeze({ lon: 55.4350, lat: -20.9900, alt: 400 });
-const PT_ROCHE = Object.freeze({ lon: 55.4400, lat: -20.9950, alt: 500 });
+const PT_S3_M = Object.freeze({ lon: 55.352, lat: -20.955, alt: 250 });
+const PT_BRULE = Object.freeze({ lon: 55.425, lat: -20.98, alt: 200 });
+const PT_S5_P2 = Object.freeze({ lon: 55.43, lat: -20.985, alt: 300 });
+const PT_S5_P3 = Object.freeze({ lon: 55.435, lat: -20.99, alt: 400 });
+const PT_ROCHE = Object.freeze({ lon: 55.44, lat: -20.995, alt: 500 });
 
 const TOLERANCE_COORD = 1e-5;
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -141,7 +135,8 @@ function geoJsonLineStringZ(points: readonly PointWgsZ[]): string {
 
 function extrairePointsTraceGpx(xml: string): PointWgs[] {
   const points: PointWgs[] = [];
-  const motif = /<trkpt\b[^>]*\blat="([^"]+)"[^>]*\blon="([^"]+)"|<trkpt\b[^>]*\blon="([^"]+)"[^>]*\blat="([^"]+)"/gi;
+  const motif =
+    /<trkpt\b[^>]*\blat="([^"]+)"[^>]*\blon="([^"]+)"|<trkpt\b[^>]*\blon="([^"]+)"[^>]*\blat="([^"]+)"/gi;
   let m: RegExpExecArray | null;
   while ((m = motif.exec(xml)) !== null) {
     if (m[1] !== undefined && m[2] !== undefined) {
@@ -220,7 +215,10 @@ function estAllerRetour(trace: Record<string, unknown>): boolean {
   if (trace.typeSortie === TYPE_SORTIE_ALLER_RETOUR) {
     return true;
   }
-  if (trace.typeSortie === "aller-retour" || trace.typeSortie === "aller_retour") {
+  if (
+    trace.typeSortie === "aller-retour" ||
+    trace.typeSortie === "aller_retour"
+  ) {
     return true;
   }
   return false;
@@ -236,7 +234,7 @@ describe("CASE-GPX-01 — un seul tracé validé, choisi ou conseillé", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_PREPARATION_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);
@@ -299,6 +297,19 @@ describe("CASE-GPX-01 — un seul tracé validé, choisi ou conseillé", () => {
                source = EXCLUDED.source,
                maj_le = EXCLUDED.maj_le`,
         [zoneId, creneau, pluieMm, SOURCE_METEO, INSTANT_PREPARATION_ISO],
+      );
+    }
+    const finHistMs = new Date(INSTANT_PREPARATION_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [zoneId, creneauHist, SOURCE_METEO, INSTANT_PREPARATION_ISO],
       );
     }
   }
@@ -439,10 +450,7 @@ describe("CASE-GPX-01 — un seul tracé validé, choisi ou conseillé", () => {
        ) VALUES (
          $1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 2400, 300, 0
        ) ON CONFLICT (id) DO NOTHING`,
-      [
-        ID_S5,
-        geoJsonLineStringZ([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE]),
-      ],
+      [ID_S5, geoJsonLineStringZ([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE])],
     );
 
     await accesBdd.query(

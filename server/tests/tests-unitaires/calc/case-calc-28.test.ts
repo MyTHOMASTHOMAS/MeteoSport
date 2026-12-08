@@ -65,20 +65,20 @@ const FAITS_V1: FaitsExplication = gelerProfond({
       valeur: "85 km/h",
     }),
   ]),
-}) as FaitsExplication;
+});
 
 /** Données — V2 : défavorable + verdict incomplet (prévision Zone B). */
 const FAITS_V2: FaitsExplication = gelerProfond({
   verdict: "défavorable",
   incomplet: true,
   donneesManquantes: Object.freeze(["prévision Zone B"]),
-}) as FaitsExplication;
+});
 
 /** Données — V3 : favorable sur sentier non pilote NP1. */
 const FAITS_V3: FaitsExplication = gelerProfond({
   verdict: "favorable",
   sentiersNonPilotes: Object.freeze(["NP1"]),
-}) as FaitsExplication;
+});
 
 /** Données — V4 : favorable complet, sans alerte ni critère. */
 const FAITS_V4: FaitsExplication = gelerProfond({
@@ -86,7 +86,7 @@ const FAITS_V4: FaitsExplication = gelerProfond({
   criteres: Object.freeze([]),
   incomplet: false,
   sentiersNonPilotes: Object.freeze([]),
-}) as FaitsExplication;
+});
 
 describe("CASE-CALC-28 — texte type d'explication du verdict", () => {
   it("test_CASE_CALC_28_texte_type_explication_verdict", () => {

@@ -23,6 +23,7 @@ import {
   type ContexteCalcul,
   type ResultatPointsEau,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -42,8 +43,8 @@ const HORLOGE: Horloge = {
 const SOUS_CAS = Object.freeze([
   Object.freeze({
     id: "A_source_indisponible",
-    sourcePointsEau: null as null,
-    pointsEau: Object.freeze([]) as readonly Record<string, unknown>[],
+    sourcePointsEau: null,
+    pointsEau: Object.freeze([]),
   }),
   Object.freeze({
     id: "B_source_perimee",
@@ -85,7 +86,9 @@ function gelerProfond<T>(valeur: T): T {
   return Object.freeze(valeur);
 }
 
-function contextePourSousCas(sousCas: (typeof SOUS_CAS)[number]): ContexteCalcul {
+function contextePourSousCas(
+  sousCas: (typeof SOUS_CAS)[number],
+): ContexteCalcul {
   return gelerProfond({
     horloge: HORLOGE,
     instant: HORLOGE.maintenant(),
@@ -102,7 +105,7 @@ function contextePourSousCas(sousCas: (typeof SOUS_CAS)[number]): ContexteCalcul
       distanceMaxPointEauMetres: 500,
       rayonMaxM: 500,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 function pointsDuResultat(resultat: ResultatPointsEau): unknown[] {
@@ -136,7 +139,7 @@ function texteMessage(resultat: ResultatPointsEau): string {
     resultat.trace?.messages?.[0] ??
     resultat.trace?.manques?.[0];
   expect(brut, "message SPEC-METEO-06 absent du résultat").toBeDefined();
-  return String(brut);
+  return enTexte(brut);
 }
 
 function texteAvertissementR09(resultat: ResultatPointsEau): string {
@@ -145,17 +148,17 @@ function texteAvertissementR09(resultat: ResultatPointsEau): string {
     resultat.avertissementR09 ??
     resultat.trace?.avertissementObligatoireR09;
 
+  expect(avis, "avertissementObligatoireR09 absent du résultat").toBeDefined();
   expect(
     avis,
-    "avertissementObligatoireR09 absent du résultat",
-  ).toBeDefined();
-  expect(avis, "avertissementObligatoireR09 ne doit pas être null").not.toBeNull();
+    "avertissementObligatoireR09 ne doit pas être null",
+  ).not.toBeNull();
 
   if (typeof avis === "string") {
     return avis;
   }
-  const o = avis as Record<string, unknown>;
-  return String(
+  const o = avis as unknown as Record<string, unknown>;
+  return enTexte(
     o.texte ?? o.message ?? o.libelle ?? o.contenu ?? o.valeur ?? "",
   );
 }

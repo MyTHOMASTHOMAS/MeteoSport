@@ -24,6 +24,7 @@ import { describe, expect, it } from "vitest";
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
 import { calculerMeteoAuPassage } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -375,19 +376,11 @@ function sensPassage(resultat: unknown): string | null {
 function nomZone(resultat: unknown): string | null {
   const o = commeObjet(resultat);
   if (!o) return null;
-  const brut = champMesure(o, [
-    "zoneId",
-    "nomZone",
-    "zoneNom",
-    "nom",
-    "zone",
-  ]);
+  const brut = champMesure(o, ["zoneId", "nomZone", "zoneNom", "nom", "zone"]);
   if (typeof brut === "string") return brut;
   const nested = commeObjet(brut);
   if (nested) {
-    return chaine(
-      champMesure(nested, ["nom", "identifiant", "zoneId", "id"]),
-    );
+    return chaine(champMesure(nested, ["nom", "identifiant", "zoneId", "id"]));
   }
   return null;
 }
@@ -416,12 +409,7 @@ function heurePrevision(resultat: unknown): string | null {
 function dateMiseAJour(resultat: unknown): string | null {
   const o = commeObjet(resultat);
   return chaine(
-    champMesure(o, [
-      "dateMiseAJour",
-      "miseAJour",
-      "updatedAt",
-      "dateMaj",
-    ]),
+    champMesure(o, ["dateMiseAJour", "miseAJour", "updatedAt", "dateMaj"]),
   );
 }
 
@@ -434,9 +422,8 @@ function mesures(resultat: unknown): {
 } {
   const o = commeObjet(resultat);
   const source =
-    commeObjet(
-      champMesure(o, ["mesures", "prevision", "meteo", "valeurs"]),
-    ) ?? o;
+    commeObjet(champMesure(o, ["mesures", "prevision", "meteo", "valeurs"])) ??
+    o;
   return {
     temperatureC: nombre(
       champMesure(source, ["temperatureC", "temperature", "tempC"]),
@@ -465,7 +452,7 @@ function estIndisponible(resultat: unknown): boolean {
   const o = commeObjet(resultat);
   if (!o) return true;
   if (o.indisponible === true) return true;
-  const statut = String(
+  const statut = enTexte(
     o.statut ?? o.motif ?? o.code ?? o.raison ?? o.type ?? "",
   ).toLowerCase();
   if (
@@ -478,9 +465,7 @@ function estIndisponible(resultat: unknown): boolean {
   }
   const m = mesures(resultat);
   return (
-    m.temperatureC === null &&
-    m.pluieMm === null &&
-    m.ventMoyenKmh === null
+    m.temperatureC === null && m.pluieMm === null && m.ventMoyenKmh === null
   );
 }
 
@@ -502,7 +487,7 @@ function etablirMeteoPassages(
           instant: INSTANT_ISO,
           ageMaxHeures: AGE_MAX_HEURES,
           fuseau: FUSEAU_REUNION,
-        }),
+        }) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
       ),
     );
   }
@@ -516,9 +501,7 @@ function assertPassageAvecMeteo(
   expect(tronconId(resultat), `passage ${attente.n} tronçon`).toBe(
     attente.tronconId,
   );
-  expect(sensPassage(resultat), `passage ${attente.n} sens`).toBe(
-    attente.sens,
-  );
+  expect(sensPassage(resultat), `passage ${attente.n} sens`).toBe(attente.sens);
   expect(nomZone(resultat), `passage ${attente.n} zone`).toBe(attente.zoneId);
 
   const heure = heurePrevision(resultat);
@@ -543,9 +526,7 @@ function assertPassageAvecMeteo(
   expect(m.ventMoyenKmh, `passage ${attente.n} vent`).toBe(
     attente.ventMoyenKmh,
   );
-  expect(m.rafalesKmh, `passage ${attente.n} rafales`).toBe(
-    attente.rafalesKmh,
-  );
+  expect(m.rafalesKmh, `passage ${attente.n} rafales`).toBe(attente.rafalesKmh);
   expect(m.ensoleillement, `passage ${attente.n} ensoleillement`).toBe(
     attente.ensoleillement,
   );
@@ -573,39 +554,39 @@ describe("CASE-METEO-17 — prévision distincte aller et retour", () => {
     expect(allerRetour, "6 passages aller-retour").toHaveLength(6);
 
     for (let i = 0; i < ATTENTES.length; i += 1) {
-      assertPassageAvecMeteo(allerRetour[i]!, ATTENTES[i]!);
+      assertPassageAvecMeteo(allerRetour[i], ATTENTES[i]!);
     }
 
     // Passages 3 et 4 séparés, même prévision (revue CASE).
     expect(allerRetour[2]).not.toBe(allerRetour[3]);
-    expect(sensPassage(allerRetour[2]!)).toBe(SENS_ALLER);
-    expect(sensPassage(allerRetour[3]!)).toBe(SENS_RETOUR);
-    expect(tronconId(allerRetour[2]!)).toBe("T3");
-    expect(tronconId(allerRetour[3]!)).toBe("T3");
-    expect(mesures(allerRetour[2]!).temperatureC).toBe(
-      mesures(allerRetour[3]!).temperatureC,
+    expect(sensPassage(allerRetour[2])).toBe(SENS_ALLER);
+    expect(sensPassage(allerRetour[3])).toBe(SENS_RETOUR);
+    expect(tronconId(allerRetour[2])).toBe("T3");
+    expect(tronconId(allerRetour[3])).toBe("T3");
+    expect(mesures(allerRetour[2]).temperatureC).toBe(
+      mesures(allerRetour[3]).temperatureC,
     );
 
     // T1 : pluie aller 0 mm ≠ retour 12 mm (pas de reprise aller→retour).
-    expect(mesures(allerRetour[0]!).pluieMm).toBe(0);
-    expect(mesures(allerRetour[5]!).pluieMm).toBe(12);
-    expect(mesures(allerRetour[5]!).pluieMm).not.toBe(
-      mesures(allerRetour[0]!).pluieMm,
+    expect(mesures(allerRetour[0]).pluieMm).toBe(0);
+    expect(mesures(allerRetour[5]).pluieMm).toBe(12);
+    expect(mesures(allerRetour[5]).pluieMm).not.toBe(
+      mesures(allerRetour[0]).pluieMm,
     );
 
     // T2 : 09h aller ≠ 13h retour.
-    expect(mesures(allerRetour[1]!).temperatureC).toBe(16);
-    expect(mesures(allerRetour[4]!).temperatureC).toBe(19);
+    expect(mesures(allerRetour[1]).temperatureC).toBe(16);
+    expect(mesures(allerRetour[4]).temperatureC).toBe(19);
 
     // Dates MAJ distinctes par zone (revue CASE).
-    expect(
-      instantEquivalent(dateMiseAJour(allerRetour[0]!)!, MAJ_Z1),
-    ).toBe(true);
-    expect(
-      instantEquivalent(dateMiseAJour(allerRetour[1]!)!, MAJ_Z2),
-    ).toBe(true);
-    expect(dateMiseAJour(allerRetour[0]!)).not.toBe(
-      dateMiseAJour(allerRetour[1]!),
+    expect(instantEquivalent(dateMiseAJour(allerRetour[0])!, MAJ_Z1)).toBe(
+      true,
+    );
+    expect(instantEquivalent(dateMiseAJour(allerRetour[1])!, MAJ_Z2)).toBe(
+      true,
+    );
+    expect(dateMiseAJour(allerRetour[0])).not.toBe(
+      dateMiseAJour(allerRetour[1]),
     );
 
     // Âges ≤ 6 h : 2 h et 1 h 30.
@@ -624,12 +605,12 @@ describe("CASE-METEO-17 — prévision distincte aller et retour", () => {
     expect(sans14h).toHaveLength(6);
 
     for (let i = 0; i < 5; i += 1) {
-      assertPassageAvecMeteo(sans14h[i]!, ATTENTES[i]!);
+      assertPassageAvecMeteo(sans14h[i], ATTENTES[i]!);
     }
 
     // Seul le passage 6 sans météo ; pas de reprise de l'aller (22 °C / 0 mm).
-    expect(estIndisponible(sans14h[5]!), "passage 6 indisponible").toBe(true);
-    const m6 = mesures(sans14h[5]!);
+    expect(estIndisponible(sans14h[5]), "passage 6 indisponible").toBe(true);
+    const m6 = mesures(sans14h[5]);
     expect(m6.temperatureC, "pas la temp de l'aller").not.toBe(22);
     expect(m6.pluieMm, "pas la pluie de l'aller").not.toBe(0);
     expect(m6.temperatureC, "pas 25 °C inventée").not.toBe(25);
@@ -647,13 +628,11 @@ describe("CASE-METEO-17 — prévision distincte aller et retour", () => {
     );
     expect(allerSimple, "3 passages aller simple").toHaveLength(3);
     for (let i = 0; i < 3; i += 1) {
-      assertPassageAvecMeteo(allerSimple[i]!, ATTENTES[i]!);
-      expect(sensPassage(allerSimple[i]!)).toBe(SENS_ALLER);
-      expect(sensPassage(allerSimple[i]!)).not.toBe(SENS_RETOUR);
+      assertPassageAvecMeteo(allerSimple[i], ATTENTES[i]!);
+      expect(sensPassage(allerSimple[i])).toBe(SENS_ALLER);
+      expect(sensPassage(allerSimple[i])).not.toBe(SENS_RETOUR);
     }
     // Aucun passage retour ajouté.
-    expect(
-      allerSimple.every((r) => sensPassage(r) === SENS_ALLER),
-    ).toBe(true);
+    expect(allerSimple.every((r) => sensPassage(r) === SENS_ALLER)).toBe(true);
   });
 });

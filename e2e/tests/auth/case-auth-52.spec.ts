@@ -11,12 +11,9 @@
  * - `POST /api/auth/deconnexion` ← SRV-CTL-001 + `Clear-Site-Data: "cache"`
  * - précache coquille `workbox-precache*` (ADR-006)
  */
-import {
-  expect,
-  test,
-  type BrowserContext,
-  type Page,
-} from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+
+import { supprimerComptesTest } from "../_helpers/e2e-db.helper.js";
 
 /** Données CASE. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -173,28 +170,32 @@ async function inspecterStockages(page: Page): Promise<EtatStockages> {
  * (précache coquille compris).
  */
 async function cachesContiennentDonneesCompte(page: Page): Promise<boolean> {
-  return page.evaluate(async (marqueurs) => {
-    for (const nom of await caches.keys()) {
-      const cache = await caches.open(nom);
-      for (const requete of await cache.keys()) {
-        const reponse = await cache.match(requete);
-        const texte = (await reponse?.text()) ?? "";
-        const url = requete.url;
-        for (const marqueur of marqueurs) {
-          if (texte.includes(marqueur) || url.includes(marqueur)) {
-            return true;
+  return page.evaluate(
+    async (marqueurs) => {
+      for (const nom of await caches.keys()) {
+        const cache = await caches.open(nom);
+        for (const requete of await cache.keys()) {
+          const reponse = await cache.match(requete);
+          const texte = (await reponse?.text()) ?? "";
+          const url = requete.url;
+          for (const marqueur of marqueurs) {
+            if (texte.includes(marqueur) || url.includes(marqueur)) {
+              return true;
+            }
           }
         }
       }
-    }
-    return false;
-  }, [...MARQUEURS_COMPTE]);
+      return false;
+    },
+    [...MARQUEURS_COMPTE],
+  );
 }
 
 async function preparerCompteConnecte(
   context: BrowserContext,
   page: Page,
 ): Promise<void> {
+  await supprimerComptesTest([IDENTIFIANT]);
   await page.goto("/", { waitUntil: "networkidle" });
 
   const inscription = await context.request.post(CHEMIN_INSCRIPTION, {
@@ -272,13 +273,17 @@ test.describe("CASE-AUTH-52 — déconnexion sans donnée dans le navigateur", (
       { timeout: 30_000 },
     );
 
+    const attenteLoadConnexion = page.waitForEvent("load", { timeout: 30_000 });
+
     await page
       .getByRole("button", { name: /se déconnecter|déconnexion/i })
       .click();
     await attenteDeconnexion;
+    await attenteLoadConnexion;
 
     // Et — écran de connexion affiché avant inspection
     await expect(page).toHaveURL(new RegExp(`${CHEMIN_CONNEXION_UI}`));
+    await page.waitForLoadState("networkidle");
 
     // Alors — les cinq témoins ont disparu ; stockages / caches hors coquille vides
     await expect

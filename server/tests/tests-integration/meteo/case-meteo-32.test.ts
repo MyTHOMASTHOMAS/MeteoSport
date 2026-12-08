@@ -32,8 +32,13 @@ import { creerServiceCollecteMeteo } from "../../../src/services/meteo/weather-c
 import { creerServiceLectureMeteo } from "../../../src/services/meteo/weather-read.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -47,13 +52,6 @@ const ID_SOURCE = "src-previsions-meteo32";
 const HEURE_DEPART = `${JOUR}T08:10:00.000${FUSEAU}`;
 const PREPARATION_ISO = `${JOUR}T07:30:00.000${FUSEAU}`;
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
 type SourceSimulee = SourceExterne & {
@@ -61,17 +59,10 @@ type SourceSimulee = SourceExterne & {
   payload: unknown;
   dateMaj: string;
   dateReception: string;
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
-  collecter: (secteur: {
-    zoneId?: string;
-    id?: string;
-  }) => Promise<unknown>;
+  collecter: (secteur: { zoneId?: string; id?: string }) => Promise<unknown>;
 };
 
 type PrevisionHoraire = {
@@ -325,7 +316,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 function construireHorairesCollecte(
@@ -366,25 +357,29 @@ function creerSourceSimulee(): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone inconnue ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        });
+        return Promise.reject<never>(
+          Object.assign(new Error(`zone inconnue ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
-      return Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: parZone,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: parZone,
+          }),
         }),
-      });
+      );
     },
   };
   return source;
@@ -425,6 +420,10 @@ async function demarrerServices(): Promise<ContexteServices> {
 
   const dependances = creerDependancesTest({
     horloge,
+    // Seules les zones du découpage courant sont collectées.
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE, emprise: [55.2, -21.2, 55.5, -21.0] },
+    ]),
     registreSources: [source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
@@ -435,7 +434,7 @@ async function demarrerServices(): Promise<ContexteServices> {
         typesDonnees: Object.freeze(["previsions"]),
       }),
     }),
-  }) as Record<string, unknown> & { accesBdd: AccesBdd };
+  }) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   await reinitialiserBaseTest(dependances.accesBdd);
 
@@ -447,18 +446,20 @@ async function demarrerServices(): Promise<ContexteServices> {
     journaliseur: dependances.journaliseur,
   };
 
-  const serviceCollecte = creerServiceCollecteMeteo(depsCollecte);
+  const serviceCollecte = creerServiceCollecteMeteo(
+    depsCollecte as unknown as Parameters<typeof creerServiceCollecteMeteo>[0],
+  );
   const serviceEvaluation = creerServiceEvaluationItineraire({
     ...depsCollecte,
     horloge,
-  });
+  } as unknown as Parameters<typeof creerServiceEvaluationItineraire>[0]);
   const serviceLecture = creerServiceLectureMeteo({
     ...depsCollecte,
     horloge,
   });
 
   const collecterMaintenant = async (): Promise<void> => {
-    const svc = serviceCollecte as {
+    const svc = serviceCollecte as unknown as {
       collecterMaintenant?: () => Promise<void>;
       collecter?: () => Promise<void>;
       collecterZone?: (z: string) => Promise<void>;
@@ -586,9 +587,8 @@ function mesuresPassage(passage: unknown): {
 } {
   const o = commeObjet(passage);
   const source =
-    commeObjet(
-      champMesure(o, ["mesures", "prevision", "meteo", "valeurs"]),
-    ) ?? o;
+    commeObjet(champMesure(o, ["mesures", "prevision", "meteo", "valeurs"])) ??
+    o;
   return {
     temperatureC: nombre(
       champMesure(source, ["temperatureC", "temperature", "tempC"]),
@@ -608,19 +608,14 @@ function mesuresPassage(passage: unknown): {
 function dateMajPassage(passage: unknown): string | null {
   const o = commeObjet(passage);
   return chaine(
-    champMesure(o, [
-      "dateMiseAJour",
-      "miseAJour",
-      "updatedAt",
-      "dateMaj",
-    ]),
+    champMesure(o, ["dateMiseAJour", "miseAJour", "updatedAt", "dateMaj"]),
   );
 }
 
 function estObservation(passage: unknown): boolean {
   const o = commeObjet(passage);
   if (!o) return false;
-  const nature = String(
+  const nature = enTexte(
     o.nature ?? o.typeDonnee ?? o.genre ?? o.presentation ?? "",
   ).toLowerCase();
   if (nature.includes("observation") || nature.includes("mesure")) {
@@ -629,7 +624,7 @@ function estObservation(passage: unknown): boolean {
   if (o.estObservation === true || o.observation === true) return true;
   const meteo = commeObjet(champMesure(o, ["meteo", "prevision"]));
   if (meteo) {
-    const n = String(meteo.nature ?? meteo.type ?? "").toLowerCase();
+    const n = enTexte(meteo.nature ?? meteo.type ?? "").toLowerCase();
     if (n.includes("observation")) return true;
   }
   return false;
@@ -639,7 +634,7 @@ function estIndisponible(passage: unknown): boolean {
   const o = commeObjet(passage);
   if (!o) return true;
   if (o.indisponible === true) return true;
-  const statut = String(
+  const statut = enTexte(
     o.statut ?? o.motif ?? o.code ?? o.raison ?? "",
   ).toLowerCase();
   if (statut.includes("indisponible") || statut.includes("perime")) {
@@ -664,13 +659,7 @@ function heuresDebutFin(passage: unknown): {
       ]),
     ),
     fin: chaine(
-      champMesure(o, [
-        "heurePassageFin",
-        "finIso",
-        "au",
-        "heureFin",
-        "fin",
-      ]),
+      champMesure(o, ["heurePassageFin", "finIso", "au", "heureFin", "fin"]),
     ),
   };
 }
@@ -699,7 +688,7 @@ function listeJoursVue(vue: unknown): unknown[] {
 
 function dateJour(jour: unknown): string {
   const o = commeObjet(jour);
-  if (!o) return String(jour ?? "");
+  if (!o) return enTexte(jour ?? "");
   const d = o.date ?? o.jour ?? o.dateLocale ?? o.jourLocal;
   return typeof d === "string" ? d.slice(0, 10) : "";
 }
@@ -707,16 +696,14 @@ function dateJour(jour: unknown): string {
 function heuresDuJour(jour: unknown): unknown[] {
   const o = commeObjet(jour);
   if (!o) return [];
-  const heures =
-    o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
+  const heures = o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
   return Array.isArray(heures) ? heures : [];
 }
 
 function heureLocaleCreneau(creneauVue: unknown): number | null {
   const o = commeObjet(creneauVue);
   if (!o) return null;
-  const brut =
-    o.heureLocale ?? o.heure ?? o.creneau ?? o.debutIso ?? o.debut;
+  const brut = o.heureLocale ?? o.heure ?? o.creneau ?? o.debutIso ?? o.debut;
   if (typeof brut === "number" && brut >= 0 && brut <= 23) return brut;
   if (typeof brut === "string") {
     if (/^\d{4}-\d{2}-\d{2}T/.test(brut)) {
@@ -761,9 +748,7 @@ function assertTroncon(
       expect(instantEquivalent(maj!, attente.dateMiseAJour)).toBe(true);
     }
   } else {
-    expect(estIndisponible(passage), `${horloge}/${id} disponible`).toBe(
-      false,
-    );
+    expect(estIndisponible(passage), `${horloge}/${id} disponible`).toBe(false);
     const m = mesuresPassage(passage);
     expect(m.temperatureC, `${horloge}/${id} temp`).toBe(attente.temperatureC);
     expect(m.pluieMm, `${horloge}/${id} autres mesures`).not.toBeNull();
@@ -788,7 +773,7 @@ function assertTroncon(
 describe("CASE-METEO-32 — départ passé, dernière prévision à jour", () => {
   let ctx: ContexteServices | undefined;
 
-  afterEach(async () => {
+  afterEach(() => {
     ctx = undefined;
   });
 
@@ -843,7 +828,7 @@ describe("CASE-METEO-32 — départ passé, dernière prévision à jour", () =>
         const passage = passages.find((p) => idTroncon(p) === id);
         expect(passage, `${id} présent @ ${attente.horloge}`).toBeDefined();
 
-        const heures = heuresDebutFin(passage!);
+        const heures = heuresDebutFin(passage);
         if (heures.debut !== null) {
           expect(instantEquivalent(heures.debut, passageAttendu.debutIso)).toBe(
             true,
@@ -856,7 +841,7 @@ describe("CASE-METEO-32 — départ passé, dernière prévision à jour", () =>
         }
 
         const attTroncon = attente.troncons[id]!;
-        assertTroncon(passage!, id, attTroncon, attente.horloge);
+        assertTroncon(passage, id, attTroncon, attente.horloge);
         if (!attTroncon.indisponible) avecMeteo += 1;
       }
       expect(avecMeteo, `nb météo @ ${attente.horloge}`).toBe(
@@ -874,9 +859,9 @@ describe("CASE-METEO-32 — départ passé, dernière prévision à jour", () =>
       if (attente.horloge === "13:01") {
         const t1 = passages.find((p) => idTroncon(p) === "T1")!;
         expect(mesuresPassage(t1).temperatureC).toBeNull();
-        expect(
-          instantEquivalent(dateMajPassage(t1)!, majIso("07:00")),
-        ).toBe(true);
+        expect(instantEquivalent(dateMajPassage(t1)!, majIso("07:00"))).toBe(
+          true,
+        );
       }
 
       // À 13h00 : T1 encore à jour (limite 6 h incluse).
@@ -911,16 +896,16 @@ describe("CASE-METEO-32 — départ passé, dernière prévision à jour", () =>
     const evalRemplacement = await evaluerItineraire(itineraire);
     const pRemp = listePassages(evalRemplacement);
     expect(
-      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T2")!).temperatureC,
+      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T2")).temperatureC,
     ).toBe(29);
     expect(
-      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T2")!).temperatureC,
+      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T2")).temperatureC,
     ).not.toBe(19);
     expect(
-      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T3")!).temperatureC,
+      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T3")).temperatureC,
     ).toBe(30);
     expect(
-      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T3")!).temperatureC,
+      mesuresPassage(pRemp.find((p) => idTroncon(p) === "T3")).temperatureC,
     ).not.toBe(20);
   });
 });

@@ -18,6 +18,12 @@ import { VERSION_POLITIQUE_EN_VIGUEUR } from "@meteosport/shared/constants/role.
 import { RegistrationForm } from "../../../src/components/features/auth/registration-form.js";
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import {
+  creerConsentement,
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
 
 /** Données CASE-AUTH-31. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -81,14 +87,13 @@ function caseAcceptationCgu(): HTMLElement {
   const caseCoche =
     screen.queryByRole("checkbox", {
       name: /accepte.*(cgu|conditions)|conditions d'utilisation/i,
-    }) ??
-    screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
+    }) ?? screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
   expect(caseCoche, "case acceptation CGU attendue").toBeTruthy();
   return caseCoche!;
 }
 
 function choixConsentement(): HTMLInputElement[] {
-  const radios = screen.queryAllByRole("radio") as HTMLInputElement[];
+  const radios = screen.queryAllByRole<HTMLInputElement>("radio");
   expect(
     radios,
     "les deux choix de consentement (accepter / refuser) sont attendus",
@@ -139,8 +144,7 @@ function assertPolitiqueEtPasCgu(conteneur: HTMLElement): void {
   const titrePolitique =
     within(conteneur).queryByRole("heading", {
       name: /politique de confidentialité/i,
-    }) ??
-    within(conteneur).queryByText(/politique de confidentialité/i);
+    }) ?? within(conteneur).queryByText(/politique de confidentialité/i);
   expect(titrePolitique, "document affiché = politique").toBeTruthy();
 
   expect(
@@ -173,7 +177,7 @@ function assertVersionSharedAffichee(conteneur: HTMLElement): void {
  */
 function installerFetchCompteConnecte(): typeof fetch {
   const fetchOriginal = globalThis.fetch;
-  globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+  globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
     const url =
       typeof entree === "string"
         ? entree
@@ -181,41 +185,28 @@ function installerFetchCompteConnecte(): typeof fetch {
           ? entree.href
           : entree.url;
 
-    if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-      return new Response(
-        JSON.stringify({
-          connecte: true,
-          identifiant: IDENTIFIANT,
-          roles: Object.freeze(["utilisateur"]),
-        }),
-        {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        },
-      );
+    const json = (corps: unknown): Response =>
+      new Response(JSON.stringify(corps), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    if (url.includes("/api/session")) {
+      return Promise.resolve(json(creerSessionOuverte(IDENTIFIANT)));
+    }
+    if (url.includes("/api/moi/profil")) {
+      return Promise.resolve(json(creerProfil({ consentementActif: false })));
+    }
+    if (url.includes("/api/moi/consentement")) {
+      return Promise.resolve(json(creerConsentement("non_accorde")));
     }
 
-    if (url.includes("/api/moi/")) {
-      return new Response(
-        JSON.stringify({
-          consentement: false,
-          age: null,
-          poids: null,
-          taille: null,
-          vma: null,
-        }),
-        {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        },
-      );
-    }
-
-    return new Response(JSON.stringify({}), {
-      status: 200,
-      headers: { "content-type": "application/json" },
-    });
-  }) as typeof fetch;
+    return Promise.resolve(
+      new Response(JSON.stringify({}), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+  });
   return fetchOriginal;
 }
 
@@ -285,8 +276,7 @@ describe("CASE-AUTH-31 — politique consultable inscription et compte", () => {
     const boutonPrecedentVersCgu =
       screen.queryByRole("button", {
         name: /précédent|étape précédente|âge et conditions|cgu/i,
-      }) ??
-      screen.queryByRole("button", { name: /^←/ });
+      }) ?? screen.queryByRole("button", { name: /^←/ });
     expect(
       boutonPrecedentVersCgu,
       "contrôle de retour à l'étape CGU attendu",
@@ -322,7 +312,7 @@ describe("CASE-AUTH-31 — politique consultable inscription et compte", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
     render(<ProfilePage />);
 

@@ -16,6 +16,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /**
  * Horloge CASE : 15/01/2027 à 10h00 heure de La Réunion (UTC+4), fixe
@@ -68,18 +69,11 @@ const ENTETES_VARIABLES = Object.freeze(
   ]),
 );
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 type ReponseHttp = {
@@ -215,10 +209,8 @@ async function lireParametreNumerique(
           ? brut
           : typeof brut === "string"
             ? Number(brut)
-            : typeof brut === "object" &&
-                brut !== null &&
-                "valeur" in (brut as object)
-              ? Number((brut as { valeur: unknown }).valeur)
+            : typeof brut === "object" && brut !== null && "valeur" in brut
+              ? Number(brut.valeur)
               : Number.NaN;
       if (Number.isFinite(nombre)) {
         return nombre;
@@ -257,10 +249,10 @@ describe("CASE-AUTH-10 — même message pour trois causes de refus", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_REUNION_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
-      dependances as { serviceParametres?: ServiceParametresTest }
+      dependances as unknown as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
 
     const application = creerApplication(dependances);
@@ -290,6 +282,7 @@ describe("CASE-AUTH-10 — même message pour trois causes de refus", () => {
       serviceParametres,
       accesBdd,
       Object.freeze([
+        "AUTH.seuil_echecs_connexion",
         "seuil_echecs_connexion",
         "auth.seuil_echecs",
         "connexion.seuil_echecs",
@@ -300,6 +293,7 @@ describe("CASE-AUTH-10 — même message pour trois causes de refus", () => {
       serviceParametres,
       accesBdd,
       Object.freeze([
+        "AUTH.duree_blocage_min",
         "duree_blocage_minutes",
         "auth.duree_blocage_minutes",
         "connexion.duree_blocage_minutes",

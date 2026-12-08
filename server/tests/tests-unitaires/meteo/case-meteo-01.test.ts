@@ -65,8 +65,6 @@ const CHAMPS_FICHE = Object.freeze([
   "couvertureLaReunion",
 ] as const);
 
-type ChampFiche = (typeof CHAMPS_FICHE)[number];
-
 type CouvertureLaReunion = {
   readonly couverte: boolean | "" | "oui" | "non";
   readonly verification: string;
@@ -137,12 +135,12 @@ function ficheT2Complete(): FicheMutable {
 const SOURCES_APPELLEES_TEST: readonly SourceAppelee[] = gelerProfond([
   { id: ID_T1, mention: MENTION_T1 },
   { id: ID_T2, mention: MENTION_AUCUNE },
-]) as readonly SourceAppelee[];
+]);
 
 const CATALOGUE_TEST_CORRECT: readonly FicheSourceCatalogue[] = gelerProfond([
   ficheT1Complete(),
   ficheT2Complete(),
-]) as readonly FicheSourceCatalogue[];
+]);
 
 type ErreurCopie = {
   readonly n: number;
@@ -156,7 +154,7 @@ type ErreurCopie = {
  * Gardées seulement dans le test.
  */
 const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 1,
     source: ID_T1,
     libelle: "le producteur est vide",
@@ -167,7 +165,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 2,
     source: ID_T1,
     libelle: "les données fournies sont vides",
@@ -178,7 +176,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 3,
     source: ID_T1,
     libelle: "la fréquence de mise à jour est vide",
@@ -189,7 +187,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 4,
     source: ID_T1,
     libelle: "les quotas sont vides",
@@ -200,7 +198,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 5,
     source: ID_T1,
     libelle: "les conditions d'utilisation sont vides",
@@ -211,7 +209,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 6,
     source: ID_T1,
     libelle: "la mention à afficher est vide",
@@ -222,7 +220,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 7,
     source: ID_T1,
     libelle: "la justification de la fiabilité est vide",
@@ -233,7 +231,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 8,
     source: ID_T1,
     libelle: "la couverture de La Réunion est vide",
@@ -244,7 +242,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 9,
     source: ID_T1,
     libelle: "la justification de la fiabilité vaut « à définir »",
@@ -255,7 +253,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 10,
     source: ID_T1,
     libelle: "la fiche indique que La Réunion n'est pas couverte",
@@ -269,7 +267,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 11,
     source: ID_T1,
     libelle: "La Réunion est indiquée comme couverte, sans dire comment",
@@ -280,7 +278,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 12,
     source: ID_T1,
     libelle: "la mention de la fiche est « Données T2 »",
@@ -291,7 +289,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 13,
     source: ID_T1,
     libelle: "la source a deux fiches",
@@ -301,17 +299,16 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return copie;
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 14,
     source: ID_T2,
     libelle: "la source n'a pas de fiche",
     appliquer: (fiches) => fiches.filter((f) => f.id !== ID_T2),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 15,
     source: ID_T2,
-    libelle:
-      "aucun quota quotidien publié ni plafond fixé par l'équipe",
+    libelle: "aucun quota quotidien publié ni plafond fixé par l'équipe",
     appliquer: (fiches) => {
       const copie = structuredClone(fiches);
       const cible = copie.find((f) => f.id === ID_T2)!;
@@ -356,9 +353,7 @@ function extraireErreurs(
     readonly refuses?: readonly DetailErreurCatalogue[];
     readonly detailsRefus?: readonly DetailErreurCatalogue[];
   };
-  return Object.freeze([
-    ...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? []),
-  ]);
+  return Object.freeze([...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? [])]);
 }
 
 function idErreur(detail: DetailErreurCatalogue): string | undefined {
@@ -400,7 +395,7 @@ describe("CASE-METEO-01 — fiche complète et couverture La Réunion", () => {
     const resultatOk = controlerCatalogueSources(
       SOURCES_APPELLEES_TEST,
       CATALOGUE_TEST_CORRECT,
-    ) as ResultatControleCatalogueSources;
+    );
 
     expect(estAccepte(resultatOk)).toBe(true);
     expect(extraireErreurs(resultatOk).length).toBe(0);
@@ -419,7 +414,7 @@ describe("CASE-METEO-01 — fiche complète et couverture La Réunion", () => {
       const resultat = controlerCatalogueSources(
         SOURCES_APPELLEES_TEST,
         fichesIncorrectes,
-      ) as ResultatControleCatalogueSources;
+      );
 
       expect(
         estAccepte(resultat),
@@ -454,7 +449,7 @@ describe("CASE-METEO-01 — fiche complète et couverture La Réunion", () => {
 
   it("test_CASE_METEO_01_sources_appelees_non_vides_dans_l_application", () => {
     // Garde-fou revue : sources et mentions lues dans l'application (non recopiées).
-    const liste = sourcesAppellees as readonly SourceAppelee[];
+    const liste = sourcesAppellees;
     expect(
       Array.isArray(liste) ? liste.length : 0,
       "le catalogue applicatif des sources appelées ne doit pas être vide (N > 0)",

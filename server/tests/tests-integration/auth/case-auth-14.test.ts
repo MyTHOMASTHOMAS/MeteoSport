@@ -26,6 +26,7 @@ import { alignerExpirationSessions } from "../../helpers/aligner-expiration-sess
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Dernière activité A et B (Données CASE). */
 const INSTANT_CONNEXION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -64,20 +65,13 @@ const MARQUEURS_SARAH = Object.freeze([
   String(VMA_SARAH),
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
-  ecrire?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
-  definir?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
+  ecrire?: (cle: string, valeur: unknown) => unknown;
+  definir?: (cle: string, valeur: unknown) => unknown;
 };
 
 function estConnecte(corps: unknown): boolean {
@@ -220,6 +214,7 @@ async function lireDureeInactiviteMs(
   dependances: Record<string, unknown>,
 ): Promise<number> {
   const cles = Object.freeze([
+    "AUTH.duree_inactivite_session_j",
     "duree_inactivite_session_jours",
     "session.duree_inactivite_jours",
     "auth.duree_inactivite_jours",
@@ -231,8 +226,10 @@ async function lireDureeInactiviteMs(
   const candidats: unknown[] = [
     dependances.dureeInactiviteSessionMs,
     dependances.dureeInactiviteSessionJours,
-    (dependances.configSession as { dureeInactiviteJours?: unknown } | undefined)
-      ?.dureeInactiviteJours,
+    (
+      dependances.configSession as
+        { dureeInactiviteJours?: unknown } | undefined
+    )?.dureeInactiviteJours,
     (dependances.configSession as { maxAgeMs?: unknown } | undefined)?.maxAgeMs,
   ];
 
@@ -262,8 +259,8 @@ async function lireDureeInactiviteMs(
       continue;
     }
     const objet =
-      typeof brut === "object" && brut !== null && "valeur" in (brut as object)
-        ? (brut as { valeur: unknown }).valeur
+      typeof brut === "object" && brut !== null && "valeur" in brut
+        ? brut.valeur
         : brut;
     const nombre =
       typeof objet === "number"
@@ -304,18 +301,17 @@ describe("CASE-AUTH-14 — session expirée refusée sans donnée autre compte",
       maintenant: () => new Date(instantCourant.getTime()),
     };
 
-    dependances = (await creerDependancesTest({
+    dependances = creerDependancesTest({
       horloge,
       dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
       configSession: Object.freeze({
         dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
       }),
-    })) as Record<string, unknown>;
+    }) as unknown as Record<string, unknown>;
 
     accesBdd = dependances.accesBdd as AccesBdd;
     serviceParametres = dependances.serviceParametres as
-      | ServiceParametresTest
-      | undefined;
+      ServiceParametresTest | undefined;
 
     // Fixe aussi via le service de paramètres si exposé
     const ecrivain = serviceParametres?.ecrire ?? serviceParametres?.definir;
@@ -327,7 +323,9 @@ describe("CASE-AUTH-14 — session expirée refusée sans donnée autre compte",
       );
     }
 
-    const application = creerApplication(dependances);
+    const application = creerApplication(
+      dependances as unknown as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -404,7 +402,8 @@ describe("CASE-AUTH-14 — session expirée refusée sans donnée autre compte",
     expect(inscriptionSarah.statut).toBeGreaterThanOrEqual(200);
     expect(inscriptionSarah.statut).toBeLessThan(300);
     expect(
-      (await putJson(clientSarahSetup, CHEMIN_PROFIL, { vma: VMA_SARAH })).statut,
+      (await putJson(clientSarahSetup, CHEMIN_PROFIL, { vma: VMA_SARAH }))
+        .statut,
     ).toBeLessThan(300);
 
     // Julien connecté sur A et B à T0 — aucune activité ensuite avant vérif

@@ -1,0 +1,16 @@
+{
+  "identifiant": "ravitaillement-eau-nourriture",
+  "version": "2026-12-03-provisoire",
+  "referencePublique": "Eau : ACSM Position Stand « Exercise and Fluid Replacement » (2007), apport de 0,4 à 0,8 L/h modulé par la chaleur ; nourriture : apport glucidique de 30 à 60 g/h en effort d'endurance (ACSM, Nutrition and Athletic Performance, 2016) ; coefficients à arrêter à la recette (R-05, SPEC-CALC-03)",
+  "dateValidationClient": "2026-12-04",
+  "eauBaseMlParKgParHeure": 7,
+  "nourritureKcalParKgParHeure": 3,
+  "pasArrondiEauL": 0.25,
+  "pasArrondiNourritureKcal": 100,
+  "coefficientsThermiquesEau": [
+    { "temperatureMinC": null, "temperatureMaxC": 20, "coefficient": 1 },
+    { "temperatureMinC": 20, "temperatureMaxC": 25, "coefficient": 1.2 },
+    { "temperatureMinC": 25, "temperatureMaxC": 30, "coefficient": 1.4 },
+    { "temperatureMinC": 30, "temperatureMaxC": null, "coefficient": 1.6 }
+  ]
+}

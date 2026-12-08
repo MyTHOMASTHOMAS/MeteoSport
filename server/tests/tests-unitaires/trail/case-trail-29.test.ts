@@ -33,6 +33,7 @@ import {
   choisirTrajetConseille,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -76,7 +77,7 @@ function iso(h: number, m: number): string {
 }
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const ESSAIS: readonly Essai[] = Object.freeze([
@@ -333,29 +334,21 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireTrajetConseille(
   resultat: ResultatTrajetConseille,
 ): Record<string, unknown> | null {
   const r = resultat as Record<string, unknown>;
-  const c =
-    r.trajetConseille ??
-    r.trajet_conseille ??
-    (r.trajet as Record<string, unknown> | undefined);
+  const c = r.trajetConseille ?? r.trajet_conseille ?? r.trajet;
   if (c == null) return null;
   if (typeof c !== "object") return null;
   return c as Record<string, unknown>;
 }
 
 function estRocheEcrite(trajet: Record<string, unknown>): boolean {
-  const id = String(
-    trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "",
-  );
+  const id = enTexte(trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? "");
   if (id === ID_PARCOURS_RE) return true;
   const texte = normaliser(texteAgrege(trajet));
   return (
@@ -374,7 +367,7 @@ function analyserMessage(resultat: ResultatTrajetConseille): {
   aucunCandidat: boolean;
 } {
   const r = resultat as Record<string, unknown>;
-  const typeMsg = String(
+  const typeMsg = enTexte(
     r.typeMessage ??
       r.messageType ??
       r.issue ??
@@ -422,15 +415,15 @@ function idsSentiersTrajet(trajet: Record<string, unknown>): string[] {
     trajet.sentiers ??
     []) as Record<string, unknown>[];
   return passages.map((p) =>
-    String(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
+    enTexte(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
   );
 }
 
 describe("CASE-TRAIL-29 — sentier désactivé hors panel, message", () => {
   it("test_CASE_TRAIL_29_sentier_desactive_hors_panel_message", () => {
     expect(DENIVELE_ACCEPTE).toBeGreaterThanOrEqual(500);
-    expect(SENTIERS[ID_P1]!.dansPanelPilote).toBe(true);
-    expect(SENTIERS[ID_H1]!.dansPanelPilote).toBe(false);
+    expect(SENTIERS[ID_P1].dansPanelPilote).toBe(true);
+    expect(SENTIERS[ID_H1].dansPanelPilote).toBe(false);
 
     for (const essai of ESSAIS) {
       const contexte = construireContexte(essai);
@@ -438,9 +431,7 @@ describe("CASE-TRAIL-29 — sentier désactivé hors panel, message", () => {
         ...(contexte.trajetChoisi.sentierIds as readonly string[]),
       ];
 
-      const resultat = choisirTrajetConseille(
-        contexte,
-      ) as ResultatTrajetConseille;
+      const resultat = choisirTrajetConseille(contexte);
 
       const conseille = extraireTrajetConseille(resultat);
       const messages = analyserMessage(resultat);
@@ -478,17 +469,16 @@ describe("CASE-TRAIL-29 — sentier désactivé hors panel, message", () => {
       // Trajet choisi inchangé (sentiers et ordre)
       const choisiApres =
         ((resultat as Record<string, unknown>).trajetChoisi as
-          | Record<string, unknown>
-          | undefined) ?? contexte.trajetChoisi;
+          Record<string, unknown> | undefined) ?? contexte.trajetChoisi;
       expect(
-        idsSentiersTrajet(choisiApres as Record<string, unknown>),
+        idsSentiersTrajet(choisiApres),
         `essai ${essai.n} : trajet choisi non modifié`,
       ).toEqual(idsAvant);
 
       for (const s of essai.sentiersTrajet) {
         if (s.etat === ETAT_SENTIER_FERME) {
           expect(
-            idsSentiersTrajet(choisiApres as Record<string, unknown>),
+            idsSentiersTrajet(choisiApres),
             `essai ${essai.n} : sentier fermé ${s.id} conservé`,
           ).toContain(s.id);
         }

@@ -20,10 +20,7 @@ import { describe, expect, it } from "vitest";
 
 import { schemaCritereSentier } from "../../../src/config/rule-tables.config.js";
 import { evaluerRegles } from "../../../src/domain/rules/index.js";
-import {
-  evaluerEtatSentier,
-  type ResultatEtatSentier,
-} from "../../../src/domain/trail/index.js";
+import { evaluerEtatSentier } from "../../../src/domain/trail/index.js";
 
 /** Sentier pilote — Données CASE. */
 const ID_S1 = "S1";
@@ -121,7 +118,7 @@ function lireStatutValidation(c: CritereConsulte): string | undefined {
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
   if (Array.isArray(brut)) {
-    return Object.freeze([...brut] as IssueLue[]);
+    return Object.freeze([...(brut as readonly IssueLue[])]);
   }
   if (brut !== null && typeof brut === "object") {
     const obj = brut as ResultatEvaluation;
@@ -206,9 +203,9 @@ describe("CASE-REF-30 — critère non validé à la recette inactif en service"
     const issueBrouillon = issues.find((i) => idIssue(i) === ID_C_BROUILLON);
     if (issueBrouillon !== undefined) {
       // S'il apparaît, il ne doit pas compter comme déclenchement actif.
-      expect(issueBrouillon.ignoree === true || issueBrouillon.active === false).toBe(
-        true,
-      );
+      expect(
+        issueBrouillon.ignoree === true || issueBrouillon.active === false,
+      ).toBe(true);
       expect(issueDe(issueBrouillon)).not.toBe("declenchee");
     }
 
@@ -236,7 +233,7 @@ describe("CASE-REF-30 — critère non validé à la recette inactif en service"
         criteresActifs: actifs,
         instant: new Date("2027-01-15T06:00:00.000Z"),
       }),
-    ) as ResultatEtatSentier;
+    );
 
     expect(etat.estDesactive).toBe(false);
   });

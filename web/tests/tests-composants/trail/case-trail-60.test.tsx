@@ -43,6 +43,10 @@ import {
 
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { trailSearchStore } from "../../../src/stores/trail-search.store.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const LARGEUR_MOBILE_PX = 360;
@@ -72,7 +76,7 @@ type Essai = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const ESSAIS: readonly Essai[] = Object.freeze([
@@ -138,86 +142,46 @@ function motifVerdict(verdict: Verdict): RegExp {
 }
 
 /** Réponse serveur simulée — Données / Gherkin (un essai). */
+/** Réponse simulée d'un essai — conforme au contrat. */
 function corpsEssai(essai: Essai): unknown {
-  const trajetChoisi = gelerProfond({
-    id: "trajet-choisi-lpm",
-    type: TYPE_TRAJET_CHOISI,
-    nom: NOM_LPM,
-    parcoursId: "la-possession-mafate",
-    passages: gelerProfond([
-      gelerProfond({
-        sentierId: ID_S2,
-        nom: ID_S2,
-        etat: essai.sentierDesactive
-          ? ETAT_SENTIER_FERME
-          : ETAT_SENTIER_OUVERT,
-        etatAffiche: essai.sentierDesactive ? "fermé" : "ouvert",
-        desactive: essai.sentierDesactive,
-      }),
-    ]),
-    verdict: essai.verdictChoisi,
-    resultats: gelerProfond({
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
+      type: TYPE_TRAJET_CHOISI,
+      sentiers: [
+        {
+          id: ID_S2,
+          nom: NOM_LPM,
+          estPilote: true,
+          etat: essai.sentierDesactive
+            ? ETAT_SENTIER_FERME
+            : ETAT_SENTIER_OUVERT,
+          libelleEtat: essai.sentierDesactive ? "fermé" : "ouvert",
+        },
+      ],
       verdict: essai.verdictChoisi,
-      alertePrioritaire: null,
     }),
-  });
-
-  const trajetConseille =
-    essai.verdictConseille == null
-      ? null
-      : gelerProfond({
-          id: "trajet-conseille-re",
-          type: TYPE_TRAJET_CONSEILLE,
-          nom: NOM_ROCHE,
-          parcoursId: "roche-ecrite",
-          passages: gelerProfond([
-            gelerProfond({
-              sentierId: ID_S4,
-              nom: ID_S4,
-              etat: ETAT_SENTIER_OUVERT,
-              etatAffiche: "ouvert",
-              desactive: false,
-            }),
-          ]),
-          verdict: essai.verdictConseille,
-          resultats: gelerProfond({
+    trajetConseille:
+      essai.verdictConseille == null
+        ? null
+        : creerTrajet({
+            type: TYPE_TRAJET_CONSEILLE,
+            sentiers: [
+              {
+                id: ID_S4,
+                nom: NOM_ROCHE,
+                estPilote: true,
+                etat: ETAT_SENTIER_OUVERT,
+                libelleEtat: "ouvert",
+              },
+            ],
             verdict: essai.verdictConseille,
-            alertePrioritaire: null,
           }),
-        });
-
-  return gelerProfond({
-    trajetChoisi,
-    trajetConseille,
-    resultats: gelerProfond({
-      verdict: essai.verdictChoisi,
-      alertePrioritaire: null,
-    }),
-    // Aucune alerte prioritaire — Données CASE
-    alertes: gelerProfond([]),
   });
 }
 
 /** Détail conseillé (second appel éventuel) — même verdict. */
-function corpsDetailConseille(verdict: Verdict): unknown {
-  return gelerProfond({
-    trajetConseille: gelerProfond({
-      id: "trajet-conseille-re-detail",
-      type: TYPE_TRAJET_CONSEILLE,
-      nom: NOM_ROCHE,
-      parcoursId: "roche-ecrite",
-      passages: gelerProfond([
-        gelerProfond({
-          sentierId: ID_S4,
-          nom: ID_S4,
-          etat: ETAT_SENTIER_OUVERT,
-        }),
-      ]),
-      verdict,
-      resultats: gelerProfond({ verdict, alertePrioritaire: null }),
-    }),
-    resultats: gelerProfond({ verdict, alertePrioritaire: null }),
-  });
+function corpsDetailConseille(): unknown {
+  return corpsEssai(essaiCourant);
 }
 
 let essaiCourant: Essai = ESSAIS[0]!;
@@ -225,19 +189,16 @@ let essaiCourant: Essai = ESSAIS[0]!;
 function installerFetch(): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL) => {
+    vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (url.includes(CHEMIN_CONSEILLE)) {
         expect(essaiCourant.verdictConseille).not.toBeNull();
-        return reponseJson(
-          corpsDetailConseille(essaiCourant.verdictConseille!),
-          200,
-        );
+        return Promise.resolve(reponseJson(corpsDetailConseille(), 200));
       }
       if (url.includes(CHEMIN_RECHERCHE)) {
-        return reponseJson(corpsEssai(essaiCourant), 200);
+        return Promise.resolve(reponseJson(corpsEssai(essaiCourant), 200));
       }
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }
@@ -263,25 +224,11 @@ function appliquerResultat(corps: unknown): void {
 
 function monterEcran(corps: unknown): void {
   appliquerResultat(corps);
-  render(
-    <TrailResultPage
-      resultat={corps as never}
-      reponse={corps as never}
-      trajetChoisi={
-        (corps as { trajetChoisi?: unknown }).trajetChoisi as never
-      }
-      trajetConseille={
-        (corps as { trajetConseille?: unknown }).trajetConseille as never
-      }
-    />,
-  );
+  render(<TrailResultPage resultat={corps as never} />);
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 /**
@@ -358,10 +305,7 @@ function contientVerdict(texte: string, verdict: Verdict): boolean {
   );
 }
 
-function compterOccurrencesVerdict(
-  texte: string,
-  verdict: Verdict,
-): number {
+function compterOccurrencesVerdict(texte: string, verdict: Verdict): number {
   const t = sansAccents(texte);
   if (verdict === VERDICT_A_RISQUE) {
     const m = t.match(/a\s*risque/g);
@@ -389,14 +333,17 @@ async function ouvrirDetailConseille(
     }) ??
     screen.queryByTestId("ouvrir-trajet-conseille") ??
     screen.queryByTestId("detail-trajet-conseille");
-  expect(action, "action pour ouvrir le détail du trajet conseillé").toBeTruthy();
+  expect(
+    action,
+    "action pour ouvrir le détail du trajet conseillé",
+  ).toBeTruthy();
   await user.click(action!);
 
   await waitFor(() => {
     expect(
-      screen.getByText(new RegExp(NOM_ROCHE, "i")) ??
-        screen.getByText(new RegExp(ID_S4, "i")),
-    ).toBeTruthy();
+      screen.queryAllByText(new RegExp(NOM_ROCHE, "i")).length +
+        screen.queryAllByText(new RegExp(ID_S4, "i")).length,
+    ).toBeGreaterThan(0);
   });
 
   const detail =
@@ -472,9 +419,7 @@ describe("CASE-TRAIL-60 — verdicts des deux trajets visibles", () => {
         const texteBloc = texteZone(bloc!);
         expect(
           sansAccents(texteBloc).includes("roche") ||
-            sansAccents(texteBloc).includes(
-              sansAccents(NOM_ROCHE),
-            ),
+            sansAccents(texteBloc).includes(sansAccents(NOM_ROCHE)),
           `essai ${essai.n} : « Roche Écrite » dans le bloc`,
         ).toBe(true);
         expect(
@@ -484,14 +429,16 @@ describe("CASE-TRAIL-60 — verdicts des deux trajets visibles", () => {
 
         // Les deux verdicts visibles avant tout changement d'onglet
         const texteEcran = document.body.textContent ?? "";
+        // Écran entier : les deux verdicts coexistent, on compte donc les
+        // occurrences (contientVerdict exclut « à risque » pour « favorable »).
         expect(
-          contientVerdict(texteEcran, essai.verdictChoisi),
+          compterOccurrencesVerdict(texteEcran, essai.verdictChoisi),
           `essai ${essai.n} : verdict choisi visible à l'écran`,
-        ).toBe(true);
+        ).toBeGreaterThanOrEqual(1);
         expect(
-          contientVerdict(texteEcran, essai.verdictConseille),
+          compterOccurrencesVerdict(texteEcran, essai.verdictConseille),
           `essai ${essai.n} : verdict conseillé visible à l'écran`,
-        ).toBe(true);
+        ).toBeGreaterThanOrEqual(1);
 
         // Essai 3 : même verdict deux fois (choisi + conseillé)
         if (essai.n === 3) {
@@ -504,7 +451,7 @@ describe("CASE-TRAIL-60 — verdicts des deux trajets visibles", () => {
         // Essais 1–2 : verdicts différents — chaque zone porte le sien
         if (essai.n === 1 || essai.n === 2) {
           expect(
-            contientVerdict(texteChoisi, essai.verdictConseille!),
+            contientVerdict(texteChoisi, essai.verdictConseille),
             `essai ${essai.n} : verdict conseillé absent de la zone choisi`,
           ).toBe(false);
           expect(
@@ -522,8 +469,9 @@ describe("CASE-TRAIL-60 — verdicts des deux trajets visibles", () => {
           `essai ${essai.n} : verdict Roche Écrite dans le détail`,
         ).toBe(true);
         expect(
-          within(detail).queryByText(motifVerdict(essai.verdictConseille)) ??
-            contientVerdict(texteZone(detail), essai.verdictConseille),
+          within(detail).queryAllByText(
+            motifVerdict(essai.verdictConseille),
+          )[0] ?? contientVerdict(texteZone(detail), essai.verdictConseille),
         ).toBeTruthy();
       } else {
         // Essais 4 et 5 : absence du bloc, pas seulement du verdict

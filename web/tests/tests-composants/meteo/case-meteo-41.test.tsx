@@ -28,6 +28,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WeatherTimeline } from "../../../src/components/features/meteo/weather-timeline.js";
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const LARGEUR_MOBILE = 360;
@@ -337,7 +338,9 @@ function formatHeureAffichee(iso: string): RegExp {
   const hh = m?.[1] ?? "";
   const mm = m?.[2] ?? "";
   // Ne dépend pas du fuseau machine (revue CASE) : heure locale Réunion.
-  return new RegExp(`${Number(hh)}\\s*[h:]\\s*${mm === "00" ? "00|" : `${mm}|`}${hh}:${mm}|${hh}h${mm === "00" ? "" : mm}`);
+  return new RegExp(
+    `${Number(hh)}\\s*[h:]\\s*${mm === "00" ? "00|" : `${mm}|`}${hh}:${mm}|${hh}h${mm === "00" ? "" : mm}`,
+  );
 }
 
 function formatMajAffichee(iso: string): RegExp {
@@ -353,10 +356,12 @@ function texteEcran(): string {
 
 function lignesAffichees(): HTMLElement[] {
   const parRole = screen.queryAllByRole("listitem");
-  if (parRole.length > 0) return parRole as HTMLElement[];
+  if (parRole.length > 0) return parRole;
 
-  const parTestId = screen.queryAllByTestId(/meteo-ligne|weather-line|passage/i);
-  if (parTestId.length > 0) return parTestId as HTMLElement[];
+  const parTestId = screen.queryAllByTestId(
+    /meteo-ligne|weather-line|passage/i,
+  );
+  if (parTestId.length > 0) return parTestId;
 
   const region =
     screen.queryByTestId(/weather-timeline|meteo-passages|timeline/i) ??
@@ -370,8 +375,8 @@ function lignesAffichees(): HTMLElement[] {
 
   // Repli : blocs numérotés / sentier dans le DOM.
   const candidats = Array.from(
-    document.querySelectorAll("[data-sentier], [data-sens]"),
-  ) as HTMLElement[];
+    document.querySelectorAll<HTMLElement>("[data-sentier], [data-sens]"),
+  );
   return candidats;
 }
 
@@ -398,10 +403,7 @@ async function revelerToutesLesLignes(
   }
 }
 
-function assertLigneDispo(
-  el: HTMLElement,
-  ligne: LigneMeteo,
-): void {
+function assertLigneDispo(el: HTMLElement, ligne: LigneMeteo): void {
   const texte = el.textContent ?? "";
   expect(texte.includes(ligne.sentier), `L${ligne.n} sentier`).toBe(true);
   expect(
@@ -516,23 +518,25 @@ describe("CASE-METEO-41 — météo de chaque passage affichée", () => {
     sessionStore.definirSession?.({
       connecte: true,
       identifiant: "utilisateur.meteo41@exemple.re",
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (/\/api\/session\b/.test(url)) {
-        return reponseJson({
-          connecte: true,
-          identifiant: "utilisateur.meteo41@exemple.re",
-          roles: ["utilisateur"],
-        });
+        return Promise.resolve(
+          reponseJson({
+            connecte: true,
+            identifiant: "utilisateur.meteo41@exemple.re",
+            roles: [ROLE_UTILISATEUR],
+          }),
+        );
       }
       if (/\/api\/trail\//.test(url)) {
-        return reponseJson(itineraireCourant);
+        return Promise.resolve(reponseJson(itineraireCourant));
       }
-      return reponseJson(itineraireCourant);
+      return Promise.resolve(reponseJson(itineraireCourant));
     });
   });
 
@@ -548,7 +552,7 @@ describe("CASE-METEO-41 — météo de chaque passage affichée", () => {
     await revelerToutesLesLignes(user);
 
     // --- Aller-retour : 11 lignes dans l'ordre ---
-    let lignes = lignesAffichees();
+    const lignes = lignesAffichees();
     if (lignes.length < 11) {
       // Repli texte global si le DOM n'expose pas encore 11 nœuds.
       const texte = texteEcran();

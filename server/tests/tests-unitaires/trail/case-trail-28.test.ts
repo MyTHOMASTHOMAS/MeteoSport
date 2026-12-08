@@ -34,6 +34,7 @@ import {
   choisirTrajetConseille,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -76,8 +77,7 @@ const DISTANCE_DEPART_RE_M = 30_000;
 const DISTANCE_DEPART_PN_M = 5_000;
 
 type TypeSortie =
-  | typeof TYPE_SORTIE_ALLER_SIMPLE
-  | typeof TYPE_SORTIE_ALLER_RETOUR;
+  typeof TYPE_SORTIE_ALLER_SIMPLE | typeof TYPE_SORTIE_ALLER_RETOUR;
 
 type Essai = {
   readonly n: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
@@ -86,7 +86,8 @@ type Essai = {
   readonly deniveleAccepte: number | null;
   /** `null` = non saisie. */
   readonly difficulteMaximale: string | null;
-  readonly parcoursAttendu: typeof ID_PARCOURS_RE | typeof ID_PARCOURS_PN | null;
+  readonly parcoursAttendu:
+    typeof ID_PARCOURS_RE | typeof ID_PARCOURS_PN | null;
   readonly deniveleSortieAttendu: number | null;
 };
 
@@ -95,7 +96,7 @@ function iso(h: number, m: number): string {
 }
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const ESSAIS: readonly Essai[] = Object.freeze([
@@ -301,7 +302,11 @@ function construireCandidats(typeSortie: TypeSortie) {
       passages: passagesCandidat(ID_R1, typeSortie),
       denivelePositifM: D_PLUS_RE,
       deniveleNegatifM: D_MOINS_RE,
-      deniveleSortieM: deniveleSortieCandidat(D_PLUS_RE, D_MOINS_RE, typeSortie),
+      deniveleSortieM: deniveleSortieCandidat(
+        D_PLUS_RE,
+        D_MOINS_RE,
+        typeSortie,
+      ),
       cotation: COTATION_MOYEN,
       verdict: VERDICT_FAVORABLE,
       disponible: true,
@@ -318,7 +323,11 @@ function construireCandidats(typeSortie: TypeSortie) {
       passages: passagesCandidat(ID_P1, typeSortie),
       denivelePositifM: D_PLUS_PN,
       deniveleNegatifM: D_MOINS_PN,
-      deniveleSortieM: deniveleSortieCandidat(D_PLUS_PN, D_MOINS_PN, typeSortie),
+      deniveleSortieM: deniveleSortieCandidat(
+        D_PLUS_PN,
+        D_MOINS_PN,
+        typeSortie,
+      ),
       cotation: COTATION_DIFFICILE,
       verdict: VERDICT_FAVORABLE,
       disponible: true,
@@ -400,7 +409,7 @@ function extraireTrajet(
   resultat: ResultatTrajetConseille,
 ): Record<string, unknown> | null {
   const r = resultat as Record<string, unknown>;
-  const issue = String(r.issue ?? r.statut ?? r.resultat ?? "");
+  const issue = enTexte(r.issue ?? r.statut ?? r.resultat ?? "");
   if (
     issue.includes("aucun") ||
     r.trajetConseille === null ||
@@ -426,14 +435,14 @@ function idParcours(
 ): string | null {
   if (trajet == null) return null;
   const r = resultat as Record<string, unknown>;
-  const id = String(
-    trajet.parcoursId ??
-      trajet.id ??
-      trajet.parcours ??
-      r.parcoursId ??
-      "",
+  const id = enTexte(
+    trajet.parcoursId ?? trajet.id ?? trajet.parcours ?? r.parcoursId ?? "",
   );
-  if (id === ID_PARCOURS_RE || id === ID_PARCOURS_PN || id === ID_PARCOURS_LPM) {
+  if (
+    id === ID_PARCOURS_RE ||
+    id === ID_PARCOURS_PN ||
+    id === ID_PARCOURS_LPM
+  ) {
     return id;
   }
   const texte = texteAgrege(trajet).toLowerCase();
@@ -447,7 +456,7 @@ function idParcours(
 }
 
 function typeSortieDuTrajet(trajet: Record<string, unknown>): string {
-  const brut = String(
+  const brut = enTexte(
     trajet.typeSortie ?? trajet.type ?? trajet.modeSortie ?? "",
   );
   if (
@@ -464,7 +473,7 @@ function typeSortieDuTrajet(trajet: Record<string, unknown>): string {
   }
   const passages = (trajet.passages ?? []) as Record<string, unknown>[];
   const aRetour = passages.some((p) => {
-    const s = String(p.sens ?? p.sensPassage ?? "");
+    const s = enTexte(p.sens ?? p.sensPassage ?? "");
     return s.includes("retour") || s === String(SENS_PASSAGE_RETOUR);
   });
   return aRetour ? TYPE_SORTIE_ALLER_RETOUR : TYPE_SORTIE_ALLER_SIMPLE;
@@ -499,21 +508,19 @@ describe("CASE-TRAIL-28 — trajet conseillé conforme aux filtres", () => {
 
     for (const essai of ESSAIS) {
       const contexte = construireContexte(essai);
-      const resultat = choisirTrajetConseille(
-        contexte,
-      ) as ResultatTrajetConseille;
+      const resultat = choisirTrajetConseille(contexte);
 
       const trajet = extraireTrajet(resultat);
 
       if (essai.parcoursAttendu === null) {
-        expect(
-          trajet,
-          `essai ${essai.n} : aucun trajet conseillé`,
-        ).toBeNull();
+        expect(trajet, `essai ${essai.n} : aucun trajet conseillé`).toBeNull();
         continue;
       }
 
-      expect(trajet, `essai ${essai.n} : trajet conseillé présent`).toBeTruthy();
+      expect(
+        trajet,
+        `essai ${essai.n} : trajet conseillé présent`,
+      ).toBeTruthy();
       const parcoursId = idParcours(resultat, trajet);
       expect(
         parcoursId,
@@ -537,9 +544,7 @@ describe("CASE-TRAIL-28 — trajet conseillé conforme aux filtres", () => {
 
       // Autre secteur accepté (RE / PN ≠ LPM)
       expect(parcoursId).not.toBe(ID_PARCOURS_LPM);
-      const secteur = String(
-        trajet!.secteurId ?? trajet!.secteur ?? "",
-      );
+      const secteur = enTexte(trajet!.secteurId ?? trajet!.secteur ?? "");
       if (secteur.length > 0) {
         expect(secteur).not.toBe(ID_SECTEUR_LPM);
       }

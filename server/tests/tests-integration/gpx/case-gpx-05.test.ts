@@ -24,6 +24,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant de test (aligné jeux GPX, La Réunion). */
 const INSTANT_ISO = "2027-01-15T06:00:00.000+04:00";
@@ -43,7 +44,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -91,20 +92,13 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 });
 
 /** Le Brûlé + géométrie S5 puis S7 (repères pour le fichier téléchargé). */
-const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800, alt: 200 });
-const PT_S5_M = Object.freeze({ lon: 55.4300, lat: -20.9850, alt: 250 });
-const PT_MILIEU = Object.freeze({ lon: 55.4350, lat: -20.9900, alt: 300 });
-const PT_S7_M = Object.freeze({ lon: 55.4400, lat: -20.9930, alt: 350 });
-const PT_ARRIVEE = Object.freeze({ lon: 55.4450, lat: -20.9960, alt: 400 });
+const PT_BRULE = Object.freeze({ lon: 55.425, lat: -20.98, alt: 200 });
+const PT_S5_M = Object.freeze({ lon: 55.43, lat: -20.985, alt: 250 });
+const PT_MILIEU = Object.freeze({ lon: 55.435, lat: -20.99, alt: 300 });
+const PT_S7_M = Object.freeze({ lon: 55.44, lat: -20.993, alt: 350 });
+const PT_ARRIVEE = Object.freeze({ lon: 55.445, lat: -20.996, alt: 400 });
 
 const TOLERANCE_COORD = 1e-5;
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -151,7 +145,7 @@ function lireIssue(corps: unknown): string {
   const e = corps as Record<string, unknown>;
   for (const cle of ["issue", "statut", "resultat"] as const) {
     if (typeof e[cle] === "string") {
-      return e[cle] as string;
+      return e[cle];
     }
   }
   return "";
@@ -230,7 +224,11 @@ function extraireDescriptionParcoursProche(
   }
   // Liste éventuelle
   const liste = e.parcoursProches ?? e.propositions;
-  if (Array.isArray(liste) && liste.length > 0 && typeof liste[0] === "object") {
+  if (
+    Array.isArray(liste) &&
+    liste.length > 0 &&
+    typeof liste[0] === "object"
+  ) {
     return liste[0] as Record<string, unknown>;
   }
   throw new Error("parcours proche absent de la réponse recherche");
@@ -246,7 +244,7 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);
@@ -284,6 +282,19 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
                source = EXCLUDED.source,
                maj_le = EXCLUDED.maj_le`,
         [ZONE_SECTEUR, creneau, pluieMm, SOURCE_METEO, INSTANT_ISO],
+      );
+    }
+    const finHistMs = new Date(INSTANT_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, INSTANT_ISO],
       );
     }
   }
@@ -430,10 +441,8 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
   }
 
   /** Recherche départ Le Brûlé limitée à 8 km — Données / Gherkin. */
-  async function rechercherDepuisLeBrule(
-    client: ClientTest,
-  ): Promise<unknown> {
-    const reponse = await client.fetch("/api/trail/recherche", {
+  async function rechercherDepuisLeBrule(client: ClientTest): Promise<unknown> {
+    const reponse = await client.fetch("/api/trail/suggestion", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -442,11 +451,11 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
           longitude: PT_BRULE.lon,
           libelle: "Le Brûlé",
         },
-        arrivee: null,
         heureDepart: INSTANT_ISO,
         heureModifiee: false,
         typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
-        distanceMaxKm: DISTANCE_MAX_KM,
+        mode: "distance",
+        distanceKm: DISTANCE_MAX_KM,
         deniveleAccepte: 1500,
       }),
     });
@@ -471,7 +480,7 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
     await accesBdd.query(`DELETE FROM sentier`);
     await accesBdd.query(`DELETE FROM activite`);
 
-    const reponse = await client.fetch("/api/trail/recherche", {
+    const reponse = await client.fetch("/api/trail/suggestion", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -480,11 +489,11 @@ describe("CASE-GPX-05 — parcours proche validé comme trajet choisi", () => {
           longitude: PT_BRULE.lon,
           libelle: "Le Brûlé",
         },
-        arrivee: null,
         heureDepart: INSTANT_ISO,
         heureModifiee: false,
         typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
-        distanceMaxKm: DISTANCE_MAX_KM,
+        mode: "distance",
+        distanceKm: DISTANCE_MAX_KM,
         deniveleAccepte: 1500,
       }),
     });

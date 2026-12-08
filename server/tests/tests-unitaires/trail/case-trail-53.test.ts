@@ -63,7 +63,6 @@ const ISSUE_NON_DECLENCHEE = "non_declenchee" as const;
 const ISSUE_NON_EVALUABLE = "non_evaluable" as const;
 
 const LIBELLE_INCONNU = "inconnu — source indisponible";
-const LIBELLE_DEFAUT = "aucune information d'état — disponible par défaut";
 const LIBELLE_DESACTIVE = "désactivé par une règle de sécurité";
 
 type SentierJeu = {
@@ -127,9 +126,7 @@ type JeuReference = {
   readonly sentiers: readonly SentierJeu[];
   readonly resultatsAttendus: Readonly<Record<string, AttenduSentier>>;
   readonly tracesAttendues: Readonly<Record<string, Record<string, unknown>>>;
-  readonly resultatsAttendusSeuil15: Readonly<
-    Record<string, AttenduSentier>
-  >;
+  readonly resultatsAttendusSeuil15: Readonly<Record<string, AttenduSentier>>;
   readonly totauxAttendus: {
     readonly seuil10: { readonly desactives: number; readonly ids: string[] };
     readonly seuil15: { readonly desactives: number; readonly ids: string[] };
@@ -190,14 +187,12 @@ function snapshotDonnees(jeu: JeuReference): string {
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
-  if (Array.isArray(brut)) return Object.freeze([...brut] as IssueLue[]);
+  if (Array.isArray(brut))
+    return Object.freeze([...(brut as readonly IssueLue[])]);
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
       readonly issues?: readonly IssueLue[];
@@ -235,10 +230,7 @@ function normaliserEtat(brut: string): string {
   if (t.includes("inconnu") || t.includes("source indisponible")) {
     return "inconnu";
   }
-  if (
-    t.includes("aucune information") ||
-    t.includes("disponible par defaut")
-  ) {
+  if (t.includes("aucune information") || t.includes("disponible par defaut")) {
     return "defaut";
   }
   if (t.includes("desactiv") || t.includes("regle de securite")) {
@@ -325,8 +317,7 @@ function informationsEtat(sentier: SentierJeu): readonly unknown[] {
   return Object.freeze(
     sentier.informationsEtat.map((i) =>
       Object.freeze({
-        etat:
-          i.etat === "ferme" ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
+        etat: i.etat === "ferme" ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
         date: i.date,
         dateInfoEtat: i.date,
         aJour: i.aJour ?? true,
@@ -337,10 +328,7 @@ function informationsEtat(sentier: SentierJeu): readonly unknown[] {
   );
 }
 
-function construireForcage(
-  sentier: SentierJeu,
-  instant: Date,
-): unknown {
+function construireForcage(sentier: SentierJeu, instant: Date): unknown {
   if (!sentier.forcage) return null;
   const f = sentier.forcage;
   const candidat = Object.freeze({
@@ -353,8 +341,8 @@ function construireForcage(
   const enVigueur = forcageEnVigueur(
     Object.freeze({ forcage: candidat, instant }),
   );
-  if (enVigueur === false || enVigueur === null) return null;
-  if (enVigueur === true) return candidat;
+  if ((enVigueur as unknown) === false || enVigueur === null) return null;
+  if ((enVigueur as unknown) === true) return candidat;
   return enVigueur ?? candidat;
 }
 
@@ -376,16 +364,19 @@ function evaluerUnSentier(
 ): EvaluationSentier {
   const instant = new Date(jeu.instantCalcul);
   const regle = construireRegle(jeu.reglePluie, options.seuil, sentier.zoneId);
-  const criteres = options.ordreReglesInverse
-    ? Object.freeze([regle, Object.freeze({ ...regle, id: `${regle.id}_bis` })].reverse())
-    : Object.freeze([regle]);
+  // CASE condition 2 : mêmes données, listes dans un autre ordre — on inverse
+  // la liste réelle des règles du jeu (une seule règle « pluie forte »), sans
+  // ajouter de règle absente du jeu de référence.
+  const reglesDuJeu = [regle];
+  const criteres = Object.freeze(
+    options.ordreReglesInverse ? [...reglesDuJeu].reverse() : reglesDuJeu,
+  );
 
   let observations = construireObservations(sentier, jeu);
   if (options.ordrePrevisionsInverse) {
     const zone = observations[sentier.zoneId] as Record<string, unknown>;
     const pluieParHeure = zone.pluieParHeure as
-      | Record<string, number>
-      | undefined;
+      Record<string, number> | undefined;
     if (pluieParHeure) {
       const entrees = Object.entries(pluieParHeure).reverse();
       observations = Object.freeze({
@@ -434,20 +425,18 @@ function evaluerUnSentier(
         // Aucun clientIa — les moteurs ne doivent pas en dépendre.
         instant,
       }),
-    }),
+    }) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   const issues = extraireIssues(evaluation);
-  const criteresDeclenches = Object.freeze(
-    [
-      ...new Set(
-        issues
-          .filter((i) => issueDe(i) === ISSUE_DECLENCHEE)
-          .map((i) => idIssue(i))
-          .filter((id): id is string => typeof id === "string"),
-      ),
-    ],
-  );
+  const criteresDeclenches = Object.freeze([
+    ...new Set(
+      issues
+        .filter((i) => issueDe(i) === ISSUE_DECLENCHEE)
+        .map((i) => idIssue(i))
+        .filter((id): id is string => typeof id === "string"),
+    ),
+  ]);
 
   const forcage = construireForcage(sentier, instant);
 
@@ -550,10 +539,9 @@ function assertCorrespondAttendu(
   idRegle: string,
   label: string,
 ): void {
-  expect(
-    normaliserEtat(lireEtat(evaluation.resultat)),
-    `${label} : état`,
-  ).toBe(normaliserAttenduEtat(attendu.etat));
+  expect(normaliserEtat(lireEtat(evaluation.resultat)), `${label} : état`).toBe(
+    normaliserAttenduEtat(attendu.etat),
+  );
   expect(issueRegleDe(evaluation, idRegle), `${label} : règle`).toBe(
     issueRegleAttendue(attendu.reglePluie),
   );

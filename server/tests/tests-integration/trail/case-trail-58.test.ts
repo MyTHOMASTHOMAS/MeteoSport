@@ -38,10 +38,16 @@ import {
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -71,9 +77,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -125,14 +132,11 @@ const COMPTE = Object.freeze({
 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
-type AccesBdd = {
-  query: (sql: string, params?: unknown[]) => Promise<unknown>;
-};
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
 type SourceSimulee = SourceExterne & {
   id: string;
-  typeDonnee: string;
+  typeDonnee: TypeDonneeSource;
   mode: "repondre" | "panne" | "arretee";
   payloads: Map<string, { payload: unknown; maj: string; rec: string }>;
   payloadDefaut: unknown;
@@ -145,7 +149,6 @@ type SourceSimulee = SourceExterne & {
     maj: string,
     rec: string,
   ) => void;
-  collecter: (secteur: Record<string, unknown>) => Promise<unknown>;
 };
 
 type PayloadVigZone = {
@@ -193,7 +196,7 @@ type Situation = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const SITUATIONS: readonly Situation[] = Object.freeze([
@@ -268,7 +271,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_OUEST,
           nom: "ouest",
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(55.2, 55.35, -21.25, -21.15),
       },
@@ -278,7 +281,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_NORD,
           nom: "nord",
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(55.4, 55.55, -20.95, -20.85),
       },
@@ -288,7 +291,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_ZONE_EST,
           nom: "est",
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(55.65, 55.8, -21.15, -21.05),
       },
@@ -315,10 +318,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creneau(heure: number): string {
@@ -343,7 +346,7 @@ function payloadPrevisions(zoneId: string): unknown {
   return gelerProfond({ zoneId, previsionsHoraires: heures });
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -361,7 +364,10 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(secteur: Record<string, unknown>) {
+    collecter(
+      secteur: SecteurCollecte &
+        Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
+    ) {
       const sid = String(
         secteur.zoneId ??
           secteur.sentierId ??
@@ -371,19 +377,23 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return gelerProfond({
-          payload: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        });
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return gelerProfond({
-        payload: source.payloadDefaut,
-        dateMiseAJour: source.majDefaut,
-        dateReception: source.recDefaut,
-        natureDate: "producteur",
-      });
+      return Promise.resolve(
+        gelerProfond({
+          donnees: source.payloadDefaut,
+          dateMiseAJour: source.majDefaut,
+          dateReception: source.recDefaut,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -403,13 +413,21 @@ function creerSourceVigilances(): SourceVigilances {
       source.dateMaj = dateMaj;
       source.dateReception = dateReception;
     },
-    async collecter() {
-      return Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: Object.freeze([...source.payloads.values()]),
-      });
+    collecter(secteur?: Record<string, unknown>) {
+      // Une collecte par zone : seule la vigilance de la zone demandée, au
+      // format du connecteur (`{ vigilances: [...] }`, SRV-LIB-021).
+      const zoneId = enTexte(secteur?.zoneId ?? secteur?.id ?? "");
+      const payload = source.payloads.get(zoneId);
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: Object.freeze({
+            vigilances: Object.freeze(payload ? [payload] : []),
+          }),
+        }),
+      );
     },
   };
   return source;
@@ -515,17 +533,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
        ($3, $8), ($4, $8),
        ($5, $9), ($6, $9)
      ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
-    [
-      ID_A,
-      ID_B,
-      ID_RE_A,
-      ID_RE_B,
-      ID_PN_A,
-      ID_PN_B,
-      ID_S2,
-      ID_S4,
-      ID_S5,
-    ],
+    [ID_A, ID_B, ID_RE_A, ID_RE_B, ID_PN_A, ID_PN_B, ID_S2, ID_S4, ID_S5],
   );
 
   await accesBdd.query(
@@ -544,15 +552,22 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
      VALUES ($1, 1, $2), ($3, 1, $4), ($5, 1, $6)
      ON CONFLICT (parcours_id, ordre) DO NOTHING`,
-    [
-      ID_PARCOURS_LPM,
-      ID_S2,
-      ID_PARCOURS_RE,
-      ID_S4,
-      ID_PARCOURS_PN,
-      ID_S5,
-    ],
+    [ID_PARCOURS_LPM, ID_S2, ID_PARCOURS_RE, ID_S4, ID_PARCOURS_PN, ID_S5],
   );
+
+  const basePluieMs =
+    Math.floor(Date.parse(HORLOGE_ISO) / 3_600_000) * 3_600_000;
+  for (const zoneId of [ID_ZONE_OUEST, ID_ZONE_NORD, ID_ZONE_EST]) {
+    for (let h = 1; h <= 48; h += 1) {
+      const slot = new Date(basePluieMs - h * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, 'open-meteo-forecast', $3::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO NOTHING`,
+        [zoneId, slot, MAJ_ISO],
+      );
+    }
+  }
 }
 
 async function demarrerContexte(): Promise<Contexte> {
@@ -566,12 +581,9 @@ async function demarrerContexte(): Promise<Contexte> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [sourcePrevisions, sourceEtat, sourceVigilances],
-    ordreCollecte: [
-      sourcePrevisions.id,
-      sourceEtat.id,
-      sourceVigilances.id,
-    ],
+    ordreCollecte: [sourcePrevisions.id, sourceEtat.id, sourceVigilances.id],
     cacheExterneVide: true,
     parametresMetier: Object.freeze({
       "age_max.previsions": 24,
@@ -594,7 +606,7 @@ async function demarrerContexte(): Promise<Contexte> {
         typesDonnees: ["vigilances"],
       },
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -603,7 +615,9 @@ async function demarrerContexte(): Promise<Contexte> {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -689,13 +703,12 @@ function payloadVigilance(
   ];
   return Object.freeze(
     zones.map((z) => {
-      const majeure =
-        secteurMajeur !== "aucun" && z.id === secteurMajeur;
-      return gelerProfond({
+      const majeure = secteurMajeur !== "aucun" && z.id === secteurMajeur;
+      return gelerProfond<PayloadVigZone>({
         zoneId: z.id,
         nomZone: z.nom,
         vigilanceMajeure: majeure,
-        niveau: (majeure ? "orange" : "vert") as "vert" | "orange",
+        niveau: majeure ? "orange" : "vert",
         absenceConfirmee: !majeure,
       });
     }),
@@ -790,10 +803,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function idsSentiersDuCorps(corps: unknown): string[] {
@@ -815,16 +825,18 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     }
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
-    if (typeof sid === "string" && /^S\d+$/.test(sid)) ids.push(sid);
+    if (
+      typeof sid === "string" &&
+      /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)
+    )
+      ids.push(sid);
     for (const v of Object.values(o)) visiter(v, profondeur + 1);
   };
   visiter(corps, 0);
   return [...new Set(ids)];
 }
 
-function extraireTrajetChoisi(
-  corps: unknown,
-): Record<string, unknown> | null {
+function extraireTrajetChoisi(corps: unknown): Record<string, unknown> | null {
   if (corps == null || typeof corps !== "object") return null;
   const o = corps as Record<string, unknown>;
   const c =
@@ -870,7 +882,21 @@ function lireVerdict(trajet: Record<string, unknown>): string {
     trajet.verdictNiveau ??
     (trajet.resultats as Record<string, unknown> | undefined)?.verdict ??
     (trajet.assessment as Record<string, unknown> | undefined)?.verdict;
-  return normaliser(String(v ?? ""));
+  // Contrat : `resultats.verdict` est un objet `{ valeur, alertePrioritaire, … }`.
+  if (v != null && typeof v === "object" && "valeur" in v) {
+    return normaliser(enTexte(v.valeur));
+  }
+  return normaliser(enTexte(v ?? ""));
+}
+
+/** Verdict du contrat (`resultats.verdict`), ou `null` s'il est absent. */
+function verdictContrat(
+  trajet: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const v = (trajet.resultats as Record<string, unknown> | undefined)?.verdict;
+  return v != null && typeof v === "object"
+    ? (v as Record<string, unknown>)
+    : null;
 }
 
 function estFavorable(trajet: Record<string, unknown>): boolean {
@@ -878,6 +904,10 @@ function estFavorable(trajet: Record<string, unknown>): boolean {
 }
 
 function aAlertePrioritaire(trajet: Record<string, unknown>): boolean {
+  const verdict = verdictContrat(trajet);
+  if (verdict && "alertePrioritaire" in verdict) {
+    return verdict.alertePrioritaire != null;
+  }
   if (
     trajet.alertePrioritaire === true ||
     trajet.alertePrioritaireVigilance === true
@@ -899,11 +929,11 @@ function aAlertePrioritaire(trajet: Record<string, unknown>): boolean {
   );
   return (
     texte.includes("alerte prioritaire") ||
-    texte.includes("vigilance") &&
+    (texte.includes("vigilance") &&
       (texte.includes("majeur") ||
         texte.includes("orange") ||
         texte.includes("rouge") ||
-        texte.includes("priorit"))
+        texte.includes("priorit")))
   );
 }
 

@@ -24,14 +24,7 @@
  * - Route serveur `GET /api/spots/:id` ← SRV-CTL-007 ;
  *   `GET /api/sante` ← santé ADR-006
  */
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -41,12 +34,31 @@ import {
   LABEL_RECONNECTER,
   LABEL_REESSAYER,
 } from "../../../src/constants/labels.constants.js";
-import { OfflineScreen } from "../../../src/components/features/app-shell/offline-screen.js";
 import { ConnectivityLayout } from "../../../src/layouts/connectivity-layout.js";
 import { SpotPage } from "../../../src/pages/spot-page.js";
-import { apiClient } from "../../../src/services/api-client.service.js";
-import { connectivityService } from "../../../src/services/connectivity.service.js";
+import * as moduleApiClient from "../../../src/services/api-client.service.js";
+import * as moduleConnectivite from "../../../src/services/connectivity.service.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+
+import { creerSessionOuverte } from "../../helpers/compte.fixture.js";
+import {
+  creerFraicheur,
+  creerPageSpot,
+  creerPrevisionsSpot,
+  creerPrevisionsZone,
+  creerVigilancesVides,
+} from "../../helpers/meteo.fixture.js";
+
+/** WEB-SVC-003 : le module expose des fonctions ; `get` reste une variante tolérée. */
+const apiClient: typeof moduleApiClient & {
+  readonly get?: (chemin: string) => Promise<unknown>;
+} = moduleApiClient;
+
+/** WEB-SVC-002 : `reessayer` est exporté ; `reinitialiser` reste optionnel. */
+const connectivityService: typeof moduleConnectivite & {
+  readonly reinitialiser?: () => void;
+} = moduleConnectivite;
 
 const LARGEUR_MOBILE = 360;
 const ID_SPOT = "spot-temoin";
@@ -84,95 +96,88 @@ function fixerLargeurMobile(): void {
   window.dispatchEvent(new Event("resize"));
 }
 
-/** Corps spot — réponses 200 avec pannes dans le contenu (Données). */
-function corpsSpotEtape(etape: 1 | 3 | 4): Record<string, unknown> {
-  const base = Object.freeze({
-    id: ID_SPOT,
-    nom: NOM_SPOT,
-    latitude: -21.1,
-    longitude: 55.3,
+const MESSAGE_MARINES = `données marines du « ${NOM_SPOT} » indisponibles`;
+const MESSAGE_PREVISIONS = `prévisions de « ${NOM_ZONE} » indisponibles pour « ${NOM_SPOT} »`;
+const MESSAGE_VIGILANCES = `vigilances de « ${NOM_ZONE} » indisponibles pour « ${NOM_SPOT} »`;
+
+/** Prévisions courantes de la zone : une heure à la température donnée. */
+function meteoCourante(temperatureC: number, dateIso: string): unknown {
+  return creerPrevisionsZone({
     zoneId: "cote-ouest",
     nomZone: NOM_ZONE,
+    dateDonnee: dateIso,
+    jours: [
+      {
+        date: "2027-01-15",
+        heures: [
+          {
+            heure: 8,
+            temperatureC,
+            pluieMm: 0,
+            ventMoyenKmh: 10,
+            rafalesKmh: 15,
+            ensoleillement: 1,
+          },
+        ],
+        synthese: {
+          premiereHeure: 8,
+          temperatureMinC: temperatureC,
+          temperatureMaxC: temperatureC,
+          pluieTotaleMm: 0,
+          ventMoyenMaxKmh: 10,
+          rafalesMaxKmh: 15,
+          partielle: false,
+        },
+      },
+    ],
   });
+}
 
-  if (etape === 1) {
-    return Object.freeze({
-      ...base,
-      previsions: Object.freeze({
-        disponible: true,
-        dateMiseAJour: "2027-01-15T07:00:00.000+04:00",
-        temperatureC: 24,
-        zone: NOM_ZONE,
-      }),
-      vigilances: Object.freeze({
-        disponible: true,
-        vigilanceMajeure: false,
-        absenceConfirmee: true,
-        zone: NOM_ZONE,
-      }),
-      donneesMarines: Object.freeze({
-        disponible: false,
-        indisponible: true,
-        panne: true,
-        message: `données marines du « ${NOM_SPOT} » indisponibles`,
-        element: NOM_SPOT,
-        typeDonnee: "marines",
+/** Source en panne sans donnée antérieure : aucun créneau, un message. */
+const MARINES_EN_PANNE = Object.freeze({
+  fraicheur: creerFraicheur("indisponible", null),
+  creneaux: [],
+  message: MESSAGE_MARINES,
+});
+
+/** Corps spot conformes au contrat — réponses 200 avec pannes (Données). */
+function corpsSpotEtape(etape: 1 | 3 | 4): unknown {
+  if (etape === 4) {
+    // Trois types en panne, sans donnée antérieure.
+    return creerPageSpot({
+      id: ID_SPOT,
+      nom: NOM_SPOT,
+      previsions: creerPrevisionsSpot({
+        spotId: ID_SPOT,
+        meteo: creerPrevisionsZone({
+          zoneId: "cote-ouest",
+          nomZone: NOM_ZONE,
+          dateDonnee: null,
+          etat: "indisponible",
+          message: MESSAGE_PREVISIONS,
+        }),
+        marines: MARINES_EN_PANNE,
+        vigilances: {
+          fraicheur: creerFraicheur("indisponible", null),
+          vigilances: [],
+          message: MESSAGE_VIGILANCES,
+        },
       }),
     });
   }
-
-  if (etape === 3) {
-    return Object.freeze({
-      ...base,
-      previsions: Object.freeze({
-        disponible: true,
-        dateMiseAJour: "2027-01-15T07:30:00.000+04:00",
-        temperatureC: 26,
-        zone: NOM_ZONE,
-      }),
-      vigilances: Object.freeze({
-        disponible: true,
-        vigilanceMajeure: false,
-        absenceConfirmee: true,
-        zone: NOM_ZONE,
-      }),
-      donneesMarines: Object.freeze({
-        disponible: false,
-        indisponible: true,
-        panne: true,
-        message: `données marines du « ${NOM_SPOT} » indisponibles`,
-        element: NOM_SPOT,
-        typeDonnee: "marines",
-      }),
-    });
-  }
-
-  // Étape 4 : trois types en panne, sans donnée antérieure
-  return Object.freeze({
-    ...base,
-    previsions: Object.freeze({
-      disponible: false,
-      indisponible: true,
-      panne: true,
-      message: `prévisions de « ${NOM_ZONE} » indisponibles pour « ${NOM_SPOT} »`,
-      element: NOM_ZONE,
-      typeDonnee: "prévisions",
-    }),
-    vigilances: Object.freeze({
-      disponible: false,
-      indisponible: true,
-      panne: true,
-      message: `vigilances de « ${NOM_ZONE} » indisponibles pour « ${NOM_SPOT} »`,
-      element: NOM_ZONE,
-      typeDonnee: "vigilances",
-    }),
-    donneesMarines: Object.freeze({
-      disponible: false,
-      indisponible: true,
-      panne: true,
-      message: `données marines du « ${NOM_SPOT} » indisponibles`,
-      element: NOM_SPOT,
-      typeDonnee: "marines",
+  const temperature = etape === 1 ? 24 : 26;
+  const date =
+    etape === 1
+      ? "2027-01-15T07:00:00.000+04:00"
+      : "2027-01-15T07:30:00.000+04:00";
+  return creerPageSpot({
+    id: ID_SPOT,
+    nom: NOM_SPOT,
+    previsions: creerPrevisionsSpot({
+      spotId: ID_SPOT,
+      meteo: meteoCourante(temperature, date),
+      marines: MARINES_EN_PANNE,
+      vigilances: creerVigilancesVides(date),
     }),
   });
 }
@@ -180,14 +185,17 @@ function corpsSpotEtape(etape: 1 | 3 | 4): Record<string, unknown> {
 function ecranHorsConnexion(): HTMLElement | null {
   return (
     screen.queryByRole("heading", {
-      name: new RegExp(LABEL_HORS_CONNEXION ?? "hors connexion|pas de connexion|reconnect", "i"),
+      name: new RegExp(
+        LABEL_HORS_CONNEXION ?? "hors connexion|pas de connexion|reconnect",
+        "i",
+      ),
     }) ??
     screen.queryByTestId("ecran-hors-connexion") ??
     screen.queryByLabelText(/hors connexion|absence de connexion/i) ??
     (document.body.textContent?.toLowerCase().includes("hors connexion") ||
     document.body.textContent?.toLowerCase().includes("reconnect")
-      ? (document.querySelector("[data-testid='ecran-hors-connexion']") as HTMLElement) ??
-        screen.queryByText(/hors connexion|pas de connexion|reconnectez/i)
+      ? (document.querySelector("[data-testid='ecran-hors-connexion']") ??
+        screen.queryByText(/hors connexion|pas de connexion|reconnectez/i))
       : null)
   );
 }
@@ -214,8 +222,8 @@ function temperatureAffichee(): number | null {
   const texte = document.body.textContent ?? "";
   // Ne pas lire derrière un écran hors connexion
   if (ecranHorsConnexion() && !pageSpotVisible()) return null;
-  const m24 = texte.match(/\b24\s*°\s*C\b/i);
-  const m26 = texte.match(/\b26\s*°\s*C\b/i);
+  const m24 = texte.match(/\b24\s*°\s*C/i);
+  const m26 = texte.match(/\b26\s*°\s*C/i);
   if (m26) return 26;
   if (m24) return 24;
   return null;
@@ -270,8 +278,6 @@ function monterApplication(): void {
           <Route path="/spots/:id" element={<SpotPage />} />
         </Route>
       </Routes>
-      {/* OfflineScreen peut être rendu par le layout ; repli explicite */}
-      <OfflineScreen />
     </MemoryRouter>,
   );
 }
@@ -305,6 +311,7 @@ async function rechargerDepuisApplication(
     });
   } else {
     // Navigation interne (même app) vers la page spot
+    // eslint-disable-next-line @typescript-eslint/require-await -- act async : vide les promesses en attente (React)
     await act(async () => {
       window.dispatchEvent(new Event("online"));
     });
@@ -312,7 +319,7 @@ async function rechargerDepuisApplication(
     if (typeof apiClient?.get === "function") {
       await act(async () => {
         try {
-          await apiClient.get(`/api/spots/${ID_SPOT}`);
+          await apiClient.get!(`/api/spots/${ID_SPOT}`);
         } catch {
           /* géré par connectivity */
         }
@@ -337,41 +344,39 @@ describe("CASE-METEO-31 — source en panne ou absence de connexion", () => {
     sessionStore.definirSession?.({
       connecte: true,
       identifiant: "utilisateur.meteo31@exemple.re",
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
     connectivityService.reinitialiser?.();
 
     fetchOriginal = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       // Étape 2 : absence de réponse (échec de transport), pas un code HTTP.
       if (controle.sansReponse) {
-        throw new TypeError("Failed to fetch");
+        return Promise.reject(new TypeError("Failed to fetch"));
       }
 
       const url = urlDepuisEntree(entree);
 
       if (/\/api\/sante\b/.test(url)) {
-        return reponseJson({ statut: "ok" });
+        return Promise.resolve(reponseJson({ statut: "ok" }));
       }
 
       if (/\/api\/session\b/.test(url)) {
-        return reponseJson({
-          connecte: true,
-          identifiant: "utilisateur.meteo31@exemple.re",
-          roles: ["utilisateur"],
-        });
+        return Promise.resolve(
+          reponseJson(creerSessionOuverte("utilisateur.meteo31@exemple.re")),
+        );
       }
 
       if (/\/api\/spots\//i.test(url)) {
         const etape = controle.etape;
         if (etape === 2) {
-          throw new TypeError("Failed to fetch");
+          return Promise.reject(new TypeError("Failed to fetch"));
         }
-        return reponseJson(corpsSpotEtape(etape as 1 | 3 | 4));
+        return Promise.resolve(reponseJson(corpsSpotEtape(etape)));
       }
 
-      return reponseJson({});
-    }) as typeof fetch;
+      return Promise.resolve(reponseJson({}));
+    });
   });
 
   afterEach(() => {
@@ -412,21 +417,22 @@ describe("CASE-METEO-31 — source en panne ou absence de connexion", () => {
     expect(ecranHorsConnexion(), "étape 2 : écran hors connexion").toBeTruthy();
     expect(pageSpotVisible(), "étape 2 : pas la page spot").toBe(false);
     expect(temperatureAffichee(), "étape 2 : aucune température").toBeNull();
-    expect(messagesPanneVisibles().length, "étape 2 : aucun message panne").toBe(
-      0,
-    );
+    expect(
+      messagesPanneVisibles().length,
+      "étape 2 : aucun message panne",
+    ).toBe(0);
     // Invite à se reconnecter
-    const texteOffline = (ecranHorsConnexion()?.textContent ?? "") +
+    const texteOffline =
+      (ecranHorsConnexion()?.textContent ?? "") +
       (document.body.textContent ?? "");
     expect(
       /reconnect|connexion|réessayer|reessayer/i.test(texteOffline),
       "étape 2 : invite à se reconnecter",
     ).toBe(true);
     // Aucune donnée des étapes précédentes visible / lisible
-    expect(document.body.textContent ?? "").not.toMatch(/\b24\s*°\s*C\b/i);
+    expect(document.body.textContent ?? "").not.toMatch(/\b24\s*°\s*C/i);
     expect(
-      (document.body.textContent ?? "").includes("24") &&
-        pageSpotVisible(),
+      (document.body.textContent ?? "").includes("24") && pageSpotVisible(),
     ).toBe(false);
     assertPasLesDeuxAffichagesEnsemble();
 
@@ -435,10 +441,13 @@ describe("CASE-METEO-31 — source en panne ou absence de connexion", () => {
     controle.sansReponse = false;
     await rechargerDepuisApplication(user);
 
-    expect(ecranHorsConnexion(), "étape 3 : hors connexion disparu").toBeFalsy();
+    expect(
+      ecranHorsConnexion(),
+      "étape 3 : hors connexion disparu",
+    ).toBeFalsy();
     expect(pageSpotVisible(), "étape 3 : page du spot").toBe(true);
     expect(temperatureAffichee(), "étape 3 : 26 °C (pas 24)").toBe(26);
-    expect(document.body.textContent ?? "").not.toMatch(/\b24\s*°\s*C\b/i);
+    expect(document.body.textContent ?? "").not.toMatch(/\b24\s*°\s*C/i);
     const panne3 = messagesPanneVisibles();
     expect(panne3.length, "étape 3 : 1 message panne").toBe(1);
     expect(

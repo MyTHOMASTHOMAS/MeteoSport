@@ -26,8 +26,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ETAT_SENTIER_OUVERT } from "@meteosport/shared/constants/trail.constants.js";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import {
+  creerReferentialRepository,
+  type DepotReferentielLecture,
+} from "../../../src/libs/db/referential.repository.js";
 import { creerServiceGrapheSentiers } from "../../../src/services/referential/trail-graph.service.js";
 import {
   evaluerEtatSentier,
@@ -35,6 +37,23 @@ import {
 } from "../../../src/domain/trail/index.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+
+/** Vue d'inspection permissive de `ResultatEtatSentier` : variantes de noms de champs tolérées par le CASE. */
+type ResultatEtatSentierInspecte = ResultatEtatSentier & {
+  readonly dateEtat?: unknown;
+  readonly etatConfirme?: unknown;
+  readonly indicateurEtat?: unknown;
+  readonly libelle?: unknown;
+  readonly messageEtat?: unknown;
+};
+
+/** Vue d'inspection permissive de `DepotReferentiel` : variantes de noms de champs tolérées par le CASE. */
+type DepotReferentielInspecte = DepotReferentielLecture & {
+  readonly lireForcageActif?: (id: string) => Promise<unknown>;
+  readonly lireInformationsEtatSentier?: (id: string) => Promise<unknown>;
+  readonly listerEtatsSourcesSentier?: (id: string) => Promise<unknown>;
+};
 
 /**
  * Horloge CASE — Données : 2026-06-15T08:00:00+04:00 (TZ=UTC, Indian/Reunion).
@@ -58,9 +77,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -85,13 +105,6 @@ const GEO_S_NOUVEAU = Object.freeze([
 const LIBELLE_ABSENCE_INFO_ETAT =
   "aucune information d'état — disponible par défaut";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 function geoJsonLineStringZ(
   sommets: readonly (readonly [number, number, number])[],
 ): string {
@@ -105,7 +118,9 @@ function geoJsonLineStringZ(
  * Insert S_NOUVEAU sans ligne d'état externe, sans forçage R-08,
  * sans critère pilote (Données CASE : 0 / 0 / 0).
  */
-async function chargerSentierNouveauSansEtat(accesBdd: AccesBdd): Promise<void> {
+async function chargerSentierNouveauSansEtat(
+  accesBdd: AccesBdd,
+): Promise<void> {
   const [depart, arrivee] = GEO_S_NOUVEAU;
   await accesBdd.query(
     `INSERT INTO activite (id, type_activite, nom, maj_le)
@@ -147,7 +162,7 @@ async function chargerSentierNouveauSansEtat(accesBdd: AccesBdd): Promise<void> 
   // Explicitement : aucune ligne etat_sentier_recu, aucun forcage_etat.
 }
 
-function lireLibelleEtat(resultat: ResultatEtatSentier): string {
+function lireLibelleEtat(resultat: ResultatEtatSentierInspecte): string {
   const libelle =
     resultat.libelleEtat ??
     resultat.libelle ??
@@ -159,14 +174,14 @@ function lireLibelleEtat(resultat: ResultatEtatSentier): string {
 describe("CASE-REF-05 — état initial disponible par défaut et signalement sans date", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: DepotReferentielInspecte;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_EVALUATION_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 
@@ -219,8 +234,8 @@ describe("CASE-REF-05 — état initial disponible par défaut et signalement sa
         forcage,
         criteresDeclenches: Object.freeze([] as const),
         instant,
-      }),
-    ) as ResultatEtatSentier;
+      }) as unknown as Parameters<typeof evaluerEtatSentier>[0],
+    ) as ResultatEtatSentierInspecte;
 
     // Alors — disponible par défaut (R-02).
     expect(etat.estDesactive).toBe(false);
@@ -228,9 +243,7 @@ describe("CASE-REF-05 — état initial disponible par défaut et signalement sa
     // Et — aucune date d'état (pas la date d'import recyclée).
     expect(etat.dateInfoEtat ?? etat.dateEtat ?? null).toBeNull();
     expect(etat.dateInfoEtat).not.toBe(DATE_IMPORT_ISO);
-    expect(etat.dateInfoEtat).not.toBe(
-      new Date(DATE_IMPORT_ISO).toISOString(),
-    );
+    expect(etat.dateInfoEtat).not.toBe(new Date(DATE_IMPORT_ISO).toISOString());
 
     // Et — libellé d'absence d'information (R-07 / REQ-103), jamais « ouvert ».
     const libelle = lireLibelleEtat(etat);

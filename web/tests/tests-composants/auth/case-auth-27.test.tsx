@@ -17,6 +17,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RegistrationForm } from "../../../src/components/features/auth/registration-form.js";
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+
+import {
+  creerConsentement,
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
 
 /** Données CASE-AUTH-27. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -31,7 +38,7 @@ type DemandeCapturee = {
  * Les deux choix radio de l'étape consentement (accepter / refuser).
  */
 function choixConsentementInscription(): HTMLInputElement[] {
-  const radios = screen.queryAllByRole("radio") as HTMLInputElement[];
+  const radios = screen.queryAllByRole<HTMLInputElement>("radio");
   expect(
     radios,
     "les deux choix de consentement (accepter / refuser) sont attendus",
@@ -95,15 +102,15 @@ function estToujoursEtapeConsentement(): boolean {
  */
 function controleAccordProfil(): HTMLInputElement {
   const caseAccord =
-    (screen.queryByRole("checkbox", {
+    screen.queryByRole<HTMLInputElement>("checkbox", {
       name: /consentement|accorde|accepte|données de forme/i,
-    }) as HTMLInputElement | null) ??
-    (screen.queryByRole("radio", {
+    }) ??
+    screen.queryByRole<HTMLInputElement>("radio", {
       name: /accorde|accepte|oui|données/i,
-    }) as HTMLInputElement | null) ??
-    (screen.queryByLabelText(
+    }) ??
+    screen.queryByLabelText<HTMLInputElement>(
       /donne?r? mon consentement|j'accepte|accorde/i,
-    ) as HTMLInputElement | null);
+    );
 
   expect(
     caseAccord,
@@ -133,7 +140,7 @@ describe("CASE-AUTH-27 — consentement jamais pré-coché", () => {
     demandes.length = 0;
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url =
           typeof entree === "string"
             ? entree
@@ -143,47 +150,34 @@ describe("CASE-AUTH-27 — consentement jamais pré-coché", () => {
         const method = (init?.method ?? "GET").toUpperCase();
         demandes.push({ url, method });
 
-        if (url.includes("/api/session") || url.includes("/api/auth/session")) {
-          return new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: Object.freeze(["utilisateur"]),
-            }),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
-          );
+        const json = (corps: unknown): Response =>
+          new Response(JSON.stringify(corps), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          });
+
+        if (url.includes("/api/session")) {
+          return Promise.resolve(json(creerSessionOuverte(IDENTIFIANT)));
         }
 
         // Consentement de Julien au départ : refusé à l'inscription
-        if (
-          url.includes("/api/moi/profil") ||
-          url.includes("/api/moi/consentement") ||
-          url.includes("/api/moi/")
-        ) {
-          return new Response(
-            JSON.stringify({
-              consentement: false,
-              age: null,
-              poids: null,
-              taille: null,
-              vma: null,
-            }),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
+        if (url.includes("/api/moi/profil")) {
+          return Promise.resolve(
+            json(creerProfil({ consentementActif: false })),
           );
         }
+        if (url.includes(CHEMIN_CONSENTEMENT)) {
+          return Promise.resolve(json(creerConsentement("non_accorde")));
+        }
 
-        return new Response(JSON.stringify({}), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
+        return Promise.resolve(
+          new Response(JSON.stringify({}), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {
@@ -229,7 +223,7 @@ describe("CASE-AUTH-27 — consentement jamais pré-coché", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     // Étant donné — utilisateur connecté ayant refusé à l'inscription

@@ -18,6 +18,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2026-06-15T09:00:00.000+04:00";
@@ -50,9 +51,21 @@ type ChampForme = (typeof CHAMPS)[number];
  * Poids : trop petite 29,9 ; trop grandes 250,1 et 500 ; négative -1.
  */
 const VALEURS_REFUSEES = Object.freeze([
-  Object.freeze({ champ: "age" as const, valeur: 14, verifierAttestation: true }),
-  Object.freeze({ champ: "age" as const, valeur: 101, verifierAttestation: false }),
-  Object.freeze({ champ: "age" as const, valeur: -1, verifierAttestation: false }),
+  Object.freeze({
+    champ: "age" as const,
+    valeur: 14,
+    verifierAttestation: true,
+  }),
+  Object.freeze({
+    champ: "age" as const,
+    valeur: 101,
+    verifierAttestation: false,
+  }),
+  Object.freeze({
+    champ: "age" as const,
+    valeur: -1,
+    verifierAttestation: false,
+  }),
   Object.freeze({
     champ: "poids" as const,
     valeur: 29.9,
@@ -119,13 +132,6 @@ const BORNES_ACCEPTEES = Object.freeze([
 
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_PROFIL = "/api/moi/profil";
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -324,8 +330,8 @@ describe("CASE-AUTH-34 — hors plage refusées, bornes acceptées", () => {
       maintenant: () => new Date(INSTANT_FIXE),
     };
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);

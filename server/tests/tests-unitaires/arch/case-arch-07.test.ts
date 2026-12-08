@@ -215,13 +215,11 @@ function resoudreVersLibsAi(
   specifier: string,
   fromAbs: string,
 ): string | undefined {
-  if (
-    !(
-      specifier.startsWith("./") ||
-      specifier.startsWith("../") ||
-      path.isAbsolute(specifier)
-    )
-  ) {
+  if (!(
+    specifier.startsWith("./") ||
+    specifier.startsWith("../") ||
+    path.isAbsolute(specifier)
+  )) {
     return undefined;
   }
   const brut = specifier.replace(/\.js$/u, "");
@@ -293,8 +291,8 @@ function analyserFichier(
   absPath: string,
   relPath: string,
 ): {
-  readonly appelsNonDeterministes: ArchitectureViolation[];
-  readonly importsIa: ArchitectureViolation[];
+  readonly appelsNonDeterministes: readonly ArchitectureViolation[];
+  readonly importsIa: readonly ArchitectureViolation[];
 } {
   const texte = fs.readFileSync(absPath, "utf8");
   const sourceFile = ts.createSourceFile(
@@ -309,15 +307,13 @@ function analyserFichier(
     appelsNonDeterministes: Object.freeze(
       detecterAppelsNonDeterministes(sourceFile, relPath),
     ),
-    importsIa: Object.freeze(
-      detecterImportsIa(sourceFile, absPath, relPath),
-    ),
+    importsIa: Object.freeze(detecterImportsIa(sourceFile, absPath, relPath)),
   });
 }
 
 function auditerDomain(): {
-  readonly appelsNonDeterministes: ArchitectureViolation[];
-  readonly importsIa: ArchitectureViolation[];
+  readonly appelsNonDeterministes: readonly ArchitectureViolation[];
+  readonly importsIa: readonly ArchitectureViolation[];
 } {
   const appelsNonDeterministes: ArchitectureViolation[] = [];
   const importsIa: ArchitectureViolation[] = [];

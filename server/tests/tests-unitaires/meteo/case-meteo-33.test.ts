@@ -21,6 +21,7 @@
 import { describe, expect, it } from "vitest";
 
 import { listerReferencesZonesAbsentes } from "../../../src/domain/referential/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -111,9 +112,7 @@ const SITUATIONS: readonly Situation[] = Object.freeze([
   }),
   Object.freeze({
     n: 2,
-    zones: Object.freeze([
-      Object.freeze({ identifiant: ZONE_B, nom: "Côte" }),
-    ]),
+    zones: Object.freeze([Object.freeze({ identifiant: ZONE_B, nom: "Côte" })]),
     signalements: Object.freeze([
       Object.freeze({
         type: "spot" as const,
@@ -204,7 +203,7 @@ const SITUATIONS: readonly Situation[] = Object.freeze([
 ]);
 
 type SignalementLu = {
-  readonly type: "spot" | "critere" | string;
+  readonly type: string;
   readonly id: string;
   readonly sentierId?: string;
   readonly zoneManquante: string;
@@ -216,17 +215,17 @@ function lireSignalements(brut: unknown): readonly SignalementLu[] {
     : brut !== null &&
         typeof brut === "object" &&
         Array.isArray((brut as { signalements?: unknown }).signalements)
-      ? ((brut as { signalements: unknown[] }).signalements)
+      ? (brut as { signalements: unknown[] }).signalements
       : brut !== null &&
           typeof brut === "object" &&
           Array.isArray((brut as { references?: unknown }).references)
-        ? ((brut as { references: unknown[] }).references)
+        ? (brut as { references: unknown[] }).references
         : [];
 
   return Object.freeze(
     liste.map((item) => {
       const o = (item ?? {}) as Record<string, unknown>;
-      const typeBrut = String(
+      const typeBrut = enTexte(
         o.type ?? o.kind ?? o.elementType ?? "",
       ).toLowerCase();
       const type =
@@ -237,25 +236,15 @@ function lireSignalements(brut: unknown): readonly SignalementLu[] {
               o.critereId !== undefined
             ? "critere"
             : typeBrut || "inconnu";
-      const id = String(
-        o.id ??
-          o.elementId ??
-          o.spotId ??
-          o.critereId ??
-          "",
-      );
+      const id = enTexte(o.id ?? o.elementId ?? o.spotId ?? o.critereId ?? "");
       const sentierId =
         typeof o.sentierId === "string"
           ? o.sentierId
           : typeof o.trailId === "string"
             ? o.trailId
             : undefined;
-      const zoneManquante = String(
-        o.zoneManquante ??
-          o.zoneAbsente ??
-          o.zoneId ??
-          o.zoneManquanteId ??
-          "",
+      const zoneManquante = enTexte(
+        o.zoneManquante ?? o.zoneAbsente ?? o.zoneId ?? o.zoneManquanteId ?? "",
       );
       return Object.freeze({ type, id, sentierId, zoneManquante });
     }),
@@ -366,7 +355,9 @@ describe("CASE-METEO-33 — références à une zone disparue", () => {
 
     // Ordre inverse des références et des zones — mêmes éléments, une fois.
     for (const situation of SITUATIONS) {
-      const spotsInverse = gelerProfond([...SPOTS].reverse()) as readonly SpotRef[];
+      const spotsInverse = gelerProfond(
+        [...SPOTS].reverse(),
+      ) as readonly SpotRef[];
       const criteresInverse = gelerProfond(
         [...CRITERES].reverse(),
       ) as readonly CritereRef[];
@@ -392,10 +383,9 @@ describe("CASE-METEO-33 — références à une zone disparue", () => {
           }),
         ),
       );
-      expect(
-        clesObtenues,
-        `situation ${situation.n} ordre inverse`,
-      ).toEqual(clesAttendues);
+      expect(clesObtenues, `situation ${situation.n} ordre inverse`).toEqual(
+        clesAttendues,
+      );
       expect(obtenus).toHaveLength(situation.signalements.length);
     }
   });

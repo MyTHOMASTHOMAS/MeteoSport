@@ -60,7 +60,7 @@ const FAITS_A1: FaitsExplication = gelerProfond({
     }),
   ]),
   conseille: "Sentier Y",
-}) as FaitsExplication;
+});
 
 /**
  * Données — A2 (cas limite 4) : aucun itinéraire alternatif.
@@ -68,7 +68,7 @@ const FAITS_A1: FaitsExplication = gelerProfond({
 const FAITS_A2: FaitsExplication = gelerProfond({
   conseille: null,
   motifAbsence: "aucune alternative disponible sans danger",
-}) as FaitsExplication;
+});
 
 /**
  * Données — A3 (cas limite 9) : alternative dans un autre secteur.
@@ -79,7 +79,7 @@ const FAITS_A3: FaitsExplication = gelerProfond({
     nom: "Sentier Z",
     secteur: "Secteur Est",
   }),
-}) as FaitsExplication;
+});
 
 /**
  * Données — A4 (cas limite 10) : suggestion hors fourchette [8 ; 12] km.
@@ -88,7 +88,7 @@ const FAITS_A4: FaitsExplication = gelerProfond({
   modeSuggestion: true,
   fourchetteDemandeeKm: Object.freeze([8, 12]),
   distanceConseilleeKm: 16,
-}) as FaitsExplication;
+});
 
 describe("CASE-CALC-29 — texte type itinéraire conseillé", () => {
   it("test_CASE_CALC_29_texte_type_itineraire_conseille", () => {

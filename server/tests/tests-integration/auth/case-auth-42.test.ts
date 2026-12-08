@@ -20,6 +20,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -82,11 +83,7 @@ const MOTIFS_CLES_AUTORISES: Readonly<
     /^dateinscription$/,
   ]),
   attestation: Object.freeze([/attestation/, /15.?ans/]),
-  dateAcceptationCgu: Object.freeze([
-    /cgu/,
-    /acceptation.*cgu/,
-    /cgu.*accept/,
-  ]),
+  dateAcceptationCgu: Object.freeze([/cgu/, /acceptation.*cgu/, /cgu.*accept/]),
   etatConsentement: Object.freeze([
     /^consentement$/,
     /etat.*consent/,
@@ -113,19 +110,21 @@ const MOTIFS_CLES_AUTORISES: Readonly<
   ]),
 });
 
+/**
+ * Clés de regroupement déclarées par l'`ADR-004` (« données de forme
+ * renseignées ») : la clé elle-même n'est pas une information non prévue,
+ * mais chacun de ses sous-champs reste comparé à la liste autorisée.
+ */
+const MOTIFS_CONTENEURS_DECLARES: readonly RegExp[] = Object.freeze([
+  /^donnees.?forme$/,
+]);
+
 const RESULTAT_ATTENDU = Object.freeze({
   secretsCherches: 7,
   secretsTrouves: 0,
   infosPrevues: 11,
   infosNonPrevues: 0,
 } as const);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest> & {
   cookies?: Map<string, string> | Record<string, string>;
@@ -157,10 +156,7 @@ type ReponseExport = {
 };
 
 function cleNormalisee(cle: string): string {
-  return cle
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("fr-FR");
+  return cle.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR");
 }
 
 function estEnregistrement(v: unknown): v is Record<string, unknown> {
@@ -314,7 +310,9 @@ function chercherParCles(
     }
     return undefined;
   }
-  for (const [cle, valeur] of Object.entries(noeud as Record<string, unknown>)) {
+  for (const [cle, valeur] of Object.entries(
+    noeud as Record<string, unknown>,
+  )) {
     const cleN = cleNormalisee(cle);
     if (predicats.some((p) => p(cleN))) {
       return valeur;
@@ -361,11 +359,7 @@ function compterChampsNonPrevus(corps: unknown): {
     }
     if (Array.isArray(noeud)) {
       noeud.forEach((element, index) => {
-        visiter(
-          element,
-          `${chemin}[${index}]`,
-          sousInformationAutorisee,
-        );
+        visiter(element, `${chemin}[${index}]`, sousInformationAutorisee);
       });
       return;
     }
@@ -380,7 +374,14 @@ function compterChampsNonPrevus(corps: unknown): {
         visiter(valeur, cheminComplet, true);
         continue;
       }
-      if (!sousInformationAutorisee && !cleEstAutorisee(cle)) {
+      const estConteneurDeclare = MOTIFS_CONTENEURS_DECLARES.some((motif) =>
+        motif.test(cleNormalisee(cle)),
+      );
+      if (
+        !sousInformationAutorisee &&
+        !estConteneurDeclare &&
+        !cleEstAutorisee(cle)
+      ) {
         nonPrevus.push(cheminComplet);
       }
       visiter(valeur, cheminComplet, sousInformationAutorisee);
@@ -461,7 +462,9 @@ function infosPresentesDansExport(corps: unknown): InfoAutorisee[] {
     presentes.push("historiqueConsentement");
   }
 
-  if (chercherParCles(corps, [(c) => c === "age" || c === "âge"]) !== undefined) {
+  if (
+    chercherParCles(corps, [(c) => c === "age" || c === "âge"]) !== undefined
+  ) {
     presentes.push("age");
   }
   if (chercherParCles(corps, [(c) => c === "poids"]) !== undefined) {
@@ -613,8 +616,7 @@ async function lireEmpreinteJeton(
     throw new Error(`jeton / empreinte introuvable pour ${identifiant}`);
   }
 
-  const empreinte =
-    typeof ligne.empreinte === "string" ? ligne.empreinte : "";
+  const empreinte = typeof ligne.empreinte === "string" ? ligne.empreinte : "";
   if (empreinte.length === 0) {
     throw new Error(`empreinte vide pour ${identifiant}`);
   }
@@ -650,8 +652,8 @@ describe("CASE-AUTH-42 — export sans mot de passe ni secret", () => {
       maintenant: () => new Date(INSTANT_FIXE),
     };
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -659,7 +661,7 @@ describe("CASE-AUTH-42 — export sans mot de passe ni secret", () => {
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -777,9 +779,9 @@ describe("CASE-AUTH-42 — export sans mot de passe ni secret", () => {
     ).toBe(true);
 
     // Alors — aucun des 7 secrets (brut + encodé URL)
-    expect(
-      compterSecretsDansTexte(exportApi.texteBrut, secrets),
-    ).toBe(RESULTAT_ATTENDU.secretsTrouves);
+    expect(compterSecretsDansTexte(exportApi.texteBrut, secrets)).toBe(
+      RESULTAT_ATTENDU.secretsTrouves,
+    );
 
     // Et — uniquement les 11 informations prévues
     const presentes = infosPresentesDansExport(exportApi.corps);

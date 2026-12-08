@@ -34,6 +34,7 @@ import {
   type ResultatClassementSpots,
   type SpotClasse,
 } from "../../../src/domain/peche/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : 2026-06-15T09:00:00+04:00 (TZ=UTC, Indian/Reunion). */
 const INSTANT_FIXE_ISO = "2026-06-15T09:00:00.000+04:00";
@@ -205,9 +206,10 @@ function contextePeche(
     heureReference: partial.heureReference ?? INSTANT_FIXE_ISO,
     bareme: partial.bareme ?? BAREME_PECHE,
     criteresSansSource: partial.criteresSansSource ?? Object.freeze([]),
-    spots: partial.spots ??
+    spots:
+      partial.spots ??
       Object.freeze([spotSBon(), spotSIncomplet(), spotSVigilance()]),
-  }) as ContextePeche;
+  });
 }
 
 function classementDuResultat(
@@ -235,9 +237,7 @@ function spotDuClassement(
   return trouve!;
 }
 
-function identifiantsClassement(
-  resultat: ResultatClassementSpots,
-): string[] {
+function identifiantsClassement(resultat: ResultatClassementSpots): string[] {
   return classementDuResultat(resultat).map((s) =>
     String(
       (s as { identifiant?: string }).identifiant ??
@@ -314,7 +314,8 @@ describe("CASE-PECHE-02 — critères REQ-024, clarté R-10, retrait/indisponibi
 
     const criteresExpliques =
       (sBon as { criteres?: readonly unknown[] }).criteres ??
-      (sBon as { criteresExplicatifs?: readonly unknown[] }).criteresExplicatifs ??
+      (sBon as { criteresExplicatifs?: readonly unknown[] })
+        .criteresExplicatifs ??
       [];
     expect(criteresExpliques.length).toBeGreaterThan(0);
 
@@ -337,7 +338,7 @@ describe("CASE-PECHE-02 — critères REQ-024, clarté R-10, retrait/indisponibi
     const texteClariteBon = texteSerialise(clariteBon);
     expect(
       texteClariteBon.includes("estimation") ||
-        String(clariteBon.nature ?? "")
+        enTexte(clariteBon.nature ?? "")
           .toLocaleLowerCase("fr-FR")
           .includes("estimation"),
       "clarté S_BON présentée comme estimation R-10 (AC-5)",
@@ -363,7 +364,7 @@ describe("CASE-PECHE-02 — critères REQ-024, clarté R-10, retrait/indisponibi
     const clariteIncomplet = clariteDuSpot(sIncomplet);
     expect(
       texteSerialise(clariteIncomplet.valeur).includes("indisponible") ||
-        String(clariteIncomplet.valeur ?? "")
+        enTexte(clariteIncomplet.valeur ?? "")
           .toLocaleLowerCase("fr-FR")
           .includes("indisponible"),
       'clarté S_INCOMPLET = "indisponible" (AC-4)',
@@ -450,9 +451,7 @@ describe("CASE-PECHE-02 — critères REQ-024, clarté R-10, retrait/indisponibi
     );
     expect(
       /"houle"\s*:\s*\d/.test(criteresEvaluesSansHoule) ||
-        /houle[^"]{0,40}[:=]\s*\d+(\.\d+)?\s*m/i.test(
-          criteresEvaluesSansHoule,
-        ),
+        /houle[^"]{0,40}[:=]\s*\d+(\.\d+)?\s*m/i.test(criteresEvaluesSansHoule),
       "houle absente du calcul après retrait sans source (AC-3)",
     ).toBe(false);
 
@@ -548,7 +547,7 @@ describe("CASE-PECHE-02 — critères REQ-024, clarté R-10, retrait/indisponibi
       (sVigAbsente as { sansVigilance?: boolean }).sansVigilance === true ||
         (sVigAbsente as { statutSansVigilance?: boolean })
           .statutSansVigilance === true,
-      'aucun statut « sans vigilance » inventé (AC-10)',
+      "aucun statut « sans vigilance » inventé (AC-10)",
     ).toBe(false);
     const dateVig =
       (sVigAbsente as { dateMiseAJourVigilance?: unknown })

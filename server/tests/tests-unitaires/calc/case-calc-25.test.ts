@@ -24,6 +24,12 @@ import {
   type ContexteCalcul,
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
+
+/** Vue d'inspection permissive de `ResultatVerdict` : variantes de noms de champs tolérées par le CASE. */
+type ResultatVerdictInspecte = ResultatVerdict & {
+  readonly vigilancesAffichees?: unknown;
+};
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -131,7 +137,7 @@ function contexteBase(options: {
       grilleGenerale: GRILLE_GENERALE_VERDICT,
       verdict: GRILLE_GENERALE_VERDICT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 /** V1 — vigilance orange fraîche sur C2 (parcours). */
@@ -223,7 +229,7 @@ function contexteV3Perimee(): ContexteCalcul {
 }
 
 function normaliserNiveau(brut: unknown): string {
-  return String(brut ?? "")
+  return enTexte(brut ?? "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
@@ -243,7 +249,8 @@ function verdictDuResultat(resultat: ResultatVerdict): string {
   const niveau = normaliserNiveau(brut);
   if (niveau === "favorable") return VERDICT_FAVORABLE;
   if (niveau === "defavorable") return VERDICT_DEFAVORABLE;
-  if (niveau === "a_risque" || niveau.includes("risque")) return VERDICT_A_RISQUE;
+  if (niveau === "a_risque" || niveau.includes("risque"))
+    return VERDICT_A_RISQUE;
   return niveau;
 }
 
@@ -251,7 +258,9 @@ function texteIntegral(resultat: ResultatVerdict): string {
   return JSON.stringify(resultat);
 }
 
-function alertesDuResultat(resultat: ResultatVerdict): Record<string, unknown>[] {
+function alertesDuResultat(
+  resultat: ResultatVerdictInspecte,
+): Record<string, unknown>[] {
   const brut =
     resultat.alertes ??
     resultat.alertesPrioritaires ??
@@ -263,12 +272,14 @@ function alertesDuResultat(resultat: ResultatVerdict): Record<string, unknown>[]
     return brut as Record<string, unknown>[];
   }
   if (brut && typeof brut === "object") {
-    return [brut as Record<string, unknown>];
+    return [brut as unknown as Record<string, unknown>];
   }
   return [];
 }
 
-function alertePrioritaireEnTete(resultat: ResultatVerdict): Record<string, unknown> | null {
+function alertePrioritaireEnTete(
+  resultat: ResultatVerdict,
+): Record<string, unknown> | null {
   const alertes = alertesDuResultat(resultat);
   if (alertes.length > 0) {
     return alertes[0] ?? null;
@@ -295,7 +306,9 @@ function verdictIncomplet(resultat: ResultatVerdict): boolean {
     resultat.trace?.verdictIncomplet;
   if (typeof brut === "boolean") return brut;
   const texte = texteIntegral(resultat).toLowerCase();
-  return texte.includes("verdict incomplet") || texte.includes("verdict_incomplet");
+  return (
+    texte.includes("verdict incomplet") || texte.includes("verdict_incomplet")
+  );
 }
 
 function inviteBulletinsOfficiels(resultat: ResultatVerdict): boolean {

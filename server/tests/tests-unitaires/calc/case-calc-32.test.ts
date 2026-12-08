@@ -103,7 +103,7 @@ const FAITS: FaitsExplication = gelerProfond({
   dateForcage: "2026-06-14",
   zone: "Zone A",
   heure: "10:00",
-}) as FaitsExplication;
+});
 
 /** Capture msw du corps brut de la requête Ollama. */
 let corpsRequeteCapture: string | null = null;
@@ -111,7 +111,7 @@ let methodeCapture: string | null = null;
 let urlCapture: string | null = null;
 let modelCapture: string | null = null;
 
-function capturerRequete(request: Request): Promise<HttpResponse> {
+function capturerRequete(request: Request): Promise<Response> {
   return request.text().then((corps) => {
     corpsRequeteCapture = corps;
     methodeCapture = request.method;
@@ -182,6 +182,15 @@ describe("CASE-CALC-32 — isolation charge utile requête Ollama", () => {
       "usr-99",
       "admin_ivan",
       "Éboulement secret dossier #42",
+    ]) {
+      expect(
+        serialiseFaits.includes(interdit),
+        `faits ne doivent pas contenir « ${interdit} »`,
+      ).toBe(false);
+    }
+    // Clés profil / R-08 : comparées comme clés JSON entières
+    // (« age » est une sous-chaîne légitime de « dateForcage »).
+    for (const cleInterdite of [
       "age",
       "poids",
       "taille",
@@ -192,8 +201,8 @@ describe("CASE-CALC-32 — isolation charge utile requête Ollama", () => {
       "motif",
     ]) {
       expect(
-        serialiseFaits.includes(interdit),
-        `faits ne doivent pas contenir « ${interdit} »`,
+        serialiseFaits.includes(`"${cleInterdite}":`),
+        `faits ne doivent pas contenir la clé « ${cleInterdite} »`,
       ).toBe(false);
     }
 

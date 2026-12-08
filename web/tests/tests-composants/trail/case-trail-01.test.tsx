@@ -19,17 +19,13 @@
  * - Route `POST /api/trail/recherche` ← SRV-CTL-004
  *   (`signature-server-controllers.md`)
  */
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TrailSearchForm } from "../../../src/components/features/trail/trail-search-form.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE — fuseau métier La Réunion (UTC+4), tests en UTC. */
 const FUSEAU_PROCESSUS = "UTC";
@@ -84,15 +80,13 @@ function reponseRechercheAcceptee(): Response {
   );
 }
 
-async function lireCorpsJson(
-  init?: RequestInit,
-): Promise<Record<string, unknown>> {
-  if (!init?.body) return {};
+function lireCorpsJson(init?: RequestInit): Promise<Record<string, unknown>> {
+  if (!init?.body) return Promise.resolve({});
   if (typeof init.body === "string") {
     try {
-      return JSON.parse(init.body) as Record<string, unknown>;
+      return Promise.resolve(JSON.parse(init.body) as Record<string, unknown>);
     } catch {
-      return {};
+      return Promise.resolve({});
     }
   }
   if (init.body instanceof FormData) {
@@ -100,9 +94,9 @@ async function lireCorpsJson(
     init.body.forEach((valeur, cle) => {
       objet[cle] = valeur;
     });
-    return objet;
+    return Promise.resolve(objet);
   }
-  return {};
+  return Promise.resolve({});
 }
 
 function monterFormulaire(): void {
@@ -140,7 +134,7 @@ function normaliserHeureHhMm(brute: unknown): string | null {
     const m = total % 60;
     return `${String(h).padStart(2, "0")}h${String(m).padStart(2, "0")}`;
   }
-  const texte = String(brute).trim();
+  const texte = enTexte(brute).trim();
   const matchHm = texte.match(/(\d{1,2})\s*[h:]\s*(\d{2})/i);
   if (matchHm) {
     return `${matchHm[1]!.padStart(2, "0")}h${matchHm[2]}`;
@@ -250,10 +244,7 @@ function assertAucunSelecteurDeDate(): void {
   const selecteurs = screen.queryAllByRole("button", {
     name: /choisir.*date|autre\s+date|calendrier|date\s+de\s+sortie|demain/i,
   });
-  expect(
-    selecteurs.length,
-    "aucun bouton pour choisir une autre date",
-  ).toBe(0);
+  expect(selecteurs.length, "aucun bouton pour choisir une autre date").toBe(0);
 
   const champsDate = screen.queryAllByLabelText(
     /date\s+de\s+(la\s+)?sortie|date\s+de\s+départ|choisir\s+une\s+date/i,
@@ -309,8 +300,7 @@ async function lancerRecherche(
   const bouton =
     screen.queryByRole("button", {
       name: /construire\s+l['']itinéraire|lancer\s+la\s+recherche|rechercher/i,
-    }) ??
-    screen.queryByRole("button", { name: /itinéraire|recherche/i });
+    }) ?? screen.queryByRole("button", { name: /itinéraire|recherche/i });
   expect(bouton, "bouton de lancement de la recherche attendu").toBeTruthy();
   await user.click(bouton!);
 }
@@ -335,17 +325,17 @@ async function saisirHeure(
     if (champ.value !== valeurInput) {
       // Dernier recours Testing Library : event change (pas setState)
       await userEvent.clear(champ);
+      // eslint-disable-next-line @typescript-eslint/require-await -- act async : vide les promesses en attente (React)
       await act(async () => {
         champ.dispatchEvent(new Event("focus", { bubbles: true }));
-        (champ as HTMLInputElement).value = valeurInput;
+        champ.value = valeurInput;
         champ.dispatchEvent(new Event("input", { bubbles: true }));
         champ.dispatchEvent(new Event("change", { bubbles: true }));
       });
     }
-    expect(
-      normaliserHeureHhMm((champ as HTMLInputElement).value),
-      `heure saisie ${heure}`,
-    ).toBe(heure);
+    expect(normaliserHeureHhMm(champ.value), `heure saisie ${heure}`).toBe(
+      heure,
+    );
     return;
   }
   await user.clear(champ);
@@ -377,7 +367,7 @@ describe("CASE-TRAIL-01 — heure pré-remplie et date du jour non modifiable", 
             Object.freeze({
               connecte: true,
               identifiant: "utilisateur-test@exemple.re",
-              roles: Object.freeze(["utilisateur"]),
+              roles: [ROLE_UTILISATEUR],
             }),
           );
         }
@@ -400,7 +390,7 @@ describe("CASE-TRAIL-01 — heure pré-remplie et date du jour non modifiable", 
         }
         return reponseJson(Object.freeze({ message: "non prévu" }), 404);
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {
@@ -444,6 +434,7 @@ describe("CASE-TRAIL-01 — heure pré-remplie et date du jour non modifiable", 
     ).toBe("07h12");
 
     // Avance l'horloge simulée à 07h15 (sans attente réelle)
+    // eslint-disable-next-line @typescript-eslint/require-await -- act async : vide les promesses en attente (React)
     await act(async () => {
       vi.setSystemTime(new Date(LANCEMENT_0715_UTC));
     });
@@ -478,6 +469,7 @@ describe("CASE-TRAIL-01 — heure pré-remplie et date du jour non modifiable", 
     await remplirCriteresSansToucherHeure(user);
     await saisirHeure(user, champHeureDepart(), "08h00");
 
+    // eslint-disable-next-line @typescript-eslint/require-await -- act async : vide les promesses en attente (React)
     await act(async () => {
       vi.setSystemTime(new Date(LANCEMENT_0715_UTC));
     });

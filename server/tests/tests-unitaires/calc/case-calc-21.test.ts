@@ -278,7 +278,7 @@ function contexteVerdict(options: {
       grilleGenerale: GRILLE_GENERALE_VERDICT,
       verdict: GRILLE_GENERALE_VERDICT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 function normaliserVerdict(brut: unknown): string {

@@ -35,6 +35,8 @@ import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const JOUR = "2027-01-15";
@@ -61,9 +63,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -135,13 +138,6 @@ const ZONES_ITINERAIRE = Object.freeze(["Z1", "Z2", "Z3"] as const);
 const HEURES_PAR_ZONE = 64;
 const SYNTHESES_ITINERAIRE = 9;
 const SYNTHESES_SPOT = 3;
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
@@ -257,8 +253,7 @@ function previsionsHorairesZone(
   const heures: Record<string, unknown>[] = [];
   for (const jour of jours) {
     for (let h = 0; h < 24; h += 1) {
-      const temperatureC =
-        h === 9 ? temps09[jour]! : 10 + (temps09[jour]! % 5);
+      const temperatureC = h === 9 ? temps09[jour]! : 10 + (temps09[jour]! % 5);
       heures.push(
         gelerProfond({
           debutIso: debutCreneau(jour, h),
@@ -293,28 +288,28 @@ function creerLecteur(fichier: FeatureCollection): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier);
+        return Promise.resolve(JSON.stringify(fichier));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier);
+        return Promise.resolve(structuredClone(fichier));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creerSourceSimulee(): SourceSimulee {
@@ -335,30 +330,34 @@ function creerSourceSimulee(): SourceSimulee {
     resetCompteur() {
       source.compteurAppels = 0;
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       source.compteurAppels += 1;
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone inconnue ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        });
+        return Promise.reject(
+          Object.assign(new Error(`zone inconnue ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
       const bloc = parZone as {
         dateMiseAJour: string;
         previsionsHoraires: unknown;
       };
-      return Object.freeze({
-        dateMiseAJour: bloc.dateMiseAJour,
-        dateReception: RECEPTION_ISO,
-        natureDate: "producteur",
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: bloc.previsionsHoraires,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: bloc.dateMiseAJour,
+          dateReception: RECEPTION_ISO,
+          natureDate: "producteur",
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: bloc.previsionsHoraires,
+          }),
         }),
-      });
+      );
     },
   };
   return source;
@@ -448,6 +447,7 @@ async function demarrerApplication(options: {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: decoupageQuatreZones(),
     registreSources: [options.source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
@@ -458,7 +458,7 @@ async function demarrerApplication(options: {
         typesDonnees: Object.freeze(["previsions"]),
       }),
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -467,7 +467,9 @@ async function demarrerApplication(options: {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -602,8 +604,7 @@ function heuresDuJour(jour: unknown): unknown[] {
   if (!o) {
     return [];
   }
-  const heures =
-    o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
+  const heures = o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
   return Array.isArray(heures) ? heures : [];
 }
 
@@ -647,6 +648,9 @@ function extraireDateMiseAJour(corps: unknown): string | null {
     (o.fraicheur as { dateMiseAJour?: unknown } | undefined)?.dateMiseAJour,
     (o.previsions as { dateMiseAJour?: unknown } | undefined)?.dateMiseAJour,
     (o.dateDonnee as { valeur?: unknown } | undefined)?.valeur,
+    // Contrat partagé : `DateDonnee` ({ date, nature }) de la fraîcheur.
+    (o.fraicheur as { dateDonnee?: { date?: unknown } | null } | undefined)
+      ?.dateDonnee?.date,
   ];
   for (const c of candidats) {
     if (typeof c === "string" && c.length > 0) {
@@ -663,7 +667,7 @@ function temperatureA09hPourJour(
   const jours = listeJours(corps);
   for (const jour of jours) {
     const o = commeObjet(jour);
-    const dateBrute = String(o?.date ?? o?.jour ?? o?.dateLocale ?? "");
+    const dateBrute = enTexte(o?.date ?? o?.jour ?? o?.dateLocale ?? "");
     if (!dateBrute.startsWith(jourAttendu)) {
       // Peut être une liste plate : on continue le parcours créneau.
       continue;
@@ -671,10 +675,12 @@ function temperatureA09hPourJour(
     for (const creneau of heuresDuJour(jour)) {
       const c = commeObjet(creneau);
       if (!c) continue;
-      const heure = String(
+      const heure = enTexte(
         c.heure ?? c.heureLocale ?? c.creneau ?? c.debutIso ?? "",
       );
+      // Contrat : heure locale de La Réunion en nombre (`heureLocale`).
       const est09 =
+        c.heureLocale === 9 ||
         heure.includes("09:00") ||
         heure.includes("09h00") ||
         /T09:00/.test(heure);
@@ -695,7 +701,7 @@ function temperatureA09hPourJour(
       return;
     }
     const o = noeud as Record<string, unknown>;
-    const debut = String(o.debutIso ?? o.heure ?? o.creneau ?? "");
+    const debut = enTexte(o.debutIso ?? o.heure ?? o.creneau ?? "");
     if (
       debut.includes(jourAttendu) &&
       (debut.includes("09:00") || debut.includes("T09:"))
@@ -711,12 +717,9 @@ function temperatureA09hPourJour(
   return trouve;
 }
 
-function dateContientHeure(dateIso: string, heureHhMm: string): boolean {
-  return (
-    dateIso.includes(`T${heureHhMm}`) ||
-    dateIso.includes(` ${heureHhMm}`) ||
-    dateIso.includes(`T${heureHhMm.replace(":", "h")}`)
-  );
+/** Même instant, quel que soit le décalage horaire écrit. */
+function memeInstant(a: string, b: string): boolean {
+  return Date.parse(a) === Date.parse(b);
 }
 
 describe("CASE-METEO-12 — prévisions datées itinéraire et spot", () => {
@@ -773,7 +776,9 @@ describe("CASE-METEO-12 — prévisions datées itinéraire et spot", () => {
           departId: ID_J_DEPART,
           arriveeId: ID_J_ARRIVEE,
           heureDepart: DEPART_ISO,
-          allerRetour: true,
+          typeSortie: "aller_retour",
+          // Dénivelé large : la contrainte de dénivelé est hors du cas.
+          deniveleAccepte: 5000,
         }),
       },
     );
@@ -811,11 +816,13 @@ describe("CASE-METEO-12 — prévisions datées itinéraire et spot", () => {
       const maj = extraireDateMiseAJour(corps);
       expect(maj, `${zoneId} date MAJ présente`).not.toBeNull();
       expect(
-        dateContientHeure(maj!, zoneDef.majIso.slice(11, 16)),
+        memeInstant(maj!, zoneDef.majIso),
         `${zoneId} date producteur (pas réception 07h00)`,
       ).toBe(true);
-      expect(maj!.includes("07:00"), `${zoneId} ≠ réception`).toBe(false);
-      expect(maj!.includes("08:00"), `${zoneId} ≠ horloge`).toBe(false);
+      expect(memeInstant(maj!, RECEPTION_ISO), `${zoneId} ≠ réception`).toBe(
+        false,
+      );
+      expect(memeInstant(maj!, INSTANT_ISO), `${zoneId} ≠ horloge`).toBe(false);
 
       expect(temperatureA09hPourJour(corps, "2027-01-15")).toBe(
         zoneDef.temps09["2027-01-15"],
@@ -867,9 +874,9 @@ describe("CASE-METEO-12 — prévisions datées itinéraire et spot", () => {
 
     const majZ4 = extraireDateMiseAJour(corpsPrevSpot);
     expect(majZ4).not.toBeNull();
-    expect(dateContientHeure(majZ4!, "06:30")).toBe(true);
-    expect(majZ4!.includes("07:00")).toBe(false);
-    expect(majZ4!.includes("08:00")).toBe(false);
+    expect(memeInstant(majZ4!, ZONES.Z4.majIso)).toBe(true);
+    expect(memeInstant(majZ4!, RECEPTION_ISO)).toBe(false);
+    expect(memeInstant(majZ4!, INSTANT_ISO)).toBe(false);
 
     expect(temperatureA09hPourJour(corpsPrevSpot, "2027-01-15")).toBe(28);
     expect(temperatureA09hPourJour(corpsPrevSpot, "2027-01-16")).toBe(29);

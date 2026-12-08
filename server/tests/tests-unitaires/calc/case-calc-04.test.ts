@@ -133,7 +133,7 @@ function contexteHeures(heureDepartIso: string): ContexteCalcul {
     parametres: {
       pasArrondiAffichageMinutes: 5,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function hhmmLocalReunion(isoOuDate: string | Date): string {
@@ -157,10 +157,7 @@ function passage(
   const trouve = resultat.passages.find(
     (p) => p.identifiant === identifiant && p.sens === sens,
   );
-  expect(
-    trouve,
-    `passage ${identifiant}/${sens} absent`,
-  ).toBeDefined();
+  expect(trouve, `passage ${identifiant}/${sens} absent`).toBeDefined();
   return trouve!;
 }
 
@@ -177,18 +174,38 @@ describe("CASE-CALC-04 — heures de passage aller/retour et coucher du soleil",
     const t2Retour = passage(nominal, "T2", "retour");
     const t1Retour = passage(nominal, "T1", "retour");
 
-    expect(hhmmLocalReunion(t1Aller.entree)).toBe(PLAGES_ATTENDUES.t1Aller.entree);
-    expect(hhmmLocalReunion(t1Aller.sortie)).toBe(PLAGES_ATTENDUES.t1Aller.sortie);
-    expect(hhmmLocalReunion(t2Aller.entree)).toBe(PLAGES_ATTENDUES.t2Aller.entree);
-    expect(hhmmLocalReunion(t2Aller.sortie)).toBe(PLAGES_ATTENDUES.t2Aller.sortie);
-    expect(hhmmLocalReunion(t2Aller.sortie)).toBe(PLAGES_ATTENDUES.arriveeAller);
+    expect(hhmmLocalReunion(t1Aller.entree)).toBe(
+      PLAGES_ATTENDUES.t1Aller.entree,
+    );
+    expect(hhmmLocalReunion(t1Aller.sortie)).toBe(
+      PLAGES_ATTENDUES.t1Aller.sortie,
+    );
+    expect(hhmmLocalReunion(t2Aller.entree)).toBe(
+      PLAGES_ATTENDUES.t2Aller.entree,
+    );
+    expect(hhmmLocalReunion(t2Aller.sortie)).toBe(
+      PLAGES_ATTENDUES.t2Aller.sortie,
+    );
+    expect(hhmmLocalReunion(t2Aller.sortie)).toBe(
+      PLAGES_ATTENDUES.arriveeAller,
+    );
 
     // Retour commence à l'arrivée aller ; durées retour Données (dénivelé inverse).
-    expect(hhmmLocalReunion(t2Retour.entree)).toBe(PLAGES_ATTENDUES.t2Retour.entree);
-    expect(hhmmLocalReunion(t2Retour.sortie)).toBe(PLAGES_ATTENDUES.t2Retour.sortie);
-    expect(hhmmLocalReunion(t1Retour.entree)).toBe(PLAGES_ATTENDUES.t1Retour.entree);
-    expect(hhmmLocalReunion(t1Retour.sortie)).toBe(PLAGES_ATTENDUES.t1Retour.sortie);
-    expect(hhmmLocalReunion(t1Retour.sortie)).toBe(PLAGES_ATTENDUES.retourAuDepart);
+    expect(hhmmLocalReunion(t2Retour.entree)).toBe(
+      PLAGES_ATTENDUES.t2Retour.entree,
+    );
+    expect(hhmmLocalReunion(t2Retour.sortie)).toBe(
+      PLAGES_ATTENDUES.t2Retour.sortie,
+    );
+    expect(hhmmLocalReunion(t1Retour.entree)).toBe(
+      PLAGES_ATTENDUES.t1Retour.entree,
+    );
+    expect(hhmmLocalReunion(t1Retour.sortie)).toBe(
+      PLAGES_ATTENDUES.t1Retour.sortie,
+    );
+    expect(hhmmLocalReunion(t1Retour.sortie)).toBe(
+      PLAGES_ATTENDUES.retourAuDepart,
+    );
 
     // Aucune pause intégrée : durée totale exacte 345 min.
     expect(nominal.dureeTotaleMinutes).toBe(DUREES.totalAllerRetour);
@@ -203,7 +220,7 @@ describe("CASE-CALC-04 — heures de passage aller/retour et coucher du soleil",
 
     // --- Cas limite 6 : départ 17:00 → arrivée 22:45, après coucher, pas minuit ---
     const tardif = calculerHeuresPassage(contexteHeures(DEPART_TARDIF));
-    expect(hhmmLocalReunion(tardif.heureArrivee)).toBe(
+    expect(hhmmLocalReunion(tardif.heureArrivee!)).toBe(
       hhmmLocalReunion(ARRIVEE_APRES_COUCHER),
     );
     expect(tardif.apresCoucherSoleil).toBe(true);
@@ -212,7 +229,7 @@ describe("CASE-CALC-04 — heures de passage aller/retour et coucher du soleil",
     // --- Cas limite 6 : départ 21:00 → arrivée 02:45+1j, après coucher et minuit ---
     const nocturne = calculerHeuresPassage(contexteHeures(DEPART_NOCTURNE));
     expect(nocturne.heureArrivee).toBe(ARRIVEE_APRES_MINUIT);
-    expect(hhmmLocalReunion(nocturne.heureArrivee)).toBe("02:45");
+    expect(hhmmLocalReunion(nocturne.heureArrivee!)).toBe("02:45");
     expect(nocturne.apresCoucherSoleil).toBe(true);
     expect(nocturne.apresMinuit).toBe(true);
   });

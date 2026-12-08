@@ -22,8 +22,13 @@ import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : 2026-06-15T09:00:00+04:00 (TZ=UTC, Indian/Reunion). */
 const INSTANT_FIXE_ISO = "2026-06-15T09:00:00.000+04:00";
@@ -95,7 +100,15 @@ const DIST_SP3_KM = 65;
 
 const POS_SP1 = decalerNord(SAINT_PAUL, DIST_SP1_KM);
 const POS_SP2 = decalerSud(SAINT_PAUL, DIST_SP2_KM);
-const POS_SP3 = decalerEst(SAINT_PAUL, DIST_SP3_KM);
+/**
+ * SP3 à ~65 km dans l'emprise de La Réunion : 40 km au sud puis le reste
+ * vers l'est (√(65² − 40²) ≈ 51 km). Un décalage de 65 km plein est sortait
+ * de l'emprise (longitude > 55,85) et excluait SP3 comme un spot hors île.
+ */
+const POS_SP3 = decalerEst(
+  decalerSud(SAINT_PAUL, 40),
+  Math.sqrt(DIST_SP3_KM ** 2 - 40 ** 2),
+);
 /** Maurice — hors emprise La Réunion (cas limite 2). */
 const POS_SP_HORS = Object.freeze({ latitude: -20.1609, longitude: 57.5012 });
 
@@ -105,7 +118,6 @@ const NOM_SP3 = "Manapany";
 const NOM_SP_HORS = "Maurice";
 
 /** Alerte littoral SP1 (Données / Gherkin). */
-const TITRE_ALERTE_SP1 = "Risque requin / Réserve naturelle marine";
 const TEXTE_ALERTE_SP1 =
   "Risque requin / Réserve naturelle marine — Vérifiez la réglementation locale sur place";
 const INVITATION_FRAGMENT = "réglementation locale";
@@ -150,13 +162,6 @@ const COMPTE_ADMIN = Object.freeze({
   motDePasse: "Mafate-2025",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type SourceSimulee = {
@@ -182,7 +187,7 @@ function creerSourceSimulee(id: string): SourceSimulee {
 }
 
 function assertCorpsMessageSeul(corps: unknown): void {
-  expect(corps).toEqual({ message: expect.any(String) });
+  expect(corps).toEqual({ message: expect.any(String) as unknown });
   const enregistre = corps as { message: string };
   expect(Object.keys(enregistre)).toEqual(["message"]);
   expect(enregistre.message.length).toBeGreaterThan(0);
@@ -303,7 +308,11 @@ function trouverSpot(
   return undefined;
 }
 
-function compterOccurrencesSpot(corps: unknown, spotId: string, nom: string): number {
+function compterOccurrencesSpot(
+  corps: unknown,
+  spotId: string,
+  nom: string,
+): number {
   let compte = 0;
   for (const noeud of collecterNoeuds(corps)) {
     if (noeud === null || typeof noeud !== "object" || Array.isArray(noeud)) {
@@ -323,9 +332,7 @@ function compterOccurrencesSpot(corps: unknown, spotId: string, nom: string): nu
   return compte;
 }
 
-function extraireListeAlertes(
-  conteneur: unknown,
-): Record<string, unknown>[] {
+function extraireListeAlertes(conteneur: unknown): Record<string, unknown>[] {
   if (Array.isArray(conteneur)) {
     return conteneur.filter(
       (element): element is Record<string, unknown> =>
@@ -357,7 +364,9 @@ function extraireListeAlertes(
 }
 
 function presenceInvitationReglementaire(corps: unknown): boolean {
-  if (texteAgrege(corps).toLocaleLowerCase("fr-FR").includes(INVITATION_FRAGMENT)) {
+  if (
+    texteAgrege(corps).toLocaleLowerCase("fr-FR").includes(INVITATION_FRAGMENT)
+  ) {
     return true;
   }
   for (const noeud of collecterNoeuds(corps)) {
@@ -451,12 +460,15 @@ function lireFenetreCreneau(
     enregistre.debut ??
     enregistre.heureDebut ??
     enregistre.debutLocal ??
-    enregistre.start;
+    enregistre.start ??
+    // Contrat partagé `schemaCreneau` : instants ISO à l'heure de La Réunion.
+    enregistre.debutIso;
   const finBrut =
     enregistre.fin ??
     enregistre.heureFin ??
     enregistre.finLocal ??
-    enregistre.end;
+    enregistre.end ??
+    enregistre.finIso;
   if (typeof debutBrut !== "string" || typeof finBrut !== "string") {
     return undefined;
   }
@@ -533,7 +545,9 @@ function lireDateMiseAJour(
 }
 
 function normaliserIsoPourComparaison(iso: string): string {
-  return new Date(iso).toISOString();
+  // Les chaînes non datées de la réponse (noms, messages) restent telles quelles.
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso : date.toISOString();
 }
 
 function assertDateProche(obtenue: string, attendueIso: string): void {
@@ -555,10 +569,10 @@ function alertePrioritaireR19Presente(spot: Record<string, unknown>): boolean {
   const alertes = extraireListeAlertes(spot);
   for (const alerte of alertes) {
     const texte = texteAgrege(alerte).toLocaleLowerCase("fr-FR");
-    const niveau = String(
+    const niveau = enTexte(
       alerte.niveau ?? alerte.niveauVigilance ?? alerte.priorite ?? "",
     ).toLocaleLowerCase("fr-FR");
-    const type = String(
+    const type = enTexte(
       alerte.type ?? alerte.code ?? alerte.origine ?? "",
     ).toLocaleLowerCase("fr-FR");
     if (
@@ -578,7 +592,9 @@ function alertePrioritaireR19Presente(spot: Record<string, unknown>): boolean {
   const texteSpot = texteAgrege(spot).toLocaleLowerCase("fr-FR");
   return (
     texteSpot.includes("vigilance") &&
-    (texteSpot.includes("orange") || texteSpot.includes("r-19") || texteSpot.includes("majeure"))
+    (texteSpot.includes("orange") ||
+      texteSpot.includes("r-19") ||
+      texteSpot.includes("majeure"))
   );
 }
 
@@ -768,7 +784,9 @@ async function preparerReferentielComplet(): Promise<void> {
   const valeursMarines: unknown[] = [];
   for (let h = 0; h < 24; h += 1) {
     const creneauIso = `${DATE_JOUR_MEME}T${String(h).padStart(2, "0")}:00:00.000+04:00`;
-    const spotsMarines: ReadonlyArray<readonly [string, number, number, number]> = [
+    const spotsMarines: ReadonlyArray<
+      readonly [string, number, number, number]
+    > = [
       [ID_SP1, 0.8, 15, 0.6],
       [ID_SP2, 1.0, 15, 0.4],
       [ID_SP3, 0.6, 15, 0.5],
@@ -796,17 +814,31 @@ async function preparerReferentielComplet(): Promise<void> {
      ON CONFLICT (spot_id, creneau) DO NOTHING`,
     valeursMarines,
   );
+
+  // Vigilance officielle majeure « orange » sur la zone de SP2 (Gherkin).
+  await accesBdd.query(
+    `INSERT INTO vigilance (
+       id, zone_id, niveau, debut, fin, source, maj_le
+     ) VALUES ($1, $2, 'orange', $3::timestamptz, NULL, 'meteo-france-vigilance', $3::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [
+      uuidTest("peche01-vigilance-ouest-cotier"),
+      ZONE_OUEST_COTIER,
+      MAJ_VIGILANCES_ISO,
+    ],
+  );
 }
 
-async function creerAlerteLittoralSp1(clientAdmin: ClientTest): Promise<string> {
+async function creerAlerteLittoralSp1(
+  clientAdmin: ClientTest,
+): Promise<string> {
   const reponse = await clientAdmin.fetch("/api/admin/alertes", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       activiteIds: [ID_SP1],
       expireLe: null,
-      titre: TITRE_ALERTE_SP1,
-      texte: TEXTE_ALERTE_SP1,
+      contenu: TEXTE_ALERTE_SP1,
     }),
   });
   expect(reponse.status).toBeLessThan(400);
@@ -830,14 +862,12 @@ async function viderSpotsLaReunion(): Promise<void> {
     `DELETE FROM alias_source WHERE activite_id = ANY($1::uuid[])`,
     [ids],
   );
-  await accesBdd.query(
-    `DELETE FROM spot_peche WHERE id = ANY($1::uuid[])`,
-    [ids],
-  );
-  await accesBdd.query(
-    `DELETE FROM activite WHERE id = ANY($1::uuid[])`,
-    [ids],
-  );
+  await accesBdd.query(`DELETE FROM spot_peche WHERE id = ANY($1::uuid[])`, [
+    ids,
+  ]);
+  await accesBdd.query(`DELETE FROM activite WHERE id = ANY($1::uuid[])`, [
+    ids,
+  ]);
 }
 
 describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et accès", () => {
@@ -850,7 +880,7 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
     sourceVigilances = creerSourceSimulee("meteo-france-vigilance");
     configurerSourcesNominales();
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: {
         meteo: sourceMeteo,
@@ -861,9 +891,17 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
         fuseau: FUSEAU_REUNION,
         "peche.ponderation_distance": PONDERATION_DISTANCE,
       }),
+      // Seules les zones du découpage courant sont lues : celui du test
+      // couvre les trois spots de La Réunion dans `OUEST-COTIER`.
+      decoupageMeteo: decoupageRectangles([
+        {
+          identifiant: ZONE_OUEST_COTIER,
+          emprise: [55.2, -21.4, 55.85, -20.85],
+        },
+      ]),
     });
 
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -985,7 +1023,10 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
     ).toBeUndefined();
 
     // ========== AC-1 / AC-2 — Créneau A (défaut heure courante) ==========
-    const reponseA = await postRecommandation(clientUtilisateur, CORPS_CRENEAU_A);
+    const reponseA = await postRecommandation(
+      clientUtilisateur,
+      CORPS_CRENEAU_A,
+    );
     expect(reponseA.statut).toBe(200);
     expect(lireDateEvaluee(reponseA.corps)).toBe(DATE_JOUR_MEME);
     const fenetreA = lireFenetreCreneau(reponseA.corps);
@@ -999,9 +1040,9 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
     expect(spotSp1).toBeDefined();
     expect(spotSp2).toBeDefined();
     expect(spotSp3).toBeDefined();
-    expect(compterOccurrencesSpot(reponseA.corps, ID_SP_HORS, NOM_SP_HORS)).toBe(
-      0,
-    );
+    expect(
+      compterOccurrencesSpot(reponseA.corps, ID_SP_HORS, NOM_SP_HORS),
+    ).toBe(0);
 
     const dist1 = lireDistanceKm(spotSp1!);
     const dist2 = lireDistanceKm(spotSp2!);
@@ -1025,18 +1066,19 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
       const critereDistance = texteAgrege(reponseA.corps).toLocaleLowerCase(
         "fr-FR",
       );
-      expect(
-        critereDistance.includes("distance") ||
-          dist1 !== dist3,
-      ).toBe(true);
+      expect(critereDistance.includes("distance") || dist1 !== dist3).toBe(
+        true,
+      );
     }
 
     // ========== AC-4 — Alertes littoral SP1 + invitation ; SP3 sans alerte ==========
     const alertesSp1 = extraireListeAlertes(spotSp1!);
     expect(alertesSp1.length).toBeGreaterThan(0);
-    expect(texteAgrege(spotSp1!).includes("requin") || texteAgrege(spotSp1!).includes("Réserve") || texteAgrege(spotSp1!).includes("Reserve")).toBe(
-      true,
-    );
+    expect(
+      texteAgrege(spotSp1!).includes("requin") ||
+        texteAgrege(spotSp1!).includes("Réserve") ||
+        texteAgrege(spotSp1!).includes("Reserve"),
+    ).toBe(true);
     expect(presenceInvitationReglementaire(spotSp1!)).toBe(true);
 
     const alertesSp3 = extraireListeAlertes(spotSp3!);
@@ -1104,7 +1146,10 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
     }
 
     // ========== AC-1 / AC-2 — Créneau B (15:00, trajet 35 min non déduit) ==========
-    const reponseB = await postRecommandation(clientUtilisateur, CORPS_CRENEAU_B);
+    const reponseB = await postRecommandation(
+      clientUtilisateur,
+      CORPS_CRENEAU_B,
+    );
     expect(reponseB.statut).toBe(200);
     expect(lireDateEvaluee(reponseB.corps)).toBe(DATE_JOUR_MEME);
     const fenetreB = lireFenetreCreneau(reponseB.corps);
@@ -1189,8 +1234,8 @@ describe("CASE-PECHE-01 — recommandation créneau distance alertes dates et ac
     expect(compterOccurrencesSpot(reponseVide.corps, ID_SP1, NOM_SP1)).toBe(0);
     expect(compterOccurrencesSpot(reponseVide.corps, ID_SP2, NOM_SP2)).toBe(0);
     expect(compterOccurrencesSpot(reponseVide.corps, ID_SP3, NOM_SP3)).toBe(0);
-    expect(compterOccurrencesSpot(reponseVide.corps, ID_SP_HORS, NOM_SP_HORS)).toBe(
-      0,
-    );
+    expect(
+      compterOccurrencesSpot(reponseVide.corps, ID_SP_HORS, NOM_SP_HORS),
+    ).toBe(0);
   });
 });

@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RegistrationForm } from "../../../src/components/features/auth/registration-form.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE-AUTH-63. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -118,8 +119,7 @@ async function remplirJusquaEtape(
   const acceptationCgu =
     screen.queryByRole("checkbox", {
       name: /accepte.*(cgu|conditions)|conditions d'utilisation/i,
-    }) ??
-    screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
+    }) ?? screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
   expect(acceptationCgu).toBeTruthy();
   if (!(acceptationCgu as HTMLInputElement).checked) {
     await user.click(acceptationCgu!);
@@ -133,9 +133,11 @@ async function remplirJusquaEtape(
   const consentementAccorde =
     screen.queryByRole("radio", {
       name: /accorde|accepte.*consentement|oui/i,
-    }) ??
-    screen.queryByLabelText(/consentement.*accorde|j'accepte.*données/i);
-  expect(consentementAccorde, "choix consentement accordé attendu").toBeTruthy();
+    }) ?? screen.queryByLabelText(/consentement.*accorde|j'accepte.*données/i);
+  expect(
+    consentementAccorde,
+    "choix consentement accordé attendu",
+  ).toBeTruthy();
   await user.click(consentementAccorde!);
   if (etape === 3) {
     return;
@@ -166,7 +168,7 @@ describe("CASE-AUTH-63 — abandon inscription sans compte ni donnée", () => {
     viderStockages();
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url =
           typeof entree === "string"
             ? entree
@@ -178,15 +180,17 @@ describe("CASE-AUTH-63 — abandon inscription sans compte ni donnée", () => {
           typeof init?.body === "string"
             ? init.body
             : init?.body != null
-              ? String(init.body)
+              ? enTexte(init.body)
               : "";
         demandes.push({ url, method, corps });
-        return new Response(JSON.stringify({ connecte: false }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
+        return Promise.resolve(
+          new Response(JSON.stringify({ connecte: false }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {
@@ -220,7 +224,9 @@ describe("CASE-AUTH-63 — abandon inscription sans compte ni donnée", () => {
       expect(demandesInscription).toHaveLength(0);
 
       for (const demande of demandes) {
-        const trouvee = contientValeurSaisie(`${demande.url}\n${demande.corps}`);
+        const trouvee = contientValeurSaisie(
+          `${demande.url}\n${demande.corps}`,
+        );
         expect(
           trouvee,
           `aucune demande ne doit contenir « ${trouvee} » (${demande.method} ${demande.url})`,

@@ -46,6 +46,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6, TZ=UTC). */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -71,13 +72,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   appelsHttpApresPremierSousQuota1: 0,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<unknown>;
-};
-
 type DependancesApplication = {
   horloge: Horloge;
   configValidee: AppConfig;
@@ -91,7 +85,9 @@ type DependancesApplication = {
 };
 
 function estEnregistrement(valeur: unknown): valeur is Record<string, unknown> {
-  return typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
+  return (
+    typeof valeur === "object" && valeur !== null && !Array.isArray(valeur)
+  );
 }
 
 /**
@@ -120,7 +116,7 @@ function configAvecQuotaMax(
   });
   clone.quotas = Object.freeze(quotasExistants);
 
-  return Object.freeze(clone) as AppConfig;
+  return Object.freeze(clone) as unknown as AppConfig;
 }
 
 /** Compteur HTTP sortants observés via msw (Données CASE). */
@@ -153,7 +149,9 @@ const gardeReseauMsw = setupServer(
 async function demarrerHttp(
   dependances: DependancesApplication,
 ): Promise<{ adresse: string; fermer: () => Promise<void>; serveur: Server }> {
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -180,9 +178,13 @@ async function solliciterCollecte(
   const service = creerServiceCollecteMeteo({
     horloge: dependances.horloge,
     configValidee: dependances.configValidee,
-    registreSources: dependances.registreSources,
+    registreSources: dependances.registreSources as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["registreSources"],
     accesBdd: dependances.accesBdd,
-    journaliseur: dependances.journaliseur,
+    journaliseur: dependances.journaliseur as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["journaliseur"],
   });
 
   if (typeof service.collecterMaintenant === "function") {
@@ -213,7 +215,7 @@ describe("CASE-ARCH-19 — plafond de quota technique après creerApplication", 
   let accesBdd: AccesBdd;
   let fermerServeur: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     /**
      * Garde réseau : erreur sur toute requête sortante imprévue, sauf le
      * serveur Express local (sinon le `fetch` de test vers 127.0.0.1 est rejeté).
@@ -234,10 +236,10 @@ describe("CASE-ARCH-19 — plafond de quota technique après creerApplication", 
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependancesBase = (await creerDependancesTest({
+    const dependancesBase = creerDependancesTest({
       horloge,
       adaptateursHttpReels: true,
-    })) as DependancesApplication;
+    }) as unknown as DependancesApplication;
     configBase = dependancesBase.configValidee;
     accesBdd = dependancesBase.accesBdd;
   });
@@ -268,16 +270,17 @@ describe("CASE-ARCH-19 — plafond de quota technique après creerApplication", 
     const configInitiale = configAvecQuotaMax(configBase, QUOTA_MAX_INITIAL);
     expect(
       (
-        (configInitiale as unknown as { quotas: Record<string, { quotaMax: number }> })
-          .quotas[SOURCE_OBSERVEE]
-      ).quotaMax,
+        configInitiale as unknown as {
+          quotas: Record<string, { quotaMax: number }>;
+        }
+      ).quotas[SOURCE_OBSERVEE]!.quotaMax,
     ).toBe(QUOTA_MAX_INITIAL);
 
-    const dependancesInitiales = (await creerDependancesTest({
+    const dependancesInitiales = creerDependancesTest({
       horloge,
       configValidee: configInitiale,
       adaptateursHttpReels: true,
-    })) as DependancesApplication;
+    }) as unknown as DependancesApplication;
 
     const httpInitial = await demarrerHttp(dependancesInitiales);
     fermerServeur = httpInitial.fermer;
@@ -310,17 +313,18 @@ describe("CASE-ARCH-19 — plafond de quota technique après creerApplication", 
     const configApres = configAvecQuotaMax(configBase, QUOTA_MAX_APRES);
     expect(
       (
-        (configApres as unknown as { quotas: Record<string, { quotaMax: number }> })
-          .quotas[SOURCE_OBSERVEE]
-      ).quotaMax,
+        configApres as unknown as {
+          quotas: Record<string, { quotaMax: number }>;
+        }
+      ).quotas[SOURCE_OBSERVEE]!.quotaMax,
     ).toBe(QUOTA_MAX_APRES);
     expect(configApres).not.toEqual(configInitiale);
 
-    const dependancesApres = (await creerDependancesTest({
+    const dependancesApres = creerDependancesTest({
       horloge,
       configValidee: configApres,
       adaptateursHttpReels: true,
-    })) as DependancesApplication;
+    }) as unknown as DependancesApplication;
 
     const httpApres = await demarrerHttp(dependancesApres);
     fermerServeur = httpApres.fermer;
@@ -347,10 +351,10 @@ describe("CASE-ARCH-19 — plafond de quota technique après creerApplication", 
     // le nouveau plafond injecté via configValidee après creerApplication.
     expect(
       (
-        (dependancesApres.configValidee as unknown as {
+        dependancesApres.configValidee as unknown as {
           quotas: Record<string, { quotaMax: number }>;
-        }).quotas[SOURCE_OBSERVEE]
-      ).quotaMax,
+        }
+      ).quotas[SOURCE_OBSERVEE]!.quotaMax,
     ).toBe(QUOTA_MAX_APRES);
   });
 });

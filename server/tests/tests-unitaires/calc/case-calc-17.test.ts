@@ -26,6 +26,7 @@ import {
   type ContexteCalcul,
   type ResultatEquipement,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -87,10 +88,7 @@ const LISTE_BASE = Object.freeze([
   "Trousse de secours",
 ]);
 
-const AJOUTS_ZONE1 = Object.freeze([
-  "Veste imperméable",
-  "Protection de sac",
-]);
+const AJOUTS_ZONE1 = Object.freeze(["Veste imperméable", "Protection de sac"]);
 
 const SOUS_CAS = Object.freeze([
   Object.freeze({
@@ -164,7 +162,7 @@ function contextePourZone2(zone2: {
     tablesRegles: {
       equipement: GRILLE_EQUIPEMENT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -182,8 +180,8 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
   expect(brut, "liste d'équipement absente du résultat").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
 
-  return (brut as readonly Record<string, unknown>[]).map((item) => {
-    const nom = String(
+  return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
+    const nom = enTexte(
       item.nom ?? item.libelle ?? item.article ?? item.designation ?? "",
     );
     expect(nom.length, "article sans nom").toBeGreaterThan(0);
@@ -210,6 +208,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
                   (m as Record<string, unknown>).valeur,
               ]
                 .filter((v) => v !== undefined && v !== null)
+                .map(enTexte)
                 .join(" "),
         )
         .join(" | ");
@@ -224,6 +223,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
         m.valeurObservee ?? m.valeur,
       ]
         .filter((v) => v !== undefined && v !== null)
+        .map(enTexte)
         .join(" ");
     }
 
@@ -299,10 +299,13 @@ describe("CASE-CALC-17 — équipement prévision absente ou périmée par zone"
         const article = articles.find((a) => a.nom === ajout);
         expect(article, `[${sousCas.id}] article « ${ajout} »`).toBeDefined();
         const motif = (article as ArticleLu).motifsTexte;
-        expect(motif, `[${sousCas.id}] motif « ${ajout} »`).toMatch(/Zone\s*1/i);
-        expect(motif, `[${sousCas.id}] motif « ${ajout} » sans 08:00`).toContain(
-          "08:00",
+        expect(motif, `[${sousCas.id}] motif « ${ajout} »`).toMatch(
+          /Zone\s*1/i,
         );
+        expect(
+          motif,
+          `[${sousCas.id}] motif « ${ajout} » sans 08:00`,
+        ).toContain("08:00");
         // Zone 1 non polluée : pas d'imputation à Zone 2
         expect(
           motif,

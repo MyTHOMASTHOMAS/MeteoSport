@@ -31,12 +31,12 @@ import {
 } from "@meteosport/shared/constants/weather.constants.js";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
 import { evaluerFraicheur } from "../../../src/domain/meteo/index.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Âge maximal paramétré — Données CASE (ADR-003). */
 const AGE_MAX_JOURS = 30;
@@ -66,9 +66,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -83,19 +84,13 @@ const GEO_S1 = Object.freeze([
   Object.freeze([55.44, -21.06, 820] as const),
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;
 };
 
 /** SourceSimulee — ADR-011 point 9 (repondre / etreEnPanne / atteindreQuota). */
-type SourceSimulee = SourceExterne & {
+/** Double d'état seul : ni `collecter` ni `typeDonnee` (déduit du catalogue). */
+type SourceSimulee = Omit<SourceExterne, "collecter" | "typeDonnee"> & {
   readonly id: string;
   repondre: (donnees: unknown, dateProducteur: string) => void;
   etreEnPanne: (derniereDate?: string | null) => void;
@@ -120,6 +115,8 @@ type PointEauLu = {
 };
 
 type EtatFraicheurLu = {
+  readonly etatFraicheur?: undefined;
+  readonly statutFraicheur?: undefined;
   readonly etat?: string;
   readonly statut?: string;
   readonly dateMiseAJourSource?: string | null;
@@ -155,8 +152,7 @@ function creerSourceSimulee(id: string): SourceSimulee {
     atteindreQuota() {
       mode = "quota";
     },
-    etatSimulation: () =>
-      Object.freeze({ mode, dateProducteur }),
+    etatSimulation: () => Object.freeze({ mode, dateProducteur }),
   };
 }
 
@@ -277,7 +273,7 @@ async function chargerPointsEauAvecDateSource(
   );
   await accesBdd.query(
     `INSERT INTO point_eau (id, position, nom, source_maj_le)
-     VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326), 'Source test', $5::date)`,
+     VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326), 'Source test', $5::timestamptz)`,
     [ID_PE1, dep[0], dep[1], dep[2], DATE_MISE_A_JOUR_SOURCE],
   );
   await accesBdd.query(
@@ -290,16 +286,16 @@ async function chargerPointsEauAvecDateSource(
 describe("CASE-REF-13 — source externe points d'eau date et péremption", () => {
   let accesBdd: AccesBdd;
   let horloge: HorlogePilotable;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let sourcePointsEau: SourceSimulee;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = creerHorlogePilotable(INSTANT_T1);
     sourcePointsEau = creerSourceSimulee(ID_SOURCE_POINTS_EAU);
     sourcePointsEau.repondre({ disponibles: true }, DATE_MISE_A_JOUR_SOURCE);
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: { [sourcePointsEau.id]: sourcePointsEau },
     });
@@ -377,7 +373,9 @@ describe("CASE-REF-13 — source externe points d'eau date et péremption", () =
     ) as EtatFraicheurLu | string;
 
     const etatT2 = lireEtatFraicheur(fraicheurT2) ?? lireEtatFraicheur(peT2);
-    expect(etatT2 === ETAT_FRAICHEUR_PERIMEE || etatT2 === "perimee").toBe(true);
+    expect(etatT2 === ETAT_FRAICHEUR_PERIMEE || etatT2 === "perimee").toBe(
+      true,
+    );
     // Signalement explicite de péremption (état `perimee` ou champ dédié).
     expect(
       etatT2 === "perimee" ||

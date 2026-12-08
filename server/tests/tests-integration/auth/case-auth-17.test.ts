@@ -25,6 +25,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Création des deux liens — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_CREATION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -54,13 +55,6 @@ const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 const MOTIF_REFAIRE_DEMANDE =
   /demande|lien|expir|renouvel|refaire|nouveau\s+lien|réinitialis/i;
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number | null }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -81,13 +75,14 @@ type TransportCourrielTest = {
 };
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
-  ecrire?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
-  definir?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
+  ecrire?: (cle: string, valeur: unknown) => unknown;
+  definir?: (cle: string, valeur: unknown) => unknown;
 };
 
 const CLES_DUREE_LIEN = Object.freeze([
+  "AUTH.duree_lien_reinitialisation_min",
   "duree_validite_lien_reinitialisation_minutes",
   "auth.duree_lien_reinitialisation_minutes",
   "reinitialisation.duree_validite_minutes",
@@ -128,7 +123,13 @@ function lireMessage(corps: unknown): string {
     return typeof corps === "string" ? corps : "";
   }
   const enregistre = corps as Record<string, unknown>;
-  for (const cle of ["message", "motif", "erreur", "detail", "invitation"] as const) {
+  for (const cle of [
+    "message",
+    "motif",
+    "erreur",
+    "detail",
+    "invitation",
+  ] as const) {
     const valeur = enregistre[cle];
     if (typeof valeur === "string" && valeur.length > 0) {
       return valeur;
@@ -183,7 +184,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -193,7 +198,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -223,7 +234,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -330,8 +341,8 @@ describe("CASE-AUTH-17 — lien expiré ou déjà utilisé refusé", () => {
     horloge = {
       maintenant: () => new Date(instantCourant.getTime()),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -339,7 +350,7 @@ describe("CASE-AUTH-17 — lien expiré ou déjà utilisé refusé", () => {
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
@@ -492,7 +503,10 @@ describe("CASE-AUTH-17 — lien expiré ou déjà utilisé refusé", () => {
     expect(reinitSarahOk.statut).toBeLessThan(300);
 
     // Quand — elle réutilise ce lien à 10h29 pour Volcan-2028 (déjà utilisé, pas expiré)
-    const reinitSarahReuse = await confirmerReinit(jetonSarah, MDP_ESSAIS_REFUSES);
+    const reinitSarahReuse = await confirmerReinit(
+      jetonSarah,
+      MDP_ESSAIS_REFUSES,
+    );
     // Alors — refusée ; mot de passe reste Lagon-2027
     expect(reinitSarahReuse.statut).toBe(400);
 
@@ -508,7 +522,10 @@ describe("CASE-AUTH-17 — lien expiré ou déjà utilisé refusé", () => {
     );
     expect(connexionSarahRefuseVolcan.acceptee).toBe(false);
 
-    const connexionSarahAncien = await tenterConnexion(ADRESSE_SARAH, MDP_SARAH);
+    const connexionSarahAncien = await tenterConnexion(
+      ADRESSE_SARAH,
+      MDP_SARAH,
+    );
     expect(connexionSarahAncien.acceptee).toBe(false);
 
     // Quand — Julien choisit Volcan-2028 avec son lien à 10h31 (âge = durée + 1, jamais utilisé)

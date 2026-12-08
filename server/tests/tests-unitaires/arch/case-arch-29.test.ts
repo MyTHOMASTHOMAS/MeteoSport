@@ -43,7 +43,8 @@ const SEUIL_IMBRICATION = 3;
  * Motif @complexityExemption <motif> : balise + raison non vide
  * (SPEC cas limite 1, Gherkin Alors).
  */
-const MOTIF_COMPLEXITY_EXEMPTION = /@complexityExemption\s+\S+/u;
+// Raison non vide sur la même ligne que la balise (pas la fermeture du bloc).
+const MOTIF_COMPLEXITY_EXEMPTION = /@complexityExemption[^\S\r\n]+[^\s*]/u;
 
 /** Résultat attendu calculé à la main (CASE-ARCH-29). */
 const RESULTAT_ATTENDU = Object.freeze({
@@ -168,7 +169,8 @@ function tsDocImmediatementPrecedent(
   const cible = noeudPourTsDocPrecedent(node);
   const ranges = ts.getLeadingCommentRanges(
     sourceFile.text,
-    cible.getStart(sourceFile),
+    // Les commentaires de tête se trouvent avant `getStart()` (trivia).
+    cible.getFullStart(),
   );
   if (ranges === undefined || ranges.length === 0) {
     return undefined;
@@ -411,7 +413,10 @@ function auditerComplexiteEtImbrication(): {
           const corps = corpsFonction(node);
           if (corps !== undefined) {
             const cc = calculerComplexiteCyclomatique(corps);
-            if (cc > SEUIL_CC && !aComplexityExemptionValide(node, sourceFile)) {
+            if (
+              cc > SEUIL_CC &&
+              !aComplexityExemptionValide(node, sourceFile)
+            ) {
               const tsDoc = tsDocImmediatementPrecedent(node, sourceFile);
               const hasTag =
                 tsDoc !== undefined && /@complexityExemption/u.test(tsDoc);
@@ -678,5 +683,5 @@ function parente(a: boolean) {
     expect(audit.imbricationExcessive.length).toBe(
       RESULTAT_ATTENDU.fonctionsProfondeurAuMoinsQuatre,
     );
-  });
+  }, 60_000); // Parcours AST de tout le dépôt : délai élargi en exécution parallèle.
 });

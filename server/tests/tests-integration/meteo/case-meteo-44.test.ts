@@ -31,14 +31,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
@@ -50,6 +43,8 @@ import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.type
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -58,7 +53,6 @@ const JOUR = "2027-01-15";
 /** Horloge — Données CASE (La Réunion UTC+4). */
 const ENVOI_ISO = `${JOUR}T08:06:00.000${FUSEAU}`;
 const RECEPTION_ISO = `${JOUR}T08:07:00.000${FUSEAU}`;
-const MAJ_FOURNIE_ISO = `${JOUR}T08:00:00.000${FUSEAU}`;
 const LECTURE_0830 = `${JOUR}T08:30:00.000${FUSEAU}`;
 const LECTURE_1407 = `${JOUR}T14:07:00.000${FUSEAU}`;
 const LECTURE_1408 = `${JOUR}T14:08:00.000${FUSEAU}`;
@@ -83,9 +77,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -140,7 +135,11 @@ const CONNECTEURS_PREVUS = Object.freeze([
     element: NOM_SPOT,
     /** Houle 08h locale dans la fixture. */
     valeurAttendue: 1.2,
-    motifValeur: /1[,.]2/,
+    /**
+     * Houle de la fixture encore affichée : 1,2 m à 08h, puis 1,15 m, 1,05 m
+     * et 0,95 m une fois l'heure de 08h passée (lecture de 14h07).
+     */
+    motifValeur: /1[,.]2|1[,.]15|1[,.]05|0[,.]95/,
     peutFournirDate: false,
     urls: Object.freeze([`${URL_MARINE}/v1/marine`]),
   }),
@@ -150,7 +149,11 @@ const CONNECTEURS_PREVUS = Object.freeze([
     typeDonnee: "vigilances",
     element: NOM_ZONE,
     valeurAttendue: "vert",
-    motifValeur: /vert|color_id.?1|niveau.?1|vigilance/i,
+    /**
+     * Niveau reçu, et non le mot « vigilance », que contient aussi le
+     * message d'indisponibilité.
+     */
+    motifValeur: /niveau":"vert|color_id.?1|niveau":"?1/i,
     peutFournirDate: true,
     urls: Object.freeze([
       `${URL_VIGILANCE}/v1/vigilance/outremer`,
@@ -164,13 +167,6 @@ type MetaConnecteur = (typeof CONNECTEURS_PREVUS)[number];
 type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;
   lire: () => string;
-};
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
 };
 
 type DependancesApplication = {
@@ -244,7 +240,7 @@ function decoupage(): unknown {
         properties: {
           identifiant: ID_ZONE,
           nom: NOM_ZONE,
-          type: "secteur",
+          type: "secteur_altitude",
         },
         geometry: polygoneZone(),
       },
@@ -270,20 +266,20 @@ function creerLecteur(fichier: unknown): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (/weather|zones|geojson/i.test(chemin)) {
-        return JSON.stringify(fichier);
+        return Promise.resolve(JSON.stringify(fichier));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (/weather|zones|geojson/i.test(chemin)) {
-        return structuredClone(fichier);
+        return Promise.resolve(structuredClone(fichier));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /** Contrôle msw : mode + horloge avancée à la réception. */
@@ -313,7 +309,9 @@ function handlerPour(
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
 
-    return HttpResponse.json(corpsPour(meta));
+    return HttpResponse.json(
+      corpsPour(meta) as Parameters<typeof HttpResponse.json>[0],
+    );
   });
 }
 
@@ -324,17 +322,21 @@ const gardeReseauMsw = setupServer(
   // Catch-all sources connues (sous-chemins).
   http.get(`${URL_FORECAST}/*`, () => {
     controleMsw.horloge?.fixer(RECEPTION_ISO);
-    const meta = CONNECTEURS_PREVUS[0]!;
+    const meta = CONNECTEURS_PREVUS[0];
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
-    return HttpResponse.json(corpsPour(meta));
+    return HttpResponse.json(
+      corpsPour(meta) as Parameters<typeof HttpResponse.json>[0],
+    );
   }),
   http.get(`${URL_MARINE}/*`, () => {
     controleMsw.horloge?.fixer(RECEPTION_ISO);
-    const meta = CONNECTEURS_PREVUS[1]!;
+    const meta = CONNECTEURS_PREVUS[1];
     const n = (controleMsw.appelsParSource.get(meta.idRegistre) ?? 0) + 1;
     controleMsw.appelsParSource.set(meta.idRegistre, n);
-    return HttpResponse.json(corpsPour(meta));
+    return HttpResponse.json(
+      corpsPour(meta) as Parameters<typeof HttpResponse.json>[0],
+    );
   }),
 );
 
@@ -344,7 +346,7 @@ function idsDepuisRegistre(registre: unknown): string[] {
       .map((s) => {
         if (s && typeof s === "object") {
           const o = s as Record<string, unknown>;
-          return String(o.id ?? o.identifiant ?? o.code ?? "");
+          return enTexte(o.id ?? o.identifiant ?? o.code ?? "");
         }
         return String(s);
       })
@@ -438,19 +440,20 @@ async function demarrerApplication(options: {
   accesBddExistant?: AccesBdd;
 }): Promise<ContexteApp> {
   const lecteur = creerLecteur(decoupage());
-  const dependances = (await creerDependancesTest({
+  const dependances = creerDependancesTest({
     horloge: options.horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: decoupage(),
     adaptateursHttpReels: true,
+    vigilancesMeteoFrance: true,
     cacheExterneVide: options.viderBase,
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_H,
       "age_max.marines": AGE_MAX_H,
       "age_max.vigilances": AGE_MAX_H,
       "age_max.etat_sentiers": AGE_MAX_H,
-      "age_max.points_eau": AGE_MAX_H,
     }),
-  })) as DependancesApplication;
+  }) as unknown as DependancesApplication;
 
   const accesBdd = options.accesBddExistant ?? dependances.accesBdd;
   dependances.accesBdd = accesBdd;
@@ -461,7 +464,9 @@ async function demarrerApplication(options: {
     await preparerReferentiel(accesBdd);
   }
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -491,9 +496,13 @@ async function declencherCollecte(
   const service = creerServiceCollecteMeteo({
     horloge: dependances.horloge,
     configValidee: dependances.configValidee,
-    registreSources: dependances.registreSources,
+    registreSources: dependances.registreSources as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["registreSources"],
     accesBdd: dependances.accesBdd,
-    journaliseur: dependances.journaliseur,
+    journaliseur: dependances.journaliseur as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["journaliseur"],
   });
 
   if (idSource && typeof service.collecterSource === "function") {
@@ -583,17 +592,12 @@ async function consulterApplication(client: ClientTest): Promise<unknown> {
       departId: ID_J_DEPART,
       arriveeId: ID_J_ARRIVEE,
       heureDepart: `${JOUR}T09:00:00.000${FUSEAU}`,
-      allerRetour: false,
+      typeSortie: "aller_simple",
+      // Dénivelé large : la contrainte de dénivelé est hors du cas.
+      deniveleAccepte: 5000,
     }),
   });
   return gelerProfond({ previsions, spot, itineraire });
-}
-
-function commeObjet(v: unknown): Record<string, unknown> | null {
-  if (v !== null && typeof v === "object" && !Array.isArray(v)) {
-    return v as Record<string, unknown>;
-  }
-  return null;
 }
 
 function chercherNoeuds(
@@ -644,6 +648,8 @@ function extraireNature(o: Record<string, unknown>): BlocLu["nature"] {
     o.kind,
     (o.fraicheur as { typeHorodatage?: unknown } | undefined)?.typeHorodatage,
     (o.fraicheur as { natureDate?: unknown } | undefined)?.natureDate,
+    (o.fraicheur as { dateDonnee?: { nature?: unknown } | null } | undefined)
+      ?.dateDonnee?.nature,
   ];
   for (const c of candidats) {
     if (typeof c !== "string") continue;
@@ -655,13 +661,14 @@ function extraireNature(o: Record<string, unknown>): BlocLu["nature"] {
   }
   // Repli textuel autour des champs date.
   const t = texteSerre(o);
-  if (/typehorodatage":"reception"|naturedate":"reception"|nature":"reception/.test(t)) {
+  if (
+    /typehorodatage":"reception"|naturedate":"reception"|nature":"reception/.test(
+      t,
+    )
+  ) {
     return "reception";
   }
-  if (
-    /mise_a_jour|miseajour|producteur/.test(t) &&
-    !/reception/.test(t)
-  ) {
+  if (/mise_a_jour|miseajour|producteur/.test(t) && !/reception/.test(t)) {
     return "mise_a_jour";
   }
   if (/réception|reception/.test(t) && /date/.test(t)) return "reception";
@@ -677,6 +684,9 @@ function extraireDate(o: Record<string, unknown>): string | null {
     o.date,
     (o.fraicheur as { dateReception?: unknown } | undefined)?.dateReception,
     (o.fraicheur as { dateMiseAJour?: unknown } | undefined)?.dateMiseAJour,
+    // Contrat partagé `schemaFraicheur` : date et nature dans `dateDonnee`.
+    (o.fraicheur as { dateDonnee?: { date?: unknown } | null } | undefined)
+      ?.dateDonnee?.date,
   ];
   for (const c of candidats) {
     if (typeof c === "string" && c.trim().length > 0) return c;
@@ -696,7 +706,7 @@ function noeudsPourType(
         t.includes("prevision") ||
         t.includes("temperature") ||
         o.zoneId === ID_ZONE ||
-        String(o.nomZone ?? o.nom ?? "") === NOM_ZONE
+        enTexte(o.nomZone ?? o.nom ?? "") === NOM_ZONE
       );
     }
     if (type === "marines") {
@@ -716,7 +726,12 @@ function noeudsPourType(
 }
 
 function lireBloc(reponse: unknown, meta: MetaConnecteur): BlocLu {
-  const noeuds = noeudsPourType(reponse, meta);
+  // Seuls les blocs datés de la donnée (ceux qui portent leur fraîcheur) sont
+  // lus : un nœud englobant, comme la racine de l'itinéraire, porterait aussi
+  // les messages d'autres données (points d'eau…), hors de ce cas.
+  const tous = noeudsPourType(reponse, meta);
+  const dates = tous.filter((n) => n.fraicheur !== undefined);
+  const noeuds = dates.length > 0 ? dates : tous;
   if (noeuds.length === 0) {
     return {
       present: false,
@@ -739,15 +754,15 @@ function lireBloc(reponse: unknown, meta: MetaConnecteur): BlocLu {
 
   const messageIndisponibilite =
     /indisponible|périm|perime|non disponible/.test(texte) ||
-    noeuds.some(
-      (n) => n.indisponible === true || n.disponible === false,
-    );
+    noeuds.some((n) => n.indisponible === true || n.disponible === false);
 
+  // L'élément est nommé par la réponse qui contient le bloc daté.
+  const texteReponse = texteSerre(tous);
   const elementNomme =
-    texte.includes(meta.element.toLowerCase()) ||
+    texteReponse.includes(meta.element.toLowerCase()) ||
     (meta.typeDonnee === "marines"
-      ? texte.includes("spot")
-      : texte.includes("zone") || texte.includes(ID_ZONE));
+      ? texteReponse.includes("spot")
+      : texteReponse.includes("zone") || texteReponse.includes(ID_ZONE));
 
   return {
     present: true,
@@ -777,10 +792,7 @@ function assertDateReception(
     dateContient(bloc.dateIso!, "08:06"),
     `${contexte} ≠ heure d'envoi 08h06`,
   ).toBe(false);
-  expect(
-    bloc.nature,
-    `${contexte} nature réception`,
-  ).toBe("reception");
+  expect(bloc.nature, `${contexte} nature réception`).toBe("reception");
 }
 
 function assertLecture(
@@ -843,10 +855,12 @@ describe("CASE-METEO-44 — date de réception sans date de mise à jour", () =>
 
     // ── Registre applicatif : N ≥ 3, fixture obligatoire ───────────
     const horlogeRegistre = creerHorlogePilotable(ENVOI_ISO);
-    const depsRegistre = (await creerDependancesTest({
+    const depsRegistre = creerDependancesTest({
       horloge: horlogeRegistre,
       adaptateursHttpReels: true,
-    })) as DependancesApplication;
+      // Les trois connecteurs de l'ADR-005, vigilances comprises.
+      vigilancesMeteoFrance: true,
+    }) as unknown as DependancesApplication;
 
     const idsRegistre = idsDepuisRegistre(depsRegistre.registreSources);
     expect(
@@ -889,9 +903,9 @@ describe("CASE-METEO-44 — date de réception sans date de mise à jour", () =>
       horloge.fixer(ENVOI_ISO);
       await declencherCollecte(ctx.dependances, meta.idRegistre);
       // Après réception, horloge ≥ 08h07.
-      expect(
-        new Date(horloge.maintenant()).getTime(),
-      ).toBeGreaterThanOrEqual(new Date(RECEPTION_ISO).getTime());
+      expect(new Date(horloge.maintenant()).getTime()).toBeGreaterThanOrEqual(
+        new Date(RECEPTION_ISO).getTime(),
+      );
 
       const appels = controleMsw.appelsParSource.get(meta.idRegistre) ?? 0;
       expect(appels, `${meta.idRegistre} un essai`).toBeGreaterThanOrEqual(1);
@@ -924,9 +938,9 @@ describe("CASE-METEO-44 — date de réception sans date de mise à jour", () =>
       });
       fermerCourant = ctx2.fermer;
       // Pas de nouvelle collecte après redémarrage.
-      expect(
-        controleMsw.appelsParSource.get(meta.idRegistre) ?? 0,
-      ).toBe(appelsApresCollecte);
+      expect(controleMsw.appelsParSource.get(meta.idRegistre) ?? 0).toBe(
+        appelsApresCollecte,
+      );
 
       client = await reconnecter(ctx2.adresse);
       reponse = await consulterApplication(client);

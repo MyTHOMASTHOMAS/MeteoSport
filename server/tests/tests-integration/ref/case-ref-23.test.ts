@@ -24,12 +24,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import { creerReferentialImportRepository } from "../../../src/libs/db/referential-import.repository.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import {
+  creerReferentialRepository,
+  type DepotReferentielLecture,
+} from "../../../src/libs/db/referential.repository.js";
 import { creerServiceImportReferentiels } from "../../../src/services/referential/referential-import.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -39,12 +42,40 @@ const CHEMIN_FICHIER_IMPORT =
 
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
 
+/**
+ * UUID déterministe dérivé d'une clé lisible : les clés du MPD sont des UUID
+ * (identifiants des Données CASE convertis, comme dans les autres CASE-REF).
+ */
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Identifiants — Données CASE. */
-const ID_S_PILOTE = "S_PILOTE";
-const ID_S_HORS_PANEL = "S_HORS_PANEL";
-const ID_C1 = "C1";
-const ID_C_INTERDIT = "C_INTERDIT";
-const ID_PARCOURS_ROCHE_ECRITE = "P_ROCHE_ECRITE";
+const ID_S_PILOTE = uuidTest("S_PILOTE");
+const ID_S_HORS_PANEL = uuidTest("S_HORS_PANEL");
+const ID_C1 = uuidTest("C1");
+const ID_C_INTERDIT = uuidTest("C_INTERDIT");
+const ID_PARCOURS_ROCHE_ECRITE = uuidTest("P_ROCHE_ECRITE");
 
 /** Motif exact — Résultat attendu / cas limite 15. */
 const MOTIF_CRITERES_RESERVES = "critères réservés au panel pilote";
@@ -52,10 +83,10 @@ const MOTIF_CRITERES_RESERVES = "critères réservés au panel pilote";
 /** Zones météo injectées (fixture technique pour critères valides). */
 const ZONES_METEO = Object.freeze(["Z_MAFATE"]);
 
-const ID_J_PILOTE_DEP = "ref23-j-pilote-dep";
-const ID_J_PILOTE_ARR = "ref23-j-pilote-arr";
-const ID_J_HORS_DEP = "ref23-j-hors-dep";
-const ID_J_HORS_ARR = "ref23-j-hors-arr";
+const ID_J_PILOTE_DEP = uuidTest("ref23-j-pilote-dep");
+const ID_J_PILOTE_ARR = uuidTest("ref23-j-pilote-arr");
+const ID_J_HORS_DEP = uuidTest("ref23-j-hors-dep");
+const ID_J_HORS_ARR = uuidTest("ref23-j-hors-arr");
 
 const TRACE_PILOTE = Object.freeze([
   Object.freeze([55.44, -20.96, 1200] as const),
@@ -65,13 +96,6 @@ const TRACE_HORS = Object.freeze([
   Object.freeze([55.5, -21.1, 400] as const),
   Object.freeze([55.51, -21.11, 420] as const),
 ]);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type LigneRefus = {
   readonly id?: string;
@@ -110,7 +134,7 @@ function extraireDetailsRefus(
 }
 
 async function listerCriteresSentier(
-  depot: DepotReferentiel,
+  depot: DepotReferentielLecture,
   sentierId: string,
 ): Promise<readonly CritereLu[]> {
   const sentier = (await depot.lireSentier(sentierId)) as {
@@ -208,40 +232,45 @@ function creerLecteurImport(
 ): LecteurDonneesDemarrage {
   return {
     lireEnvironnementBrut: () => ({}),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        throw new Error(`Fichier d'import introuvable: ${chemin}`);
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
-      return JSON.stringify(contenu);
+      return Promise.resolve(JSON.stringify(contenu));
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        throw new Error(`Fichier d'import introuvable: ${chemin}`);
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
-      return structuredClone(contenu);
+      return Promise.resolve(structuredClone(contenu));
     },
-    ecrireRapport: async (chemin: string, contenu: unknown) => {
+    ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
+      return Promise.resolve();
     },
-  } as LecteurDonneesDemarrage;
+  };
 }
 
 describe("CASE-REF-23 — refus critères sécurité sur sentier hors panel pilote", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let serviceImport: ServiceImportReferentiels;
   let fichiersParChemin: Map<string, unknown>;
   let rapportsEcrits: { chemin: string; contenu: unknown }[];
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 
@@ -262,7 +291,7 @@ describe("CASE-REF-23 — refus critères sécurité sur sentier hors panel pilo
       lecteurDonnees: lecteur,
       echelleCotationOfficielle: ECHELLE_COTATION_OFFICIELLE,
       zonesMeteo: ZONES_METEO,
-    }) as ServiceImportReferentiels;
+    });
   });
 
   afterAll(async () => {

@@ -44,6 +44,12 @@ import {
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
 
+/** Vue d'inspection permissive de `ResultatQuantites` : variantes de noms de champs tolérées par le CASE. */
+type ResultatQuantitesInspecte = ResultatQuantites & {
+  readonly quantiteCaloriesKcal?: unknown;
+  readonly quantiteEauLitres?: unknown;
+};
+
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
 
@@ -105,8 +111,16 @@ const REGLE_RAVITAILLEMENT = Object.freeze({
   pasArrondiCaloriesKcal: 100,
   coefficientsThermiquesEau: Object.freeze([
     Object.freeze({ temperatureMinC: 0, temperatureMaxC: 25, coefficient: 1 }),
-    Object.freeze({ temperatureMinC: 25, temperatureMaxC: 32, coefficient: 1.2 }),
-    Object.freeze({ temperatureMinC: 32, temperatureMaxC: 50, coefficient: 1.5 }),
+    Object.freeze({
+      temperatureMinC: 25,
+      temperatureMaxC: 32,
+      coefficient: 1.2,
+    }),
+    Object.freeze({
+      temperatureMinC: 32,
+      temperatureMaxC: 50,
+      coefficient: 1.5,
+    }),
   ]),
 });
 
@@ -367,7 +381,7 @@ function contextePipeline(options: {
       grilleGenerale: GRILLE_VERDICT,
       verdict: GRILLE_VERDICT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 /**
@@ -389,10 +403,10 @@ function minutesBrutes(resultat: ResultatTempsParcours): number | null {
     resultat.tempsTotalMinutes ??
     resultat.dureeTotaleMinutes ??
     resultat.trace?.tempsTotalMinutes;
-  return brut === undefined ? null : (brut as number | null);
+  return brut === undefined ? null : brut;
 }
 
-function eauBrute(resultat: ResultatQuantites): number | null {
+function eauBrute(resultat: ResultatQuantitesInspecte): number | null {
   const brut =
     resultat.eauLitres ??
     resultat.eau ??
@@ -401,7 +415,7 @@ function eauBrute(resultat: ResultatQuantites): number | null {
   return brut === undefined ? null : (brut as number | null);
 }
 
-function caloriesBrutes(resultat: ResultatQuantites): number | null {
+function caloriesBrutes(resultat: ResultatQuantitesInspecte): number | null {
   const brut =
     resultat.caloriesKcal ??
     resultat.calories ??
@@ -461,10 +475,30 @@ describe("CASE-CALC-33 — reproductibilité absolue et invariance IA_ACTIVE", (
     const e2 = executerPipeline(contexteE2);
 
     // Ordre d'entrée bien distinct (préconditions du scénario).
-    expect(contexteE1.previsions?.[0]?.identifiant).toBe("prev-zone-A");
-    expect(contexteE2.previsions?.[0]?.identifiant).toBe("prev-zone-B");
-    expect(contexteE1.criteres?.[0]?.identifiant).toBe("critere-vent-A");
-    expect(contexteE2.criteres?.[0]?.identifiant).toBe("critere-temp-B");
+    expect(
+      (
+        contexteE1.previsions as
+          readonly { readonly identifiant?: string }[] | undefined
+      )?.[0]?.identifiant,
+    ).toBe("prev-zone-A");
+    expect(
+      (
+        contexteE2.previsions as
+          readonly { readonly identifiant?: string }[] | undefined
+      )?.[0]?.identifiant,
+    ).toBe("prev-zone-B");
+    expect(
+      (
+        contexteE1.criteres as
+          readonly { readonly identifiant?: string }[] | undefined
+      )?.[0]?.identifiant,
+    ).toBe("critere-vent-A");
+    expect(
+      (
+        contexteE2.criteres as
+          readonly { readonly identifiant?: string }[] | undefined
+      )?.[0]?.identifiant,
+    ).toBe("critere-temp-B");
     expect(contexteE1.iaActive).toBe(false);
     expect(contexteE2.iaActive).toBe(true);
 

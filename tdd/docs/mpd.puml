@@ -146,7 +146,7 @@ package "Référentiels" {
     {field} PK id : uuid
     {field} position : geometry(PointZ, 4326)  «GIST»
     {field} nom ? : varchar(200)
-    {field} source_maj_le ? : date
+    {field} source_maj_le ? : timestamptz
   }
   class point_eau_sentier <<table>> {
     {field} PK,FK point_eau_id : uuid
@@ -222,6 +222,7 @@ package "Météo et données externes" {
     {field} valeur : numeric(7,2)
     {field} FK source : varchar(50)
     {field} maj_le : timestamptz
+    {field} nature_date : varchar(10)  {producteur, reception}
   }
   class historique_pluie <<table>> {
     {field} PK zone_id : varchar(50)
@@ -229,6 +230,7 @@ package "Météo et données externes" {
     {field} hauteur : numeric(6,2)
     {field} FK source : varchar(50)
     {field} maj_le : timestamptz
+    {field} nature_date : varchar(10)  {producteur, reception}
   }
   class vigilance <<table>> {
     {field} PK id : uuid
@@ -238,6 +240,7 @@ package "Météo et données externes" {
     {field} fin ? : timestamptz
     {field} FK source : varchar(50)
     {field} maj_le : timestamptz
+    {field} nature_date : varchar(10)  {producteur, reception}
   }
   class donnees_marines <<table>> {
     {field} PK,FK spot_id : uuid
@@ -247,12 +250,14 @@ package "Météo et données externes" {
     {field} hauteur_maree ? : numeric(4,2)
     {field} FK source : varchar(50)
     {field} maj_le : timestamptz
+    {field} nature_date : varchar(10)  {producteur, reception}
   }
   class etat_sentier_recu <<table>> {
     {field} PK,FK sentier_id : uuid
     {field} PK,FK source : varchar(50)
     {field} etat : varchar(10)  {ouvert, ferme}
     {field} maj_le : timestamptz
+    {field} nature_date : varchar(10)  {producteur, reception}
   }
   class info_sans_correspondance <<technique>> {
     {field} PK id : uuid
@@ -265,6 +270,12 @@ package "Météo et données externes" {
     {field} PK,FK source : varchar(50)
     {field} PK jour : date
     {field} nombre : integer
+  }
+  class panne_source <<technique>> {
+    {field} PK,FK source : varchar(50)
+    {field} type_donnee : varchar(20)
+    {field} PK secteur_id : varchar(50)
+    {field} depuis : timestamptz
   }
 }
 
@@ -329,6 +340,7 @@ source ||--o{ etat_sentier_recu
 sentier ||--o{ etat_sentier_recu
 source ||--o{ info_sans_correspondance
 source ||--o{ compteur_appels
+source ||--o{ panne_source
 
 parametre ||--o{ historique_parametre
 compte |o--o{ historique_parametre

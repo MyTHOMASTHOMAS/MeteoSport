@@ -16,6 +16,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /**
  * Horloge CASE : 15/01/2027 à 10h00 heure de La Réunion (UTC+4), fixe.
@@ -48,13 +49,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -75,8 +69,8 @@ type TransportCourrielTest = {
 };
 
 type ServiceParametresTest = {
-  lire: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 function estConnecte(corps: unknown): boolean {
@@ -159,7 +153,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -169,7 +167,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -211,10 +215,8 @@ async function lireParametreNumerique(
           ? brut
           : typeof brut === "string"
             ? Number(brut)
-            : typeof brut === "object" &&
-                brut !== null &&
-                "valeur" in (brut as object)
-              ? Number((brut as { valeur: unknown }).valeur)
+            : typeof brut === "object" && brut !== null && "valeur" in brut
+              ? Number(brut.valeur)
               : Number.NaN;
       if (Number.isFinite(nombre)) {
         return nombre;
@@ -254,8 +256,8 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
     horloge = {
       maintenant: () => new Date(INSTANT_REUNION_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -263,9 +265,9 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
-      dependances as { serviceParametres?: ServiceParametresTest }
+      dependances as unknown as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
 
     const application = creerApplication(dependances);
@@ -296,6 +298,7 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
       serviceParametres,
       accesBdd,
       Object.freeze([
+        "AUTH.duree_lien_reinitialisation_min",
         "duree_validite_lien_reinitialisation_minutes",
         "auth.duree_lien_reinitialisation_minutes",
         "reinitialisation.duree_validite_minutes",
@@ -327,7 +330,9 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
 
     // Alors — un seul courriel contenant un lien, adressé à julien@exemple.re
     expect(transportCourriel.messages).toHaveLength(1);
-    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(IDENTIFIANT);
+    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(
+      IDENTIFIANT,
+    );
 
     // Lien récupéré dans le courriel (pas dans la base ni la réponse de demande)
     const jeton = extraireJetonReinitialisation(transportCourriel.messages[0]!);
@@ -357,6 +362,29 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
     expect(confirmation.statut).toBeGreaterThanOrEqual(200);
     expect(confirmation.statut).toBeLessThan(300);
 
+    // Et — en base : le jeton est détruit, l'empreinte est Argon2id
+    // et ne contient pas le nouveau mot de passe en clair
+    const idCompte = (
+      await accesBdd.query<{ id: string }>(
+        `SELECT id FROM compte WHERE lower(email) = lower($1)`,
+        [IDENTIFIANT],
+      )
+    ).rows[0]?.id;
+    expect(idCompte).toBeDefined();
+    const jetonsRestants = await accesBdd.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM jeton_reinitialisation WHERE compte_id = $1`,
+      [idCompte],
+    );
+    expect(jetonsRestants.rows[0]?.n).toBe(0);
+    const empreinte = (
+      await accesBdd.query<{ mot_de_passe_empreinte: string }>(
+        `SELECT mot_de_passe_empreinte FROM compte WHERE id = $1`,
+        [idCompte],
+      )
+    ).rows[0]?.mot_de_passe_empreinte;
+    expect(empreinte).toMatch(/^\$argon2id\$/);
+    expect(empreinte).not.toContain(NOUVEAU_MOT_DE_PASSE);
+
     // Et — connexion avec Sentier-2026 refusée (client sans session)
     const clientAncienMdp = creerClientTest(adresse);
     const connexionAncien = await postJson(clientAncienMdp, CHEMIN_CONNEXION, {
@@ -370,10 +398,14 @@ describe("CASE-AUTH-15 — réinitialisation seul nouveau mot de passe accepté"
     // Et — connexion avec Lagon-2027 acceptée (autre client sans session)
     // (1 échec éventuel < 5 : le compte n'est pas bloqué)
     const clientNouveauMdp = creerClientTest(adresse);
-    const connexionNouveau = await postJson(clientNouveauMdp, CHEMIN_CONNEXION, {
-      identifiant: IDENTIFIANT,
-      motDePasse: NOUVEAU_MOT_DE_PASSE,
-    });
+    const connexionNouveau = await postJson(
+      clientNouveauMdp,
+      CHEMIN_CONNEXION,
+      {
+        identifiant: IDENTIFIANT,
+        motDePasse: NOUVEAU_MOT_DE_PASSE,
+      },
+    );
     expect(connexionNouveau.statut).toBeGreaterThanOrEqual(200);
     expect(connexionNouveau.statut).toBeLessThan(300);
     const sessionNouveau = await getJson(clientNouveauMdp, CHEMIN_SESSION);

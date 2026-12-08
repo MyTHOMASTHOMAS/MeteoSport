@@ -20,6 +20,7 @@ import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2026-06-15T09:00:00.000+04:00";
@@ -45,13 +46,6 @@ const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
  */
 const MOTIF_MODIFICATION_IDENTIFIANT =
   /identifiant|e-?mail|adresse[-_ ]?electronique|changer.*compte/i;
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -167,8 +161,8 @@ describe("CASE-AUTH-50 — identifiant non modifiable", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -193,7 +187,7 @@ describe("CASE-AUTH-50 — identifiant non modifiable", () => {
 
   it("test_CASE_AUTH_50_identifiant_non_modifiable", async () => {
     // Alors — aucune fonction du registre ne sert à modifier l'identifiant
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     expect(Array.isArray(registre)).toBe(true);
     expect(registre.length).toBeGreaterThan(0);
     expect(routesModificationIdentifiant(registre)).toEqual([]);

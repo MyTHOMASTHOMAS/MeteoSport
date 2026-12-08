@@ -29,10 +29,16 @@ import { afterEach, describe, expect, it } from "vitest";
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const JOUR = "2027-01-15";
@@ -76,9 +82,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -164,13 +171,6 @@ const SPOTS: readonly SpotAttendu[] = Object.freeze([
   }),
 ]);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -193,9 +193,14 @@ type FeatureCollection = {
 
 type FichierDecoupage = { contenu: FeatureCollection };
 
-type SourceSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceSimulee = Omit<SourceExterne, "collecter"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
-  readonly typeDonnee: string;
+  readonly typeDonnee: TypeDonneeSource;
   repondre: (donnees: unknown, date: string) => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
@@ -280,9 +285,7 @@ function featureZone(options: {
 }
 
 /** Zones Gherkin (bords compris, sans chevauchement). */
-function decoupageZones(
-  ordreInverse = false,
-): FeatureCollection {
+function decoupageZones(ordreInverse = false): FeatureCollection {
   const features: FeatureZone[] = [
     featureZone({
       id: "a-haut",
@@ -344,34 +347,31 @@ function creerLecteur(fichier: FichierDecoupage): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier.contenu);
+        return Promise.resolve(JSON.stringify(fichier.contenu));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier.contenu);
+        return Promise.resolve(structuredClone(fichier.contenu));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
-function creerSource(
-  id: string,
-  typeDonnee: string,
-): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -387,23 +387,22 @@ function creerSource(
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
-        payload && typeof payload === "object"
-          ? (payload as Record<string, unknown>)[zoneId]
-          : undefined;
-      return Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateMaj,
-        donnees: Object.freeze({
-          zoneId,
-          ...(parZone !== undefined
-            ? { valeur: parZone }
-            : { valeur: payload }),
+        payload && typeof payload === "object" ? payload[zoneId] : undefined;
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateMaj,
+          // Données de la zone telles que la source les fournit.
+          donnees: Object.freeze({
+            zoneId,
+            ...((parZone ?? payload ?? {}) as Record<string, unknown>),
+          }),
         }),
-      });
+      );
     },
   };
   return source;
@@ -442,11 +441,12 @@ async function demarrerApplication(options: {
     horloge,
     accesBdd: options.accesBddExistant,
     lecteurDonnees: lecteur,
+    decoupageMeteo: options.fichier.contenu,
     registreSources: [options.sourcePrev, options.sourceVig],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
       "age_max.vigilances": AGE_MAX_HEURES,
-      "altitude_spot_m": ALTITUDE_SPOT_M,
+      altitude_spot_m: ALTITUDE_SPOT_M,
     }),
     catalogueSources: Object.freeze({
       [ID_SRC_PREV]: Object.freeze({
@@ -458,7 +458,7 @@ async function demarrerApplication(options: {
         typesDonnees: Object.freeze(["vigilances"]),
       }),
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -469,7 +469,9 @@ async function demarrerApplication(options: {
     await preparerSpots(dependances.accesBdd);
   }
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -506,7 +508,7 @@ async function creerEtConnecter(adresse: string): Promise<ClientTest> {
       attestationAge: true,
       acceptationCgu: true,
       consentement: true,
-      classementSports: ["peche"],
+      classementSports: ["peche", "trail"],
     }),
   });
   const connexion = await client.fetch("/api/auth/connexion", {
@@ -555,6 +557,9 @@ function extraireZoneId(corps: unknown): string | null {
     (o.zone as { identifiant?: unknown } | undefined)?.identifiant,
     (o.meteo as { zoneId?: unknown } | undefined)?.zoneId,
     (o.previsions as { zoneId?: unknown } | undefined)?.zoneId,
+    // Contrat de la page du spot : zone des prévisions (`previsions.meteo`).
+    (o.previsions as { meteo?: { zoneId?: unknown } } | undefined)?.meteo
+      ?.zoneId,
   ];
   for (const c of candidates) {
     if (typeof c === "string" && c.length > 0) {
@@ -573,7 +578,7 @@ function extraireTemperature09h(corps: unknown): number | null {
       return;
     }
     const o = n as Record<string, unknown>;
-    const heure = String(o.heure ?? o.creneau ?? "");
+    const heure = enTexte(o.heure ?? o.creneau ?? "");
     const est09 =
       heure.includes("09:00") ||
       heure.includes("09h00") ||
@@ -590,6 +595,15 @@ function extraireTemperature09h(corps: unknown): number | null {
 }
 
 function vigilanceMajeureAffichee(corps: unknown): boolean {
+  // Contrat de la page du spot : vigilances de la zone, une par entrée.
+  const bloc = (
+    corps as { previsions?: { vigilances?: { vigilances?: unknown } } }
+  ).previsions?.vigilances?.vigilances;
+  if (Array.isArray(bloc)) {
+    return bloc.some(
+      (v) => (v as { majeure?: unknown } | null)?.majeure === true,
+    );
+  }
   const texte = texteCorps(corps).toLowerCase();
   const o = corps as Record<string, unknown>;
   const vig =
@@ -609,7 +623,9 @@ function vigilanceMajeureAffichee(corps: unknown): boolean {
           const i = item as Record<string, unknown>;
           return (
             i.majeure === true ||
-            String(i.niveau ?? "").toLowerCase().includes("majeur")
+            enTexte(i.niveau ?? "")
+              .toLowerCase()
+              .includes("majeur")
           );
         }
         return false;
@@ -626,6 +642,26 @@ function vigilanceMajeureAffichee(corps: unknown): boolean {
 }
 
 function absenceVigilanceConfirmee(corps: unknown): boolean {
+  // Contrat de la page du spot : l'absence n'est confirmée que si les
+  // vigilances de la zone sont à jour et qu'aucune n'est majeure.
+  const bloc = (
+    corps as {
+      previsions?: {
+        vigilances?: {
+          fraicheur?: { etat?: unknown };
+          vigilances?: unknown;
+        };
+      };
+    }
+  ).previsions?.vigilances;
+  if (bloc !== undefined && Array.isArray(bloc.vigilances)) {
+    return (
+      bloc.fraicheur?.etat === "courante" &&
+      !bloc.vigilances.some(
+        (v) => (v as { majeure?: unknown } | null)?.majeure === true,
+      )
+    );
+  }
   const texte = texteCorps(corps).toLowerCase();
   if (
     texte.includes("sans vigilance") ||
@@ -681,9 +717,9 @@ function preparerSources(
 
   const vigParZone: Record<string, unknown> = {};
   for (const zoneId of Object.keys(TEMPS)) {
+    // Niveaux officiels : rouge (majeure) pour « b-est », vert ailleurs.
     vigParZone[zoneId] = Object.freeze({
-      majeure: zoneId === "b-est",
-      niveau: zoneId === "b-est" ? "majeure" : "aucune",
+      niveau: zoneId === "b-est" ? "rouge" : "vert",
     });
   }
   sourceVig.repondre(gelerProfond(vigParZone), MAJ_ISO);

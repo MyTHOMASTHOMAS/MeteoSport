@@ -36,10 +36,15 @@ import { ETAT_SENTIER_OUVERT } from "@meteosport/shared/constants/trail.constant
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -71,9 +76,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -174,13 +180,6 @@ const NOUVELLE_PREV = Object.freeze({
 const TEMP_13H_INITIALE = 18;
 const HOULE_M = 1.2;
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -199,19 +198,20 @@ type FeatureCollection = {
   }[];
 };
 
-type SourceSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceSimulee = Omit<SourceExterne, "collecter"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
-  readonly typeDonnee: string;
+  readonly typeDonnee: TypeDonneeSource;
   mode: "repondre" | "arretee";
   payload: unknown;
   dateMaj: string;
   dateReception: string;
   compteurAppels: number;
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   arreterCollecte: () => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
@@ -267,7 +267,7 @@ function decoupageMafate(): FeatureCollection {
         properties: Object.freeze({
           identifiant: ID_ZONE,
           nom: NOM_ZONE,
-          type: "cirque",
+          type: "secteur_altitude",
         }),
         geometry,
       },
@@ -293,28 +293,28 @@ function creerLecteur(fichier: FeatureCollection): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier);
+        return Promise.resolve(JSON.stringify(fichier));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier);
+        return Promise.resolve(structuredClone(fichier));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function debutCreneau(jour: string, heure: number): string {
@@ -361,6 +361,11 @@ function payloadMarines(): unknown {
     houleM: HOULE_M,
     ventCotierKmh: 14,
     hauteurMerM: 0.7,
+    // Créneaux horaires datés, de 07h00 à 14h00 le 15/01/2027.
+    creneaux: Array.from({ length: 8 }, (_, i) => ({
+      debutIso: `${JOUR_15}T${String(7 + i).padStart(2, "0")}:00:00.000${FUSEAU}`,
+      houleM: HOULE_M,
+    })),
   });
 }
 
@@ -386,7 +391,10 @@ function payloadPointsEau(): unknown {
   });
 }
 
-function creerSourceSimulee(id: string, typeDonnee: string): SourceSimulee {
+function creerSourceSimulee(
+  id: string,
+  typeDonnee: TypeDonneeSource,
+): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -411,21 +419,25 @@ function creerSourceSimulee(id: string, typeDonnee: string): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter() {
+    collecter() {
       source.compteurAppels += 1;
       if (source.mode !== "repondre") {
         // Collecte arrêtée : ne pas répondre, sans signaler de panne.
-        return Object.freeze({
-          ignore: true,
-          motif: "collecte_arretee",
-        });
+        return Promise.resolve(
+          Object.freeze({
+            ignore: true,
+            motif: "collecte_arretee",
+          }),
+        );
       }
-      return Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: source.payload,
-      });
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: source.payload,
+        }),
+      );
     },
   };
   return source;
@@ -495,7 +507,13 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
        ($1, 'sentier', $2, $5::timestamptz),
        ($3, 'spot_peche', $4, $5::timestamptz)
      ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
-    [ID_SENTIER, NOM_SENTIER, ID_SPOT, NOM_SPOT, `${JOUR_15}T08:00:00.000${FUSEAU}`],
+    [
+      ID_SENTIER,
+      NOM_SENTIER,
+      ID_SPOT,
+      NOM_SPOT,
+      `${JOUR_15}T08:00:00.000${FUSEAU}`,
+    ],
   );
   await accesBdd.query(
     `INSERT INTO sentier (
@@ -554,6 +572,7 @@ async function demarrerApplication(
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: decoupageMafate(),
     registreSources: sources,
     cacheExterneVide: true,
     parametresMetier: Object.freeze({
@@ -564,7 +583,7 @@ async function demarrerApplication(
       "age_max.points_eau": AGE_EAU_H,
     }),
     catalogueSources: gelerProfond(catalogue),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -573,7 +592,9 @@ async function demarrerApplication(
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -666,7 +687,9 @@ async function consulterInformation(
         departId: ID_J_DEPART,
         arriveeId: ID_J_ARRIVEE,
         heureDepart: heureDepartIso,
-        allerRetour: false,
+        typeSortie: "aller_simple",
+        // Dénivelé large : la contrainte de dénivelé est hors du cas.
+        deniveleAccepte: 5000,
       }),
     });
     expect(statut).toBeLessThan(500);
@@ -711,11 +734,9 @@ function chaine(valeur: unknown): string {
   return typeof valeur === "string" ? valeur : "";
 }
 
-function dateContient(dateIso: string, fragment: string): boolean {
-  return (
-    dateIso.includes(fragment) ||
-    dateIso.includes(fragment.replace(":", "h"))
-  );
+/** Même instant, quel que soit le décalage horaire écrit. */
+function memeInstant(a: string, b: string): boolean {
+  return Date.parse(a) === Date.parse(b);
 }
 
 function chercherNoeuds(
@@ -746,6 +767,12 @@ function extraireDate(o: Record<string, unknown>): string | null {
     o.derniereDateMiseAJour,
     (o.fraicheur as { dateMiseAJour?: unknown } | undefined)?.dateMiseAJour,
     (o.dateDonnee as { valeur?: unknown } | undefined)?.valeur,
+    // Contrat partagé : `DateDonnee` ({ date, nature }).
+    (o.fraicheur as { dateDonnee?: { date?: unknown } | null } | undefined)
+      ?.dateDonnee?.date,
+    (o.miseAJour as { date?: unknown } | null | undefined)?.date,
+    (o.dateSource as { date?: unknown } | null | undefined)?.date,
+    (o.dateDonnee as { date?: unknown } | null | undefined)?.date,
   ];
   for (const c of candidats) {
     if (typeof c === "string" && c.trim().length > 0) return c;
@@ -754,6 +781,11 @@ function extraireDate(o: Record<string, unknown>): string | null {
 }
 
 function signalIndisponible(o: Record<string, unknown>): boolean {
+  // Contrat partagé : état de fraîcheur `{ etat, dateDonnee }`.
+  const etatFraicheur = (o.fraicheur as { etat?: unknown } | undefined)?.etat;
+  if (etatFraicheur === "perimee" || etatFraicheur === "indisponible") {
+    return true;
+  }
   const statut = chaine(
     o.statut ?? o.etatFraicheur ?? o.fraicheur ?? o.disponibilite,
   ).toLowerCase();
@@ -763,6 +795,8 @@ function signalIndisponible(o: Record<string, unknown>): boolean {
     statut.includes("perime") ||
     statut.includes("périmé") ||
     o.disponible === false ||
+    // Contrat des points d'eau : `sourceDisponible`.
+    o.sourceDisponible === false ||
     o.indisponible === true ||
     texte.includes("indisponible") ||
     texte.includes(LIBELLE_ETAT_PERIME.toLowerCase())
@@ -785,7 +819,10 @@ function messageNommeElement(corps: unknown, element: string): boolean {
   return texte.includes(element);
 }
 
-function localiserBlocs(corps: unknown, cle: CleInfo): Record<string, unknown>[] {
+function localiserBlocs(
+  corps: unknown,
+  cle: CleInfo,
+): Record<string, unknown>[] {
   return chercherNoeuds(corps, (o) => {
     const typeLocal = chaine(
       o.typeDonnee ?? o.type ?? o.nature ?? o.information,
@@ -871,12 +908,23 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
     blocs.find((b) => signalIndisponible(b)) ??
     blocs[0]!;
 
+  // Sous-bloc propre à l'information consultée, avant tout autre.
+  const propre: Record<CleInfo, unknown> = {
+    previsions: choisi.previsions,
+    vigilances: choisi.vigilances,
+    marines: choisi.marines ?? choisi.donneesMarines,
+    etat_sentiers: choisi.etatSentier ?? choisi.etat,
+    points_eau: choisi.pointsEau,
+  };
   const sous =
+    commeObjet(propre[cle]) ??
     commeObjet(choisi.previsions) ??
     commeObjet(choisi.vigilances) ??
     commeObjet(choisi.donneesMarines) ??
     commeObjet(choisi.marines) ??
     commeObjet(choisi.etatSentier) ??
+    // Contrat d'un sentier d'itinéraire : objet d'état (`etat.etat`).
+    commeObjet(choisi.etat) ??
     commeObjet(choisi.pointsEau) ??
     choisi;
 
@@ -893,7 +941,11 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
 
   if (cle === "previsions") {
     const parcours = (noeud: unknown): void => {
-      if (temperature13h !== null || noeud === null || typeof noeud !== "object") {
+      if (
+        temperature13h !== null ||
+        noeud === null ||
+        typeof noeud !== "object"
+      ) {
         return;
       }
       if (Array.isArray(noeud)) {
@@ -902,7 +954,13 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
       }
       const o = noeud as Record<string, unknown>;
       const debut = chaine(o.debutIso ?? o.heure ?? o.creneau);
-      if (debut.includes("13:00") || debut.includes("T13:")) {
+      // Contrat : heure locale de La Réunion en nombre ; `debutIso` en UTC.
+      const est13h =
+        typeof o.heureLocale === "number"
+          ? o.heureLocale === 13 &&
+            Date.parse(debut) < Date.parse(`2027-01-16T00:00:00.000${FUSEAU}`)
+          : debut.includes("13:00") || debut.includes("T13:");
+      if (est13h) {
         const t = o.temperatureC ?? o.temperature ?? o.tempC;
         if (typeof t === "number") temperature13h = t;
       }
@@ -915,12 +973,22 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
       sous.houleM ??
       sous.houle ??
       choisi.houleM ??
-      (commeObjet(choisi.donneesMarines)?.houleM as unknown);
+      commeObjet(choisi.donneesMarines)?.houleM ??
+      // Contrat : houle par créneau horaire.
+      (Array.isArray(sous.creneaux)
+        ? commeObjet(sous.creneaux[0])?.houleM
+        : undefined);
     if (typeof h === "number") houleM = h;
     valeurPresente = houleM !== null && !indispo;
   } else if (cle === "etat_sentiers") {
+    // Contrat : `libelle` donne l'état lisible (« inconnu — source
+    // indisponible »), `etat` son code.
     etatLibelle = chaine(
-      sous.etat ?? sous.libelle ?? sous.etatSentier ?? choisi.etat ?? choisi.libelle,
+      sous.libelle ??
+        sous.etat ??
+        sous.etatSentier ??
+        choisi.etat ??
+        choisi.libelle,
     );
     const desactive =
       sous.desactive ??
@@ -933,8 +1001,7 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
     } else if (etatLibelle.length > 0) {
       sentierDesactive = false;
     }
-    valeurPresente =
-      etatLibelle === ETAT_SENTIER_OUVERT && !indispo;
+    valeurPresente = etatLibelle === ETAT_SENTIER_OUVERT && !indispo;
   } else if (cle === "points_eau") {
     const pts =
       (Array.isArray(sous.points) ? sous.points : null) ??
@@ -945,8 +1012,16 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
     nbPointsEau = pts.length;
     valeurPresente = nbPointsEau >= 1 && !indispo;
   } else {
-    // vigilances
+    // vigilances — contrat : `{ fraicheur, vigilances[], message }`.
+    const liste = Array.isArray(sous.vigilances) ? sous.vigilances : null;
+    const courante =
+      (sous.fraicheur as { etat?: unknown } | undefined)?.etat === "courante";
+    const absenceContrat =
+      liste === null
+        ? undefined
+        : courante && !liste.some((v) => commeObjet(v)?.majeure === true);
     const abs =
+      absenceContrat ??
       sous.absenceConfirmee ??
       choisi.absenceConfirmee ??
       (sous.vigilanceMajeure === false && !indispo
@@ -960,6 +1035,7 @@ function lireInformation(corps: unknown, cle: CleInfo): LectureInfo {
       !indispo &&
       (sous.vigilanceMajeure === false ||
         sous.niveau !== undefined ||
+        (liste !== null && courante) ||
         absenceVigilanceConfirmee === true);
   }
 
@@ -1013,9 +1089,10 @@ describe("CASE-METEO-26 — donnée à jour jusqu'à l'âge maximal", () => {
     await ctx.declencherCollecte();
 
     for (const s of sources) {
-      expect(s.compteurAppels, `collecte initiale ${s.typeDonnee}`).toBeGreaterThan(
-        0,
-      );
+      expect(
+        s.compteurAppels,
+        `collecte initiale ${s.typeDonnee}`,
+      ).toBeGreaterThan(0);
     }
 
     // Aucune nouvelle collecte avant la dernière partie (Gherkin).
@@ -1042,17 +1119,14 @@ describe("CASE-METEO-26 — donnée à jour jusqu'à l'âge maximal", () => {
       expect(lectureAJour.aJour, `${cle} à jour à ${info.encoreAJour}`).toBe(
         true,
       );
-      expect(
-        lectureAJour.valeurPresente,
-        `${cle} valeur fournie`,
-      ).toBe(true);
+      expect(lectureAJour.valeurPresente, `${cle} valeur fournie`).toBe(true);
       expect(
         lectureAJour.messageIndisponibilite,
         `${cle} sans message d'indisponibilité`,
       ).toBe(false);
       expect(lectureAJour.dateMiseAJour, `${cle} date MAJ`).not.toBeNull();
       expect(
-        dateContient(lectureAJour.dateMiseAJour!, info.majIso.slice(0, 16)),
+        memeInstant(lectureAJour.dateMiseAJour!, info.majIso),
         `${cle} date = ${info.majIso}`,
       ).toBe(true);
       expect(
@@ -1105,7 +1179,7 @@ describe("CASE-METEO-26 — donnée à jour jusqu'à l'âge maximal", () => {
         `${cle} dernière date dans le message`,
       ).not.toBeNull();
       expect(
-        dateContient(lecturePerime.dateMiseAJour!, info.majIso.slice(0, 16)),
+        memeInstant(lecturePerime.dateMiseAJour!, info.majIso),
         `${cle} dernière date = ${info.majIso}`,
       ).toBe(true);
 
@@ -1140,13 +1214,10 @@ describe("CASE-METEO-26 — donnée à jour jusqu'à l'âge maximal", () => {
           lecturePerime.etatLibelle?.toLowerCase(),
           "état inconnu — source indisponible",
         ).toContain("inconnu");
-        expect(
-          chaine(lecturePerime.etatLibelle).toLowerCase(),
-        ).toContain("source indisponible");
-        expect(
-          lecturePerime.sentierDesactive,
-          "S1 non désactivé",
-        ).toBe(false);
+        expect(chaine(lecturePerime.etatLibelle).toLowerCase()).toContain(
+          "source indisponible",
+        );
+        expect(lecturePerime.sentierDesactive, "S1 non désactivé").toBe(false);
       }
 
       perimeCount += 1;
@@ -1188,7 +1259,10 @@ describe("CASE-METEO-26 — donnée à jour jusqu'à l'âge maximal", () => {
     expect(lectureNouveau.temperature13h).toBe(NOUVELLE_PREV.temperature13h);
     expect(lectureNouveau.dateMiseAJour).not.toBeNull();
     expect(
-      dateContient(lectureNouveau.dateMiseAJour!, "12:00"),
+      memeInstant(
+        lectureNouveau.dateMiseAJour!,
+        `${JOUR_15}T12:00:00.000+04:00`,
+      ),
       "date 15/01/2027 à 12h00",
     ).toBe(true);
     expect(lectureNouveau.panneSignalee).toBe(false);

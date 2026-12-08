@@ -115,7 +115,7 @@ function contexteNominal(): ContexteCalcul {
     tablesRegles: {
       effortEquivalent: REGLE_EFFORT_EQUIVALENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function contexteSansAltitude(): ContexteCalcul {
@@ -131,17 +131,15 @@ function contexteSansAltitude(): ContexteCalcul {
     tablesRegles: {
       effortEquivalent: REGLE_EFFORT_EQUIVALENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
 function tempsMinutesDuTroncon(
   resultat: ResultatTempsParcours,
   identifiant: string,
 ): number | null {
-  const liste = resultat.tempsParTroncon as readonly TempsParTroncon[];
-  const trouve = liste.find(
-    (troncon) => troncon.identifiant === identifiant,
-  );
+  const liste = resultat.tempsParTroncon;
+  const trouve = liste.find((troncon) => troncon.identifiant === identifiant);
   expect(
     trouve,
     `tronçon ${identifiant} absent du résultat tempsParTroncon`,
@@ -154,7 +152,11 @@ function texteSignaux(resultat: ResultatTempsParcours): string {
   const signalements = resultat.signalements ?? [];
   const trace = resultat.trace ?? {};
   const manques = (trace as { manques?: readonly unknown[] }).manques ?? [];
-  return JSON.stringify({ avertissements, signalements, manques }).toLowerCase();
+  return JSON.stringify({
+    avertissements,
+    signalements,
+    manques,
+  }).toLowerCase();
 }
 
 describe("CASE-CALC-01 — temps par tronçon, somme et filet altitude", () => {
@@ -195,9 +197,9 @@ describe("CASE-CALC-01 — temps par tronçon, somme et filet altitude", () => {
     expect(avertissements.length).toBe(RESULTAT_ATTENDU.avertissementsNominaux);
 
     const signauxNominaux = texteSignaux(resultatNominal);
-    expect(signauxNominaux.includes("défaut") || signauxNominaux.includes("defaut")).toBe(
-      false,
-    );
+    expect(
+      signauxNominaux.includes("défaut") || signauxNominaux.includes("defaut"),
+    ).toBe(false);
     expect(signauxNominaux.includes("altitude")).toBe(false);
 
     // --- Cas limite 5 : tronçon sans altitude ---

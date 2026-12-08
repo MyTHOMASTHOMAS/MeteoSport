@@ -193,11 +193,9 @@ const RESULTAT_ATTENDU = Object.freeze({
   drapeauxObligatoiresManquants: 0,
 });
 
-function resoudreConfig(
-  tsconfigRel: string,
-): ts.ParsedCommandLine {
+function resoudreConfig(tsconfigRel: string): ts.ParsedCommandLine {
   const configPath = path.join(RACINE_PROJET, tsconfigRel);
-  const lu = ts.readConfigFile(configPath, ts.sys.readFile);
+  const lu = ts.readConfigFile(configPath, (chemin) => ts.sys.readFile(chemin));
   expect(lu.error, `Lecture ${tsconfigRel}`).toBeUndefined();
   return ts.parseJsonConfigFileContent(
     lu.config,
@@ -227,12 +225,10 @@ function drapeauxManquants(
   return violations;
 }
 
-function diagnosticsErreur(
-  programme: ts.Program,
-): readonly ts.Diagnostic[] {
-  return ts.getPreEmitDiagnostics(programme).filter(
-    (d) => d.category === ts.DiagnosticCategory.Error,
-  );
+function diagnosticsErreur(programme: ts.Program): readonly ts.Diagnostic[] {
+  return ts
+    .getPreEmitDiagnostics(programme)
+    .filter((d) => d.category === ts.DiagnosticCategory.Error);
 }
 
 function formaterDiagnostic(d: ts.Diagnostic): string {
@@ -455,5 +451,5 @@ describe("CASE-ARCH-28 — Typage strict tsc + frontières Zod unknown", () => {
         castsAveugles,
       ),
     ).toEqual([]);
-  });
+  }, 120_000); // tsc sur trois espaces de travail : délai élargi.
 });

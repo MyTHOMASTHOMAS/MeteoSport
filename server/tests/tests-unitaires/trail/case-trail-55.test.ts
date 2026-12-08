@@ -61,7 +61,10 @@ const REF_T2 = Object.freeze({
 const DATE_T1 = "2026-11-30";
 const DATE_T2 = "2026-12-01";
 
-const VALEURS_PROVISOIRES_REF = Object.freeze(["à définir", "a definir"] as const);
+const VALEURS_PROVISOIRES_REF = Object.freeze([
+  "à définir",
+  "a definir",
+] as const);
 const VALEURS_PROVISOIRES_DATE = Object.freeze([
   "à valider",
   "a valider",
@@ -109,12 +112,12 @@ function regleT2(): RegleMutable {
 const PANEL_TEST: readonly RegleSecuritePanel[] = gelerProfond([
   Object.freeze({ id: ID_T1, parcours: PARCOURS_PILOTES[0] }),
   Object.freeze({ id: ID_T2, parcours: PARCOURS_PILOTES[1] }),
-]) as readonly RegleSecuritePanel[];
+]);
 
 const DOCUMENT_TEST_CORRECT: readonly RegleSecuriteDocumentee[] = gelerProfond([
   regleT1(),
   regleT2(),
-]) as readonly RegleSecuriteDocumentee[];
+]);
 
 type ErreurCopie = {
   readonly n: number;
@@ -134,7 +137,7 @@ type ErreurCopie = {
  * Gardées seulement dans le test.
  */
 const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 1,
     regle: ID_T1,
     libelle: "une règle du panel est absente",
@@ -143,7 +146,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       panel,
     }),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 2,
     regle: ID_T1,
     libelle: "une règle figure deux fois",
@@ -152,7 +155,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       panel,
     }),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 3,
     regle: "inconnue" as const,
     libelle: "une règle du document n'existe pas dans le panel",
@@ -172,7 +175,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       panel,
     }),
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 4,
     regle: ID_T1,
     libelle: "une référence publique est vide",
@@ -184,7 +187,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return { document: copie, panel };
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 5,
     regle: ID_T2,
     libelle: "une référence vaut « à définir »",
@@ -195,7 +198,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return { document: copie, panel };
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 6,
     regle: ID_T1,
     libelle: "une date de validation est vide",
@@ -206,7 +209,7 @@ const COPIES_INCORRECTES: readonly ErreurCopie[] = Object.freeze([
       return { document: copie, panel };
     },
   }),
-  Object.freeze({
+  Object.freeze<ErreurCopie>({
     n: 7,
     regle: ID_T2,
     libelle: "une date de validation vaut « à valider »",
@@ -250,9 +253,7 @@ function extraireErreurs(
     readonly refuses?: readonly DetailErreur[];
     readonly detailsRefus?: readonly DetailErreur[];
   };
-  return Object.freeze([
-    ...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? []),
-  ]);
+  return Object.freeze([...(r.erreurs ?? r.refuses ?? r.detailsRefus ?? [])]);
 }
 
 function idErreur(detail: DetailErreur): string | undefined {
@@ -328,7 +329,7 @@ describe("CASE-TRAIL-55 — référence et validation de chaque règle", () => {
     const resultatOk = controlerDocumentationReglesSecurite(
       PANEL_TEST,
       DOCUMENT_TEST_CORRECT,
-    ) as ResultatControleDocumentationRegles;
+    );
 
     expect(estAccepte(resultatOk)).toBe(true);
     expect(extraireErreurs(resultatOk).length).toBe(0);
@@ -343,9 +344,9 @@ describe("CASE-TRAIL-55 — référence et validation de chaque règle", () => {
       );
 
       const resultat = controlerDocumentationReglesSecurite(
-        gelerProfond(panel) as readonly RegleSecuritePanel[],
-        gelerProfond(document) as readonly RegleSecuriteDocumentee[],
-      ) as ResultatControleDocumentationRegles;
+        gelerProfond(panel),
+        gelerProfond(document),
+      );
 
       expect(
         estAccepte(resultat),
@@ -374,7 +375,7 @@ describe("CASE-TRAIL-55 — référence et validation de chaque règle", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
 
     // --- Liste du panel lue dans l'application (pas d'IDs / N en dur) ---
-    const listePanel = listerReglesSecuritePanelPilote() as readonly RegleSecuritePanel[];
+    const listePanel = listerReglesSecuritePanelPilote();
     expect(
       Array.isArray(listePanel) ? listePanel.length : 0,
       "la liste des règles du panel ne doit pas être vide (N > 0)",
@@ -416,7 +417,5 @@ describe("CASE-TRAIL-55 — référence et validation de chaque règle", () => {
    * règles du panel lues via `listerReglesSecuritePanelPilote`, jamais
    * recopiées ici. Retirer `todo` avant de clore AC-10.
    */
-  it.todo(
-    "test_CASE_TRAIL_55_document_reel_regles_panel_references_et_dates",
-  );
+  it.todo("test_CASE_TRAIL_55_document_reel_regles_panel_references_et_dates");
 });

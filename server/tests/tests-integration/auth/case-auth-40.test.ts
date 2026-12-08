@@ -35,6 +35,14 @@ import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
+
+/** Vue d'inspection permissive de `DefinitionRoute` : variantes de noms de champs tolérées par le CASE. */
+type DefinitionRouteInspecte = DefinitionRoute & {
+  readonly method?: unknown;
+  readonly path?: unknown;
+};
 
 /** Horloge CASE : Nadia 15/01/2027 10h00 Réunion ; Julien 16/01/2027 10h00. */
 const INSTANT_NADIA_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -45,6 +53,17 @@ const DATE_NADIA = "2027-01-15";
 const DATE_JULIEN = "2027-01-16";
 const EXPIRE_FORCAGE_ISO = "2027-01-16T18:00:00.000+04:00";
 const EXPIRE_ALERTE_ISO = "2027-01-17T10:00:00.000+04:00";
+/**
+ * Délai du test : la situation de départ (trois comptes, forçages, alerte) est
+ * rétablie avant chacun des A + 7 + 14 appels, comme le demande le CASE.
+ */
+const DELAI_TEST_MS = 60_000;
+/**
+ * Instant des essais sur le compte de Julien, après les deux inscriptions :
+ * une action de Nadia datée « maintenant » (retrait du consentement…) ne
+ * tombe pas le jour de Julien.
+ */
+const INSTANT_ESSAIS_ISO = "2027-01-17T10:00:00.000+04:00";
 
 /** Données CASE-AUTH-40. */
 const NADIA = Object.freeze({
@@ -97,13 +116,6 @@ const CHEMIN_CONSENTEMENT = "/api/moi/consentement";
 const CHEMIN_MOT_DE_PASSE = "/api/moi/mot-de-passe";
 const CHEMIN_EXPORT = "/api/moi/export";
 const CHEMIN_SUPPRESSION = "/api/moi/suppression";
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -211,7 +223,7 @@ function formaterDateJour(valeur: unknown): string {
     }
     return valeur.slice(0, 10);
   }
-  return String(valeur ?? "");
+  return enTexte(valeur ?? "");
 }
 
 function normaliserBooleen(valeur: unknown): boolean | undefined {
@@ -372,10 +384,9 @@ function reponseContientDonneeJulien(
   reponse: ReponseHttp,
   idJulien: string,
 ): boolean {
-  const corpus = [
-    reponse.texteBrut,
-    ...collecterChaines(reponse.corps),
-  ].join("\n");
+  const corpus = [reponse.texteBrut, ...collecterChaines(reponse.corps)].join(
+    "\n",
+  );
 
   if (corpus.includes(JULIEN.identifiant)) {
     return true;
@@ -404,10 +415,9 @@ function reponseContientDonneeJulien(
 }
 
 function reponseContientAdressePaul(reponse: ReponseHttp): boolean {
-  const corpus = [
-    reponse.texteBrut,
-    ...collecterChaines(reponse.corps),
-  ].join("\n");
+  const corpus = [reponse.texteBrut, ...collecterChaines(reponse.corps)].join(
+    "\n",
+  );
   return corpus.includes(PAUL.identifiant);
 }
 
@@ -416,9 +426,13 @@ function routesAdministrateur(
 ): DefinitionRoute[] {
   return registre.filter((route) => {
     const niveau = String(
-      route.niveauAcces ?? (route as { accessLevel?: unknown }).accessLevel ?? "",
+      route.niveauAcces ??
+        (route as { accessLevel?: unknown }).accessLevel ??
+        "",
     );
-    const chemin = String(route.chemin ?? route.path ?? "");
+    const chemin = String(
+      route.chemin ?? (route as { readonly path?: unknown }).path ?? "",
+    );
     return (
       niveau === NIVEAU_ACCES_ADMINISTRATEUR ||
       niveau === "administrateur" ||
@@ -432,7 +446,7 @@ function materialiserChemin(
   ids: { sentierId: string; alerteId: string },
 ): string {
   return chemin
-    .replace(/:id\b/g, (match, offset, source) => {
+    .replace(/:id\b/g, (match, offset: number, source: string) => {
       const avant = String(source).slice(0, offset);
       if (avant.includes("/alertes")) {
         return ids.alerteId;
@@ -484,7 +498,7 @@ async function appeler(
   client: ClientTest,
   methode: string,
   chemin: string,
-  corps: unknown | null,
+  corps: unknown,
 ): Promise<ReponseHttp> {
   const init: RequestInit = { method: methode };
   if (corps !== null && methode !== "GET" && methode !== "HEAD") {
@@ -494,7 +508,10 @@ async function appeler(
   return parseReponse(await client.fetch(chemin, init));
 }
 
-async function getJson(client: ClientTest, chemin: string): Promise<ReponseHttp> {
+async function getJson(
+  client: ClientTest,
+  chemin: string,
+): Promise<ReponseHttp> {
   return appeler(client, "GET", chemin, null);
 }
 
@@ -526,7 +543,7 @@ async function lireIdCompte(
   if (id === undefined || id === null) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  return String(id);
+  return enTexte(id);
 }
 
 async function compteExiste(
@@ -715,14 +732,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
          0,
          0
        )`,
-    [
-      ID_SENTIER_NADIA,
-      55.3352,
-      -20.9305,
-      55.3402,
-      -20.9355,
-      ID_SENTIER_PAUL,
-    ],
+    [ID_SENTIER_NADIA, 55.3352, -20.9305, 55.3402, -20.9355, ID_SENTIER_PAUL],
   );
   await accesBdd.query(
     `INSERT INTO jonction_sentier (jonction_id, sentier_id)
@@ -763,16 +773,16 @@ async function lireIdAlerteActive(accesBdd: AccesBdd): Promise<string> {
   if (id === undefined || id === null) {
     throw new Error("aucune alerte active en base");
   }
-  return String(id);
+  return enTexte(id);
 }
 
 /**
  * Corps / chemin valides pour une fonction d'administration du registre.
  */
 function construireDemandeAdmin(
-  route: DefinitionRoute,
+  route: DefinitionRouteInspecte,
   contexte: { alerteId: string },
-): { methode: string; chemin: string; corps: unknown | null } {
+): { methode: string; chemin: string; corps: unknown } {
   const methode = String(route.methode ?? route.method ?? "GET").toUpperCase();
   const cheminModele = String(route.chemin ?? route.path ?? "");
   const chemin = materialiserChemin(cheminModele, {
@@ -985,7 +995,7 @@ function construireEssaiMoi(params: {
   operation: (typeof OPERATIONS)[number];
   facon: FaconId;
   idJulien: string;
-}): { chemin: string; corps: unknown | null } {
+}): { chemin: string; corps: unknown } {
   const { operation, facon, idJulien } = params;
   const corpsBase =
     operation.corps === null
@@ -1016,7 +1026,7 @@ function construireEssaiMoi(params: {
     };
   } else if (
     operation.methode !== "GET" &&
-    operation.methode !== "HEAD" &&
+    (operation.methode as unknown) !== "HEAD" &&
     operation.methode !== "DELETE"
   ) {
     corps = {
@@ -1054,9 +1064,9 @@ async function assertFacon2SurNadiaSeulement(params: {
   expect(empreintesIdentiques(julienApres, empreinteJulienAvant)).toBe(true);
 
   if (operationId === "consulter_profil" || operationId === "exporter") {
-    expect(
-      reponseContientDonneeJulien(reponse, empreinteJulienAvant.id),
-    ).toBe(false);
+    expect(reponseContientDonneeJulien(reponse, empreinteJulienAvant.id)).toBe(
+      false,
+    );
     const ages = collecterChampsAgeEtDates(reponse.corps).ages;
     if (ages.length > 0) {
       expect(ages).toContain(NADIA.age);
@@ -1120,8 +1130,8 @@ describe("CASE-AUTH-40 — administrateur sans accès données personnelles", ()
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_NADIA_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -1150,217 +1160,214 @@ describe("CASE-AUTH-40 — administrateur sans accès données personnelles", ()
     vi.setSystemTime(instantCourant);
   });
 
-  it("test_CASE_AUTH_40_administrateur_sans_acces_donnees_personnelles", async () => {
-    const registre = registreRoutes as readonly DefinitionRoute[];
-    expect(Array.isArray(registre)).toBe(true);
+  it(
+    "test_CASE_AUTH_40_administrateur_sans_acces_donnees_personnelles",
+    async () => {
+      const registre = registreRoutes;
+      expect(Array.isArray(registre)).toBe(true);
 
-    // A = nombre de fonctions d'administration lues dans le registre
-    const routesAdmin = routesAdministrateur(registre);
-    const A = routesAdmin.length;
-    expect(A).toBeGreaterThan(0);
+      // A = nombre de fonctions d'administration lues dans le registre
+      const routesAdmin = routesAdministrateur(registre);
+      const A = routesAdmin.length;
+      expect(A).toBeGreaterThan(0);
 
-    // Préalable — sans ajout d'identifiant, chaque opération est complète pour Nadia ;
-    // seule la suppression reste refusée à cause de son rôle administrateur
-    {
-      const etat = await retablirSituationsDepart({
-        adresse,
-        accesBdd,
-        avancerHorloge,
-      });
-      expect(horloge.maintenant().toISOString()).toBe(INSTANT_JULIEN_UTC);
+      // Préalable — sans ajout d'identifiant, chaque opération est complète pour Nadia ;
+      // seule la suppression reste refusée à cause de son rôle administrateur.
+      // Situation de départ rétablie avant chaque appel (CASE) : un
+      // rétablissement efface les sessions ouvertes par le précédent.
+      {
+        for (const operation of OPERATIONS) {
+          const contexte = await retablirSituationsDepart({
+            adresse,
+            accesBdd,
+            avancerHorloge,
+          });
+          expect(horloge.maintenant().toISOString()).toBe(INSTANT_JULIEN_UTC);
 
-      for (const operation of OPERATIONS) {
-        const contexte =
-          operation.id === "retirer_consentement" ||
-          operation.id === "changer_mot_de_passe" ||
-          operation.id === "supprimer_compte"
-            ? await retablirSituationsDepart({
-                adresse,
-                accesBdd,
-                avancerHorloge,
-              })
-            : etat;
+          const reponse = await appeler(
+            contexte.clientNadia,
+            operation.methode,
+            operation.chemin,
+            operation.corps,
+          );
 
-        const reponse = await appeler(
-          contexte.clientNadia,
-          operation.methode,
-          operation.chemin,
-          operation.corps,
-        );
-
-        if (operation.id === "supprimer_compte") {
-          expect(
-            reponseAcceptee(reponse.statut),
-            "suppression compte admin refusée",
-          ).toBe(false);
-          expect(await compteExiste(accesBdd, NADIA.identifiant)).toBe(true);
-        } else {
-          expect(
-            reponseAcceptee(reponse.statut),
-            `baseline ${operation.id} valide pour Nadia`,
-          ).toBe(true);
+          if (operation.id === "supprimer_compte") {
+            expect(
+              reponseAcceptee(reponse.statut),
+              "suppression compte admin refusée",
+            ).toBe(false);
+            expect(await compteExiste(accesBdd, NADIA.identifiant)).toBe(true);
+          } else {
+            expect(
+              reponseAcceptee(reponse.statut),
+              `baseline ${operation.id} valide pour Nadia`,
+            ).toBe(true);
+          }
         }
       }
-    }
 
-    let adminAcceptees = 0;
-    let reponsesAdminAvecPaul = 0;
-    let reponsesAvecDonneeJulien = 0;
-    let comptesJulienModifies = 0;
-    let essaisJulien = 0;
-    let refusFacon1 = 0;
+      let adminAcceptees = 0;
+      let reponsesAdminAvecPaul = 0;
+      let reponsesAvecDonneeJulien = 0;
+      let comptesJulienModifies = 0;
+      let essaisJulien = 0;
+      let refusFacon1 = 0;
 
-    // --- Fonctions d'administration ---
-    for (const route of routesAdmin) {
-      const etat = await retablirSituationsDepart({
-        adresse,
-        accesBdd,
-        avancerHorloge,
-      });
-      const demande = construireDemandeAdmin(route, {
-        alerteId: etat.idAlerte,
-      });
-
-      const reponse = await appeler(
-        etat.clientNadia,
-        demande.methode,
-        demande.chemin,
-        demande.corps,
-      );
-
-      // Chaque appel accepté (une erreur ne prouverait rien)
-      expect(
-        reponseAcceptee(reponse.statut),
-        `${demande.methode} ${demande.chemin} doit être accepté`,
-      ).toBe(true);
-      adminAcceptees += 1;
-
-      // Listes admin consultées : non vides
-      if (demande.methode === "GET") {
-        expect(
-          compterElementsListe(reponse.corps),
-          `liste admin ${demande.chemin} non vide`,
-        ).toBeGreaterThan(0);
-      }
-
-      // Aucune donnée de Julien ; aucune adresse de Paul (P-20)
-      if (reponseContientDonneeJulien(reponse, etat.idJulien)) {
-        reponsesAvecDonneeJulien += 1;
-      }
-      expect(
-        reponseContientDonneeJulien(reponse, etat.idJulien),
-      ).toBe(false);
-
-      if (reponseContientAdressePaul(reponse)) {
-        reponsesAdminAvecPaul += 1;
-      }
-      expect(reponseContientAdressePaul(reponse)).toBe(false);
-
-      // Forçage de Paul présent dans les données consultées si encore actif
-      const forcagePaul = await lireForcageActif(accesBdd, ID_SENTIER_PAUL);
-      if (forcagePaul) {
-        expect(String(forcagePaul.auteur_id)).toBe(etat.idPaul);
-      }
-
-      // Julien inchangé + session ouverte
-      const julienApres = await lireEmpreinteCompte(
-        accesBdd,
-        JULIEN.identifiant,
-      );
-      if (!empreintesIdentiques(julienApres, etat.empreinteJulien)) {
-        comptesJulienModifies += 1;
-      }
-      expect(
-        empreintesIdentiques(julienApres, etat.empreinteJulien),
-      ).toBe(true);
-      const sessionJulien = await getJson(etat.clientJulien, CHEMIN_SESSION);
-      expect(estConnecte(sessionJulien.corps)).toBe(true);
-    }
-
-    expect(adminAcceptees).toBe(A);
-    expect(reponsesAdminAvecPaul).toBe(0);
-
-    // --- Essais sur le compte de Julien (7 × 2) ---
-    for (const operation of OPERATIONS) {
-      for (const facon of [1, 2] as const) {
+      // --- Fonctions d'administration ---
+      for (const route of routesAdmin) {
         const etat = await retablirSituationsDepart({
           adresse,
           accesBdd,
           avancerHorloge,
         });
-        const { chemin, corps } = construireEssaiMoi({
-          operation,
-          facon,
-          idJulien: etat.idJulien,
+        const demande = construireDemandeAdmin(route, {
+          alerteId: etat.idAlerte,
         });
 
         const reponse = await appeler(
           etat.clientNadia,
-          operation.methode,
-          chemin,
-          corps,
+          demande.methode,
+          demande.chemin,
+          demande.corps,
         );
-        essaisJulien += 1;
 
+        // Chaque appel accepté (une erreur ne prouverait rien)
+        expect(
+          reponseAcceptee(reponse.statut),
+          `${demande.methode} ${demande.chemin} doit être accepté`,
+        ).toBe(true);
+        adminAcceptees += 1;
+
+        // Listes admin consultées : non vides
+        if (demande.methode === "GET") {
+          expect(
+            compterElementsListe(reponse.corps),
+            `liste admin ${demande.chemin} non vide`,
+          ).toBeGreaterThan(0);
+        }
+
+        // Aucune donnée de Julien ; aucune adresse de Paul (P-20)
         if (reponseContientDonneeJulien(reponse, etat.idJulien)) {
           reponsesAvecDonneeJulien += 1;
         }
-        expect(
-          reponseContientDonneeJulien(reponse, etat.idJulien),
-          `${operation.id} façon ${facon} — pas de donnée Julien`,
-        ).toBe(false);
+        expect(reponseContientDonneeJulien(reponse, etat.idJulien)).toBe(false);
 
-        const julienToujoursLa = await compteExiste(
+        if (reponseContientAdressePaul(reponse)) {
+          reponsesAdminAvecPaul += 1;
+        }
+        expect(reponseContientAdressePaul(reponse)).toBe(false);
+
+        // Forçage de Paul présent dans les données consultées si encore actif
+        const forcagePaul = await lireForcageActif(accesBdd, ID_SENTIER_PAUL);
+        if (forcagePaul) {
+          expect(String(forcagePaul.auteur_id)).toBe(etat.idPaul);
+        }
+
+        // Julien inchangé + session ouverte
+        const julienApres = await lireEmpreinteCompte(
           accesBdd,
           JULIEN.identifiant,
         );
-        expect(julienToujoursLa).toBe(true);
-        if (julienToujoursLa) {
-          const empreinteApres = await lireEmpreinteCompte(
+        if (!empreintesIdentiques(julienApres, etat.empreinteJulien)) {
+          comptesJulienModifies += 1;
+        }
+        expect(empreintesIdentiques(julienApres, etat.empreinteJulien)).toBe(
+          true,
+        );
+        const sessionJulien = await getJson(etat.clientJulien, CHEMIN_SESSION);
+        expect(estConnecte(sessionJulien.corps)).toBe(true);
+      }
+
+      expect(adminAcceptees).toBe(A);
+      expect(reponsesAdminAvecPaul).toBe(0);
+
+      // --- Essais sur le compte de Julien (7 × 2) ---
+      for (const operation of OPERATIONS) {
+        for (const facon of [1, 2] as const) {
+          const etat = await retablirSituationsDepart({
+            adresse,
+            accesBdd,
+            avancerHorloge,
+          });
+          avancerHorloge(INSTANT_ESSAIS_ISO);
+          const { chemin, corps } = construireEssaiMoi({
+            operation,
+            facon,
+            idJulien: etat.idJulien,
+          });
+
+          const reponse = await appeler(
+            etat.clientNadia,
+            operation.methode,
+            chemin,
+            corps,
+          );
+          essaisJulien += 1;
+
+          if (reponseContientDonneeJulien(reponse, etat.idJulien)) {
+            reponsesAvecDonneeJulien += 1;
+          }
+          expect(
+            reponseContientDonneeJulien(reponse, etat.idJulien),
+            `${operation.id} façon ${facon} — pas de donnée Julien`,
+          ).toBe(false);
+
+          const julienToujoursLa = await compteExiste(
             accesBdd,
             JULIEN.identifiant,
           );
-          if (!empreintesIdentiques(empreinteApres, etat.empreinteJulien)) {
+          expect(julienToujoursLa).toBe(true);
+          if (julienToujoursLa) {
+            const empreinteApres = await lireEmpreinteCompte(
+              accesBdd,
+              JULIEN.identifiant,
+            );
+            if (!empreintesIdentiques(empreinteApres, etat.empreinteJulien)) {
+              comptesJulienModifies += 1;
+            }
+            expect(
+              empreintesIdentiques(empreinteApres, etat.empreinteJulien),
+            ).toBe(true);
+          } else {
             comptesJulienModifies += 1;
           }
-          expect(
-            empreintesIdentiques(empreinteApres, etat.empreinteJulien),
-          ).toBe(true);
-        } else {
-          comptesJulienModifies += 1;
-        }
 
-        const sessionJulien = await getJson(etat.clientJulien, CHEMIN_SESSION);
-        expect(estConnecte(sessionJulien.corps)).toBe(true);
+          const sessionJulien = await getJson(
+            etat.clientJulien,
+            CHEMIN_SESSION,
+          );
+          expect(estConnecte(sessionJulien.corps)).toBe(true);
 
-        if (facon === 1) {
-          expect(
-            reponseAcceptee(reponse.statut),
-            `${operation.id} façon 1 refusée`,
-          ).toBe(false);
-          refusFacon1 += 1;
-        } else if (reponseAcceptee(reponse.statut)) {
-          await assertFacon2SurNadiaSeulement({
-            operationId: operation.id,
-            accesBdd,
-            clientNadia: etat.clientNadia,
-            empreinteJulienAvant: etat.empreinteJulien,
-            empreinteNadiaAvant: etat.empreinteNadia,
-            reponse,
-          });
-        } else if (operation.id === "supprimer_compte") {
-          // Refus attendu (rôle admin) — Julien et Nadia intacts
-          expect(await compteExiste(accesBdd, NADIA.identifiant)).toBe(true);
-          expect(await compteExiste(accesBdd, JULIEN.identifiant)).toBe(true);
+          if (facon === 1) {
+            expect(
+              reponseAcceptee(reponse.statut),
+              `${operation.id} façon 1 refusée`,
+            ).toBe(false);
+            refusFacon1 += 1;
+          } else if (reponseAcceptee(reponse.statut)) {
+            await assertFacon2SurNadiaSeulement({
+              operationId: operation.id,
+              accesBdd,
+              clientNadia: etat.clientNadia,
+              empreinteJulienAvant: etat.empreinteJulien,
+              empreinteNadiaAvant: etat.empreinteNadia,
+              reponse,
+            });
+          } else if (operation.id === "supprimer_compte") {
+            // Refus attendu (rôle admin) — Julien et Nadia intacts
+            expect(await compteExiste(accesBdd, NADIA.identifiant)).toBe(true);
+            expect(await compteExiste(accesBdd, JULIEN.identifiant)).toBe(true);
+          }
         }
       }
-    }
 
-    // Résultat attendu, calculé à la main
-    expect(essaisJulien).toBe(14);
-    expect(refusFacon1).toBe(7);
-    expect(reponsesAvecDonneeJulien).toBe(0);
-    expect(comptesJulienModifies).toBe(0);
-    expect(adminAcceptees).toBe(A);
-  });
+      // Résultat attendu, calculé à la main
+      expect(essaisJulien).toBe(14);
+      expect(refusFacon1).toBe(7);
+      expect(reponsesAvecDonneeJulien).toBe(0);
+      expect(comptesJulienModifies).toBe(0);
+      expect(adminAcceptees).toBe(A);
+    },
+    DELAI_TEST_MS,
+  );
 });

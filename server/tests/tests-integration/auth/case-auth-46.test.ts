@@ -19,6 +19,8 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -51,13 +53,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   connexionSarah: "acceptee",
   echecsAvantSuppression: 0,
 } as const);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -102,9 +97,7 @@ function estConnecte(corps: unknown): boolean {
 
 function connexionAcceptee(reponse: ReponseHttp): boolean {
   return (
-    reponse.statut >= 200 &&
-    reponse.statut < 300 &&
-    estConnecte(reponse.corps)
+    reponse.statut >= 200 && reponse.statut < 300 && estConnecte(reponse.corps)
   );
 }
 
@@ -149,10 +142,7 @@ async function postJson(
   );
 }
 
-function corpsInscription(compte: {
-  identifiant: string;
-  motDePasse: string;
-}) {
+function corpsInscription(compte: { identifiant: string; motDePasse: string }) {
   return gelerProfond({
     identifiant: compte.identifiant,
     motDePasse: compte.motDePasse,
@@ -199,7 +189,7 @@ async function lireEtatEchecs(
   const bloqueParDate =
     finBlocage !== null &&
     finBlocage !== undefined &&
-    String(finBlocage).length > 0;
+    enTexte(finBlocage).length > 0;
 
   return { echecs, bloque: bloqueParDate };
 }
@@ -216,8 +206,8 @@ describe("CASE-AUTH-46 — anciens identifiants refusés après suppression", ()
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_FIXE_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);

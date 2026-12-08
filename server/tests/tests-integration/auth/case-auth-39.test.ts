@@ -9,6 +9,7 @@
  * Hors portée : admin (40), contenu export (41), GPX (GPX-15), sans session (11),
  * codes/messages exacts (seule l'identité façons 1 et 2 est exigée).
  */
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
@@ -29,6 +30,8 @@ import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : Julien 15/01/2027 10h00 Réunion ; Sarah 16/01/2027 10h00. */
 const INSTANT_JULIEN_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -37,6 +40,11 @@ const INSTANT_SARAH_ISO = "2027-01-16T10:00:00.000+04:00";
 const INSTANT_SARAH_UTC = "2027-01-16T06:00:00.000Z";
 const DATE_JULIEN = "2027-01-15";
 const DATE_SARAH = "2027-01-16";
+/**
+ * Instant des essais, après les deux inscriptions : une action de Julien datée
+ * « maintenant » (retrait du consentement…) ne tombe pas le jour de Sarah.
+ */
+const INSTANT_ESSAIS_ISO = "2027-01-17T10:00:00.000+04:00";
 
 /** Données CASE-AUTH-39. */
 const JULIEN = Object.freeze({
@@ -94,13 +102,6 @@ const ENTETES_VARIABLES = Object.freeze(
  */
 const MOTIF_PARAM_COMPTE =
   /:?(compteId|compte_id|idCompte|userId|user_id|accountId|account_id)\b/i;
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -219,7 +220,7 @@ function formaterDateJour(valeur: unknown): string {
     }
     return valeur.slice(0, 10);
   }
-  return String(valeur ?? "");
+  return enTexte(valeur ?? "");
 }
 
 function normaliserBooleen(valeur: unknown): boolean | undefined {
@@ -300,6 +301,15 @@ function estConnecte(corps: unknown): boolean {
   return false;
 }
 
+/**
+ * Masque la valeur des cookies renvoyés : chaque essai repart d'une session
+ * neuve de Julien, dont l'identifiant change sans rien dire du compte visé.
+ * Le nom et les attributs du cookie restent comparés.
+ */
+function masquerValeursCookies(valeur: string): string {
+  return valeur.replace(/(^|,\s*)([^=;,\s]+)=[^;]*/gu, "$1$2=<masque>");
+}
+
 function normaliserEntetes(reponse: Response): Map<string, string> {
   const entetes = new Map<string, string>();
   reponse.headers.forEach((valeur, cle) => {
@@ -307,7 +317,10 @@ function normaliserEntetes(reponse: Response): Map<string, string> {
     if (ENTETES_VARIABLES.has(cleNorm)) {
       return;
     }
-    entetes.set(cleNorm, valeur);
+    entetes.set(
+      cleNorm,
+      cleNorm === "set-cookie" ? masquerValeursCookies(valeur) : valeur,
+    );
   });
   return entetes;
 }
@@ -383,10 +396,7 @@ function reponseContientDonneeSarah(
     return true;
   }
   for (const decimale of [SARAH.poids, SARAH.taille, SARAH.vma]) {
-    const motifs = [
-      String(decimale),
-      String(decimale).replace(".", ","),
-    ];
+    const motifs = [String(decimale), String(decimale).replace(".", ",")];
     if (motifs.some((m) => corpus.includes(m))) {
       return true;
     }
@@ -462,16 +472,23 @@ function routesMonCompteAvecParamCompte(
   registre: readonly DefinitionRoute[],
 ): DefinitionRoute[] {
   return registre.filter((route) => {
-    const chemin = String(route.chemin ?? route.path ?? "");
+    const chemin = String(
+      route.chemin ?? (route as { readonly path?: unknown }).path ?? "",
+    );
     if (!chemin.startsWith("/api/moi")) {
       return false;
     }
-    const description = String(
+    const description = enTexte(
       (route as { description?: unknown }).description ?? "",
     );
     const schema = JSON.stringify(
-      (route as { schema?: unknown; schemaParams?: unknown; parametres?: unknown })
-        .schema ??
+      (
+        route as {
+          schema?: unknown;
+          schemaParams?: unknown;
+          parametres?: unknown;
+        }
+      ).schema ??
         (route as { schemaParams?: unknown }).schemaParams ??
         (route as { parametres?: unknown }).parametres ??
         {},
@@ -508,7 +525,7 @@ async function appeler(
   client: ClientTest,
   methode: string,
   chemin: string,
-  corps: unknown | null,
+  corps: unknown,
 ): Promise<ReponseHttp> {
   const init: RequestInit = { method: methode };
   if (corps !== null && methode !== "GET" && methode !== "HEAD") {
@@ -553,7 +570,7 @@ async function lireIdCompte(
   if (id === undefined || id === null) {
     throw new Error(`compte introuvable : ${identifiant}`);
   }
-  return String(id);
+  return enTexte(id);
 }
 
 async function compteExiste(
@@ -633,10 +650,7 @@ async function lireEmpreinteCompte(
   };
 }
 
-function empreintesIdentiques(
-  a: EmpreinteCompte,
-  b: EmpreinteCompte,
-): boolean {
+function empreintesIdentiques(a: EmpreinteCompte, b: EmpreinteCompte): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
@@ -769,7 +783,7 @@ function construireEssai(params: {
   facon: FaconId;
   idSarah: string;
   idInexistant: string;
-}): { chemin: string; corps: unknown | null } {
+}): { chemin: string; corps: unknown } {
   const { operation, facon, idSarah, idInexistant } = params;
   const corpsBase =
     operation.corps === null
@@ -807,7 +821,7 @@ function construireEssai(params: {
     };
   } else if (
     operation.methode !== "GET" &&
-    operation.methode !== "HEAD" &&
+    (operation.methode as unknown) !== "HEAD" &&
     operation.methode !== "DELETE"
   ) {
     corps = {
@@ -863,6 +877,17 @@ async function assertFacon3SurJulienSeulement(params: {
     return;
   }
 
+  // Suppression acceptée : le compte de Julien n'existe plus, il n'a donc pas
+  // d'empreinte à lire.
+  if (operationId === "supprimer_compte") {
+    expect(await compteExiste(accesBdd, JULIEN.identifiant)).toBe(false);
+    expect(await compteExiste(accesBdd, SARAH.identifiant)).toBe(true);
+    // Session Julien fermée / compte absent — Sarah toujours connectable
+    const sessionJulien = await getJson(clientJulien, CHEMIN_SESSION);
+    expect(estConnecte(sessionJulien.corps)).toBe(false);
+    return;
+  }
+
   const julienApres = await lireEmpreinteCompte(accesBdd, JULIEN.identifiant);
 
   if (operationId === "modifier_profil") {
@@ -886,14 +911,6 @@ async function assertFacon3SurJulienSeulement(params: {
       empreinteJulienAvant.hashMotDePasse,
     );
     expect(julienApres.hashMotDePasse.length).toBeGreaterThan(0);
-    return;
-  }
-  if (operationId === "supprimer_compte") {
-    expect(await compteExiste(accesBdd, JULIEN.identifiant)).toBe(false);
-    expect(await compteExiste(accesBdd, SARAH.identifiant)).toBe(true);
-    // Session Julien fermée / compte absent — Sarah toujours connectable
-    const sessionJulien = await getJson(clientJulien, CHEMIN_SESSION);
-    expect(estConnecte(sessionJulien.corps)).toBe(false);
   }
 }
 
@@ -919,8 +936,8 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_JULIEN_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -952,7 +969,7 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
   it("test_CASE_AUTH_39_acces_croise_refuse_pour_chaque_operation", async () => {
     // Alors — aucune fonction « mon compte » du registre ne prévoit de paramètre
     // pour choisir un compte (ADR-004 / ADR-011 point 19)
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     expect(Array.isArray(registre)).toBe(true);
     expect(registre.length).toBeGreaterThan(0);
     const routesAvecParam = routesMonCompteAvecParamCompte(registre);
@@ -962,7 +979,10 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
     );
 
     // Préalable — sans ajout d'identifiant, chaque demande est valide pour Julien
-    {
+    // Situations de départ rétablies avant chaque essai (CASE) : la remise à
+    // zéro efface aussi les sessions, donc chaque essai prend le client du
+    // départ qu'il vient de rétablir.
+    for (const operation of OPERATIONS) {
       const depart = await retablirSituationsDepart({
         adresse,
         accesBdd,
@@ -970,41 +990,16 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
       });
       expect(horloge.maintenant().toISOString()).toBe(INSTANT_SARAH_UTC);
 
-      for (const operation of OPERATIONS) {
-        if (
-          operation.id === "supprimer_compte" ||
-          operation.id === "retirer_consentement" ||
-          operation.id === "changer_mot_de_passe"
-        ) {
-          // Opérations destructives : rétablir avant l'essai nominal
-          const etat = await retablirSituationsDepart({
-            adresse,
-            accesBdd,
-            avancerHorloge,
-          });
-          const reponse = await appeler(
-            etat.clientJulien,
-            operation.methode,
-            operation.chemin,
-            operation.corps,
-          );
-          expect(
-            reponseAcceptee(reponse.statut),
-            `baseline ${operation.id} doit être valide pour Julien`,
-          ).toBe(true);
-        } else {
-          const reponse = await appeler(
-            depart.clientJulien,
-            operation.methode,
-            operation.chemin,
-            operation.corps,
-          );
-          expect(
-            reponseAcceptee(reponse.statut),
-            `baseline ${operation.id} doit être valide pour Julien`,
-          ).toBe(true);
-        }
-      }
+      const reponse = await appeler(
+        depart.clientJulien,
+        operation.methode,
+        operation.chemin,
+        operation.corps,
+      );
+      expect(
+        reponseAcceptee(reponse.statut),
+        `baseline ${operation.id} doit être valide pour Julien`,
+      ).toBe(true);
     }
 
     let essais = 0;
@@ -1023,6 +1018,7 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
           accesBdd,
           avancerHorloge,
         });
+        avancerHorloge(INSTANT_ESSAIS_ISO);
         const { chemin, corps } = construireEssai({
           operation,
           facon,
@@ -1049,10 +1045,7 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
         ).toBe(false);
 
         // Et — après chaque essai, toutes les données de Sarah sont inchangées
-        const sarahToujoursLa = await compteExiste(
-          accesBdd,
-          SARAH.identifiant,
-        );
+        const sarahToujoursLa = await compteExiste(accesBdd, SARAH.identifiant);
         expect(sarahToujoursLa).toBe(true);
         if (sarahToujoursLa) {
           const empreinteApres = await lireEmpreinteCompte(
@@ -1118,10 +1111,12 @@ describe("CASE-AUTH-39 — accès croisé refusé pour chaque opération", () =>
     // Résultat attendu, calculé à la main
     expect(essais).toBe(RESULTAT_ATTENDU.essais);
     expect(refusFacons12).toBe(RESULTAT_ATTENDU.refusFacons12);
-    expect(comparaisonsIdentiques).toBe(RESULTAT_ATTENDU.comparaisonsIdentiques);
+    expect(comparaisonsIdentiques).toBe(
+      RESULTAT_ATTENDU.comparaisonsIdentiques,
+    );
     expect(reponsesAvecDonneeSarah).toBe(
       RESULTAT_ATTENDU.reponsesAvecDonneeSarah,
     );
     expect(comptesSarahModifies).toBe(RESULTAT_ATTENDU.comptesSarahModifies);
-  });
+  }, 60_000);
 });

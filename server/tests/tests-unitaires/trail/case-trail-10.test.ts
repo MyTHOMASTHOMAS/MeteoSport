@@ -31,6 +31,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / extrémités — Données CASE. */
 const ID_A = "A";
@@ -187,8 +188,8 @@ function gelerProfond<T>(valeur: T): T {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  const o = passage as unknown as Record<string, unknown>;
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiers(trajet: TrajetChoisi): string[] {
@@ -199,7 +200,7 @@ function idsSentiers(trajet: TrajetChoisi): string[] {
 }
 
 function longueurKm(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM / 1000;
   if (typeof o.longueurKm === "number") return o.longueurKm;
   if (typeof o.distanceM === "number") return o.distanceM / 1000;
@@ -210,7 +211,9 @@ function snapshotCanonique(trajet: TrajetChoisi): string {
   return JSON.stringify(trajet);
 }
 
-function motifRefus(resultat: unknown): "hors_referentiel" | "trajet_discontinu" | null {
+function motifRefus(
+  resultat: unknown,
+): "hors_referentiel" | "trajet_discontinu" | null {
   if (resultat == null || typeof resultat !== "object") return null;
   const o = resultat as Record<string, unknown>;
   const candidats = [
@@ -225,7 +228,7 @@ function motifRefus(resultat: unknown): "hors_referentiel" | "trajet_discontinu"
   ];
   const texte = candidats
     .filter((c) => c != null)
-    .map((c) => String(c).toLowerCase())
+    .map((c) => enTexte(c).toLowerCase())
     .join(" ");
   if (
     texte.includes("hors") ||
@@ -268,7 +271,7 @@ function trajetDuResultat(resultat: unknown): TrajetChoisi | null {
     (o.trajet as TrajetChoisi | undefined) ??
     (o.itineraire as TrajetChoisi | undefined);
   if (t != null && typeof t === "object") return t;
-  if ("passages" in o || "troncons" in o) return o as TrajetChoisi;
+  if ("passages" in o || "troncons" in o) return o as unknown as TrajetChoisi;
   return null;
 }
 
@@ -312,19 +315,19 @@ describe("CASE-TRAIL-10 — ajustement invalide refusé", () => {
       }),
     );
     expect(trajetDepart, "trajet A→C via S1,S2").toBeTruthy();
-    expect(idsSentiers(trajetDepart)).toEqual([ID_S1, ID_S2]);
-    expect(longueurKm(trajetDepart)).toBe(5);
+    expect(idsSentiers(trajetDepart!)).toEqual([ID_S1, ID_S2]);
+    expect(longueurKm(trajetDepart!)).toBe(5);
 
-    const trajetDepartGele = gelerProfond(
-      structuredClone(trajetDepart),
-    ) as TrajetChoisi;
+    const trajetDepartGele = gelerProfond<TrajetChoisi>(
+      structuredClone(trajetDepart!),
+    );
     const snapshotDepart = snapshotCanonique(trajetDepartGele);
 
     // ——— 4 ajustements refusés ; trajet rétabli avant chaque essai ———
     for (const essai of ESSAIS_REFUS) {
-      const trajetEssai = gelerProfond(
+      const trajetEssai = gelerProfond<TrajetChoisi>(
         structuredClone(trajetDepartGele),
-      ) as TrajetChoisi;
+      );
       expect(snapshotCanonique(trajetEssai)).toBe(snapshotDepart);
 
       const resultat = ajusterTrajetChoisi(
@@ -362,9 +365,9 @@ describe("CASE-TRAIL-10 — ajustement invalide refusé", () => {
     }
 
     // ——— Ajustement valide S2 → S3 : le moteur ne refuse pas tout ———
-    const trajetPourValide = gelerProfond(
+    const trajetPourValide = gelerProfond<TrajetChoisi>(
       structuredClone(trajetDepartGele),
-    ) as TrajetChoisi;
+    );
     const valide = ajusterTrajetChoisi(
       gelerProfond({
         graphe,
@@ -377,7 +380,8 @@ describe("CASE-TRAIL-10 — ajustement invalide refusé", () => {
     );
 
     expect(estRefuse(valide), "ajustement S3 accepté").toBe(false);
-    const trajetApres = trajetDuResultat(valide) ?? (valide as TrajetChoisi);
+    const trajetApres =
+      trajetDuResultat(valide) ?? (valide as unknown as TrajetChoisi);
     expect(idsSentiers(trajetApres)).toEqual([ID_S1, ID_S3]);
     expect(longueurKm(trajetApres)).toBe(7);
     expect(snapshotCanonique(trajetApres)).not.toBe(snapshotDepart);

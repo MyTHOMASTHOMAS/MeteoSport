@@ -31,7 +31,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   ETAT_SENTIER_OUVERT,
@@ -52,6 +52,26 @@ import type { Journaliseur } from "../../../src/types/logger.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+
+/** Vue d'inspection permissive de `ValidateurXsdGpx` : variantes de noms de champs tolérées par le CASE. */
+type ValidateurXsdGpxInspecte = Partial<ValidateurXsdGpx> & {
+  readonly validerXml?: (
+    xml: string,
+  ) => Promise<ResultatValidationXsdGpxInspecte>;
+};
+
+/** Vue d'inspection permissive de `ResultatValidationXsdGpx` : variantes de noms de champs tolérées par le CASE. */
+type ResultatValidationXsdGpxInspecte = Partial<ResultatValidationXsdGpx> & {
+  readonly conforme?: unknown;
+  readonly erreurs?: unknown;
+  readonly valide?: unknown;
+};
+
+/** Vue d'inspection permissive de `EcrivainXmlGpx` : variantes de noms de champs tolérées par le CASE. */
+type EcrivainXmlGpxInspecte = EcrivainXmlGpx & {
+  readonly ecrireXml?: unknown;
+};
 
 const RACINE_PROJET = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -80,7 +100,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -128,7 +148,7 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 
 /**
@@ -153,13 +173,6 @@ const XML_SANS_LAT = Object.freeze(
     `<trkpt lon="${PT_POSSESSION.lon}"></trkpt>`,
   ),
 );
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -234,23 +247,27 @@ function creerJournaliseurMemoire(journal: EntreeJournal[]): Journaliseur {
     debug: enregistrer("debug"),
     trace: enregistrer("trace"),
     child: () => creerJournaliseurMemoire(journal),
-  } as Journaliseur;
+  };
 }
 
-function resultatValidation(
-  validateur: ValidateurXsdGpx,
+async function resultatValidation(
+  validateur: ValidateurXsdGpxInspecte,
   xml: string,
-): ResultatValidationXsdGpx {
+): Promise<ResultatValidationXsdGpxInspecte> {
+  // Validation XSD asynchrone (`ValidateurXsdGpx.valider`) : attendue.
   if (typeof validateur.valider === "function") {
-    return validateur.valider(xml);
+    return await validateur.valider(xml);
   }
   if (typeof validateur.validerXml === "function") {
-    return validateur.validerXml(xml);
+    return await validateur.validerXml(xml);
   }
   throw new Error("ValidateurXsdGpx : méthode introuvable");
 }
 
-function nombreEcarts(resultat: ResultatValidationXsdGpx): number {
+function nombreEcarts(resultat: ResultatValidationXsdGpxInspecte): number {
+  if (typeof resultat.isConforme === "boolean" && resultat.isConforme) {
+    return 0;
+  }
   if (typeof resultat.conforme === "boolean" && resultat.conforme) {
     return 0;
   }
@@ -269,14 +286,14 @@ function nombreEcarts(resultat: ResultatValidationXsdGpx): number {
  * puis retire `lat` du premier `trkpt` (Données CASE).
  */
 function creerEcrivainRetirantLat(
-  ecrivainReel: EcrivainXmlGpx,
+  ecrivainReel: EcrivainXmlGpxInspecte,
 ): EcrivainXmlGpx {
   const ecrire = (document: unknown): string => {
     let xml: string;
     if (typeof ecrivainReel.ecrire === "function") {
       xml = ecrivainReel.ecrire(document as never);
     } else if (typeof ecrivainReel.ecrireXml === "function") {
-      xml = ecrivainReel.ecrireXml(document as never);
+      xml = (ecrivainReel.ecrireXml as (d: unknown) => string)(document);
     } else {
       throw new Error("EcrivainXmlGpx réel : méthode introuvable");
     }
@@ -285,7 +302,7 @@ function creerEcrivainRetirantLat(
       (_m, avant: string, apres: string) => `<trkpt${avant}${apres}>`,
     );
   };
-  return Object.freeze({ ecrire, ecrireXml: ecrire }) as EcrivainXmlGpx;
+  return Object.freeze({ ecrire, ecrireXml: ecrire });
 }
 
 function enTeteAttachment(enTetes: Headers): boolean {
@@ -300,9 +317,15 @@ function contientBaliseGpx(texte: string): boolean {
 function extraireMessageErreur(texte: string): string {
   try {
     const json = JSON.parse(texte) as Record<string, unknown>;
-    for (const cle of ["message", "erreur", "error", "detail", "motif"] as const) {
+    for (const cle of [
+      "message",
+      "erreur",
+      "error",
+      "detail",
+      "motif",
+    ] as const) {
       if (typeof json[cle] === "string" && json[cle].trim() !== "") {
-        return json[cle] as string;
+        return json[cle];
       }
     }
   } catch {
@@ -343,10 +366,10 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     const validateur = creerValidateurXsdGpx({
       cheminSchema: CHEMIN_SCHEMA_GPX_1_1,
     });
-    const ok = resultatValidation(validateur, XML_CONFORME);
+    const ok = await resultatValidation(validateur, XML_CONFORME);
     expect(nombreEcarts(ok), "écarts document conforme").toBe(0);
 
-    const ko = resultatValidation(validateur, XML_SANS_LAT);
+    const ko = await resultatValidation(validateur, XML_SANS_LAT);
     expect(nombreEcarts(ko), "écarts document sans lat").toBeGreaterThanOrEqual(
       1,
     );
@@ -361,15 +384,15 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     const ecrivainReel = creerEcrivainXmlGpx();
     const ecrivainTest = creerEcrivainRetirantLat(ecrivainReel);
 
-    const dependancesFalsifiees = (await creerDependancesTest({
+    const dependancesFalsifiees = creerDependancesTest({
       horloge,
       journaliseur,
-    })) as DependancesTest;
+    }) as DependancesTest;
     dependancesFalsifiees.journaliseur = journaliseur;
     dependancesFalsifiees.ecrivainXmlGpx = ecrivainTest;
     dependancesFalsifiees.ecrivainGpx = ecrivainTest;
 
-    const accesBdd = dependancesFalsifiees.accesBdd as AccesBdd;
+    const accesBdd = dependancesFalsifiees.accesBdd;
     await reinitialiserBaseTest(accesBdd);
     await preparerReferentiel(accesBdd);
 
@@ -404,16 +427,16 @@ describe("CASE-GPX-20 — fichier non conforme jamais remis", () => {
     // --- 3. Témoin : vraie écriture XML → fichier remis ---
     const journalTemoin: EntreeJournal[] = [];
     const journaliseurTemoin = creerJournaliseurMemoire(journalTemoin);
-    const dependancesReelles = (await creerDependancesTest({
+    const dependancesReelles = creerDependancesTest({
       horloge,
       journaliseur: journaliseurTemoin,
-    })) as DependancesTest;
+    }) as DependancesTest;
     dependancesReelles.journaliseur = journaliseurTemoin;
     // Pas de double : vraie écriture SRV-LIB-026.
     delete dependancesReelles.ecrivainXmlGpx;
     delete dependancesReelles.ecrivainGpx;
 
-    const accesBdd2 = dependancesReelles.accesBdd as AccesBdd;
+    const accesBdd2 = dependancesReelles.accesBdd;
     await reinitialiserBaseTest(accesBdd2);
     await preparerReferentiel(accesBdd2);
 
@@ -488,6 +511,19 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
              source = EXCLUDED.source,
              maj_le = EXCLUDED.maj_le`,
       [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_ISO],
+    );
+  }
+  const finHistMs = new Date(INSTANT_ISO).getTime();
+  for (let k = 1; k <= 48; k += 1) {
+    const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+    await accesBdd.query(
+      `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+       VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+       ON CONFLICT (zone_id, creneau) DO UPDATE
+         SET hauteur = EXCLUDED.hauteur,
+             source = EXCLUDED.source,
+             maj_le = EXCLUDED.maj_le`,
+      [ZONE_SECTEUR, creneauHist, SOURCE_METEO, INSTANT_ISO],
     );
   }
 
@@ -595,8 +631,7 @@ async function rechercherEtValiderPossessionMafate(
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
-      typeTrace: TYPE_TRAJET_CHOISI,
-      typeSortie: TYPE_SORTIE_ALLER_SIMPLE,
+      type: TYPE_TRAJET_CHOISI,
       confirmation: true,
     }),
   });

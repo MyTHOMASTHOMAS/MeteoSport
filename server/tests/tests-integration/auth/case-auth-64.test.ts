@@ -25,6 +25,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Création des deux liens — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_CREATION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -53,13 +54,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -80,13 +74,14 @@ type TransportCourrielTest = {
 };
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
-  ecrire?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
-  definir?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
+  ecrire?: (cle: string, valeur: unknown) => unknown;
+  definir?: (cle: string, valeur: unknown) => unknown;
 };
 
 const CLES_DUREE_LIEN = Object.freeze([
+  "AUTH.duree_lien_reinitialisation_min",
   "duree_validite_lien_reinitialisation_minutes",
   "auth.duree_lien_reinitialisation_minutes",
   "reinitialisation.duree_validite_minutes",
@@ -168,7 +163,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -178,7 +177,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -207,7 +212,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -253,7 +258,7 @@ async function fixerParametreNumerique(
   if (serviceParametres) {
     const ecrivain = serviceParametres.ecrire ?? serviceParametres.definir;
     if (ecrivain) {
-      await ecrivain.call(serviceParametres, cles[0], valeur);
+      await ecrivain.call(serviceParametres, cles[0]!, valeur);
       return;
     }
   }
@@ -265,7 +270,7 @@ async function fixerParametreNumerique(
     );
     if (
       (maj as { rowCount?: number }).rowCount &&
-      (maj as { rowCount: number }).rowCount > 0
+      (maj as unknown as { rowCount: number }).rowCount > 0
     ) {
       return;
     }
@@ -301,8 +306,8 @@ describe("CASE-AUTH-64 — lien valable après refus jusqu'à expiration", () =>
     horloge = {
       maintenant: () => new Date(instantCourant.getTime()),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -310,7 +315,7 @@ describe("CASE-AUTH-64 — lien valable après refus jusqu'à expiration", () =>
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
@@ -463,7 +468,10 @@ describe("CASE-AUTH-64 — lien valable après refus jusqu'à expiration", () =>
 
     // Quand — Julien choisit Court-7 à 10h05 → refus (MDP trop court)
     avancerHorloge(instantJulienCourt);
-    const refusJulienCourt = await confirmerReinit(jetonJulien, MDP_NON_CONFORME);
+    const refusJulienCourt = await confirmerReinit(
+      jetonJulien,
+      MDP_NON_CONFORME,
+    );
     expect(refusJulienCourt.statut).toBe(400);
 
     // Quand — même lien + Lagon-2027 à durée − 1 (encore valable après refus)

@@ -27,6 +27,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge injectée au départ — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_DEPART_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -73,6 +74,7 @@ const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
 const CLES_SEUIL = Object.freeze([
+  "AUTH.seuil_echecs_connexion",
   "seuil_echecs_connexion",
   "auth.seuil_echecs",
   "connexion.seuil_echecs",
@@ -80,6 +82,7 @@ const CLES_SEUIL = Object.freeze([
 ] as const);
 
 const CLES_DUREE_BLOCAGE = Object.freeze([
+  "AUTH.duree_blocage_min",
   "duree_blocage_minutes",
   "auth.duree_blocage_minutes",
   "connexion.duree_blocage_minutes",
@@ -87,6 +90,7 @@ const CLES_DUREE_BLOCAGE = Object.freeze([
 ] as const);
 
 const CLES_DUREE_LIEN = Object.freeze([
+  "AUTH.duree_lien_reinitialisation_min",
   "duree_validite_lien_reinitialisation_minutes",
   "auth.duree_lien_reinitialisation_minutes",
   "reinitialisation.duree_validite_minutes",
@@ -109,13 +113,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   messagesDistincts: 2,
 } as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -136,8 +133,8 @@ type TransportCourrielTest = {
 };
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 type ReponseHttp = {
@@ -207,6 +204,15 @@ function lireMessage(corps: unknown): string {
   return typeof message === "string" ? message : "";
 }
 
+/**
+ * Masque la valeur des cookies renvoyés : Julien et Sarah ont chacun leur
+ * session, dont l'identifiant diffère sans rien dire de l'issue du refus.
+ * Le nom et les attributs du cookie restent comparés.
+ */
+function masquerValeursCookies(valeur: string): string {
+  return valeur.replace(/(^|,\s*)([^=;,\s]+)=[^;]*/gu, "$1$2=<masque>");
+}
+
 function normaliserEntetes(reponse: Response): Map<string, string> {
   const entetes = new Map<string, string>();
   reponse.headers.forEach((valeur, cle) => {
@@ -214,7 +220,10 @@ function normaliserEntetes(reponse: Response): Map<string, string> {
     if (ENTETES_VARIABLES.has(cleNorm)) {
       return;
     }
-    entetes.set(cleNorm, valeur);
+    entetes.set(
+      cleNorm,
+      cleNorm === "set-cookie" ? masquerValeursCookies(valeur) : valeur,
+    );
   });
   return entetes;
 }
@@ -245,7 +254,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -345,7 +354,13 @@ async function putJsonComplet(
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -419,8 +434,8 @@ describe("CASE-AUTH-61 — changement refusé pendant un blocage", () => {
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_DEPART_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -428,7 +443,7 @@ describe("CASE-AUTH-61 — changement refusé pendant un blocage", () => {
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
@@ -592,12 +607,12 @@ describe("CASE-AUTH-61 — changement refusé pendant un blocage", () => {
     expect(
       estConnecte((await getJson(clientJulien, CHEMIN_SESSION)).corps),
     ).toBe(true);
-    expect(estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
-    expect(estConnecte((await getJson(clientNadia, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
+    expect(
+      estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps),
+    ).toBe(true);
+    expect(
+      estConnecte((await getJson(clientNadia, CHEMIN_SESSION)).corps),
+    ).toBe(true);
 
     // Julien : bon mot de passe actuel
     const refusJulienBon = await putJsonComplet(
@@ -659,9 +674,9 @@ describe("CASE-AUTH-61 — changement refusé pendant un blocage", () => {
     expect(
       estConnecte((await getJson(clientJulien, CHEMIN_SESSION)).corps),
     ).toBe(true);
-    expect(estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps)).toBe(
-      true,
-    );
+    expect(
+      estConnecte((await getJson(clientSarah, CHEMIN_SESSION)).corps),
+    ).toBe(true);
 
     // ——— Fin normale du blocage (10h15) ———
     avancerHorloge(instantFinBlocage);

@@ -9,7 +9,15 @@
  */
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
@@ -17,6 +25,7 @@ import type { HacheurMotDePasse } from "../../../src/types/password-hasher.types
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge injectée fixe — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -41,6 +50,7 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_SUPPRESSION = "/api/moi/suppression";
 
 const CLES_SEUIL = Object.freeze([
+  "AUTH.seuil_echecs_connexion",
   "seuil_echecs_connexion",
   "auth.seuil_echecs",
   "connexion.seuil_echecs",
@@ -48,6 +58,7 @@ const CLES_SEUIL = Object.freeze([
 ] as const);
 
 const CLES_DUREE_BLOCAGE = Object.freeze([
+  "AUTH.duree_blocage_min",
   "duree_blocage_minutes",
   "auth.duree_blocage_minutes",
   "connexion.duree_blocage_minutes",
@@ -74,18 +85,11 @@ const RESULTAT_ATTENDU = Object.freeze({
   comptesInconnuAvant: 0,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 type ReponseHttp = {
@@ -167,7 +171,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -275,9 +279,11 @@ function espionnerHacheur(hacheur: HacheurMotDePasse): {
   for (const nom of Object.keys(enregistre)) {
     const original = enregistre[nom];
     if (typeof original === "function") {
-      proxy[nom] = vi.fn(async (...args: unknown[]) => {
+      proxy[nom] = vi.fn((...args: unknown[]) => {
         compteurAppels.valeur += 1;
-        return (original as (...a: unknown[]) => unknown).apply(hacheur, args);
+        return Promise.resolve(
+          (original as (...a: unknown[]) => unknown).apply(hacheur, args),
+        );
       });
     }
   }
@@ -297,13 +303,12 @@ describe("CASE-AUTH-26 — message neutre à chaque refus jusqu'au blocage", () 
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependancesBrutes = (await creerDependancesTest({
+    const dependancesBrutes = creerDependancesTest({
       horloge,
-    })) as Record<string, unknown>;
+    }) as unknown as Record<string, unknown>;
     accesBdd = dependancesBrutes.accesBdd as AccesBdd;
     serviceParametres = dependancesBrutes.serviceParametres as
-      | ServiceParametresTest
-      | undefined;
+      ServiceParametresTest | undefined;
 
     const hacheurOriginal = (dependancesBrutes.hacheurMotDePasse ??
       dependancesBrutes.passwordHasher ??
@@ -314,7 +319,9 @@ describe("CASE-AUTH-26 — message neutre à chaque refus jusqu'au blocage", () 
     dependancesBrutes.passwordHasher = espion.hacheur;
     dependancesBrutes.hacheur = espion.hacheur;
 
-    const application = creerApplication(dependancesBrutes);
+    const application = creerApplication(
+      dependancesBrutes as unknown as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -436,9 +443,9 @@ describe("CASE-AUTH-26 — message neutre à chaque refus jusqu'au blocage", () 
       // Un hachage calculé à chaque essai (factice si identifiant inconnu)
       expect(compteurHachages.valeur).toBeGreaterThan(avant);
     }
-    expect(compteurHachages.valeur - hachagesAvantInconnu).toBeGreaterThanOrEqual(
-      RESULTAT_ATTENDU.hachagesInconnu,
-    );
+    expect(
+      compteurHachages.valeur - hachagesAvantInconnu,
+    ).toBeGreaterThanOrEqual(RESULTAT_ATTENDU.hachagesInconnu);
 
     // Et — connexion avec les anciens identifiants de Sarah
     refus.push(

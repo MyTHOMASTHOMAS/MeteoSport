@@ -27,7 +27,7 @@ const SERVER_SRC_REL = "server/src";
  * types ≺ utils ≺ (domain ∥ libs ∥ config) ≺ services ≺ (controllers ∥ middlewares)
  * ≺ routes ≺ Composition Root (index.ts / app.ts / dependencies.ts / cli/).
  */
-const NIVEAUX_COUCHE = Object.freeze({
+const _NIVEAUX_COUCHE = Object.freeze({
   types: 0,
   utils: 1,
   domain: 2,
@@ -40,7 +40,7 @@ const NIVEAUX_COUCHE = Object.freeze({
   root: 6,
 } as const);
 
-type CoucheServer = keyof typeof NIVEAUX_COUCHE;
+type CoucheServer = keyof typeof _NIVEAUX_COUCHE;
 
 /** Ordre interne domain/ (Données CASE / signature-server-domain.md). */
 const NIVEAUX_DOMAIN = Object.freeze({

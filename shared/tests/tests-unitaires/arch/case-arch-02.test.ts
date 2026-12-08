@@ -54,13 +54,19 @@ const COUCHES_AUTORISEES_PAR_SOURCE: Readonly<
 const MODULES_NODE_BUILTIN = Object.freeze(
   new Set(
     builtinModules.flatMap((nom) =>
-      nom.startsWith("node:") ? [nom, nom.slice("node:".length)] : [nom, `node:${nom}`],
+      nom.startsWith("node:")
+        ? [nom, nom.slice("node:".length)]
+        : [nom, `node:${nom}`],
     ),
   ),
 );
 
 /** Globaux DOM / navigateur cités par le Gherkin CASE-ARCH-02. */
-const GLOBAUX_DOM = Object.freeze(["window", "document", "localStorage"] as const);
+const GLOBAUX_DOM = Object.freeze([
+  "window",
+  "document",
+  "localStorage",
+] as const);
 
 const DEPENDANCES_EXTERNES_AUTORISEES = Object.freeze(new Set(["zod"]));
 
@@ -252,7 +258,10 @@ function detecterGlobauxDom(
   const violations: ArchitectureViolation[] = [];
 
   const visiter = (node: ts.Node): void => {
-    if (ts.isIdentifier(node) && (GLOBAUX_DOM as readonly string[]).includes(node.text)) {
+    if (
+      ts.isIdentifier(node) &&
+      (GLOBAUX_DOM as readonly string[]).includes(node.text)
+    ) {
       const parent = node.parent;
       const estProprieteNommee =
         (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
@@ -357,7 +366,9 @@ function construireGrapheShared(): {
           !specifier.startsWith("@meteosport/shared/");
         if (
           estPackage &&
-          !DEPENDANCES_EXTERNES_AUTORISEES.has(specifier.split("/")[0] ?? specifier)
+          !DEPENDANCES_EXTERNES_AUTORISEES.has(
+            specifier.split("/")[0] ?? specifier,
+          )
         ) {
           // Paquets non listés : tolérés s'ils ne sont ni Node ni web/server
           // (« utilitaires isomorphes purs » — Données CASE) ; hors contrôle ici.

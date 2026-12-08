@@ -24,7 +24,15 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from "vitest";
 
 import {
   calculerLeverCoucherSoleil,
@@ -122,7 +130,7 @@ const SOLEILS: readonly SoleilAttendu[] = Object.freeze([
 type ResultatPhase = {
   readonly anglePhaseDeg: number;
   readonly partieEclairee: number;
-  readonly evolution: EvolutionLune | string;
+  readonly evolution: string;
 };
 
 type ResultatPosition = {
@@ -158,11 +166,12 @@ function enDate(valeur: Date | string): Date {
 }
 
 function normaliserEvolution(brute: string): EvolutionLune {
-  const t = brute
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
-  if (t.includes("decroiss") || t.includes("descending") || t.includes("wane")) {
+  const t = brute.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  if (
+    t.includes("decroiss") ||
+    t.includes("descending") ||
+    t.includes("wane")
+  ) {
     return "decroissante";
   }
   return "croissante";
@@ -175,10 +184,7 @@ function calculerTout(): {
 } {
   const p = point();
   const phases = PHASES.map((ref) => {
-    const r = calculerPhaseLune(
-      new Date(ref.instantIso),
-      p,
-    ) as ResultatPhase;
+    const r = calculerPhaseLune(new Date(ref.instantIso), p) as ResultatPhase;
     return {
       anglePhaseDeg: Number(r.anglePhaseDeg),
       partieEclairee: Number(r.partieEclairee),
@@ -186,10 +192,7 @@ function calculerTout(): {
     };
   });
   const positions = POSITIONS.map((ref) => {
-    const r = calculerPositionLune(
-      new Date(ref.instantIso),
-      p,
-    ) as ResultatPosition;
+    const r = calculerPositionLune(new Date(ref.instantIso), p);
     return {
       hauteurDeg: Number(r.hauteurDeg),
       directionDeg: Number(r.directionDeg),
@@ -223,7 +226,7 @@ function assertIdentiques(
 }
 
 describe("CASE-METEO-37 — lune et soleil calculés localement", () => {
-  let fetchSpy: ReturnType<typeof vi.spyOn>;
+  let fetchSpy: MockInstance<typeof fetch>;
   let tzInitial: string | undefined;
 
   beforeEach(() => {
@@ -270,10 +273,7 @@ describe("CASE-METEO-37 — lune et soleil calculés localement", () => {
 
     // --- Position de la lune (direction depuis le nord) ---
     for (const ref of POSITIONS) {
-      const resultat = calculerPositionLune(
-        new Date(ref.instantIso),
-        point(),
-      ) as ResultatPosition;
+      const resultat = calculerPositionLune(new Date(ref.instantIso), point());
 
       expect(
         Math.abs(resultat.hauteurDeg - ref.hauteurDeg),
@@ -346,7 +346,9 @@ describe("CASE-METEO-37 — lune et soleil calculés localement", () => {
 
     const enfant = spawnSync(
       process.execPath,
-      ["--input-type=module", "-e", script],
+      // Chargeur TypeScript (devDependency serveur) : les sources `.ts` sont
+      // importées via leurs spécificateurs `.js`, comme dans le processus UTC.
+      ["--import", "tsx", "--input-type=module", "-e", script],
       {
         cwd: racineServeur,
         env: { ...process.env, TZ: "Europe/Paris" },
@@ -371,9 +373,9 @@ describe("CASE-METEO-37 — lune et soleil calculés localement", () => {
       expect(depuisParis.phases[i]!.partieEclairee).toBe(
         premier.phases[i]!.partieEclairee,
       );
-      expect(normaliserEvolution(String(depuisParis.phases[i]!.evolution))).toBe(
-        premier.phases[i]!.evolution,
-      );
+      expect(
+        normaliserEvolution(String(depuisParis.phases[i]!.evolution)),
+      ).toBe(premier.phases[i]!.evolution);
     }
     expect(depuisParis.positions).toEqual(premier.positions);
     for (let i = 0; i < premier.soleils.length; i += 1) {

@@ -27,9 +27,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  TYPE_ZONE_SECTEUR_ALTITUDE,
-} from "@meteosport/shared/constants/weather.constants.js";
+import { TYPE_ZONE_SECTEUR_ALTITUDE } from "@meteosport/shared/constants/weather.constants.js";
 
 import {
   calculerMeteoAuPassage,
@@ -38,6 +36,7 @@ import {
   type PointAvecAltitude,
   type ZoneMeteo,
 } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -110,7 +109,7 @@ function zoneVoisine(): ZoneMeteo {
     emprise: empriseRectangulaire(55.4, -21.1, 55.5, -21.0),
     altitudeMin: null,
     altitudeMax: 1500,
-  }) as ZoneMeteo;
+  }) as unknown as ZoneMeteo;
 }
 
 /** Prévisions à jour de Voisine — Données / Gherkin (fournies à tous les calculs). */
@@ -164,7 +163,7 @@ function pointPortion(p: Portion): PointAvecAltitude {
     longitude: p.longitude,
     latitude: p.latitude,
     altitude: p.altitude,
-  }) as PointAvecAltitude;
+  });
 }
 
 function identifiantZone(
@@ -196,9 +195,10 @@ function assertSansEmpruntVoisine(resultat: unknown, etiquette: string): void {
   expect(texte.includes(ID_VOISINE), `${etiquette} ne cite pas Voisine`).toBe(
     false,
   );
-  expect(texte.includes(DATE_MAJ_PREVISIONS), `${etiquette} sans date MAJ`).toBe(
-    false,
-  );
+  expect(
+    texte.includes(DATE_MAJ_PREVISIONS),
+    `${etiquette} sans date MAJ`,
+  ).toBe(false);
   expect(texte.includes("07:00"), `${etiquette} sans heure MAJ`).toBe(false);
 
   const parcours = (noeud: unknown): void => {
@@ -234,7 +234,7 @@ function assertSansEmpruntVoisine(resultat: unknown, etiquette: string): void {
               enfant === undefined ||
               (typeof enfant === "object" &&
                 enfant !== null &&
-                "indisponible" in (enfant as object)),
+                "indisponible" in enfant),
             `${etiquette}.${cle} sans valeur empruntée`,
           ).toBe(true);
         }
@@ -255,7 +255,7 @@ function mentionHorsZones(resultat: unknown): boolean {
   }
   const o = resultat as Record<string, unknown> | null;
   if (o && typeof o === "object") {
-    const motif = String(
+    const motif = enTexte(
       o.motif ?? o.code ?? o.type ?? o.raison ?? o.statut ?? "",
     ).toLowerCase();
     if (
@@ -290,7 +290,7 @@ function extraireTempEtPluie09h(resultat: unknown): {
       return;
     }
     const o = noeud as Record<string, unknown>;
-    const heure = String(o.heure ?? o.heurePassage ?? o.creneau ?? "");
+    const heure = enTexte(o.heure ?? o.heurePassage ?? o.creneau ?? "");
     const est09 =
       heure.includes("09:00") ||
       heure.includes("09h00") ||
@@ -350,7 +350,7 @@ describe("CASE-METEO-10 — pas de météo d'une zone voisine", () => {
           heurePassageFin: HEURE_PASSAGE_FIN,
           instant,
           ageMaxHeures: AGE_MAX_HEURES,
-        }),
+        }) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
       );
       resultatsPortions.push({ n: portion.n, zoneId, meteo });
     }
@@ -383,7 +383,7 @@ describe("CASE-METEO-10 — pas de météo d'une zone voisine", () => {
         previsionsParZone: Object.freeze({ [ID_VOISINE]: previsions }),
         instant,
         ageMaxHeures: AGE_MAX_HEURES,
-      }),
+      }) as unknown as Parameters<typeof preparerPrevisionsSpot>[0],
     );
     expect(compteJours(spotP1)).toBe(3);
     const valsP1 = extraireTempEtPluie09h(spotP1);
@@ -397,7 +397,7 @@ describe("CASE-METEO-10 — pas de météo d'une zone voisine", () => {
         previsionsParZone: Object.freeze({ [ID_VOISINE]: previsions }),
         instant,
         ageMaxHeures: AGE_MAX_HEURES,
-      }),
+      }) as unknown as Parameters<typeof preparerPrevisionsSpot>[0],
     );
     expect(mentionHorsZones(spotP2), "P2 signalé hors zones").toBe(true);
     assertSansEmpruntVoisine(spotP2, "P2");

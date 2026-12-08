@@ -1,0 +1,75 @@
+# Barrière de fusion (ADR-012 points 13 à 15, ADR-011 point 22).
+# Déclenchée à chaque demande de fusion vers la branche principale et à chaque
+# push sur elle. Une vérification rouge interdit la fusion.
+# Coût nul (REQ-102) : runners GitHub standard, binaire CLI gitleaks (MIT).
+name: qualite
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  TZ: UTC
+  GITLEAKS_VERSION: "8.24.2"
+
+jobs:
+  qualite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupération du dépôt (historique complet pour gitleaks)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Node.js (version de .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Installation des dépendances
+        run: npm ci
+
+      - name: Qualité statique (typecheck, lint, format)
+        run: npm run qualite
+
+      - name: Secrets (binaire CLI gitleaks, licence MIT)
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz gitleaks
+          ./gitleaks git --redact --exit-code 1 .
+
+      - name: Tests unitaires et de composants (incl. CASE-ARCH-*)
+        run: npm run test:unit
+
+      - name: Rapport architecture et signatures (SPEC-ARCH-10)
+        run: npm run arch:rapport
+
+      - name: Publication du rapport d'architecture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-arch
+          path: |
+            reports/rapport-arch.md
+            reports/arch-report.json
+          if-no-files-found: warn
+
+      - name: Traçabilité CASE ↔ test
+        run: npm run tracabilite
+
+      - name: Tests d'intégration (db-test, profil test de docker-compose.yml)
+        run: npm run test:integration
+
+      - name: Audit des dépendances (non bloquant)
+        continue-on-error: true
+        run: npm audit --omit=dev
+
+      - name: Couverture (information, sans seuil)
+        continue-on-error: true
+        run: npx vitest run --config vitest.config.ts --coverage

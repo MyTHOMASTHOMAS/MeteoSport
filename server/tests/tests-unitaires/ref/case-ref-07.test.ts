@@ -57,16 +57,19 @@ function clesDuSchema(schema: ZodTypeAny): readonly string[] {
   if (candidat.shape !== undefined && typeof candidat.shape === "object") {
     return Object.freeze(Object.keys(candidat.shape));
   }
-  const defShape = candidat._def?.shape;
+  // _def vaut any dans ZodTypeAny : lecture explicite en unknown.
+  const def: unknown = (schema as { readonly _def?: unknown })._def;
+  const defShape: unknown =
+    typeof def === "object" && def !== null
+      ? (def as { readonly shape?: unknown }).shape
+      : undefined;
   if (typeof defShape === "function") {
-    return Object.freeze(Object.keys(defShape()));
+    return Object.freeze(Object.keys((defShape as () => object)()));
   }
   return Object.freeze([]);
 }
 
-function clesTechniquesPresentes(
-  cles: readonly string[],
-): readonly string[] {
+function clesTechniquesPresentes(cles: readonly string[]): readonly string[] {
   const proscrites = new Set<string>(CLES_TECHNIQUE_PROSCRITES);
   return Object.freeze(cles.filter((cle) => proscrites.has(cle)));
 }
@@ -132,8 +135,7 @@ describe("CASE-REF-07 — spot pêche sans attribut de technique", () => {
           0;
       const accepteTechniqueImport =
         parseSegmenteImport.success &&
-        clesTechniquesPresentes(clesObjet(parseSegmenteImport.data)).length >
-          0;
+        clesTechniquesPresentes(clesObjet(parseSegmenteImport.data)).length > 0;
 
       expect(accepteTechniquePartage).toBe(false);
       expect(accepteTechniqueImport).toBe(false);

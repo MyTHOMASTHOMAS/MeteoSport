@@ -27,6 +27,12 @@ import {
   type ResultatQuantites,
 } from "../../../src/domain/calc/index.js";
 
+/** Vue d'inspection permissive de `ResultatQuantites` : variantes de noms de champs tolérées par le CASE. */
+type ResultatQuantitesInspecte = ResultatQuantites & {
+  readonly quantiteCaloriesKcal?: unknown;
+  readonly quantiteEauLitres?: unknown;
+};
+
 /** Données CASE — température constante 22 °C (× 1,20). */
 const TEMPERATURE_CONSTANTE_C = 22;
 
@@ -114,10 +120,10 @@ function contextePourDuree(dureeHeures: number): ContexteCalcul {
     tablesRegles: {
       ravitaillement: REGLE_RAVITAILLEMENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
-function eauDuResultat(resultat: ResultatQuantites): number {
+function eauDuResultat(resultat: ResultatQuantitesInspecte): number {
   const eau =
     resultat.eauLitres ??
     resultat.eau ??
@@ -128,7 +134,7 @@ function eauDuResultat(resultat: ResultatQuantites): number {
   return eau as number;
 }
 
-function caloriesDuResultat(resultat: ResultatQuantites): number {
+function caloriesDuResultat(resultat: ResultatQuantitesInspecte): number {
   const calories =
     resultat.caloriesKcal ??
     resultat.calories ??

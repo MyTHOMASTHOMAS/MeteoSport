@@ -25,6 +25,7 @@ import {
   type ContexteCalcul,
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -137,11 +138,11 @@ function contexteVerdict(): ContexteCalcul {
       grilleGenerale: GRILLE_GENERALE_VERDICT,
       verdict: GRILLE_GENERALE_VERDICT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 function normaliserNiveau(brut: unknown): string {
-  return String(brut ?? "")
+  return enTexte(brut ?? "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
@@ -161,7 +162,8 @@ function verdictDuResultat(resultat: ResultatVerdict): string {
   const niveau = normaliserNiveau(brut);
   if (niveau === "favorable") return "favorable";
   if (niveau === "defavorable") return VERDICT_DEFAVORABLE;
-  if (niveau === "a_risque" || niveau.includes("risque")) return VERDICT_A_RISQUE;
+  if (niveau === "a_risque" || niveau.includes("risque"))
+    return VERDICT_A_RISQUE;
   return niveau;
 }
 
@@ -187,7 +189,7 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
   expect(Array.isArray(brut)).toBe(true);
 
   return (brut as readonly Record<string, unknown>[]).map((item) => {
-    const libelle = String(
+    const libelle = enTexte(
       item.libelle ??
         item.nom ??
         item.critere ??
@@ -198,14 +200,14 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
     );
     return {
       libelle,
-      zone: String(item.zone ?? item.secteur ?? ""),
-      sentier: String(
+      zone: enTexte(item.zone ?? item.secteur ?? ""),
+      sentier: enTexte(
         item.sentier ?? item.nomSentier ?? item.sentierConcerne ?? "",
       ),
-      heure: String(
+      heure: enTexte(
         item.heure ?? item.heurePassage ?? item.heureDeclenchement ?? "",
       ),
-      passage: String(item.passage ?? item.sens ?? item.sensPassage ?? "")
+      passage: enTexte(item.passage ?? item.sens ?? item.sensPassage ?? "")
         .toLowerCase()
         .trim(),
       niveau: normaliserNiveau(
@@ -226,13 +228,17 @@ function critereGrillePluie(criteres: readonly CritereLu[]): CritereLu {
       c.niveau === VERDICT_DEFAVORABLE || c.niveau.includes("inconfort");
     return estPluieGrille || (estDefavorable && !estRadier);
   });
-  expect(trouve, "critère grille générale pluie (défavorable) absent").toBeDefined();
+  expect(
+    trouve,
+    "critère grille générale pluie (défavorable) absent",
+  ).toBeDefined();
   return trouve as CritereLu;
 }
 
 function critereRadierS2(criteres: readonly CritereLu[]): CritereLu {
   const trouve = criteres.find((c) => {
-    const cle = `${c.libelle} ${c.sentier} ${JSON.stringify(c.brut)}`.toLowerCase();
+    const cle =
+      `${c.libelle} ${c.sentier} ${JSON.stringify(c.brut)}`.toLowerCase();
     return (
       cle.includes("radier") ||
       (c.sentier === "S2" &&
@@ -274,8 +280,7 @@ describe("CASE-CALC-23 — règles propres pilotes et grille générale cumulée
       "libellé radier submersible",
     ).toBe(true);
     expect(
-      radier.sentier === "S2" ||
-        JSON.stringify(radier.brut).includes("S2"),
+      radier.sentier === "S2" || JSON.stringify(radier.brut).includes("S2"),
       "sentier S2",
     ).toBe(true);
     expect(radier.zone, "zone du radier").toBe("Zone C");
@@ -287,15 +292,18 @@ describe("CASE-CALC-23 — règles propres pilotes et grille générale cumulée
     ).toBe(true);
 
     // Cumul : les deux critères coexistent (la règle pilote n'écrase pas la grille)
-    expect(criteres.length, "grille + radier au minimum").toBeGreaterThanOrEqual(
-      2,
-    );
+    expect(
+      criteres.length,
+      "grille + radier au minimum",
+    ).toBeGreaterThanOrEqual(2);
     expect(
       grille !== radier,
       "critère grille et critère radier doivent être distincts",
     ).toBe(true);
 
     // Et : verdict global = max(défavorable, à risque) = à risque
-    expect(verdictDuResultat(resultat), "verdict global").toBe(VERDICT_A_RISQUE);
+    expect(verdictDuResultat(resultat), "verdict global").toBe(
+      VERDICT_A_RISQUE,
+    );
   });
 });

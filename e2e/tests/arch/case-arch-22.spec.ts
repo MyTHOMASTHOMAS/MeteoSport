@@ -13,7 +13,19 @@
  *   (SRV-CTL-001, SRV-CTL-003) + `Clear-Site-Data: "cache"` (ADR-006)
  * - Redirection connexion : WEB-CST-001 / WEB-CST-002
  */
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
+
+import {
+  connecterCompteDemo,
+  reinitialiserEtInscrireCompte,
+  revoquerSessionsCompte,
+} from "../_helpers/e2e-db.helper.js";
 
 /** Préfixe du précache coquille autorisé à rester (WEB-LIB-003 / ADR-006). */
 const PREFIXE_PRECACHE_COQUILLE = "workbox-precache";
@@ -30,7 +42,6 @@ const CLEAR_SITE_DATA_ATTENDU = '"cache"';
 /** Chemins API (signature-server-controllers.md). */
 const CHEMIN_DECONNEXION = "/api/auth/deconnexion";
 const CHEMIN_SUPPRESSION = "/api/moi/suppression";
-const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CONNEXION_UI = "/connexion";
 
 /** Résultat attendu calculé à la main (CASE-ARCH-22). */
@@ -134,15 +145,26 @@ function assertStockagesVides(etat: EtatStockages, appareil: string): void {
   ).toBe("");
 }
 
+const IDENTIFIANT_E2E = "julien@exemple.re";
+const MOT_DE_PASSE_E2E = "Sentier-2026";
+
 async function ouvrirAppareil(
   browser: Browser,
+  shouldInscrire: boolean,
 ): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto("/", { waitUntil: "networkidle" });
-  // Prérequis Gherkin : utilisateur connecté — session seed/harnais Docker
-  // (aucun compte inventé hors Données CASE).
-  await page.goto("/profil", { waitUntil: "networkidle" }).catch(() => undefined);
+  if (shouldInscrire) {
+    await reinitialiserEtInscrireCompte(
+      context,
+      IDENTIFIANT_E2E,
+      MOT_DE_PASSE_E2E,
+    );
+  } else {
+    await connecterCompteDemo(context, IDENTIFIANT_E2E, MOT_DE_PASSE_E2E);
+  }
+  await page.goto("/profil", { waitUntil: "networkidle" });
   await injecterTemoins(page);
   const avant = await inspecterStockages(page);
   expect(
@@ -163,12 +185,8 @@ function assertEnTeteClearSiteData(valeur: string | undefined): void {
   expect(normalise, `Clear-Site-Data = ${RESULTAT_ATTENDU.clearSiteData}`).toBe(
     RESULTAT_ATTENDU.clearSiteData,
   );
-  expect(normalise.includes("cookies"), 'sans directive "cookies"').toBe(
-    false,
-  );
-  expect(normalise.includes("storage"), 'sans directive "storage"').toBe(
-    false,
-  );
+  expect(normalise.includes("cookies"), 'sans directive "cookies"').toBe(false);
+  expect(normalise.includes("storage"), 'sans directive "storage"').toBe(false);
 }
 
 test.describe("CASE-ARCH-22 — purge locale multi-appareils", () => {
@@ -176,8 +194,8 @@ test.describe("CASE-ARCH-22 — purge locale multi-appareils", () => {
     test(`test_CASE_ARCH_22_local_storage_and_cache_purge_on_logout_delete_401_${scenario.id}`, async ({
       browser,
     }) => {
-      const appareilA = await ouvrirAppareil(browser);
-      const appareilB = await ouvrirAppareil(browser);
+      const appareilA = await ouvrirAppareil(browser, true);
+      const appareilB = await ouvrirAppareil(browser, false);
 
       // --- Appareil A : déconnexion ou suppression ---
       await appareilA.page.goto("/profil", { waitUntil: "networkidle" });
@@ -188,14 +206,21 @@ test.describe("CASE-ARCH-22 — purge locale multi-appareils", () => {
           reponse.request().method() === "POST",
         { timeout: 30_000 },
       );
+      const attenteLoadA = appareilA.page.waitForEvent("load", {
+        timeout: 30_000,
+      });
 
       const declencheur = appareilA.page.getByRole("button", {
         name: scenario.libelleBouton,
       });
       await declencheur.click();
 
-      // Suppression : confirmation éventuelle par mot de passe (UI profil).
+      // Suppression : confirmation par mot de passe dans la modale (UI profil).
       if (scenario.id === "suppression") {
+        await appareilA.page
+          .getByRole("dialog")
+          .getByLabel(/mot de passe/i)
+          .fill(MOT_DE_PASSE_E2E);
         const confirmer = appareilA.page.getByRole("button", {
           name: /confirmer|supprimer/i,
         });
@@ -205,7 +230,17 @@ test.describe("CASE-ARCH-22 — purge locale multi-appareils", () => {
       }
 
       const reponsePurge = await attenteReponse;
-      assertEnTeteClearSiteData(reponsePurge.headers()["clear-site-data"]);
+      await attenteLoadA;
+      await expect(appareilA.page).toHaveURL(
+        new RegExp(`${CHEMIN_CONNEXION_UI}`),
+      );
+      await appareilA.page.waitForLoadState("networkidle");
+      const entetesPurge = await reponsePurge.allHeaders();
+      assertEnTeteClearSiteData(
+        entetesPurge["clear-site-data"] ??
+          (await reponsePurge.headerValue("clear-site-data")) ??
+          undefined,
+      );
 
       // Appareil A : purgerDonneesLocales() — stockages / caches vides.
       await expect
@@ -226,28 +261,45 @@ test.describe("CASE-ARCH-22 — purge locale multi-appareils", () => {
         "Appareil A : aucun cookie résiduel (contextes Playwright)",
       ).toBe(RESULTAT_ATTENDU.clesResiduelles);
 
-      await expect(appareilA.page).toHaveURL(new RegExp(`${CHEMIN_CONNEXION_UI}`));
+      await expect(appareilA.page).toHaveURL(
+        new RegExp(`${CHEMIN_CONNEXION_UI}`),
+      );
 
       // --- Appareil B : action suivante → HTTP 401 → purge + écran connexion ---
+      if (scenario.id === "deconnexion") {
+        // Révocation / expiration de session côté serveur pour déclencher 401 sur B
+        // sans violer CASE-AUTH-12 (la déconnexion de A seule ne ferme pas B).
+        await revoquerSessionsCompte(IDENTIFIANT_E2E);
+      }
+
       const attente401 = appareilB.page.waitForResponse(
         (reponse) =>
           reponse.status() === 401 &&
           !reponse.url().includes("/api/auth/connexion"),
         { timeout: 30_000 },
       );
+      const attenteLoadB = appareilB.page.waitForEvent("load", {
+        timeout: 30_000,
+      });
 
-      await appareilB.page.goto("/profil", { waitUntil: "networkidle" }).catch(
-        () => undefined,
-      );
-      // Sollicite une route authentifiée si la navigation SPA ne suffit pas.
-      await appareilB.page.request.get(CHEMIN_PROFIL).catch(() => undefined);
-      await appareilB.page.reload({ waitUntil: "networkidle" }).catch(
-        () => undefined,
-      );
+      await appareilB.page
+        .getByRole("link", { name: /profil/i })
+        .first()
+        .click();
 
       const reponse401 = await attente401;
+      await attenteLoadB;
+      await expect(appareilB.page).toHaveURL(
+        new RegExp(`${CHEMIN_CONNEXION_UI}`),
+      );
+      await appareilB.page.waitForLoadState("networkidle");
       expect(reponse401.status()).toBe(401);
-      assertEnTeteClearSiteData(reponse401.headers()["clear-site-data"]);
+      const entetes401 = await reponse401.allHeaders();
+      assertEnTeteClearSiteData(
+        entetes401["clear-site-data"] ??
+          (await reponse401.headerValue("clear-site-data")) ??
+          undefined,
+      );
 
       const etatB = await inspecterStockages(appareilB.page);
       assertStockagesVides(etatB, "Appareil B");
@@ -258,7 +310,9 @@ test.describe("CASE-ARCH-22 — purge locale multi-appareils", () => {
         "Appareil B : aucun cookie résiduel après 401",
       ).toBe(RESULTAT_ATTENDU.clesResiduelles);
 
-      await expect(appareilB.page).toHaveURL(new RegExp(`${CHEMIN_CONNEXION_UI}`));
+      await expect(appareilB.page).toHaveURL(
+        new RegExp(`${CHEMIN_CONNEXION_UI}`),
+      );
 
       await appareilA.context.close();
       await appareilB.context.close();

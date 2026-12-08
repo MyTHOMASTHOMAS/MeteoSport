@@ -15,7 +15,7 @@
  * fiches catalogue → CASE-METEO-01.
  *
  * Imports imaginés (tdd/docs/signature/) :
- * - `estimerAppelsQuotas`, `configurationEstimationReelle`
+ * - `estimerAppelsQuotas`, `CONFIGURATION_ESTIMATION_REELLE`
  *   ← `server/src/config/index.js` (SRV-CFG-008 → SRV-CFG-006
  *   `source-catalog.config.ts` ; limites / partage P-4 ; `signature-server-config.md`)
  * - décompte zones réel : schéma découpage SRV-CFG-003 `weather-zones.config`
@@ -24,9 +24,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  configurationEstimationReelle,
+  CONFIGURATION_ESTIMATION_REELLE,
   estimerAppelsQuotas,
-  type ConfigurationEstimationAppels,
   type ResultatEstimationAppels,
   type SituationEstimationAppels,
 } from "../../../src/config/index.js";
@@ -216,7 +215,7 @@ function situationPartageeVersEntree(
       parHeure: s.limites.parHeure,
       parMinute: s.limites.parMinute,
     }),
-  }) as SituationEstimationAppels;
+  });
 }
 
 function situationVigilancesVersEntree(
@@ -234,7 +233,7 @@ function situationVigilancesVersEntree(
         quotaQuotidienPublie: false,
       }),
     ]),
-  }) as SituationEstimationAppels;
+  });
 }
 
 type DetailRefusEstimation = {
@@ -264,9 +263,7 @@ function extraireRefus(
     readonly erreurs?: readonly DetailRefusEstimation[];
     readonly detailsRefus?: readonly DetailRefusEstimation[];
   };
-  return Object.freeze([
-    ...(r.refus ?? r.erreurs ?? r.detailsRefus ?? []),
-  ]);
+  return Object.freeze([...(r.refus ?? r.erreurs ?? r.detailsRefus ?? [])]);
 }
 
 function estimationsDuResultat(resultat: ResultatEstimationAppels): {
@@ -347,14 +344,14 @@ describe("CASE-METEO-03 — appels estimés sous chaque quota", () => {
       SITUATIONS_PARTAGEES[2]!.limites,
     );
     expect(SITUATIONS_PARTAGEES[1]!.spots).toBe(SITUATIONS_PARTAGEES[2]!.spots);
-    expect(SITUATIONS_PARTAGEES[2]!.zones - SITUATIONS_PARTAGEES[1]!.zones).toBe(
-      1,
-    );
+    expect(
+      SITUATIONS_PARTAGEES[2]!.zones - SITUATIONS_PARTAGEES[1]!.zones,
+    ).toBe(1);
 
     for (const situation of SITUATIONS_PARTAGEES) {
       const resultat = estimerAppelsQuotas(
         situationPartageeVersEntree(situation),
-      ) as ResultatEstimationAppels;
+      );
 
       const est = estimationsDuResultat(resultat);
       expect(
@@ -414,17 +411,16 @@ describe("CASE-METEO-03 — appels estimés sous chaque quota", () => {
     for (const situation of SITUATIONS_VIGILANCES) {
       const resultat = estimerAppelsQuotas(
         situationVigilancesVersEntree(situation),
-      ) as ResultatEstimationAppels;
+      );
       resultatsVigilances.push(resultat);
 
       const est = estimationsDuResultat(resultat);
       expect(est.parJour, `situation ${situation.n} : 96 appels/jour`).toBe(
         ESTIMATION_VIGILANCES_JOUR,
       );
-      expect(
-        est.parMinute,
-        `situation ${situation.n} : 1 appel/minute`,
-      ).toBe(ESTIMATION_VIGILANCES_MINUTE);
+      expect(est.parMinute, `situation ${situation.n} : 1 appel/minute`).toBe(
+        ESTIMATION_VIGILANCES_MINUTE,
+      );
 
       if (situation.attendu === "accepte") {
         expect(estAccepte(resultat), `situation ${situation.n} acceptée`).toBe(
@@ -456,8 +452,7 @@ describe("CASE-METEO-03 — appels estimés sous chaque quota", () => {
     // --- Application réelle : découpage / spots / sources / limites lus ---
     // (jamais recopiés) ; le contrôle encapsule strict < chaque limite,
     // plafonds d'équipe et totaux des quotas partagés (P-4, P-15).
-    const configReelle =
-      configurationEstimationReelle as ConfigurationEstimationAppels;
+    const configReelle = CONFIGURATION_ESTIMATION_REELLE;
     expect(
       configReelle.nombreZones,
       "découpage réel : au moins une zone",
@@ -471,9 +466,7 @@ describe("CASE-METEO-03 — appels estimés sous chaque quota", () => {
       "sources réelles : liste non vide",
     ).toBeGreaterThan(0);
 
-    const resultatReel = estimerAppelsQuotas(
-      configReelle as unknown as SituationEstimationAppels,
-    ) as ResultatEstimationAppels;
+    const resultatReel = estimerAppelsQuotas(configReelle);
 
     expect(
       estAccepte(resultatReel),

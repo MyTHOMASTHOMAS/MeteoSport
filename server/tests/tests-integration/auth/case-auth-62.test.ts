@@ -18,6 +18,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Horloge injectée fixe — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_FIXE_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -52,6 +53,7 @@ const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_SUPPRESSION = "/api/moi/suppression";
 
 const CLES_SEUIL = Object.freeze([
+  "AUTH.seuil_echecs_connexion",
   "seuil_echecs_connexion",
   "auth.seuil_echecs",
   "connexion.seuil_echecs",
@@ -59,6 +61,7 @@ const CLES_SEUIL = Object.freeze([
 ] as const);
 
 const CLES_DUREE_BLOCAGE = Object.freeze([
+  "AUTH.duree_blocage_min",
   "duree_blocage_minutes",
   "auth.duree_blocage_minutes",
   "connexion.duree_blocage_minutes",
@@ -74,18 +77,11 @@ const RESULTAT_ATTENDU = Object.freeze({
   connexionSarah: "acceptee",
 } as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 function gelerProfond<T>(valeur: T): T {
@@ -141,7 +137,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -222,9 +218,7 @@ function connexionAcceptee(reponse: {
   corps: unknown;
 }): boolean {
   return (
-    reponse.statut >= 200 &&
-    reponse.statut < 300 &&
-    estConnecte(reponse.corps)
+    reponse.statut >= 200 && reponse.statut < 300 && estConnecte(reponse.corps)
   );
 }
 
@@ -251,8 +245,8 @@ describe("CASE-AUTH-62 — confirmations de suppression erronées comptées", ()
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_FIXE_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
@@ -370,10 +364,7 @@ describe("CASE-AUTH-62 — confirmations de suppression erronées comptées", ()
 
     // ——— Julien : 3 suppressions erronées + 2 connexions échouées ———
     await tenterSuppressionsErronees(clientJulien, ECHECS_SUPPRESSION_JULIEN);
-    await tenterConnexionsErronees(
-      JULIEN.identifiant,
-      ECHECS_CONNEXION_JULIEN,
-    );
+    await tenterConnexionsErronees(JULIEN.identifiant, ECHECS_CONNEXION_JULIEN);
 
     // Alors — connexion avec le bon mot de passe refusée (nouveau client)
     const connexionJulien = await postJson(

@@ -31,6 +31,7 @@ import {
   type TronconParZone,
   type ZoneMeteo,
 } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const LAT = -21.05;
@@ -117,7 +118,7 @@ function zonesOrdre(): readonly ZoneMeteo[] {
       altitudeMin: null,
       altitudeMax: ALT_LIMITE_M,
     },
-  ]) as readonly ZoneMeteo[];
+  ]) as unknown as readonly ZoneMeteo[];
 }
 
 function point3d(lon: number, lat: number, alt: number): Point3D {
@@ -125,7 +126,7 @@ function point3d(lon: number, lat: number, alt: number): Point3D {
     longitude: lon,
     latitude: lat,
     altitude: alt,
-  }) as Point3D;
+  });
 }
 
 /** Tronçon T1 — Gherkin A→D à latitude constante. */
@@ -216,7 +217,7 @@ function zoneIdPartie(p: TronconParZone): string | null {
     if (typeof z.identifiant === "string") return z.identifiant;
   }
   if (o.aucuneZone === true || o.sansZone === true) return null;
-  return o.zoneId === null ? null : String(o.zoneId ?? "");
+  return o.zoneId === null ? null : enTexte(o.zoneId ?? "");
 }
 
 function lonDebut(p: TronconParZone): number {
@@ -319,9 +320,10 @@ function assertParties(
     );
 
     // Longueur non nulle.
-    expect(Math.abs(lonFin(p) - lonDebut(p)), `${etiquette} longueur > 0`).toBeGreaterThan(
-      TOL_POS,
-    );
+    expect(
+      Math.abs(lonFin(p) - lonDebut(p)),
+      `${etiquette} longueur > 0`,
+    ).toBeGreaterThan(TOL_POS);
 
     sommeParts += partPct(p);
     sommeMontee += monteeM(p);
@@ -339,7 +341,12 @@ function assertParties(
   }
 
   expectProche(sommeParts, 100, TOL_PART_PCT * 5, `${etiquette} somme parts`);
-  expectProche(sommeMontee, 200, TOL_DENIVELE_M * 2, `${etiquette} montée totale`);
+  expectProche(
+    sommeMontee,
+    200,
+    TOL_DENIVELE_M * 2,
+    `${etiquette} montée totale`,
+  );
   expectProche(
     sommeDescente,
     200,
@@ -367,7 +374,12 @@ describe("CASE-METEO-39 — tronçon coupé à chaque zone", () => {
     const lonsSommets = new Set(traceAller.map((p) => p.longitude));
     expect(lonsSommets.has(55.42)).toBe(false);
     expect(lonsSommets.has(55.46)).toBe(false);
-    expectProche(lonFin(partiesAller[0]!), 55.42, TOL_POS, "1re coupure 55,42°");
+    expectProche(
+      lonFin(partiesAller[0]!),
+      55.42,
+      TOL_POS,
+      "1re coupure 55,42°",
+    );
     expectProche(lonFin(partiesAller[1]!), 55.46, TOL_POS, "2e coupure 55,46°");
 
     expect(JSON.stringify(traceAller)).toBe(snapshotTrace);
@@ -426,7 +438,9 @@ describe("CASE-METEO-39 — tronçon coupé à chaque zone", () => {
     expect(zoneIdPartie(partiesT4[0]!)).toBe(ID_B_EST);
 
     // --- Ordre inverse des zones : parties identiques ---
-    const zonesInverse = gelerProfond([...zones].reverse()) as readonly ZoneMeteo[];
+    const zonesInverse = gelerProfond(
+      [...zones].reverse(),
+    ) as readonly ZoneMeteo[];
     const brutInverse = decouperAreteParZones(
       gelerProfond({ points: pointsT1Aller(), zones: zonesInverse }),
     );

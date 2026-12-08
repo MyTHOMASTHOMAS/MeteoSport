@@ -20,6 +20,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -85,13 +86,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   valeursDefautDansExport: 0,
 } as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
@@ -110,10 +104,7 @@ type ReponseExport = {
 type FormeExport = Record<ChampForme, unknown>;
 
 function cleNormalisee(cle: string): string {
-  return cle
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("fr-FR");
+  return cle.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR");
 }
 
 function estConnecte(corps: unknown): boolean {
@@ -145,7 +136,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -159,7 +150,7 @@ async function fixerParametreNumerique(
   if (serviceParametres) {
     const ecrivain = serviceParametres.ecrire ?? serviceParametres.definir;
     if (ecrivain) {
-      await ecrivain.call(serviceParametres, cles[0], valeur);
+      await ecrivain.call(serviceParametres, cles[0]!, valeur);
       return;
     }
   }
@@ -456,8 +447,8 @@ describe("CASE-AUTH-43 — export données non renseignées sans défaut", () =>
       maintenant: () => new Date(INSTANT_FIXE),
     };
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
@@ -616,10 +607,7 @@ describe("CASE-AUTH-43 — export données non renseignées sans défaut", () =>
     // Aucune valeur par défaut (relue) utilisée pour remplir un champ non saisi
     for (const champ of CHAMPS_FORME) {
       const valeurJulien = luJulien.forme[champ];
-      if (
-        valeurJulien !== null &&
-        nombre(valeurJulien) === defautsLus[champ]
-      ) {
+      if (valeurJulien !== null && nombre(valeurJulien) === defautsLus[champ]) {
         defautsUtilises += 1;
       }
     }

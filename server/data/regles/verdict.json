@@ -1,0 +1,93 @@
+{
+  "identifiant": "grille-generale-verdict",
+  "version": "2026-12-03-provisoire",
+  "referencePublique": "Seuils provisoires à arrêter à la recette (R-19, CR-001/§6) ; pluie horaire : classes d'intensité OMM/AMS (modérée >= 2,5 mm/h, forte >= 7,6 mm/h) ; vent : échelle de Beaufort (force 7 >= 50 km/h, force 9 >= 75 km/h) ; chaleur : seuils « caution » 27 °C et « extreme caution » 32 °C de l'indice de chaleur NOAA",
+  "dateValidationClient": "2026-12-04",
+  "vigilanceMajeure": {
+    "niveaux": ["orange", "rouge"],
+    "inclureAlertesCycloniques": true,
+    "resultat": "a_risque"
+  },
+  "lignes": [
+    {
+      "donnee": "pluie",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 2.5,
+      "unite": "mm/h",
+      "libelleCondition": "Pluie modérée à l'heure de passage (au moins 2,5 mm/h)",
+      "resultat": "defavorable",
+      "severite": "inconfort"
+    },
+    {
+      "donnee": "pluie",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 7.6,
+      "unite": "mm/h",
+      "libelleCondition": "Pluie forte à l'heure de passage (au moins 7,6 mm/h)",
+      "resultat": "a_risque",
+      "severite": "danger"
+    },
+    {
+      "donnee": "ventRafales",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 50,
+      "unite": "km/h",
+      "libelleCondition": "Rafales de grand frais à l'heure de passage (au moins 50 km/h)",
+      "resultat": "defavorable",
+      "severite": "inconfort"
+    },
+    {
+      "donnee": "ventRafales",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 75,
+      "unite": "km/h",
+      "libelleCondition": "Rafales de fort coup de vent à l'heure de passage (au moins 75 km/h)",
+      "resultat": "a_risque",
+      "severite": "danger"
+    },
+    {
+      "donnee": "temperature",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 27,
+      "unite": "°C",
+      "libelleCondition": "Chaleur à l'heure de passage (au moins 27 °C)",
+      "resultat": "defavorable",
+      "severite": "inconfort"
+    },
+    {
+      "donnee": "temperature",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 32,
+      "unite": "°C",
+      "libelleCondition": "Forte chaleur à l'heure de passage (au moins 32 °C)",
+      "resultat": "a_risque",
+      "severite": "danger"
+    },
+    {
+      "donnee": "pluieRecente",
+      "agregation": "cumul_fenetre",
+      "operateur": ">=",
+      "seuil": 30,
+      "unite": "mm",
+      "libelleCondition": "Pluies récentes abondantes sur la fenêtre paramétrée (au moins 30 mm)",
+      "resultat": "defavorable",
+      "severite": "inconfort"
+    },
+    {
+      "donnee": "pluieRecente",
+      "agregation": "cumul_fenetre",
+      "operateur": ">=",
+      "seuil": 100,
+      "unite": "mm",
+      "libelleCondition": "Pluies récentes très abondantes sur la fenêtre paramétrée (au moins 100 mm)",
+      "resultat": "a_risque",
+      "severite": "danger"
+    }
+  ]
+}

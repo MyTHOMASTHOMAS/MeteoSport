@@ -43,6 +43,7 @@ import { alignerExpirationSessions } from "../../helpers/aligner-expiration-sess
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Dernière activité A et B — validation (Données CASE, La Réunion). */
 const INSTANT_VALIDATION_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -65,7 +66,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -113,23 +114,16 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
-  ecrire?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
-  definir?: (cle: string, valeur: unknown) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
+  ecrire?: (cle: string, valeur: unknown) => unknown;
+  definir?: (cle: string, valeur: unknown) => unknown;
 };
 
 type ReponseTelechargement = {
@@ -170,7 +164,9 @@ function estContenuGpx(texte: string): boolean {
 }
 
 function inviteReconnecter(texte: string): boolean {
-  return /reconnect|se\s+connecter|session\s+expir/i.test(texte);
+  return /reconnect|se\s+connecter|connectez[-\s]?vous|session\s+expir/i.test(
+    texte,
+  );
 }
 
 function inviteValiderTrace(texte: string): boolean {
@@ -183,6 +179,7 @@ async function lireDureeInactiviteMs(
   dependances: Record<string, unknown>,
 ): Promise<number> {
   const cles = Object.freeze([
+    "AUTH.duree_inactivite_session_j",
     "duree_inactivite_session_jours",
     "session.duree_inactivite_jours",
     "auth.duree_inactivite_jours",
@@ -194,8 +191,10 @@ async function lireDureeInactiviteMs(
   const candidats: unknown[] = [
     dependances.dureeInactiviteSessionMs,
     dependances.dureeInactiviteSessionJours,
-    (dependances.configSession as { dureeInactiviteJours?: unknown } | undefined)
-      ?.dureeInactiviteJours,
+    (
+      dependances.configSession as
+        { dureeInactiviteJours?: unknown } | undefined
+    )?.dureeInactiviteJours,
     (dependances.configSession as { maxAgeMs?: unknown } | undefined)?.maxAgeMs,
   ];
 
@@ -225,8 +224,8 @@ async function lireDureeInactiviteMs(
       continue;
     }
     const objet =
-      typeof brut === "object" && brut !== null && "valeur" in (brut as object)
-        ? (brut as { valeur: unknown }).valeur
+      typeof brut === "object" && brut !== null && "valeur" in brut
+        ? brut.valeur
         : brut;
     const nombre =
       typeof objet === "number"
@@ -266,18 +265,17 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
       maintenant: () => new Date(instantCourant.getTime()),
     };
 
-    dependances = (await creerDependancesTest({
+    dependances = creerDependancesTest({
       horloge,
       dureeInactiviteSessionJours: DUREE_INACTIVITE_JOURS,
       configSession: Object.freeze({
         dureeInactiviteJours: DUREE_INACTIVITE_JOURS,
       }),
-    })) as Record<string, unknown>;
+    }) as unknown as Record<string, unknown>;
 
     accesBdd = dependances.accesBdd as AccesBdd;
     serviceParametres = dependances.serviceParametres as
-      | ServiceParametresTest
-      | undefined;
+      ServiceParametresTest | undefined;
 
     const ecrivain = serviceParametres?.ecrire ?? serviceParametres?.definir;
     if (ecrivain && serviceParametres) {
@@ -288,7 +286,9 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
       );
     }
 
-    const application = creerApplication(dependances);
+    const application = creerApplication(
+      dependances as unknown as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -353,6 +353,19 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
                source = EXCLUDED.source,
                maj_le = EXCLUDED.maj_le`,
         [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_VALIDATION_ISO],
+      );
+    }
+    const finHistMs = new Date(INSTANT_VALIDATION_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, INSTANT_VALIDATION_ISO],
       );
     }
 
@@ -478,7 +491,9 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
   async function telecharger(
     client: ClientTest,
   ): Promise<ReponseTelechargement> {
-    const reponse = await client.fetch(CHEMIN_TELECHARGEMENT, { method: "GET" });
+    const reponse = await client.fetch(CHEMIN_TELECHARGEMENT, {
+      method: "GET",
+    });
     return {
       statut: reponse.status,
       texte: await reponse.text(),
@@ -498,8 +513,12 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
     expect(dureeMs / MINUTE_MS).toBe(10_080);
 
     const instantValidation = new Date(INSTANT_VALIDATION_ISO);
-    const instantA = new Date(instantValidation.getTime() + dureeMs - MINUTE_MS);
-    const instantB = new Date(instantValidation.getTime() + dureeMs + MINUTE_MS);
+    const instantA = new Date(
+      instantValidation.getTime() + dureeMs - MINUTE_MS,
+    );
+    const instantB = new Date(
+      instantValidation.getTime() + dureeMs + MINUTE_MS,
+    );
     // Contrôle des dates CASE (22/01/2027 09:59 et 10:01 La Réunion)
     expect(instantA.toISOString()).toBe(
       new Date("2027-01-22T09:59:00.000+04:00").toISOString(),
@@ -528,6 +547,36 @@ describe("CASE-GPX-21 — session expirée : aucun fichier, tracé perdu", () =>
 
     // Quand — A demande le fichier 1 minute avant l'échéance (10 079 min)
     avancerHorloge(instantA);
+    const decalageHeuresAMs =
+      Math.round(
+        (instantA.getTime() - instantValidation.getTime()) / 3_600_000,
+      ) * 3_600_000;
+    await accesBdd.query(
+      `UPDATE etat_sentier_recu SET maj_le = $1::timestamptz`,
+      [instantA.toISOString()],
+    );
+    await accesBdd.query(
+      `UPDATE serie_meteo
+          SET creneau = creneau + ($2 * interval '1 millisecond'),
+              maj_le = $1::timestamptz`,
+      [instantA.toISOString(), decalageHeuresAMs],
+    );
+    const finHistAMs = Math.floor(instantA.getTime() / 3_600_000) * 3_600_000;
+    await accesBdd.query(`DELETE FROM historique_pluie WHERE zone_id = $1`, [
+      ZONE_SECTEUR,
+    ]);
+    for (let k = 0; k <= 49; k += 1) {
+      const creneauHist = new Date(finHistAMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, instantA.toISOString()],
+      );
+    }
     const dlA = await telecharger(clientA);
     // Alors — le fichier est remis
     expect(dlA.statut).toBe(200);

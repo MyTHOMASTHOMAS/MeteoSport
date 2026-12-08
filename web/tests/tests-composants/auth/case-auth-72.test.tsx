@@ -13,6 +13,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RegistrationForm } from "../../../src/components/features/auth/registration-form.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE-AUTH-72. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -39,9 +41,7 @@ function lireClassementSports(corps: string): unknown {
   try {
     const parse = JSON.parse(corps) as Record<string, unknown>;
     return (
-      parse.classementSports ??
-      parse.classement_sports ??
-      parse.sportsFavoris
+      parse.classementSports ?? parse.classement_sports ?? parse.sportsFavoris
     );
   } catch {
     return undefined;
@@ -88,8 +88,7 @@ async function arriverEtapeClassement(
   const acceptationCgu =
     screen.queryByRole("checkbox", {
       name: /accepte.*(cgu|conditions)|conditions d'utilisation/i,
-    }) ??
-    screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
+    }) ?? screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
   expect(acceptationCgu).toBeTruthy();
   if (!(acceptationCgu as HTMLInputElement).checked) {
     await user.click(acceptationCgu!);
@@ -99,8 +98,7 @@ async function arriverEtapeClassement(
   const consentementAccorde =
     screen.queryByRole("radio", {
       name: /accorde|accepte.*consentement|oui/i,
-    }) ??
-    screen.queryByLabelText(/consentement.*accorde|j'accepte.*données/i);
+    }) ?? screen.queryByLabelText(/consentement.*accorde|j'accepte.*données/i);
   expect(consentementAccorde).toBeTruthy();
   await user.click(consentementAccorde!);
   await allerEtapeSuivante(user);
@@ -157,7 +155,7 @@ describe("CASE-AUTH-72 — ordre des sports après confirmation", () => {
     demandes.length = 0;
     fetchOriginal = globalThis.fetch;
     globalThis.fetch = vi.fn(
-      async (entree: RequestInfo | URL, init?: RequestInit) => {
+      (entree: RequestInfo | URL, init?: RequestInit) => {
         const url =
           typeof entree === "string"
             ? entree
@@ -169,30 +167,34 @@ describe("CASE-AUTH-72 — ordre des sports après confirmation", () => {
           typeof init?.body === "string"
             ? init.body
             : init?.body != null
-              ? String(init.body)
+              ? enTexte(init.body)
               : "";
         demandes.push({ url, method, corps });
 
         if (url.includes(CHEMIN_INSCRIPTION) && method === "POST") {
-          return new Response(
-            JSON.stringify({
-              connecte: true,
-              identifiant: IDENTIFIANT,
-              roles: ["utilisateur"],
-            }),
-            {
-              status: 200,
-              headers: { "content-type": "application/json" },
-            },
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                connecte: true,
+                identifiant: IDENTIFIANT,
+                roles: [ROLE_UTILISATEUR],
+              }),
+              {
+                status: 200,
+                headers: { "content-type": "application/json" },
+              },
+            ),
           );
         }
 
-        return new Response(JSON.stringify({ connecte: false }), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        });
+        return Promise.resolve(
+          new Response(JSON.stringify({ connecte: false }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {

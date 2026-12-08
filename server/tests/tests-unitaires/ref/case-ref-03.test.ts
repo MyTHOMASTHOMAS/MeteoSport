@@ -17,14 +17,60 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  construireGraphe,
-  type AreteSentier,
-  type GrapheSentiers,
-  type JonctionDeclaree,
-  type NoeudGraphe,
-  type SentierPourGraphe,
-} from "../../../src/domain/trail/index.js";
+import { construireGraphe } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
+
+/**
+ * Fixtures en forme « nœuds » du référentiel importé (extrémités
+ * `noeudDepartId` / `noeudArriveeId`, jonction avec `position`), forme que
+ * `construireGraphe` normalise.
+ */
+type SentierPourGraphe = {
+  readonly id: string;
+  readonly noeudDepartId: string;
+  readonly noeudArriveeId: string;
+  readonly jonctionIds: readonly string[];
+  readonly geometrie: readonly (readonly [number, number, number])[];
+};
+type JonctionDeclaree = {
+  readonly id: string;
+  readonly noeudId: string;
+  readonly position: {
+    readonly longitude: number;
+    readonly latitude: number;
+    readonly altitude: number;
+  };
+};
+
+/**
+ * Vue d'inspection permissive du graphe produit : le CASE ne fixe pas les
+ * noms de champs, l'inspection essaie donc les variantes usuelles.
+ */
+type AreteSentier = {
+  readonly sentierId?: string;
+  readonly sentier?: { readonly id?: string };
+  readonly deNoeudId?: string;
+  readonly noeudDepartId?: string;
+  readonly departId?: string;
+  readonly from?: string;
+  readonly source?: string;
+  readonly versNoeudId?: string;
+  readonly noeudArriveeId?: string;
+  readonly arriveeId?: string;
+  readonly to?: string;
+  readonly target?: string;
+};
+type NoeudGraphe = { readonly id?: string };
+type GrapheSentiers = {
+  readonly aretes?: readonly AreteSentier[];
+  readonly edges?: readonly AreteSentier[];
+  readonly noeuds?: ReadonlyMap<string, NoeudGraphe> | readonly NoeudGraphe[];
+  readonly nodes?: ReadonlyMap<string, NoeudGraphe> | readonly NoeudGraphe[];
+  readonly jonctionsDeclareesEntre?: (a: string, b: string) => unknown;
+  readonly jonctionsPartagees?: (a: string, b: string) => unknown;
+  readonly peuventEnchainer?: (a: string, b: string) => unknown;
+  readonly sontConnectes?: (a: string, b: string) => unknown;
+};
 
 /** Nœuds — Données CASE. */
 const N_A = "N_A";
@@ -104,7 +150,11 @@ const SENTIER_S4: SentierPourGraphe = Object.freeze({
 const JONCTION_J1: JonctionDeclaree = Object.freeze({
   id: J1,
   noeudId: N_B,
-  position: Object.freeze({ longitude: 55.42, latitude: -21.02, altitude: 140 }),
+  position: Object.freeze({
+    longitude: 55.42,
+    latitude: -21.02,
+    altitude: 140,
+  }),
 });
 
 const SENTIERS = Object.freeze([
@@ -125,8 +175,7 @@ function idsNoeudsDuSentier(
   sentierId: string,
 ): ReadonlySet<string> {
   const ids = new Set<string>();
-  const aretes: readonly AreteSentier[] =
-    graphe.aretes ?? graphe.edges ?? [];
+  const aretes: readonly AreteSentier[] = graphe.aretes ?? graphe.edges ?? [];
   for (const arete of aretes) {
     const id =
       arete.sentierId ?? arete.sentier?.id ?? (arete as { id?: string }).id;
@@ -134,9 +183,17 @@ function idsNoeudsDuSentier(
       continue;
     }
     const depart =
-      arete.noeudDepartId ?? arete.departId ?? arete.from ?? arete.source;
+      arete.deNoeudId ??
+      arete.noeudDepartId ??
+      arete.departId ??
+      arete.from ??
+      arete.source;
     const arrivee =
-      arete.noeudArriveeId ?? arete.arriveeId ?? arete.to ?? arete.target;
+      arete.versNoeudId ??
+      arete.noeudArriveeId ??
+      arete.arriveeId ??
+      arete.to ??
+      arete.target;
     if (typeof depart === "string") {
       ids.add(depart);
     }
@@ -151,8 +208,7 @@ function sentierPresentDansGraphe(
   graphe: GrapheSentiers,
   sentierId: string,
 ): boolean {
-  const aretes: readonly AreteSentier[] =
-    graphe.aretes ?? graphe.edges ?? [];
+  const aretes: readonly AreteSentier[] = graphe.aretes ?? graphe.edges ?? [];
   return aretes.some((arete) => {
     const id =
       arete.sentierId ?? arete.sentier?.id ?? (arete as { id?: string }).id;
@@ -204,24 +260,24 @@ describe("CASE-REF-03 — enchaînement par jonction déclarée et sentier isol�
       Object.freeze({
         sentiers: SENTIERS,
         jonctions: JONCTIONS,
-      }),
-    ) as GrapheSentiers;
+      }) as unknown as Parameters<typeof construireGraphe>[0],
+    ) as unknown as GrapheSentiers;
 
     expect(graphe).toBeDefined();
 
     // Alors — chemin continu S1 -> S2 via J1 (N_B).
     expect(peuventEnchainer(graphe, ID_S1, ID_S2)).toBe(true);
-    expect(nombreJonctionsDeclareesPartagees(graphe, ID_S1, ID_S2)).toBeGreaterThan(
-      0,
-    );
+    expect(
+      nombreJonctionsDeclareesPartagees(graphe, ID_S1, ID_S2),
+    ).toBeGreaterThan(0);
     const noeudsS1 = idsNoeudsDuSentier(graphe, ID_S1);
     const noeudsS2 = idsNoeudsDuSentier(graphe, ID_S2);
-    expect(noeudsS1.has(N_B) || [...noeudsS1].some((n) => noeudsS2.has(n))).toBe(
-      true,
-    );
-    expect(noeudsS2.has(N_B) || [...noeudsS1].some((n) => noeudsS2.has(n))).toBe(
-      true,
-    );
+    expect(
+      noeudsS1.has(N_B) || [...noeudsS1].some((n) => noeudsS2.has(n)),
+    ).toBe(true);
+    expect(
+      noeudsS2.has(N_B) || [...noeudsS1].some((n) => noeudsS2.has(n)),
+    ).toBe(true);
 
     // Et — aucun enchaînement S1 / S3 (0 jonction déclarée malgré croisement).
     expect(peuventEnchainer(graphe, ID_S1, ID_S3)).toBe(false);
@@ -237,10 +293,15 @@ describe("CASE-REF-03 — enchaînement par jonction déclarée et sentier isol�
     expect(peuventEnchainer(graphe, ID_S4, ID_S3)).toBe(false);
 
     // Nœuds du graphe : jonctions déclarées / extrémités présentes (SRV-DOM-039).
-    const noeuds: readonly NoeudGraphe[] = graphe.noeuds ?? graphe.nodes ?? [];
+    // Le graphe expose ses nœuds sous forme de Map (id → nœud) ou de tableau.
+    const noeudsBruts = graphe.noeuds ?? graphe.nodes ?? [];
+    const noeuds: readonly NoeudGraphe[] =
+      noeudsBruts instanceof Map
+        ? [...noeudsBruts.values()]
+        : (noeudsBruts as readonly NoeudGraphe[]);
     const idsNoeuds = new Set(
       noeuds.map(
-        (n) => n.id ?? (n as { noeudId?: string }).noeudId ?? String(n),
+        (n) => n.id ?? (n as { noeudId?: string }).noeudId ?? enTexte(n),
       ),
     );
     if (noeuds.length > 0) {

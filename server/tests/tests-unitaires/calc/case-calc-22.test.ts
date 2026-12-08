@@ -26,6 +26,7 @@ import {
   type ContexteCalcul,
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -145,7 +146,7 @@ function contexteVerdict(): ContexteCalcul {
       grilleGenerale: GRILLE_GENERALE_VERDICT,
       verdict: GRILLE_GENERALE_VERDICT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 type CritereLu = {
@@ -172,7 +173,7 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
   expect(Array.isArray(brut)).toBe(true);
 
   return (brut as readonly Record<string, unknown>[]).map((item) => {
-    const libelle = String(
+    const libelle = enTexte(
       item.libelle ??
         item.nom ??
         item.critere ??
@@ -180,19 +181,17 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
         item.donnee ??
         "",
     );
-    const zone = String(item.zone ?? item.secteur ?? "");
-    const sentier = String(
+    const zone = enTexte(item.zone ?? item.secteur ?? "");
+    const sentier = enTexte(
       item.sentier ?? item.nomSentier ?? item.sentierConcerne ?? "",
     );
-    const heure = String(
+    const heure = enTexte(
       item.heure ?? item.heurePassage ?? item.heureDeclenchement ?? "",
     );
-    const passage = String(
-      item.passage ?? item.sens ?? item.sensPassage ?? "",
-    )
+    const passage = enTexte(item.passage ?? item.sens ?? item.sensPassage ?? "")
       .toLowerCase()
       .trim();
-    const niveau = String(
+    const niveau = enTexte(
       item.niveau ?? item.verdict ?? item.resultat ?? item.severite ?? "",
     )
       .normalize("NFD")
@@ -210,7 +209,7 @@ function criteresDuResultat(resultat: ResultatVerdict): CritereLu[] {
             ? Boolean(item.estForcage)
             : undefined;
 
-    const dateForcage = String(
+    const dateForcage = enTexte(
       item.dateForcage ??
         item.dateDuForcage ??
         (item.forcage as Record<string, unknown> | undefined)?.date ??
@@ -238,7 +237,8 @@ function texteIntegralResultat(resultat: ResultatVerdict): string {
 
 function critereVent(criteres: readonly CritereLu[]): CritereLu {
   const vent = criteres.find((c) => {
-    const cle = `${c.libelle} ${c.zone} ${JSON.stringify(c.brut)}`.toLowerCase();
+    const cle =
+      `${c.libelle} ${c.zone} ${JSON.stringify(c.brut)}`.toLowerCase();
     return (
       cle.includes("vent") ||
       (c.zone === "Zone A" &&
@@ -251,7 +251,8 @@ function critereVent(criteres: readonly CritereLu[]): CritereLu {
 
 function critereSentierB(criteres: readonly CritereLu[]): CritereLu {
   const ferme = criteres.find((c) => {
-    const cle = `${c.libelle} ${c.sentier} ${JSON.stringify(c.brut)}`.toLowerCase();
+    const cle =
+      `${c.libelle} ${c.sentier} ${JSON.stringify(c.brut)}`.toLowerCase();
     return (
       cle.includes("sentier b") ||
       c.sentier === "Sentier B" ||
@@ -281,7 +282,8 @@ describe("CASE-CALC-22 — critères déclenchés aller/retour et confidentialit
     // Niveau du critère (Résultat attendu) — pas la hiérarchie globale (CASE-CALC-21)
     if (vent.niveau.length > 0) {
       expect(
-        vent.niveau === VERDICT_DEFAVORABLE || vent.niveau.includes("inconfort"),
+        vent.niveau === VERDICT_DEFAVORABLE ||
+          vent.niveau.includes("inconfort"),
         "critère vent = défavorable",
       ).toBe(true);
     }
@@ -293,10 +295,9 @@ describe("CASE-CALC-22 — critères déclenchés aller/retour et confidentialit
         JSON.stringify(fermeture.brut).includes("Sentier B"),
       "sentier = Sentier B",
     ).toBe(true);
-    expect(
-      fermeture.estForcageAdmin,
-      "estForcageAdmin doit être true",
-    ).toBe(true);
+    expect(fermeture.estForcageAdmin, "estForcageAdmin doit être true").toBe(
+      true,
+    );
     expect(fermeture.dateForcage, "dateForcage").toBe(DATE_FORCAGE_R08);
     if (fermeture.niveau.length > 0) {
       expect(
@@ -325,15 +326,13 @@ describe("CASE-CALC-22 — critères déclenchés aller/retour et confidentialit
     expect(
       fermeture.brut.auteur ??
         fermeture.brut.auteurForcage ??
-        (fermeture.brut.forcage as Record<string, unknown> | undefined)
-          ?.auteur,
+        (fermeture.brut.forcage as Record<string, unknown> | undefined)?.auteur,
       "auteur ne doit pas être exposé sur le critère",
     ).toBeUndefined();
     expect(
       fermeture.brut.motif ??
         fermeture.brut.motifForcage ??
-        (fermeture.brut.forcage as Record<string, unknown> | undefined)
-          ?.motif,
+        (fermeture.brut.forcage as Record<string, unknown> | undefined)?.motif,
       "motif ne doit pas être exposé sur le critère",
     ).toBeUndefined();
 

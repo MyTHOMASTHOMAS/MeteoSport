@@ -24,6 +24,7 @@ import { describe, expect, it } from "vitest";
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
 import { calculerMeteoAuPassage } from "../../../src/domain/meteo/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -287,19 +288,11 @@ function instantEquivalent(a: string, b: string): boolean {
 function nomZone(resultat: unknown): string | null {
   const o = commeObjet(resultat);
   if (!o) return null;
-  const brut = champMesure(o, [
-    "zoneId",
-    "nomZone",
-    "zoneNom",
-    "nom",
-    "zone",
-  ]);
+  const brut = champMesure(o, ["zoneId", "nomZone", "zoneNom", "nom", "zone"]);
   if (typeof brut === "string") return brut;
   const nested = commeObjet(brut);
   if (nested) {
-    return chaine(
-      champMesure(nested, ["nom", "identifiant", "zoneId", "id"]),
-    );
+    return chaine(champMesure(nested, ["nom", "identifiant", "zoneId", "id"]));
   }
   return null;
 }
@@ -312,9 +305,8 @@ function mesures(resultat: unknown): {
 } {
   const o = commeObjet(resultat);
   const source =
-    commeObjet(
-      champMesure(o, ["mesures", "prevision", "meteo", "valeurs"]),
-    ) ?? o;
+    commeObjet(champMesure(o, ["mesures", "prevision", "meteo", "valeurs"])) ??
+    o;
   return {
     temperatureC: nombre(
       champMesure(source, ["temperatureC", "temperature", "tempC"]),
@@ -355,7 +347,7 @@ function signaleHeureNonCouverte(resultat: unknown): boolean {
   if (!o) return false;
   if (o.indisponible !== true && o.disponible === true) return false;
 
-  const motif = String(
+  const motif = enTexte(
     o.motif ?? o.code ?? o.type ?? o.raison ?? o.statut ?? "",
   ).toLowerCase();
   const texte = texteSerialise(resultat).toLowerCase();
@@ -402,10 +394,7 @@ function assertSansValeurs(resultat: unknown, etiquette: string): void {
   expect(m.rafalesKmh, `${etiquette} rafales absentes (≠ 0)`).toBeNull();
 }
 
-function assertPassageDispo(
-  resultat: unknown,
-  attente: AttenteDispo,
-): void {
+function assertPassageDispo(resultat: unknown, attente: AttenteDispo): void {
   expect(nomZone(resultat), `passage ${attente.n} zone`).toBe(attente.zoneId);
   const m = mesures(resultat);
   expect(m.temperatureC, `passage ${attente.n} temp`).toBe(
@@ -415,15 +404,10 @@ function assertPassageDispo(
   expect(m.ventMoyenKmh, `passage ${attente.n} vent`).toBe(
     attente.ventMoyenKmh,
   );
-  expect(m.rafalesKmh, `passage ${attente.n} rafales`).toBe(
-    attente.rafalesKmh,
-  );
+  expect(m.rafalesKmh, `passage ${attente.n} rafales`).toBe(attente.rafalesKmh);
 }
 
-function assertPassageIndispo(
-  resultat: unknown,
-  passage: PassageEntree,
-): void {
+function assertPassageIndispo(resultat: unknown, passage: PassageEntree): void {
   expect(nomZone(resultat), `passage ${passage.n} zone indiquée`).toBe(
     passage.zoneId,
   );
@@ -494,7 +478,7 @@ describe("CASE-METEO-18 — passage hors de la période couverte", () => {
             instant: INSTANT_ISO,
             ageMaxHeures: AGE_MAX_HEURES,
             fuseau: FUSEAU_REUNION,
-          }),
+          }) as unknown as Parameters<typeof calculerMeteoAuPassage>[0],
         ),
       );
     }
@@ -502,34 +486,34 @@ describe("CASE-METEO-18 — passage hors de la période couverte", () => {
 
     // Passages disponibles : 2, 3, 6.
     for (const attente of ATTENTES_DISPO) {
-      assertPassageDispo(resultats[attente.n - 1]!, attente);
+      assertPassageDispo(resultats[attente.n - 1], attente);
     }
 
     // Passages indisponibles : 1, 4, 5 — n'empêchent pas les autres.
     for (const n of PASSAGES_INDISPO) {
-      assertPassageIndispo(resultats[n - 1]!, PASSAGES[n - 1]!);
+      assertPassageIndispo(resultats[n - 1], PASSAGES[n - 1]!);
     }
     expect(PASSAGES_INDISPO).toHaveLength(3);
 
     // Passage 1 : pas la première heure de Z3 (10h / 18 °C).
-    expect(mesures(resultats[0]!).temperatureC).not.toBe(TEMP_Z3);
-    expect(mesures(resultats[0]!).temperatureC).toBeNull();
+    expect(mesures(resultats[0]).temperatureC).not.toBe(TEMP_Z3);
+    expect(mesures(resultats[0]).temperatureC).toBeNull();
 
     // Passage 4 : pas la prévision de 22h00 (même temp 21 °C → mesures 22h).
-    const m4 = mesures(resultats[3]!);
+    const m4 = mesures(resultats[3]);
     expect(m4.temperatureC).toBeNull();
     expect(m4.ventMoyenKmh).not.toBe(mesuresHeure(TEMP_Z1, 0, 22).ventMoyenKmh);
     expect(m4.pluieMm).toBeNull();
 
     // Passage 5 : pas le 15/01 à 00h00 de Z1 (21 °C).
-    expect(mesures(resultats[4]!).temperatureC).not.toBe(TEMP_Z1);
-    expect(mesures(resultats[4]!).temperatureC).toBeNull();
-    expect(nomZone(resultats[4]!)).toBe(ZONE_Z1);
-    expect(nomZone(resultats[4]!)).not.toBe(ZONE_Z2);
+    expect(mesures(resultats[4]).temperatureC).not.toBe(TEMP_Z1);
+    expect(mesures(resultats[4]).temperatureC).toBeNull();
+    expect(nomZone(resultats[4])).toBe(ZONE_Z1);
+    expect(nomZone(resultats[4])).not.toBe(ZONE_Z2);
 
     // Passage 6 disponible malgré les indisponibles (Z2, pas Z1).
-    expect(nomZone(resultats[5]!)).toBe(ZONE_Z2);
-    expect(mesures(resultats[5]!).temperatureC).toBe(TEMP_Z2);
+    expect(nomZone(resultats[5])).toBe(ZONE_Z2);
+    expect(mesures(resultats[5]).temperatureC).toBe(TEMP_Z2);
 
     // Âge 1 h : à jour (seule la période est trop courte).
     expect(Date.parse(INSTANT_ISO) - Date.parse(MAJ_ISO)).toBe(1 * 3600_000);

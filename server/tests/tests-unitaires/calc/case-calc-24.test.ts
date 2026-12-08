@@ -24,6 +24,14 @@ import {
   type ContexteCalcul,
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
+
+/** Vue d'inspection permissive de `ResultatVerdict` : variantes de noms de champs tolérées par le CASE. */
+type ResultatVerdictInspecte = ResultatVerdict & {
+  readonly itineraireMixteNonCalibre?: unknown;
+  readonly mentionsParTroncon?: unknown;
+  readonly mixteNonCalibre?: unknown;
+};
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -157,7 +165,7 @@ function contexteItineraireA(): ContexteCalcul {
       grilleGenerale: GRILLE_GENERALE_VERDICT,
       verdict: GRILLE_GENERALE_VERDICT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 function contexteItineraireB(): ContexteCalcul {
@@ -211,11 +219,11 @@ function contexteItineraireB(): ContexteCalcul {
       grilleGenerale: GRILLE_GENERALE_VERDICT,
       verdict: GRILLE_GENERALE_VERDICT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 function normaliserNiveau(brut: unknown): string {
-  return String(brut ?? "")
+  return enTexte(brut ?? "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
@@ -235,7 +243,8 @@ function verdictDuResultat(resultat: ResultatVerdict): string {
   const niveau = normaliserNiveau(brut);
   if (niveau === "favorable") return VERDICT_FAVORABLE;
   if (niveau === "defavorable") return VERDICT_DEFAVORABLE;
-  if (niveau === "a_risque" || niveau.includes("risque")) return VERDICT_A_RISQUE;
+  if (niveau === "a_risque" || niveau.includes("risque"))
+    return VERDICT_A_RISQUE;
   return niveau;
 }
 
@@ -264,7 +273,10 @@ function mentionIndicativePresente(resultat: ResultatVerdict): boolean {
   for (const c of champs) {
     if (typeof c === "string") {
       const s = c.toLowerCase();
-      if (s.includes(mentionNormalisee) || (s.includes("indicatif") && s.includes("non calibr"))) {
+      if (
+        s.includes(mentionNormalisee) ||
+        (s.includes("indicatif") && s.includes("non calibr"))
+      ) {
         return true;
       }
     }
@@ -284,7 +296,9 @@ function mentionIndicativePresente(resultat: ResultatVerdict): boolean {
   return false;
 }
 
-function mentionsParSentier(resultat: ResultatVerdict): Record<string, unknown>[] {
+function mentionsParSentier(
+  resultat: ResultatVerdictInspecte,
+): Record<string, unknown>[] {
   const brut =
     resultat.mentionsParSentier ??
     resultat.mentionsParTroncon ??
@@ -300,7 +314,7 @@ function mentionsParSentier(resultat: ResultatVerdict): Record<string, unknown>[
 function mentionRattacheeANp1(resultat: ResultatVerdict): boolean {
   const parSentier = mentionsParSentier(resultat);
   const surNp1 = parSentier.some((m) => {
-    const sentier = String(m.sentier ?? m.nomSentier ?? m.id ?? "");
+    const sentier = enTexte(m.sentier ?? m.nomSentier ?? m.id ?? "");
     const texte = JSON.stringify(m).toLowerCase();
     return (
       sentier === "NP1" &&
@@ -318,7 +332,7 @@ function mentionRattacheeANp1(resultat: ResultatVerdict): boolean {
   );
 }
 
-function estMixteNonCalibre(resultat: ResultatVerdict): boolean {
+function estMixteNonCalibre(resultat: ResultatVerdictInspecte): boolean {
   const brut =
     resultat.estMixteNonCalibre ??
     resultat.itineraireMixteNonCalibre ??
@@ -350,7 +364,7 @@ function criteresSurSentier(
     return [];
   }
   return (brut as Record<string, unknown>[]).filter((c) => {
-    const s = String(c.sentier ?? c.nomSentier ?? c.sentierConcerne ?? "");
+    const s = enTexte(c.sentier ?? c.nomSentier ?? c.sentierConcerne ?? "");
     const texte = JSON.stringify(c);
     return s === sentier || texte.includes(sentier);
   });
@@ -381,15 +395,16 @@ describe("CASE-CALC-24 — hors panel / mixte et mention indicative", () => {
 
     // --- Itinéraire A : NP1 pur ---
     const resultatA = calculerVerdict(contexteItineraireA());
-    expect(verdictDuResultat(resultatA), "itinéraire A").toBe(VERDICT_FAVORABLE);
+    expect(verdictDuResultat(resultatA), "itinéraire A").toBe(
+      VERDICT_FAVORABLE,
+    );
     expect(
       mentionIndicativePresente(resultatA),
       `A : mention « ${MENTION_INDICATIF} » obligatoire`,
     ).toBe(true);
-    expect(
-      mentionRattacheeANp1(resultatA),
-      "A : mention rattachée à NP1",
-    ).toBe(true);
+    expect(mentionRattacheeANp1(resultatA), "A : mention rattachée à NP1").toBe(
+      true,
+    );
     expect(
       aucunCritereReglePropreSurNp1(resultatA),
       "A : aucune règle R-06 sur NP1 (grille générale seule)",
@@ -397,11 +412,12 @@ describe("CASE-CALC-24 — hors panel / mixte et mention indicative", () => {
 
     // --- Itinéraire B : S1 + NP1 (cas limite 6) ---
     const resultatB = calculerVerdict(contexteItineraireB());
-    expect(verdictDuResultat(resultatB), "itinéraire B").toBe(VERDICT_FAVORABLE);
-    expect(
-      mentionRattacheeANp1(resultatB),
-      "B : mention rattachée à NP1",
-    ).toBe(true);
+    expect(verdictDuResultat(resultatB), "itinéraire B").toBe(
+      VERDICT_FAVORABLE,
+    );
+    expect(mentionRattacheeANp1(resultatB), "B : mention rattachée à NP1").toBe(
+      true,
+    );
     expect(
       estMixteNonCalibre(resultatB),
       "B : estMixteNonCalibre = true (nuance le verdict global)",

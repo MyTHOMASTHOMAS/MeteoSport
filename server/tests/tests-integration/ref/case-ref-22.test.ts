@@ -23,12 +23,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import { creerReferentialImportRepository } from "../../../src/libs/db/referential-import.repository.js";
 import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceImportReferentiels } from "../../../src/services/referential/referential-import.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -55,9 +55,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -92,13 +93,6 @@ const ID_J_D_DEP = uuidTest("ref22-j-d-dep");
 const ID_J_D_ARR = uuidTest("ref22-j-d-arr");
 const ID_J_E_DEP = uuidTest("ref22-j-e-dep");
 const ID_J_E_ARR = uuidTest("ref22-j-e-arr");
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type LigneRefus = {
   readonly id?: string;
@@ -338,24 +332,29 @@ function creerLecteurImport(
 ): LecteurDonneesDemarrage {
   return {
     lireEnvironnementBrut: () => ({}),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        throw new Error(`Fichier d'import introuvable: ${chemin}`);
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
-      return JSON.stringify(contenu);
+      return Promise.resolve(JSON.stringify(contenu));
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        throw new Error(`Fichier d'import introuvable: ${chemin}`);
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
-      return structuredClone(contenu);
+      return Promise.resolve(structuredClone(contenu));
     },
-    ecrireRapport: async (chemin: string, contenu: unknown) => {
+    ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
+      return Promise.resolve();
     },
-  } as LecteurDonneesDemarrage;
+  };
 }
 
 async function listerAliasSources(
@@ -379,17 +378,17 @@ async function listerAliasSources(
 describe("CASE-REF-22 — table alias refus non bloquant conflits fichier et base", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let serviceImport: ServiceImportReferentiels;
   let fichiersParChemin: Map<string, unknown>;
   let rapportsEcrits: { chemin: string; contenu: unknown }[];
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 
@@ -409,7 +408,7 @@ describe("CASE-REF-22 — table alias refus non bloquant conflits fichier et bas
       depotReferentiel,
       lecteurDonnees: lecteur,
       echelleCotationOfficielle: ECHELLE_COTATION_OFFICIELLE,
-    }) as ServiceImportReferentiels;
+    });
   });
 
   afterAll(async () => {

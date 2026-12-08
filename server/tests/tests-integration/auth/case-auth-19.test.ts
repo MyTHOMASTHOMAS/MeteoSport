@@ -26,6 +26,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Début du blocage — 15/01/2027 à 10h00 (La Réunion). */
 const INSTANT_BLOCAGE_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -55,13 +56,6 @@ const CHEMIN_SESSION = "/api/session";
 const CHEMIN_REINIT = "/api/auth/reinitialisation";
 const CHEMIN_REINIT_CONFIRMATION = "/api/auth/reinitialisation/confirmation";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type MessageCourriel = {
@@ -82,11 +76,12 @@ type TransportCourrielTest = {
 };
 
 type ServiceParametresTest = {
-  lire?: (cle: string) => Promise<unknown> | unknown;
-  obtenir?: (cle: string) => Promise<unknown> | unknown;
+  lire?: (cle: string) => unknown;
+  obtenir?: (cle: string) => unknown;
 };
 
 const CLES_SEUIL = Object.freeze([
+  "AUTH.seuil_echecs_connexion",
   "seuil_echecs_connexion",
   "auth.seuil_echecs",
   "connexion.seuil_echecs",
@@ -94,6 +89,7 @@ const CLES_SEUIL = Object.freeze([
 ] as const);
 
 const CLES_DUREE_BLOCAGE = Object.freeze([
+  "AUTH.duree_blocage_min",
   "duree_blocage_minutes",
   "auth.duree_blocage_minutes",
   "connexion.duree_blocage_minutes",
@@ -101,6 +97,7 @@ const CLES_DUREE_BLOCAGE = Object.freeze([
 ] as const);
 
 const CLES_DUREE_LIEN = Object.freeze([
+  "AUTH.duree_lien_reinitialisation_min",
   "duree_validite_lien_reinitialisation_minutes",
   "auth.duree_lien_reinitialisation_minutes",
   "reinitialisation.duree_validite_minutes",
@@ -180,7 +177,11 @@ function destinataireMessage(message: MessageCourriel): string {
   if (typeof message.to === "string") {
     return message.to;
   }
-  if (message.to !== null && typeof message.to === "object" && message.to.address) {
+  if (
+    message.to !== null &&
+    typeof message.to === "object" &&
+    message.to.address
+  ) {
     return message.to.address;
   }
   if (Array.isArray(message.destinataires) && message.destinataires[0]) {
@@ -190,7 +191,13 @@ function destinataireMessage(message: MessageCourriel): string {
 }
 
 function contenuMessage(message: MessageCourriel): string {
-  return [message.texte, message.text, message.html, message.sujet, message.subject]
+  return [
+    message.texte,
+    message.text,
+    message.html,
+    message.sujet,
+    message.subject,
+  ]
     .filter((partie) => typeof partie === "string")
     .join("\n");
 }
@@ -219,7 +226,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -273,8 +280,8 @@ describe("CASE-AUTH-19 — réinitialisation réussie lève le blocage", () => {
     horloge = {
       maintenant: () => new Date(instantCourant.getTime()),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -282,7 +289,7 @@ describe("CASE-AUTH-19 — réinitialisation réussie lève le blocage", () => {
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
@@ -399,7 +406,9 @@ describe("CASE-AUTH-19 — réinitialisation réussie lève le blocage", () => {
     await transportCourriel.attendreEnvoi?.();
     await transportCourriel.synchroniser?.();
     expect(transportCourriel.messages).toHaveLength(1);
-    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(IDENTIFIANT);
+    expect(destinataireMessage(transportCourriel.messages[0]!)).toBe(
+      IDENTIFIANT,
+    );
     const jeton = extraireJetonReinitialisation(transportCourriel.messages[0]!);
     expect(jeton.length).toBeGreaterThan(0);
 
@@ -430,15 +439,38 @@ describe("CASE-AUTH-19 — réinitialisation réussie lève le blocage", () => {
 
     // Quand — connexion Lagon-2027 à 10h04 (avant la fin normale du blocage)
     avancerHorloge(instantConnexion);
-    expect(instantConnexion.getTime()).toBeLessThan(finBlocageNormale.getTime());
+    expect(instantConnexion.getTime()).toBeLessThan(
+      finBlocageNormale.getTime(),
+    );
     const avanceMinutes =
       (finBlocageNormale.getTime() - instantConnexion.getTime()) / MINUTE_MS;
-    expect(avanceMinutes).toBe(dureeBlocageMinutes - DECALAGE_CONNEXION_MINUTES);
+    expect(avanceMinutes).toBe(
+      dureeBlocageMinutes - DECALAGE_CONNEXION_MINUTES,
+    );
 
     const connexionApres = await tenterConnexion(MDP_NOUVEAU);
     // Alors — connexion acceptée (blocage levé par la réinitialisation)
     expect(connexionApres.acceptee).toBe(true);
     expect(connexionApres.statut).toBeGreaterThanOrEqual(200);
     expect(connexionApres.statut).toBeLessThan(300);
+
+    // Et — en base : compteur d'échecs remis à zéro, blocage levé
+    const idCompte = (
+      await accesBdd.query<{ id: string }>(
+        `SELECT id FROM compte WHERE lower(email) = lower($1)`,
+        [IDENTIFIANT],
+      )
+    ).rows[0]?.id;
+    expect(idCompte).toBeDefined();
+    const etatBlocage = (
+      await accesBdd.query<{
+        echecs_connexion: number;
+        bloque_jusqu_a: Date | null;
+      }>(`SELECT echecs_connexion, bloque_jusqu_a FROM compte WHERE id = $1`, [
+        idCompte,
+      ])
+    ).rows[0];
+    expect(etatBlocage?.echecs_connexion).toBe(0);
+    expect(etatBlocage?.bloque_jusqu_a).toBeNull();
   });
 });

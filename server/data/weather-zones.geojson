@@ -1,0 +1,281 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "Z-NORD-BAS",
+      "properties": {
+        "identifiant": "Z-NORD-BAS",
+        "nom": "Nord — Bas (sous 1 500 m)",
+        "type": "secteur_altitude",
+        "altitudeMin": null,
+        "altitudeMax": 1500
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.2, -21],
+            [55.85, -21],
+            [55.85, -20.85],
+            [55.2, -20.85],
+            [55.2, -21]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-NORD-HAUT",
+      "properties": {
+        "identifiant": "Z-NORD-HAUT",
+        "nom": "Nord — Hauts (1 500 m et plus)",
+        "type": "secteur_altitude",
+        "altitudeMin": 1500,
+        "altitudeMax": null
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.2, -21],
+            [55.85, -21],
+            [55.85, -20.85],
+            [55.2, -20.85],
+            [55.2, -21]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-OUEST-BAS",
+      "properties": {
+        "identifiant": "Z-OUEST-BAS",
+        "nom": "Ouest — Bas (sous 1 500 m)",
+        "type": "secteur_altitude",
+        "altitudeMin": null,
+        "altitudeMax": 1500
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.2, -21.2],
+            [55.38, -21.2],
+            [55.38, -21],
+            [55.2, -21],
+            [55.2, -21.2]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-OUEST-HAUT",
+      "properties": {
+        "identifiant": "Z-OUEST-HAUT",
+        "nom": "Ouest — Hauts (1 500 m et plus)",
+        "type": "secteur_altitude",
+        "altitudeMin": 1500,
+        "altitudeMax": null
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.2, -21.2],
+            [55.38, -21.2],
+            [55.38, -21],
+            [55.2, -21],
+            [55.2, -21.2]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-CIRQUES-BAS",
+      "properties": {
+        "identifiant": "Z-CIRQUES-BAS",
+        "nom": "Cirques — Bas (sous 1 500 m)",
+        "type": "secteur_altitude",
+        "altitudeMin": null,
+        "altitudeMax": 1500
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.38, -21.2],
+            [55.6, -21.2],
+            [55.6, -21],
+            [55.38, -21],
+            [55.38, -21.2]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-CIRQUES-HAUT",
+      "properties": {
+        "identifiant": "Z-CIRQUES-HAUT",
+        "nom": "Cirques — Hauts (1 500 m et plus)",
+        "type": "secteur_altitude",
+        "altitudeMin": 1500,
+        "altitudeMax": null
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.38, -21.2],
+            [55.6, -21.2],
+            [55.6, -21],
+            [55.38, -21],
+            [55.38, -21.2]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-EST-BAS",
+      "properties": {
+        "identifiant": "Z-EST-BAS",
+        "nom": "Est — Bas (sous 1 500 m)",
+        "type": "secteur_altitude",
+        "altitudeMin": null,
+        "altitudeMax": 1500
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.6, -21.2],
+            [55.85, -21.2],
+            [55.85, -21],
+            [55.6, -21],
+            [55.6, -21.2]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-EST-HAUT",
+      "properties": {
+        "identifiant": "Z-EST-HAUT",
+        "nom": "Est — Hauts (1 500 m et plus)",
+        "type": "secteur_altitude",
+        "altitudeMin": 1500,
+        "altitudeMax": null
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.6, -21.2],
+            [55.85, -21.2],
+            [55.85, -21],
+            [55.6, -21],
+            [55.6, -21.2]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-SUD-BAS",
+      "properties": {
+        "identifiant": "Z-SUD-BAS",
+        "nom": "Sud — Bas (sous 1 500 m)",
+        "type": "secteur_altitude",
+        "altitudeMin": null,
+        "altitudeMax": 1500
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.2, -21.4],
+            [55.55, -21.4],
+            [55.55, -21.2],
+            [55.2, -21.2],
+            [55.2, -21.4]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-SUD-HAUT",
+      "properties": {
+        "identifiant": "Z-SUD-HAUT",
+        "nom": "Sud — Hauts (1 500 m et plus)",
+        "type": "secteur_altitude",
+        "altitudeMin": 1500,
+        "altitudeMax": null
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.2, -21.4],
+            [55.55, -21.4],
+            [55.55, -21.2],
+            [55.2, -21.2],
+            [55.2, -21.4]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-SUD-EST-BAS",
+      "properties": {
+        "identifiant": "Z-SUD-EST-BAS",
+        "nom": "Sud-Est et Volcan — Bas (sous 1 500 m)",
+        "type": "secteur_altitude",
+        "altitudeMin": null,
+        "altitudeMax": 1500
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.55, -21.4],
+            [55.85, -21.4],
+            [55.85, -21.2],
+            [55.55, -21.2],
+            [55.55, -21.4]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "Z-SUD-EST-HAUT",
+      "properties": {
+        "identifiant": "Z-SUD-EST-HAUT",
+        "nom": "Sud-Est et Volcan — Hauts (1 500 m et plus)",
+        "type": "secteur_altitude",
+        "altitudeMin": 1500,
+        "altitudeMax": null
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [55.55, -21.4],
+            [55.85, -21.4],
+            [55.85, -21.2],
+            [55.55, -21.2],
+            [55.55, -21.4]
+          ]
+        ]
+      }
+    }
+  ]
+}

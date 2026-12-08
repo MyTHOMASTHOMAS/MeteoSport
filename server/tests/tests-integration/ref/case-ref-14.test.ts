@@ -38,32 +38,61 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import { creerReferentialImportRepository } from "../../../src/libs/db/referential-import.repository.js";
 import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceImportReferentiels } from "../../../src/services/referential/referential-import.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
 
 /** Chemin logique du fichier d'import (lu via SRV-TYP-013). */
-const CHEMIN_FICHIER_IMPORT = "server/tests/fixtures/ref/case-ref-14-import.json";
+const CHEMIN_FICHIER_IMPORT =
+  "server/tests/fixtures/ref/case-ref-14-import.json";
 
 /** Échelle de cotation officielle injectée (fixture technique hors Données CASE). */
 const ECHELLE_COTATION_OFFICIELLE = Object.freeze(["T1", "T2", "T3", "T4"]);
 
+/**
+ * UUID déterministe dérivé d'une clé lisible : les clés du MPD sont des UUID
+ * (identifiants des Données CASE convertis, comme dans les autres CASE-REF).
+ */
+function uuidTest(cle: string): string {
+  let h0 = 0x811c9dc5;
+  let h1 = 0x9e3779b1;
+  let h2 = 0x85ebca6b;
+  let h3 = 0xc2b2ae35;
+  for (let i = 0; i < cle.length; i += 1) {
+    const c = cle.charCodeAt(i);
+    h0 = Math.imul(h0 ^ c, 0x01000193) >>> 0;
+    h1 = Math.imul(h1 ^ (c + 131), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + 263), 0x01000193) >>> 0;
+    h3 = Math.imul(h3 ^ (c + 397), 0x01000193) >>> 0;
+  }
+  const hex =
+    h0.toString(16).padStart(8, "0") +
+    h1.toString(16).padStart(8, "0") +
+    h2.toString(16).padStart(8, "0") +
+    h3.toString(16).padStart(8, "0");
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
 /** Identifiants Lot 1 — Données CASE. */
-const ID_S1 = "S1";
-const ID_S2 = "S2";
-const ID_S3 = "S3";
-const ID_S_DUP = "S_DUP";
-const ID_SP1 = "SP1";
-const ID_SP2 = "SP2";
-const ID_PE1 = "PE1";
-const ID_PE2 = "PE2";
-const ID_PARCOURS = "P_ROCHE_ECRITE";
+const ID_S1 = uuidTest("S1");
+const ID_S2 = uuidTest("S2");
+const ID_S3 = uuidTest("S3");
+const ID_S_DUP = uuidTest("S_DUP");
+const ID_SP1 = uuidTest("SP1");
+const ID_SP2 = uuidTest("SP2");
+const ID_PE1 = uuidTest("PE1");
+const ID_PE2 = uuidTest("PE2");
+const ID_PARCOURS = uuidTest("P_ROCHE_ECRITE");
 
 /** Motif de refus intra-fichier — Résultat attendu / cas limite 4. */
 const MOTIF_DOUBLON = "doublon";
@@ -276,13 +305,6 @@ const FICHIER_LOT_2 = Object.freeze({
   parcoursPilotes: Object.freeze([]),
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 /** Forme du compte rendu d'import — Résultat attendu CASE / ADR-007 point 3. */
 type CompteRenduImport = {
   readonly ajoutes: number;
@@ -325,40 +347,45 @@ function creerLecteurImport(
 ): LecteurDonneesDemarrage {
   return {
     lireEnvironnementBrut: () => ({}),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        throw new Error(`Fichier d'import introuvable: ${chemin}`);
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
-      return JSON.stringify(contenu);
+      return Promise.resolve(JSON.stringify(contenu));
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       const contenu = fichiersParChemin.get(chemin);
       if (contenu === undefined) {
-        throw new Error(`Fichier d'import introuvable: ${chemin}`);
+        return Promise.reject(
+          new Error(`Fichier d'import introuvable: ${chemin}`),
+        );
       }
-      return structuredClone(contenu);
+      return Promise.resolve(structuredClone(contenu));
     },
-    ecrireRapport: async (chemin: string, contenu: unknown) => {
+    ecrireRapport: (chemin: string, contenu: unknown) => {
       rapportsEcrits.push({ chemin, contenu });
+      return Promise.resolve();
     },
-  } as LecteurDonneesDemarrage;
+  };
 }
 
 describe("CASE-REF-14 — premier import compte rendu doublons et non-suppression", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let serviceImport: ServiceImportReferentiels;
   let fichiersParChemin: Map<string, unknown>;
   let rapportsEcrits: { chemin: string; contenu: unknown }[];
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 
@@ -378,7 +405,7 @@ describe("CASE-REF-14 — premier import compte rendu doublons et non-suppressio
       depotReferentiel,
       lecteurDonnees: lecteur,
       echelleCotationOfficielle: ECHELLE_COTATION_OFFICIELLE,
-    }) as ServiceImportReferentiels;
+    });
   });
 
   afterAll(async () => {
@@ -456,12 +483,15 @@ describe("CASE-REF-14 — premier import compte rendu doublons et non-suppressio
     // Et — aucune suppression automatique des autres éléments omis.
     expect(await depotReferentiel.lireSpot(ID_SP1)).not.toBeNull();
     expect(await depotReferentiel.lireSpot(ID_SP2)).not.toBeNull();
-    const pointsEauApres = (await depotReferentiel.listerPointsEau()) as readonly {
-      readonly id: string;
-    }[];
+    const pointsEauApres =
+      (await depotReferentiel.listerPointsEau()) as readonly {
+        readonly id: string;
+      }[];
     const idsPeApres = new Set(pointsEauApres.map((p) => p.id));
     expect(idsPeApres.has(ID_PE1)).toBe(true);
     expect(idsPeApres.has(ID_PE2)).toBe(true);
-    expect(await depotReferentiel.lireParcoursPilote(ID_PARCOURS)).not.toBeNull();
+    expect(
+      await depotReferentiel.lireParcoursPilote(ID_PARCOURS),
+    ).not.toBeNull();
   });
 });

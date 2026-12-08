@@ -28,7 +28,7 @@ const WEB_SRC_REL = "web/src";
  * (constants ∥ types) ≺ utils ≺ (libs ∥ config) ≺ services ≺ (api ∥ stores)
  * ≺ hooks ≺ components/ui ≺ components/features ≺ layouts ≺ pages ≺ app
  */
-const NIVEAUX_COUCHE = Object.freeze({
+const _NIVEAUX_COUCHE = Object.freeze({
   constants: 0,
   types: 0,
   utils: 1,
@@ -45,7 +45,7 @@ const NIVEAUX_COUCHE = Object.freeze({
   app: 10,
 } as const);
 
-type CoucheWeb = keyof typeof NIVEAUX_COUCHE;
+type CoucheWeb = keyof typeof _NIVEAUX_COUCHE;
 
 /** Sous-couches de components/features/ (signature.md / Données CASE). */
 const NIVEAUX_FEATURES = Object.freeze({
@@ -615,10 +615,7 @@ function detecterViolationsMatrice(
               }),
             );
           }
-        } else if (
-          fromSub in NIVEAUX_FEATURES &&
-          toSub in NIVEAUX_FEATURES
-        ) {
+        } else if (fromSub in NIVEAUX_FEATURES && toSub in NIVEAUX_FEATURES) {
           const nFrom = NIVEAUX_FEATURES[fromSub as FeatureSub];
           const nTo = NIVEAUX_FEATURES[toSub as FeatureSub];
           // ∥ au même niveau : interdire les imports croisés (comme domain/ / services/)

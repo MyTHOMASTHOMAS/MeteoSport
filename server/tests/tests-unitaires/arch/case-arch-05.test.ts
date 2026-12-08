@@ -84,8 +84,8 @@ function analyserFichierTypes(
   absPath: string,
   relPath: string,
 ): {
-  readonly runtimeOuEnum: ArchitectureViolation[];
-  readonly importsNonType: ArchitectureViolation[];
+  readonly runtimeOuEnum: readonly ArchitectureViolation[];
+  readonly importsNonType: readonly ArchitectureViolation[];
 } {
   const texte = fs.readFileSync(absPath, "utf8");
   const sourceFile = ts.createSourceFile(
@@ -218,8 +218,8 @@ function analyserFichierTypes(
 }
 
 function auditerCouchesTypes(): {
-  readonly runtimeOuEnum: ArchitectureViolation[];
-  readonly importsNonType: ArchitectureViolation[];
+  readonly runtimeOuEnum: readonly ArchitectureViolation[];
+  readonly importsNonType: readonly ArchitectureViolation[];
 } {
   const runtimeOuEnum: ArchitectureViolation[] = [];
   const importsNonType: ArchitectureViolation[] = [];

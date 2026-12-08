@@ -23,12 +23,14 @@ import {
   ETAT_SENTIER_OUVERT,
   TYPE_SORTIE_ALLER_SIMPLE,
 } from "@meteosport/shared/constants/trail.constants.js";
+import { MOTIFS_INDISPONIBILITE_METEO } from "@meteosport/shared/constants/weather.constants.js";
 
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant initial CASE : 2026-12-01T08:00:00+04:00 */
 const INSTANT_INITIAL_ISO = "2026-12-01T08:00:00.000+04:00";
@@ -98,13 +100,6 @@ const CORPS_TRAJET_CONSEILLE = Object.freeze({
   deniveleAccepte: 500,
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & {
   fixer: (iso: string) => void;
 };
@@ -123,6 +118,8 @@ function cheminForcage(sentierId: string): string {
   return `/api/admin/sentiers/${sentierId}/forcage`;
 }
 
+const MOTIFS_INDISPO_SET = new Set<string>(MOTIFS_INDISPONIBILITE_METEO);
+
 function contientCleAuteurOuMotif(valeur: unknown): boolean {
   if (valeur === null || valeur === undefined) {
     return false;
@@ -138,7 +135,8 @@ function contientCleAuteurOuMotif(valeur: unknown): boolean {
       if (
         cleNormale === "auteur" ||
         cleNormale === "auteur_id" ||
-        cleNormale === "motif"
+        (cleNormale === "motif" &&
+          !(typeof contenu === "string" && MOTIFS_INDISPO_SET.has(contenu)))
       ) {
         return true;
       }
@@ -167,7 +165,8 @@ function lireEtatEffectif(corps: unknown): string | undefined {
   if (typeof enregistre.etat === "string") {
     return enregistre.etat;
   }
-  const etatObjet = enregistre.etatEffectif ?? enregistre.etatSentier;
+  const etatObjet =
+    enregistre.etatEffectif ?? enregistre.etatSentier ?? enregistre.etat;
   if (etatObjet !== null && typeof etatObjet === "object") {
     const interne = etatObjet as Record<string, unknown>;
     if (typeof interne.etat === "string") {
@@ -223,7 +222,7 @@ describe("CASE-ADMIN-02 — forçage état sentier durée et confidentialité", 
 
   beforeAll(async () => {
     horloge = creerHorlogePilotable(INSTANT_INITIAL_ISO);
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);

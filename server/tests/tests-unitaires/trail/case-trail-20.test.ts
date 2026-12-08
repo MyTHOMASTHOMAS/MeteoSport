@@ -109,10 +109,7 @@ const PASSAGES = Object.freeze([
   }),
 ]);
 
-type EtatRecu =
-  | "ouvert"
-  | "ferme"
-  | "indisponible";
+type EtatRecu = "ouvert" | "ferme" | "indisponible";
 
 type Situation = {
   readonly n: number;
@@ -300,10 +297,7 @@ type IssueLue = {
 };
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function lireEtat(resultat: ResultatEtatEtendu): string {
@@ -340,7 +334,7 @@ function texteAgrege(valeur: unknown): string {
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
   if (Array.isArray(brut)) {
-    return Object.freeze([...brut] as IssueLue[]);
+    return Object.freeze([...(brut as readonly IssueLue[])]);
   }
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
@@ -467,16 +461,14 @@ function evaluerSituation(situation: Situation): {
   }
 
   const issues = Object.freeze(issuesParPassage);
-  const criteresDeclenches = Object.freeze(
-    [
-      ...new Set(
-        issues
-          .filter((i) => issueDe(i) === ISSUE_DECLENCHEE)
-          .map((i) => idIssue(i))
-          .filter((id): id is string => typeof id === "string"),
-      ),
-    ],
-  );
+  const criteresDeclenches = Object.freeze([
+    ...new Set(
+      issues
+        .filter((i) => issueDe(i) === ISSUE_DECLENCHEE)
+        .map((i) => idIssue(i))
+        .filter((id): id is string => typeof id === "string"),
+    ),
+  ]);
 
   const resultat = evaluerEtatSentier(
     Object.freeze({
@@ -504,9 +496,14 @@ function evaluerSituation(situation: Situation): {
 
 function alertesTexte(resultat: ResultatEtatEtendu): string {
   const bruts: unknown[] = [];
-  for (const cle of ["alerte", "alertes", "messages", "reglesDeclenchees"] as const) {
+  for (const cle of [
+    "alerte",
+    "alertes",
+    "messages",
+    "reglesDeclenchees",
+  ] as const) {
     const v = resultat[cle];
-    if (Array.isArray(v)) bruts.push(...v);
+    if (Array.isArray(v)) bruts.push(...(v as readonly unknown[]));
     else if (v != null && v !== false) bruts.push(v);
   }
   return sansAccents(texteAgrege(bruts));
@@ -639,16 +636,16 @@ describe("CASE-TRAIL-20 — règle déclenchée, sentier désactivé", () => {
       if (situation.n === 8) {
         expect(lireEtat(resultat)).toBe("ferme");
         expect(lireEtat(resultat)).not.toBe("desactive");
-        expect(
-          alerteNommeRegle(resultat, issues, LIBELLE_PLUIE_FORTE),
-        ).toBe(true);
+        expect(alerteNommeRegle(resultat, issues, LIBELLE_PLUIE_FORTE)).toBe(
+          true,
+        );
       }
 
       // Situation 9 : les deux règles nommées.
       if (situation.n === 9) {
-        expect(
-          alerteNommeRegle(resultat, issues, LIBELLE_PLUIE_FORTE),
-        ).toBe(true);
+        expect(alerteNommeRegle(resultat, issues, LIBELLE_PLUIE_FORTE)).toBe(
+          true,
+        );
         expect(
           alerteNommeRegle(resultat, issues, LIBELLE_PLUIES_RECENTES),
         ).toBe(true);

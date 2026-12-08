@@ -21,11 +21,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
 import { creerServiceGrapheSentiers } from "../../../src/services/referential/trail-graph.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -47,9 +47,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -88,13 +89,6 @@ const GEO_S3 = Object.freeze([
   Object.freeze([55.5, -21.1, 100] as const),
   Object.freeze([55.51, -21.11, 120] as const),
 ] as const);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 /** Forme lue attendue — propriété `estPanelPilote` (Résultat attendu CASE). */
 type SentierPanelLu = {
@@ -212,14 +206,14 @@ async function chargerReferentielPanel(accesBdd: AccesBdd): Promise<void> {
 describe("CASE-REF-02 — identification sentiers panel pilote et hors panel", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 
@@ -243,9 +237,15 @@ describe("CASE-REF-02 — identification sentiers panel pilote et hors panel", (
 
   it("test_CASE_REF_02_identification_sentiers_panel_pilote_et_hors_panel", async () => {
     // Quand — l'application interroge le référentiel des sentiers.
-    const s1 = (await depotReferentiel.lireSentier(ID_S1)) as SentierPanelLu | null;
-    const s2 = (await depotReferentiel.lireSentier(ID_S2)) as SentierPanelLu | null;
-    const s3 = (await depotReferentiel.lireSentier(ID_S3)) as SentierPanelLu | null;
+    const s1 = (await depotReferentiel.lireSentier(
+      ID_S1,
+    )) as SentierPanelLu | null;
+    const s2 = (await depotReferentiel.lireSentier(
+      ID_S2,
+    )) as SentierPanelLu | null;
+    const s3 = (await depotReferentiel.lireSentier(
+      ID_S3,
+    )) as SentierPanelLu | null;
 
     // Alors — S1 et S2 appartiennent au panel pilote.
     expect(s1).not.toBeNull();

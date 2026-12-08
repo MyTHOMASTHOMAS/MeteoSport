@@ -38,6 +38,8 @@ import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.type
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -66,9 +68,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -141,10 +144,6 @@ const PALIERS_VMA = Object.freeze([
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
-type AccesBdd = {
-  query: (sql: string, params?: unknown[]) => Promise<unknown>;
-};
-
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 
 type Contexte = {
@@ -156,9 +155,7 @@ type Contexte = {
 type ProfilUtilisateur = {
   nom: string;
   compte: { identifiant: string; motDePasse: string };
-  profil:
-    | { age: number; poids: number; taille: number; vma: number }
-    | null;
+  profil: { age: number; poids: number; taille: number; vma: number } | null;
   tempsAttenduMin: number;
   niveauAttendu: string;
 };
@@ -207,7 +204,7 @@ const UTILISATEURS: readonly ProfilUtilisateur[] = Object.freeze([
 ]);
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function creerHorloge(isoInitial: string): HorlogeTest {
@@ -251,10 +248,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(decoupage),
-    lireFichierJson: async () => structuredClone(decoupage),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(decoupage)),
+    lireFichierJson: () => Promise.resolve(structuredClone(decoupage)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
@@ -324,20 +321,18 @@ async function demarrerContexte(): Promise<Contexte> {
       "vma.defaut_kmh": VMA_DEFAUT_KMH,
       "vitesse.facteur_vma": FACTEUR_VITESSE_VMA,
       "paliers.vma": PALIERS_VMA,
-      "echelle.cotation": Object.freeze([
-        "facile",
-        "moyen",
-        "difficile",
-      ]),
+      "echelle.cotation": Object.freeze(["facile", "moyen", "difficile"]),
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
   } & Record<string, unknown>;
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -455,36 +450,42 @@ function extraireTrajet(corps: unknown): Record<string, unknown> {
 }
 
 function idsSentiers(trajet: Record<string, unknown>): string[] {
-  const passages = (trajet.passages ??
+  const passages = (trajet.sentiers ??
+    trajet.passages ??
     trajet.troncons ??
-    trajet.sentiers ??
     []) as Record<string, unknown>[];
   expect(Array.isArray(passages), "passages du trajet").toBe(true);
-  return passages.map((p) =>
-    String(p.sentierId ?? p.sentier ?? p.idSentier ?? p.id ?? ""),
-  );
+  return passages.map((p) => enTexte(p.sentierId ?? p.sentier ?? oId(p)));
+}
+
+function oId(p: Record<string, unknown>): unknown {
+  return p.idSentier ?? p.id ?? "";
 }
 
 function cotationSentier(
   trajet: Record<string, unknown>,
   sentierId: string,
 ): string {
-  for (const liste of [trajet.passages, trajet.troncons, trajet.sentiers]) {
+  for (const liste of [trajet.sentiers, trajet.passages, trajet.troncons]) {
     if (!Array.isArray(liste)) continue;
     for (const e of liste) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
-      const id = String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
       if (id !== sentierId) continue;
       const c = o.cotation ?? o.difficulte;
+      if (c === undefined) continue;
       expect(typeof c, `cotation ${sentierId}`).toBe("string");
-      return String(c);
+      return typeof c === "string" ? c : "";
     }
   }
   throw new Error(`cotation absente pour ${sentierId}`);
 }
 
-function difficulteParcours(trajet: Record<string, unknown>, corps: unknown): string {
+function difficulteParcours(
+  trajet: Record<string, unknown>,
+  corps: unknown,
+): string {
   const o = corps as Record<string, unknown>;
   const resultats =
     (trajet.resultats as Record<string, unknown>) ??
@@ -492,6 +493,8 @@ function difficulteParcours(trajet: Record<string, unknown>, corps: unknown): st
     (o.resultats as Record<string, unknown>) ??
     {};
   const d =
+    (trajet.difficulte as Record<string, unknown> | undefined)
+      ?.cotationGlobale ??
     trajet.difficulte ??
     trajet.difficulteGlobale ??
     trajet.cotationMaximale ??
@@ -510,7 +513,14 @@ function aMentionDifficulteDedduite(
     (trajet.resultats as Record<string, unknown>) ??
     (o.resultats as Record<string, unknown>) ??
     {};
-  const candidats = [trajet, resultats, o];
+  const candidats = [
+    trajet,
+    ...(trajet.difficulte && typeof trajet.difficulte === "object"
+      ? [trajet.difficulte as Record<string, unknown>]
+      : []),
+    resultats,
+    o,
+  ];
 
   for (const c of candidats) {
     if (c.mentionDifficulteDedduite === true) return true;
@@ -525,7 +535,9 @@ function aMentionDifficulteDedduite(
     const mention = c.mention ?? c.mentionDifficulte;
     if (mention && typeof mention === "object") {
       const m = mention as Record<string, unknown>;
-      const t = String(m.type ?? m.code ?? m.texte ?? m.libelle ?? "").toLowerCase();
+      const t = enTexte(
+        m.type ?? m.code ?? m.texte ?? m.libelle ?? "",
+      ).toLowerCase();
       if (t.includes("deduit") || t.includes("déduit")) return true;
     }
     if (typeof mention === "string") {
@@ -564,15 +576,12 @@ function tempsParcoursMinutes(
     resultats.tempsTotalMin,
   ];
 
-  for (const nested of [
-    resultats.temps,
-    resultats.estimation,
-    trajet.temps,
-  ]) {
+  for (const nested of [resultats.temps, resultats.estimation, trajet.temps]) {
     if (nested && typeof nested === "object") {
       const n = nested as Record<string, unknown>;
       candidats.push(
         n.tempsTotalBrutMin,
+        n.dureeTotaleMinutes,
         n.dureeEstimeeMinutes,
         n.dureeMinutes,
         n.tempsParcoursMinutes,
@@ -614,7 +623,7 @@ function niveauEffectif(
     resultats.niveau ??
     resultats.niveauEffectif ??
     o.niveau;
-  return n == null ? null : String(n).toLowerCase();
+  return n == null ? null : enTexte(n).toLowerCase();
 }
 
 type SnapshotDifficulte = {

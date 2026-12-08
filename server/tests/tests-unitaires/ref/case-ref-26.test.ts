@@ -28,10 +28,7 @@ import {
   evaluerRegles,
   type IssueRegle,
 } from "../../../src/domain/rules/index.js";
-import {
-  evaluerEtatSentier,
-  type ResultatEtatSentier,
-} from "../../../src/domain/trail/index.js";
+import { evaluerEtatSentier } from "../../../src/domain/trail/index.js";
 
 /** Sentier pilote — Données CASE. */
 const ID_S1 = "S1";
@@ -139,7 +136,7 @@ function idIssue(ligne: IssueLue): string | undefined {
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
   if (Array.isArray(brut)) {
-    return Object.freeze([...brut] as IssueLue[]);
+    return Object.freeze([...(brut as readonly IssueLue[])]);
   }
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
@@ -216,7 +213,7 @@ describe("CASE-REF-26 — contenu critère pilote, zone et indépendance multipl
         issuesCriteres: issues,
         instant: new Date("2027-01-15T06:00:00.000Z"),
       }),
-    ) as ResultatEtatSentier;
+    );
 
     expect(etat.estDesactive).toBe(true);
   });

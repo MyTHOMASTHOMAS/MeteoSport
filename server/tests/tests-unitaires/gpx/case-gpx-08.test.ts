@@ -32,6 +32,11 @@ import {
   type PointTraceGpx,
 } from "../../../src/domain/gpx/index.js";
 
+/** Vue d'inspection permissive de `DocumentGpx` : variantes de noms de champs tolérées par le CASE. */
+type DocumentGpxInspecte = DocumentGpx & {
+  readonly trk?: unknown;
+};
+
 const RACINE_PROJET = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../../..",
@@ -93,25 +98,34 @@ function gelerProfond<T>(valeur: T): T {
 
 function chargerJeu(): JeuGpx08 {
   const brut = JSON.parse(fs.readFileSync(CHEMIN_JEU, "utf8")) as JeuGpx08;
-  return gelerProfond(brut) as JeuGpx08;
+  return gelerProfond(brut);
 }
 
 function latDe(point: PointTraceGpx): number {
-  return (point.lat ?? point.latitude) as number;
+  return point.lat ?? point.latitude;
 }
 
 function lonDe(point: PointTraceGpx): number {
-  return (point.lon ?? point.longitude ?? point.lng) as number;
+  return point.lon ?? point.longitude ?? point.lng;
 }
 
-function tracesEtSegments(document: DocumentGpx): {
+function tracesEtSegments(document: DocumentGpxInspecte): {
   readonly traces: readonly unknown[];
   readonly segments: readonly unknown[];
   readonly points: readonly PointTraceGpx[];
 } {
   const traces = document.traces ?? document.trk ?? [];
   const premiere = traces[0] as
-    | { segments?: readonly { points?: readonly PointTraceGpx[]; trkpt?: readonly PointTraceGpx[] }[]; trkseg?: readonly { points?: readonly PointTraceGpx[]; trkpt?: readonly PointTraceGpx[] }[] }
+    | {
+        segments?: readonly {
+          points?: readonly PointTraceGpx[];
+          trkpt?: readonly PointTraceGpx[];
+        }[];
+        trkseg?: readonly {
+          points?: readonly PointTraceGpx[];
+          trkpt?: readonly PointTraceGpx[];
+        }[];
+      }
     | undefined;
   const segments = premiere?.segments ?? premiere?.trkseg ?? [];
   const premierSegment = segments[0];
@@ -138,7 +152,9 @@ describe("CASE-GPX-08 — aller-retour un segment fin au départ", () => {
     expect(Object.isFrozen(contexte)).toBe(true);
 
     const document = construireDocumentGpx(contexte);
-    const { traces, segments, points } = tracesEtSegments(document);
+    const { traces, segments, points } = tracesEtSegments(
+      document as unknown as Parameters<typeof tracesEtSegments>[0],
+    );
 
     // Une seule trace, un seul segment (pas un segment/trace par sens).
     expect(jeu.attendu.nombreTraces).toBe(1);

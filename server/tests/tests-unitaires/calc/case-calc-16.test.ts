@@ -23,6 +23,7 @@ import {
   type ContexteCalcul,
   type ResultatEquipement,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -123,7 +124,7 @@ function contexteEquipement(): ContexteCalcul {
     tablesRegles: {
       equipement: GRILLE_EQUIPEMENT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -140,8 +141,8 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
   expect(brut, "liste d'équipement absente du résultat").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
 
-  return (brut as readonly Record<string, unknown>[]).map((item) => {
-    const nom = String(
+  return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
+    const nom = enTexte(
       item.nom ?? item.libelle ?? item.article ?? item.designation ?? "",
     );
     expect(nom.length, "article sans nom").toBeGreaterThan(0);
@@ -168,6 +169,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
                   (m as Record<string, unknown>).valeur,
               ]
                 .filter((v) => v !== undefined && v !== null)
+                .map(enTexte)
                 .join(" "),
         )
         .join(" | ");
@@ -182,6 +184,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
         m.valeurObservee ?? m.valeur,
       ]
         .filter((v) => v !== undefined && v !== null)
+        .map(enTexte)
         .join(" ");
     }
 
@@ -222,9 +225,10 @@ describe("CASE-CALC-16 — déduplication équipements et agrégation motifs", (
       const trouve = articles.find((a) => a.nom === article);
       expect(trouve, `article « ${article} » absent`).toBeDefined();
       const motif = (trouve as ArticleLu).motifsTexte;
-      expect(motif.length, `motif agrégé vide pour « ${article} »`).toBeGreaterThan(
-        0,
-      );
+      expect(
+        motif.length,
+        `motif agrégé vide pour « ${article} »`,
+      ).toBeGreaterThan(0);
 
       for (const declenchement of DECLENCHEMENTS_ATTENDUS) {
         expect(

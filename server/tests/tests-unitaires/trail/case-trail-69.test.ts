@@ -210,14 +210,12 @@ const REGLE_PLUIES_RECENTES = Object.freeze({
 });
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireIssues(brut: unknown): readonly IssueLue[] {
-  if (Array.isArray(brut)) return Object.freeze([...brut] as IssueLue[]);
+  if (Array.isArray(brut))
+    return Object.freeze([...(brut as readonly IssueLue[])]);
   if (brut !== null && typeof brut === "object") {
     const obj = brut as {
       readonly issues?: readonly IssueLue[];
@@ -241,9 +239,7 @@ function issueDe(ligne: IssueLue): string {
 
 function motifNonEvaluable(ligne: IssueLue): string {
   return sansAccents(
-    String(
-      ligne.motifNonEvaluable ?? ligne.motif ?? ligne.raison ?? "",
-    ),
+    String(ligne.motifNonEvaluable ?? ligne.motif ?? ligne.raison ?? ""),
   );
 }
 
@@ -352,7 +348,7 @@ function heuresInventeesDans(resultat: ResultatEtatEtendu): unknown[] {
     "finPassage",
     "heurePrevision",
   ] as const) {
-    const v = resultat[cle];
+    const v = (resultat as Partial<Record<typeof cle, unknown>>)[cle];
     if (v != null && v !== "" && v !== false) candidats.push(v);
   }
   if (Array.isArray(resultat.passages)) {
@@ -360,7 +356,11 @@ function heuresInventeesDans(resultat: ResultatEtatEtendu): unknown[] {
       if (p == null || typeof p !== "object") continue;
       const o = p as Record<string, unknown>;
       for (const cle of ["debut", "fin", "heurePassage", "heurePrevision"]) {
-        if (o[cle] != null && o[cle] !== "" && o.heurePassageEstimable !== false) {
+        if (
+          o[cle] != null &&
+          o[cle] !== "" &&
+          o.heurePassageEstimable !== false
+        ) {
           // Un passage explicitement non estimable peut porter le flag, pas une heure.
           if (o.heurePassageEstimable === false || o.nonEstimable === true) {
             continue;
@@ -409,17 +409,11 @@ function evaluerSentier(fiche: FicheSentier): {
         zoneId,
         sensPassage: SENS_PASSAGE_ALLER,
         // Heure non estimable : null + motif — jamais minuit ni heure de départ.
-        heurePassage: fiche.heureEstimable
-          ? new Date(PASSAGE_S1_DEBUT)
-          : null,
+        heurePassage: fiche.heureEstimable ? new Date(PASSAGE_S1_DEBUT) : null,
         heurePassageEstimable: fiche.heureEstimable,
-        debutPassage: fiche.heureEstimable
-          ? new Date(PASSAGE_S1_DEBUT)
-          : null,
+        debutPassage: fiche.heureEstimable ? new Date(PASSAGE_S1_DEBUT) : null,
         finPassage: fiche.heureEstimable ? new Date(PASSAGE_S1_FIN) : null,
-        heurePrevision: fiche.heureEstimable
-          ? new Date(HEURE_PREV_S1)
-          : null,
+        heurePrevision: fiche.heureEstimable ? new Date(HEURE_PREV_S1) : null,
         motifHeureNonEstimable: fiche.heureEstimable
           ? undefined
           : MOTIF_NON_ESTIMABLE,
@@ -430,20 +424,18 @@ function evaluerSentier(fiche: FicheSentier): {
         ageMaxPrevisionsHeures: AGE_MAX_PREV_H,
         instant,
       }),
-    }),
+    }) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   const issues = extraireIssues(evaluation);
-  const criteresDeclenches = Object.freeze(
-    [
-      ...new Set(
-        issues
-          .filter((i) => issueDe(i) === ISSUE_DECLENCHEE)
-          .map((i) => idIssue(i))
-          .filter((id): id is string => typeof id === "string"),
-      ),
-    ],
-  );
+  const criteresDeclenches = Object.freeze([
+    ...new Set(
+      issues
+        .filter((i) => issueDe(i) === ISSUE_DECLENCHEE)
+        .map((i) => idIssue(i))
+        .filter((id): id is string => typeof id === "string"),
+    ),
+  ]);
 
   const etatRecu =
     fiche.etatRecu === "ferme" ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT;
@@ -564,9 +556,10 @@ describe("CASE-TRAIL-69 — heure inconnue, règle non évaluable", () => {
       if (fiche.pluieForte === ISSUE_NON_EVALUABLE) {
         nonEvaluables += 1;
         const lignes = lignesNonEvaluables(issues, ID_REGLE_PLUIE_FORTE);
-        expect(lignes.length, `${fiche.id} : non évaluable présent`).toBeGreaterThan(
-          0,
-        );
+        expect(
+          lignes.length,
+          `${fiche.id} : non évaluable présent`,
+        ).toBeGreaterThan(0);
         expect(
           lignes.some((l) => {
             const m = motifNonEvaluable(l);
@@ -608,18 +601,26 @@ describe("CASE-TRAIL-69 — heure inconnue, règle non évaluable", () => {
 
     // S1 prouve que la même règle fonctionne quand l'heure est connue.
     const s1 = evaluerSentier(SENTIERS[0]!);
-    expect(issueDeRegle(s1.issues, ID_REGLE_PLUIE_FORTE, LIBELLE_PLUIE_FORTE)).toBe(
-      ISSUE_DECLENCHEE,
-    );
+    expect(
+      issueDeRegle(s1.issues, ID_REGLE_PLUIE_FORTE, LIBELLE_PLUIE_FORTE),
+    ).toBe(ISSUE_DECLENCHEE);
 
     // S3 / S5 : règle sans besoin d'heure reste évaluable.
     const s3 = evaluerSentier(SENTIERS[2]!);
     expect(
-      issueDeRegle(s3.issues, ID_REGLE_PLUIES_RECENTES, LIBELLE_PLUIES_RECENTES),
+      issueDeRegle(
+        s3.issues,
+        ID_REGLE_PLUIES_RECENTES,
+        LIBELLE_PLUIES_RECENTES,
+      ),
     ).toBe(ISSUE_DECLENCHEE);
     const s5 = evaluerSentier(SENTIERS[4]!);
     expect(
-      issueDeRegle(s5.issues, ID_REGLE_PLUIES_RECENTES, LIBELLE_PLUIES_RECENTES),
+      issueDeRegle(
+        s5.issues,
+        ID_REGLE_PLUIES_RECENTES,
+        LIBELLE_PLUIES_RECENTES,
+      ),
     ).toBe(ISSUE_NON_DECLENCHEE);
     expect(
       issueDeRegle(s5.issues, ID_REGLE_PLUIE_FORTE, LIBELLE_PLUIE_FORTE),

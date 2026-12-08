@@ -20,6 +20,7 @@ import type { DefinitionRoute } from "../../../src/types/http.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -42,13 +43,6 @@ const MARQUEURS_VMA = Object.freeze([
   "17,3",
   String(VMA_TEMOIN),
 ] as const);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -108,10 +102,7 @@ function reponseContientVma(texteBrut: string, corps: unknown): boolean {
  * Extrait le cookie de session renvoyé par l'API (Set-Cookie),
  * ou celui conservé par le client de test (ADR-011).
  */
-function extraireCookieSession(
-  reponse: Response,
-  client: ClientTest,
-): string {
+function extraireCookieSession(reponse: Response, client: ClientTest): string {
   const depuisEnTete: string[] = [];
   const getSetCookie = (
     reponse.headers as Headers & { getSetCookie?: () => string[] }
@@ -184,7 +175,12 @@ async function postJson(
   client: ClientTest,
   chemin: string,
   corps: unknown,
-): Promise<{ statut: number; texteBrut: string; corps: unknown; reponse: Response }> {
+): Promise<{
+  statut: number;
+  texteBrut: string;
+  corps: unknown;
+  reponse: Response;
+}> {
   const reponse = await client.fetch(chemin, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -208,16 +204,21 @@ async function putJson(
   );
 }
 
-/** Présente l'ancien cookie sans passer par le jar du client A (effacé à la déconnexion). */
+/**
+ * Présente l'ancien cookie sans passer par le jar du client A (effacé à la déconnexion).
+ * L'en-tête `Origin` est celui de l'application : la requête est légitime côté
+ * CSRF, seul l'état de la session peut motiver le refus.
+ */
 async function fetchAvecAncienCookie(
   adresse: string,
+  origineApplication: string,
   cookie: string,
   methode: string,
   chemin: string,
 ): Promise<{ statut: number; texteBrut: string; corps: unknown }> {
   const headers = new Headers({
     cookie,
-    origin: adresse,
+    origin: origineApplication,
   });
   const init: RequestInit = { method: methode, headers };
   if (methode !== "GET" && methode !== "HEAD" && methode !== "DELETE") {
@@ -238,6 +239,7 @@ function routesNiveauUtilisateur(
 
 describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
   let adresse: string;
+  let origineApplication: string;
   let fermerServeur: () => Promise<void>;
   let accesBdd: AccesBdd;
   let horloge: Horloge;
@@ -246,8 +248,9 @@ describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
+    origineApplication = dependances.configValidee.reglages.origineApplication;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -271,7 +274,7 @@ describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
   });
 
   it("test_CASE_AUTH_12_aucun_acces_interne_apres_deconnexion", async () => {
-    const registre = registreRoutes as readonly DefinitionRoute[];
+    const registre = registreRoutes;
     const routesUtilisateur = routesNiveauUtilisateur(registre);
     expect(routesUtilisateur.length).toBeGreaterThan(0);
 
@@ -328,11 +331,16 @@ describe("CASE-AUTH-12 — aucun accès interne après déconnexion", () => {
 
     // Quand — ancien cookie de A présenté à chaque fonction niveau utilisateur
     for (const route of routesUtilisateur) {
-      const methode = String(route.methode ?? route.method ?? "").toUpperCase();
-      const cheminModele = String(route.chemin ?? route.path ?? "");
+      const methode = String(
+        route.methode ?? (route as { readonly method?: unknown }).method ?? "",
+      ).toUpperCase();
+      const cheminModele = String(
+        route.chemin ?? (route as { readonly path?: unknown }).path ?? "",
+      );
       const chemin = materialiserChemin(cheminModele);
       const reponse = await fetchAvecAncienCookie(
         adresse,
+        origineApplication,
         cookieA,
         methode,
         chemin,

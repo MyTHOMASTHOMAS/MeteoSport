@@ -56,11 +56,6 @@ type EntreeJournal = {
   texteBrut: string;
 };
 
-type ResultatExplication = {
-  readonly texte: string;
-  readonly estGenereParIA: boolean;
-};
-
 function gelerProfond<T>(valeur: T): T {
   if (valeur === null || typeof valeur !== "object") {
     return valeur;
@@ -120,7 +115,7 @@ function creerJournaliseurMemoire(journal: EntreeJournal[]): Journaliseur {
     debug: enregistrer("debug"),
     trace: enregistrer("trace"),
     child: () => creerJournaliseurMemoire(journal),
-  } as Journaliseur;
+  };
 }
 
 /** Faits d'explication (marqueurs contrôlés pour l'hygiène des logs). */
@@ -136,7 +131,7 @@ const FAITS: FaitsExplication = gelerProfond({
       valeur: VALEUR_METEO_FAIT,
     }),
   ]),
-}) as FaitsExplication;
+});
 
 const NOMS_REFERENTIEL = Object.freeze([NOM_ZONE_FAIT]);
 
@@ -281,12 +276,8 @@ describe("CASE-CALC-30 — repli déterministe IA et hygiène des logs", () => {
     ).toBe(1);
 
     compteurHttpSortants = 0;
-    const resultatF1a = (await serviceF1.expliquer(
-      FAITS,
-    )) as ResultatExplication;
-    const resultatF1b = (await serviceF1.expliquer(
-      FAITS,
-    )) as ResultatExplication;
+    const resultatF1a = await serviceF1.expliquer(FAITS);
+    const resultatF1b = await serviceF1.expliquer(FAITS);
 
     expect(compteurHttpSortants, "F1 : 0 requête Ollama").toBe(0);
     expect(resultatF1a.estGenereParIA, "F1a estGenereParIA").toBe(false);
@@ -318,9 +309,7 @@ describe("CASE-CALC-30 — repli déterministe IA et hygiène des logs", () => {
       journal: journalF2,
     });
     const debutF2 = Date.now();
-    const resultatF2 = (await serviceF2.expliquer(
-      FAITS,
-    )) as ResultatExplication;
+    const resultatF2 = await serviceF2.expliquer(FAITS);
     const dureeF2 = Date.now() - debutF2;
 
     expect(compteurHttpSortants, "F2 : 1 requête HTTP").toBe(1);
@@ -356,9 +345,7 @@ describe("CASE-CALC-30 — repli déterministe IA et hygiène des logs", () => {
       journal: journalF3,
     });
     const debutF3 = Date.now();
-    const resultatF3 = (await serviceF3.expliquer(
-      FAITS,
-    )) as ResultatExplication;
+    const resultatF3 = await serviceF3.expliquer(FAITS);
     const dureeF3 = Date.now() - debutF3;
 
     expect(compteurHttpSortants, "F3 : 1 requête HTTP").toBe(1);
@@ -389,9 +376,7 @@ describe("CASE-CALC-30 — repli déterministe IA et hygiène des logs", () => {
       delaiAttenteMs: IA_DELAI_ATTENTE_NOMINAL_MS,
       journal: journalF4,
     });
-    const resultatF4 = (await serviceF4.expliquer(
-      FAITS,
-    )) as ResultatExplication;
+    const resultatF4 = await serviceF4.expliquer(FAITS);
 
     expect(compteurHttpSortants, "F4 : 1 requête HTTP").toBe(1);
     expect(resultatF4.estGenereParIA, "F4 estGenereParIA").toBe(false);

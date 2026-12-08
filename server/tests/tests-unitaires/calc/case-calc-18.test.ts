@@ -23,6 +23,7 @@ import {
   type ContexteCalcul,
   type ResultatPointsEau,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -150,7 +151,7 @@ function contextePointsEau(): ContexteCalcul {
       distanceMaxPointEauMetres: RAYON_MAX_M,
       rayonMaxM: RAYON_MAX_M,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 type PointLu = {
@@ -167,10 +168,8 @@ function pointsDuResultat(resultat: ResultatPointsEau): PointLu[] {
   expect(brut, "liste de points d'eau absente du résultat").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
 
-  return (brut as readonly Record<string, unknown>[]).map((item) => {
-    const identifiant = String(
-      item.identifiant ?? item.id ?? item.code ?? "",
-    );
+  return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
+    const identifiant = enTexte(item.identifiant ?? item.id ?? item.code ?? "");
     expect(identifiant.length, "point d'eau sans identifiant").toBeGreaterThan(
       0,
     );
@@ -188,7 +187,7 @@ function pointsDuResultat(resultat: ResultatPointsEau): PointLu[] {
       dateMiseAJourSource:
         dateBrute === null || dateBrute === undefined
           ? null
-          : String(dateBrute),
+          : enTexte(dateBrute),
     };
   });
 }

@@ -23,6 +23,12 @@ import {
   type ContexteCalcul,
   type ResultatEquipement,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
+
+/** Vue d'inspection permissive de `ResultatEquipement` : variantes de noms de champs tolérées par le CASE. */
+type ResultatEquipementInspecte = ResultatEquipement & {
+  readonly heuresPassees?: unknown;
+};
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -68,10 +74,7 @@ const LISTE_BASE = Object.freeze([
   "Trousse de secours",
 ]);
 
-const AJOUTS_PLUIE = Object.freeze([
-  "Veste imperméable",
-  "Protection de sac",
-]);
+const AJOUTS_PLUIE = Object.freeze(["Veste imperméable", "Protection de sac"]);
 
 /**
  * Parcours A — cas limite 3 (Données) : pluie uniquement au retour Zone 1.
@@ -156,7 +159,7 @@ function contexteEquipement(
     tablesRegles: {
       equipement: GRILLE_EQUIPEMENT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 type ArticleLu = {
@@ -174,8 +177,8 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
   expect(brut, "liste d'équipement absente du résultat").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
 
-  return (brut as readonly Record<string, unknown>[]).map((item) => {
-    const nom = String(
+  return (brut as unknown as readonly Record<string, unknown>[]).map((item) => {
+    const nom = enTexte(
       item.nom ?? item.libelle ?? item.article ?? item.designation ?? "",
     );
     expect(nom.length, "article sans nom").toBeGreaterThan(0);
@@ -202,6 +205,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
                   (m as Record<string, unknown>).valeur,
               ]
                 .filter((v) => v !== undefined && v !== null)
+                .map(enTexte)
                 .join(" "),
         )
         .join(" | ");
@@ -216,6 +220,7 @@ function articlesDuResultat(resultat: ResultatEquipement): ArticleLu[] {
         m.valeurObservee ?? m.valeur,
       ]
         .filter((v) => v !== undefined && v !== null)
+        .map(enTexte)
         .join(" ");
     }
 
@@ -231,10 +236,7 @@ function nomsArticles(articles: readonly ArticleLu[]): string[] {
   return articles.map((a) => a.nom);
 }
 
-function articleNomme(
-  articles: readonly ArticleLu[],
-  nom: string,
-): ArticleLu {
+function articleNomme(articles: readonly ArticleLu[], nom: string): ArticleLu {
   const trouve = articles.find((a) => a.nom === nom);
   expect(trouve, `article « ${nom} » absent`).toBeDefined();
   return trouve as ArticleLu;
@@ -271,6 +273,7 @@ function textesSignalement(resultat: ResultatEquipement): string {
               (el as Record<string, unknown>).libelle,
             ]
               .filter((v) => v !== undefined && v !== null)
+              .map(enTexte)
               .join(" "),
           );
         }
@@ -280,8 +283,8 @@ function textesSignalement(resultat: ResultatEquipement): string {
   return morceaux.join(" | ");
 }
 
-function heuresInventeesZone2(resultat: ResultatEquipement): unknown[] {
-  const trace = resultat.trace as Record<string, unknown> | undefined;
+function heuresInventeesZone2(resultat: ResultatEquipementInspecte): unknown[] {
+  const trace = resultat.trace;
   const passagesEvalues =
     resultat.passagesEvalues ??
     resultat.heuresPassees ??
@@ -295,7 +298,7 @@ function heuresInventeesZone2(resultat: ResultatEquipement): unknown[] {
     if (!p || typeof p !== "object") {
       return false;
     }
-    const zone = String(
+    const zone = enTexte(
       (p as Record<string, unknown>).zone ??
         (p as Record<string, unknown>).nomZone ??
         "",
@@ -336,10 +339,9 @@ describe("CASE-CALC-15 — couverture aller/retour et heure non estimable", () =
         `motif « ${ajout} » sans mention retour`,
       ).toMatch(/retour/);
       expect(motif, `motif « ${ajout} » sans 13:00`).toContain("13:00");
-      expect(
-        motif,
-        `motif « ${ajout} » sans valeur 3,0 mm/h`,
-      ).toMatch(/3([.,]0)?/);
+      expect(motif, `motif « ${ajout} » sans valeur 3,0 mm/h`).toMatch(
+        /3([.,]0)?/,
+      );
       // Pas de déclenchement imputé à l'aller calme (07:00 / Zone 2 09:00)
       expect(motif, `motif « ${ajout} » ne doit pas citer 07:00`).not.toContain(
         "07:00",

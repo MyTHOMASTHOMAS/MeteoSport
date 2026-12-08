@@ -42,6 +42,10 @@ import {
 } from "@meteosport/shared/constants/trail.constants.js";
 
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
 import { trailSearchStore } from "../../../src/stores/trail-search.store.js";
 
 const FUSEAU_PROCESSUS = "UTC";
@@ -90,7 +94,7 @@ type Reponse = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 /** Tracés distincts — Données CASE (S1, S2, S3, Roche/S4). */
@@ -201,116 +205,54 @@ function messageIndicatif(motif: MotifAbsence): string | null {
   return null;
 }
 
-/** Corps recherche simulé — Données / Gherkin (une réponse). */
-function corpsReponse(r: Reponse): unknown {
-  const trajetChoisi = gelerProfond({
-    id: `trajet-choisi-${r.sentierId.toLowerCase()}-n${r.n}`,
+/** Trajet choisi de la réponse — conforme à `schemaTrajet`. */
+function trajetChoisiReponse(r: Reponse) {
+  return creerTrajet({
     type: TYPE_TRAJET_CHOISI,
-    nom: r.nomChoisi,
-    passages: gelerProfond([
-      gelerProfond({
-        sentierId: r.sentierId,
-        nom: r.nomChoisi,
-        etat: r.ferme ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
-        etatAffiche: r.ferme ? "fermé" : "ouvert",
-        desactive: r.ferme,
-        panelPilote: r.dansPanel,
-        horsPanel: !r.dansPanel,
-        alerteFermeture: r.ferme
-          ? gelerProfond({
-              type: "fermeture",
-              message: `sentier ${r.nomChoisi} fermé`,
-            })
-          : null,
-      }),
-    ]),
-    sentiers: gelerProfond([
-      gelerProfond({
+    sentiers: [
+      {
         id: r.sentierId,
         nom: r.nomChoisi,
+        estPilote: r.dansPanel,
         etat: r.ferme ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT,
-        desactive: r.ferme,
-        panelPilote: r.dansPanel,
-      }),
-    ]),
-    geometrie: r.geometrieChoisi,
-    alertes: r.ferme
-      ? gelerProfond([
-          gelerProfond({
-            sentierId: r.sentierId,
-            type: "fermeture",
-            message: `sentier ${r.nomChoisi} fermé`,
-          }),
-        ])
-      : gelerProfond([]),
+        libelleEtat: r.ferme ? "fermé" : "ouvert",
+        alerteEtat: r.ferme ? "Sentier fermé par arrêté" : null,
+      },
+    ],
   });
+}
 
-  const trajetConseille =
-    r.nomConseille == null
-      ? null
-      : gelerProfond({
-          id: "trajet-conseille-roche",
-          type: TYPE_TRAJET_CONSEILLE,
-          nom: NOM_ROCHE,
-          parcoursId: "roche-ecrite",
-          passages: gelerProfond([
-            gelerProfond({
-              sentierId: ID_S4,
-              nom: ID_S4,
-              etat: ETAT_SENTIER_OUVERT,
-              etatAffiche: "ouvert",
-              desactive: false,
-              panelPilote: true,
-            }),
-          ]),
-          sentiers: gelerProfond([
-            gelerProfond({ id: ID_S4, nom: ID_S4 }),
-          ]),
-          geometrie: r.geometrieConseille,
-        });
+/** Trajet conseillé « Roche Écrite » (sentier S4 du panel pilote). */
+function trajetConseilleRoche() {
+  return creerTrajet({
+    type: TYPE_TRAJET_CONSEILLE,
+    sentiers: [
+      {
+        id: ID_S4,
+        nom: NOM_ROCHE,
+        estPilote: true,
+        etat: ETAT_SENTIER_OUVERT,
+        libelleEtat: "ouvert",
+      },
+    ],
+  });
+}
 
-  const message =
-    r.messageAbsence ?? messageIndicatif(r.motifAbsence);
-
-  return gelerProfond({
-    trajetChoisi,
-    trajetConseille,
-    messageAbsenceTrajetConseille: message,
-    motifAbsenceTrajetConseille: r.motifAbsence,
-    // Aucune autre alerte / vigilance — Données CASE
-    alertes: trajetChoisi.alertes,
-    vigilances: gelerProfond([]),
+/** Corps recherche simulé — Données / Gherkin (une réponse). */
+function corpsReponse(r: Reponse): unknown {
+  return creerReponseItineraire({
+    trajetChoisi: trajetChoisiReponse(r),
+    trajetConseille: r.nomConseille == null ? null : trajetConseilleRoche(),
+    messageTrajetConseille:
+      r.nomConseille == null
+        ? (r.messageAbsence ?? messageIndicatif(r.motifAbsence))
+        : null,
   });
 }
 
 /** Second appel éventuel trajet-conseillé — même issue. */
 function corpsDetailConseille(r: Reponse): unknown {
-  if (r.nomConseille != null) {
-    return gelerProfond({
-      trajetConseille: gelerProfond({
-        id: "trajet-conseille-roche-detail",
-        type: TYPE_TRAJET_CONSEILLE,
-        nom: NOM_ROCHE,
-        parcoursId: "roche-ecrite",
-        passages: gelerProfond([
-          gelerProfond({
-            sentierId: ID_S4,
-            nom: ID_S4,
-            etat: ETAT_SENTIER_OUVERT,
-          }),
-        ]),
-        geometrie: r.geometrieConseille,
-      }),
-      messageAbsenceTrajetConseille: null,
-      motifAbsenceTrajetConseille: null,
-    });
-  }
-  return gelerProfond({
-    trajetConseille: null,
-    messageAbsenceTrajetConseille:
-      r.messageAbsence ?? messageIndicatif(r.motifAbsence),
-    motifAbsenceTrajetConseille: r.motifAbsence,
-  });
+  return corpsReponse(r);
 }
 
 let reponseCourante: Reponse = REPONSES[0]!;
@@ -318,15 +260,17 @@ let reponseCourante: Reponse = REPONSES[0]!;
 function installerFetch(): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL) => {
+    vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (url.includes(CHEMIN_CONSEILLE)) {
-        return reponseJson(corpsDetailConseille(reponseCourante), 200);
+        return Promise.resolve(
+          reponseJson(corpsDetailConseille(reponseCourante), 200),
+        );
       }
       if (url.includes(CHEMIN_RECHERCHE)) {
-        return reponseJson(corpsReponse(reponseCourante), 200);
+        return Promise.resolve(reponseJson(corpsReponse(reponseCourante), 200));
       }
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }
@@ -338,33 +282,11 @@ function appliquerResultat(corps: unknown): void {
 }
 
 function elementPage(corps: unknown): ReactElement {
-  return (
-    <TrailResultPage
-      resultat={corps as never}
-      reponse={corps as never}
-      trajetChoisi={
-        (corps as { trajetChoisi?: unknown }).trajetChoisi as never
-      }
-      trajetConseille={
-        (corps as { trajetConseille?: unknown }).trajetConseille as never
-      }
-      messageAbsenceTrajetConseille={
-        (corps as { messageAbsenceTrajetConseille?: unknown })
-          .messageAbsenceTrajetConseille as never
-      }
-      motifAbsenceTrajetConseille={
-        (corps as { motifAbsenceTrajetConseille?: unknown })
-          .motifAbsenceTrajetConseille as never
-      }
-    />
-  );
+  return <TrailResultPage resultat={corps} />;
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function texteEcran(): string {
@@ -477,7 +399,10 @@ function assertAlerteFermeture(r: Reponse): void {
     const alerteSurS3 =
       screen.queryByTestId(`alerte-fermeture-${r.sentierId}`) ??
       screen.queryByText(
-        new RegExp(`(ferm[eé]|d[eé]sactiv).{0,40}${r.sentierId}|${r.sentierId}.{0,40}(ferm[eé]|d[eé]sactiv)`, "i"),
+        new RegExp(
+          `(ferm[eé]|d[eé]sactiv).{0,40}${r.sentierId}|${r.sentierId}.{0,40}(ferm[eé]|d[eé]sactiv)`,
+          "i",
+        ),
       );
     expect(
       alerteSurS3,
@@ -499,20 +424,17 @@ function assertMessages(r: Reponse): void {
       `réponse ${r.n} : pas le message « aucun candidat »`,
     ).toBe(false);
   } else if (r.motifAbsence === "aucun_candidat") {
-    expect(
-      msgs.aucunCandidat,
-      `réponse ${r.n} : message aucun candidat`,
-    ).toBe(true);
-    expect(
-      msgs.horsPanel,
-      `réponse ${r.n} : pas le message hors panel`,
-    ).toBe(false);
+    expect(msgs.aucunCandidat, `réponse ${r.n} : message aucun candidat`).toBe(
+      true,
+    );
+    expect(msgs.horsPanel, `réponse ${r.n} : pas le message hors panel`).toBe(
+      false,
+    );
   } else {
     // Réponses 3 et 4 : absence des deux messages
-    expect(
-      msgs.horsPanel,
-      `réponse ${r.n} : aucun message hors panel`,
-    ).toBe(false);
+    expect(msgs.horsPanel, `réponse ${r.n} : aucun message hors panel`).toBe(
+      false,
+    );
     expect(
       msgs.aucunCandidat,
       `réponse ${r.n} : aucun message « aucun candidat »`,

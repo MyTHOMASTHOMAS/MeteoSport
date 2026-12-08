@@ -1,0 +1,65 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.625rem 1.125rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  text-decoration: none;
+  box-sizing: border-box;
+  max-width: 100%;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ms-focus, #0f4c5c);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.primary {
+  background-color: var(--ms-primary, #0f4c5c);
+  color: var(--ms-on-primary, #ffffff);
+}
+
+.primary:hover:not(:disabled) {
+  background-color: var(--ms-primary-hover, #0b3945);
+}
+
+.secondary {
+  background-color: var(--ms-surface, #ffffff);
+  color: var(--ms-primary, #0f4c5c);
+  border-color: var(--ms-border, #cbd5e1);
+}
+
+.secondary:hover:not(:disabled) {
+  background-color: var(--ms-surface-alt, #f1f5f9);
+}
+
+.danger {
+  background-color: var(--ms-danger, #b91c1c);
+  color: #ffffff;
+}
+
+.danger:hover:not(:disabled) {
+  background-color: #991b1b;
+}
+
+.fullWidth {
+  width: 100%;
+}

@@ -195,7 +195,9 @@ function auditerServerHorsLibs(): {
   const horsLibs: ArchitectureViolation[] = [];
   const dansIndex: ArchitectureViolation[] = [];
 
-  const fichiers = collecterFichiersTs(path.join(RACINE_PROJET, SERVER_SRC_REL));
+  const fichiers = collecterFichiersTs(
+    path.join(RACINE_PROJET, SERVER_SRC_REL),
+  );
   for (const absPath of fichiers) {
     const relPath = versRelatifPosix(absPath);
     if (estSousLibs(relPath)) {

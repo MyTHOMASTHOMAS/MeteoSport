@@ -32,6 +32,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Données CASE — heure des téléchargements (La Réunion). */
 const INSTANT_TELECHARGEMENT_ISO = "2027-01-15T05:00:00.000+04:00";
@@ -65,7 +66,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -116,15 +117,8 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -208,7 +202,7 @@ function pointsAvecElementTime(xml: string): number {
   ];
   let n = 0;
   for (const bloc of blocs) {
-    if (/<time\b/i.test(bloc[0]!)) {
+    if (/<time\b/i.test(bloc[0])) {
       n += 1;
     }
   }
@@ -225,7 +219,7 @@ describe("CASE-GPX-12 — aucune donnée personnelle ni temps estimé", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_TELECHARGEMENT_ISO),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);
@@ -281,6 +275,19 @@ describe("CASE-GPX-12 — aucune donnée personnelle ni temps estimé", () => {
                source = EXCLUDED.source,
                maj_le = EXCLUDED.maj_le`,
         [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_TELECHARGEMENT_ISO],
+      );
+    }
+    const finHistMs = new Date(INSTANT_TELECHARGEMENT_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, INSTANT_TELECHARGEMENT_ISO],
       );
     }
 
@@ -437,7 +444,9 @@ describe("CASE-GPX-12 — aucune donnée personnelle ni temps estimé", () => {
     expect(lireIssueValidation(await validation.json())).toMatch(/valid/i);
   }
 
-  async function telechargerGpx(client: ClientTest): Promise<TelechargementGpx> {
+  async function telechargerGpx(
+    client: ClientTest,
+  ): Promise<TelechargementGpx> {
     const reponse = await client.fetch("/api/gpx/telechargement", {
       method: "GET",
     });
@@ -479,9 +488,9 @@ describe("CASE-GPX-12 — aucune donnée personnelle ni temps estimé", () => {
         contientSousChaineInsensible(gpxSarah.texte, marqueur),
         `marqueur « ${marqueur} » ne doit pas venir du référentiel (fichier Sarah)`,
       ).toBe(false);
-      expect(
-        contientSousChaineInsensible(gpxSarah.nomFichier, marqueur),
-      ).toBe(false);
+      expect(contientSousChaineInsensible(gpxSarah.nomFichier, marqueur)).toBe(
+        false,
+      );
     }
 
     // Fichier / nom / en-tête de Julien sans valeurs marqueurs.
@@ -504,12 +513,12 @@ describe("CASE-GPX-12 — aucune donnée personnelle ni temps estimé", () => {
     expect(pointsAvecElementTime(gpxSarah.texte)).toBe(0);
 
     // Ni durée « 5 h 40 » ni heure d'arrivée « 11h40 ».
-    expect(contientSousChaineInsensible(gpxJulien.texte, DUREE_AFFICHEE_JULIEN)).toBe(
-      false,
-    );
-    expect(contientSousChaineInsensible(gpxJulien.texte, HEURE_ARRIVEE_ESTIMEE)).toBe(
-      false,
-    );
+    expect(
+      contientSousChaineInsensible(gpxJulien.texte, DUREE_AFFICHEE_JULIEN),
+    ).toBe(false);
+    expect(
+      contientSousChaineInsensible(gpxJulien.texte, HEURE_ARRIVEE_ESTIMEE),
+    ).toBe(false);
     expect(contientSousChaineInsensible(gpxJulien.texte, "5h40")).toBe(false);
     expect(contientSousChaineInsensible(gpxJulien.texte, "11:40")).toBe(false);
 

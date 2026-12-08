@@ -29,13 +29,25 @@ import { afterEach, describe, expect, it } from "vitest";
 import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
 
 import { calculerCumulPluies } from "../../../src/domain/meteo/index.js";
+import { creerSourceQuotaRepository } from "../../../src/libs/db/source-quota.repository.js";
 import { creerDepotCacheMeteo } from "../../../src/libs/db/weather-cache.repository.js";
+import { resoudreMajLe } from "../../../src/services/meteo/weather-collection-persist.service.js";
+import { persisterPrevisionsEtPluies } from "../../../src/services/meteo/weather-collection-previsions.service.js";
 import { creerServiceCollecteMeteo } from "../../../src/services/meteo/weather-collection.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { DepotMeteo } from "../../../src/types/weather-repository.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import type {
+  ReponseSourceDatee,
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -48,16 +60,14 @@ const PLUIE_BASE_MM = 0.5;
 const ID_ZONE = "Z1";
 const ID_SOURCE = "src-previsions-meteo23";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
-type SourceSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceSimulee = Omit<SourceExterne, "collecter"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
   payload: unknown;
   dateMaj: string | null;
@@ -122,7 +132,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 function creerSourceSimulee(): SourceSimulee {
@@ -145,15 +155,17 @@ function creerSourceSimulee(): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        });
+        return Promise.reject(
+          Object.assign(new Error(`zone ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
       const reponse: Record<string, unknown> = {
         dateReception: source.dateReception,
@@ -166,7 +178,7 @@ function creerSourceSimulee(): SourceSimulee {
       if (source.dateMaj !== null) {
         reponse.dateMiseAJour = source.dateMaj;
       }
-      return Object.freeze(reponse);
+      return Promise.resolve(Object.freeze(reponse));
     },
   };
   return source;
@@ -302,6 +314,11 @@ type ContexteServices = {
   accesBdd: AccesBdd;
   depot: DepotMeteo;
   collecterMaintenant: () => Promise<void>;
+  /**
+   * Réception simulée d'une réponse, par l'enregistrement normal des
+   * prévisions (Données CASE), hors cadence de la collecte planifiée.
+   */
+  enregistrerReponse: () => Promise<void>;
   lireHistoriqueZone: () => Promise<readonly Record<string, unknown>[]>;
 };
 
@@ -342,30 +359,40 @@ function resoudreDepot(
     const c = dependances[cle];
     if (c !== null && typeof c === "object") return c as DepotMeteo;
   }
-  return creerDepotCacheMeteo({ accesBdd }) as DepotMeteo;
+  // DepotMeteo complet : cache + compteurs de quota, comme le service.
+  return Object.freeze({
+    ...creerDepotCacheMeteo({ accesBdd }),
+    ...creerSourceQuotaRepository({ accesBdd }),
+  });
 }
 
 async function lireViaDepot(
   depot: DepotMeteo,
   zoneId: string,
 ): Promise<readonly Record<string, unknown>[]> {
-  const d = depot as Record<string, unknown>;
+  const d = depot as unknown as Record<string, unknown>;
   const essais = [
     async () =>
       (d.lireHistoriquePluies as (z: string) => Promise<unknown>)?.(zoneId),
     async () =>
       (d.listerPluiesZone as (z: string) => Promise<unknown>)?.(zoneId),
-    async () =>
-      (d.lireHistorique as (z: string) => Promise<unknown>)?.(zoneId),
+    async () => (d.lireHistorique as (z: string) => Promise<unknown>)?.(zoneId),
   ];
   for (const essai of essais) {
     try {
       const brut = await essai();
       if (brut === undefined || brut === null) continue;
-      if (Array.isArray(brut)) return Object.freeze(brut);
+      if (Array.isArray(brut))
+        return Object.freeze(brut as readonly Record<string, unknown>[]);
       if (typeof brut === "object") {
         const o = brut as Record<string, unknown>;
-        for (const k of ["heures", "pluies", "creneaux", "historique", "entrees"]) {
+        for (const k of [
+          "heures",
+          "pluies",
+          "creneaux",
+          "historique",
+          "entrees",
+        ]) {
           if (Array.isArray(o[k])) {
             return Object.freeze(o[k] as Record<string, unknown>[]);
           }
@@ -386,6 +413,9 @@ async function demarrerServices(options: {
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE, emprise: [55.2, -21.2, 55.4, -21.0] },
+    ]),
     registreSources: [source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
@@ -397,7 +427,7 @@ async function demarrerServices(options: {
         typesDonnees: Object.freeze(["previsions"]),
       }),
     }),
-  }) as Record<string, unknown> & { accesBdd: AccesBdd };
+  }) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   if (options.reinitialiser) {
     await reinitialiserBaseTest(dependances.accesBdd);
@@ -406,16 +436,26 @@ async function demarrerServices(options: {
 
   const depot = resoudreDepot(dependances, dependances.accesBdd);
   const serviceCollecte = creerServiceCollecteMeteo({
-    horloge: dependances.horloge ?? horloge,
-    configValidee: dependances.configValidee,
-    registreSources: dependances.registreSources ?? [source],
+    horloge: (dependances.horloge ?? horloge) as unknown as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["horloge"],
+    configValidee: dependances.configValidee as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["configValidee"],
+    registreSources: (dependances.registreSources ?? [
+      source,
+    ]) as unknown as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["registreSources"],
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: dependances.journaliseur,
+    journaliseur: dependances.journaliseur as Parameters<
+      typeof creerServiceCollecteMeteo
+    >[0]["journaliseur"],
   });
 
   const collecterMaintenant = async (): Promise<void> => {
-    const svc = serviceCollecte as {
+    const svc = serviceCollecte as unknown as {
       collecterMaintenant?: () => Promise<void>;
       collecter?: () => Promise<void>;
       executer?: () => Promise<void>;
@@ -435,12 +475,26 @@ async function demarrerServices(options: {
     throw new Error("point d'entrée collecte manquant (SRV-SVC-021)");
   };
 
+  const enregistrerReponse = async (): Promise<void> => {
+    // La source simulée répond par identifiant de zone (secteur de type zone).
+    const secteur = { type: "zone", id: ID_ZONE } as SecteurCollecte;
+    const reponse = (await source.collecter(secteur)) as ReponseSourceDatee;
+    await persisterPrevisionsEtPluies({
+      depot,
+      sourceId: ID_SOURCE,
+      zoneId: ID_ZONE,
+      reponse,
+      majLe: resoudreMajLe(reponse, horloge.maintenant()),
+    });
+  };
+
   return {
     horloge,
     source,
     accesBdd: dependances.accesBdd,
     depot,
     collecterMaintenant,
+    enregistrerReponse,
     lireHistoriqueZone: () => lireViaDepot(depot, ID_ZONE),
   };
 }
@@ -470,6 +524,8 @@ function nombre(valeur: unknown): number | null {
 
 function chaine(valeur: unknown): string | null {
   if (typeof valeur === "string" && valeur.length > 0) return valeur;
+  // Le dépôt (DepotMeteo) renvoie les instants en Date.
+  if (valeur instanceof Date) return valeur.toISOString();
   return null;
 }
 
@@ -480,7 +536,7 @@ function booleanish(valeur: unknown): boolean | null {
 
 function hhMmReunion(valeur: unknown): string | null {
   if (valeur === null || valeur === undefined) return null;
-  const s = String(valeur);
+  const s = enTexte(valeur);
   const mFuseau = s.match(/T(\d{2}:\d{2}).*(?:\+04:00)/);
   if (mFuseau?.[1]) return mFuseau[1];
   const d = new Date(s);
@@ -503,11 +559,7 @@ function extraireCumul(resultat: unknown): {
   const statut = chaine(champ(o, ["statut", "etat"]));
   const dispo =
     booleanish(champ(o, ["disponible", "evaluable", "complet"])) ??
-    (statut === "disponible"
-      ? true
-      : statut === "indisponible"
-        ? false
-        : null);
+    (statut === "disponible" ? true : statut === "indisponible" ? false : null);
   const cumulMm = nombre(
     champ(o, ["cumulMm", "cumul", "pluieMm", "totalMm", "valeur"]),
   );
@@ -568,6 +620,7 @@ function entreeHeure09(
 function dateGardeeEntree(entree: Record<string, unknown>): string | null {
   return hhMmReunion(
     champ(entree, [
+      "majLe",
       "dateMiseAJour",
       "miseAJour",
       "dateMaj",
@@ -579,7 +632,7 @@ function dateGardeeEntree(entree: Record<string, unknown>): string | null {
 
 function pluieEntree(entree: Record<string, unknown>): number | null {
   return nombre(
-    champ(entree, ["pluieMm", "pluie", "precipitationMm", "valeur"]),
+    champ(entree, ["pluieMm", "pluie", "precipitationMm", "valeur", "hauteur"]),
   );
 }
 
@@ -676,8 +729,9 @@ describe("CASE-METEO-23 — début historique et donnée la plus récente", () =
           majIso,
           receptionIso,
         );
-        // Enregistrement normal via la collecte — Revue.
-        await ctx.collecterMaintenant();
+        // Réception simulée par l'enregistrement normal des prévisions
+        // (Données CASE) : la cadence de collecte ne s'applique pas.
+        await ctx.enregistrerReponse();
       }
 
       // Cumul d'une heure à 10h00 — Gherkin.

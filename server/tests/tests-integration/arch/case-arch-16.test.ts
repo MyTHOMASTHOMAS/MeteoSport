@@ -30,16 +30,10 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { ROLE_ADMINISTRATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { ETAT_SENTIER_OUVERT } from "@meteosport/shared/constants/trail.constants.js";
 
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
@@ -47,6 +41,7 @@ import type { AppConfig } from "../../../src/types/app-config.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6, TZ=UTC). */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -64,8 +59,47 @@ const CLE_DISTANCE_MAX_POINT_EAU = "CALC.distance_max_point_eau_m";
 /** Route admin paramètres (SRV-CTL-012, signature-server-controllers.md). */
 const CHEMIN_ADMIN_PARAMETRES = "/api/admin/parametres";
 
-/** Calcul métier exposant le jeu de paramètres figé (trace ADR-008). */
-const CHEMIN_CALCUL_TRAIL = "/api/trail/recherche";
+/** Recherche, validation et génération GPX (calcul qui applique le scalaire). */
+const CHEMIN_RECHERCHE_TRAIL = "/api/trail/recherche";
+const CHEMIN_VALIDATION_GPX = "/api/gpx/validation";
+const CHEMIN_TELECHARGEMENT_GPX = "/api/gpx/telechargement";
+
+/** Mini-référentiel : sentier S1 de A vers B et point d'eau témoin. */
+const ID_S1 = "0a16a16a-0000-4000-8000-000000000001";
+const ID_J_A = "0a16a16a-0000-4000-8000-0000000000a1";
+const ID_J_B = "0a16a16a-0000-4000-8000-0000000000b1";
+const ID_POINT_EAU = "0a16a16a-0000-4000-8000-0000000000e1";
+const NOM_POINT_EAU = "Source ARCH16";
+const ZONE_SECTEUR = "arch16-zone-secteur";
+const SOURCE_METEO = "open-meteo-forecast";
+const SOURCE_ETATS_SENTIERS = "etats-sentiers";
+const PT_A = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
+const PT_B = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
+/** ~122 m au sud de B (0,0011° de latitude), point du tracé le plus proche. */
+const PT_POINT_EAU = Object.freeze({ lon: 55.3502, lat: -20.9416, alt: 200 });
+const DISTANCE_POINT_EAU_M = 122;
+/** P1 : rayon qui exclut le point d'eau témoin (P0 du catalogue l'inclut). */
+const VALEUR_P1 = 80;
+const HEURE_DEPART = "2027-01-15T10:00:00.000+04:00";
+const CRENEAUX_HORAIRES = Object.freeze([
+  "2027-01-15T10:00:00.000+04:00",
+  "2027-01-15T11:00:00.000+04:00",
+  "2027-01-15T12:00:00.000+04:00",
+]);
+const GEOJSON_EMPRISE_REUNION = JSON.stringify({
+  type: "MultiPolygon",
+  coordinates: [
+    [
+      [
+        [55.2, -21.4],
+        [55.85, -21.4],
+        [55.85, -20.85],
+        [55.2, -20.85],
+        [55.2, -21.4],
+      ],
+    ],
+  ],
+});
 
 const COMPTE_ADMIN = Object.freeze({
   identifiant: "admin.arch16@exemple.re",
@@ -88,13 +122,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   scenarioBIsolationPourcent: 100,
   scenarioCPriseEffetPostCreerApplication: true,
 });
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<unknown>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -127,7 +154,9 @@ type DependancesApplication = {
 };
 
 function estEnregistrement(valeur: unknown): valeur is Record<string, unknown> {
-  return typeof valeur === "object" && valeur !== null && !Array.isArray(valeur);
+  return (
+    typeof valeur === "object" && valeur !== null && !Array.isArray(valeur)
+  );
 }
 
 function extraireListeParametres(corps: unknown): EntreeParametre[] {
@@ -157,7 +186,7 @@ function extraireHistorique(corps: unknown): EntreeHistorique[] {
   if (!Array.isArray(brut)) {
     return [];
   }
-  return brut.filter(estEnregistrement) as EntreeHistorique[];
+  return brut.filter(estEnregistrement);
 }
 
 function lireValeurParametre(
@@ -172,61 +201,17 @@ function lireValeurParametre(
   return trouve!.valeur;
 }
 
-/**
- * Extrait la valeur du scalaire REQ-115 figée dans la réponse de calcul
- * (trace / paramètres utilisés, ADR-008 point 3 + ADR-003 point 5).
- */
-function extraireDistanceUtiliseeDansCalcul(corps: unknown): unknown {
-  if (!estEnregistrement(corps)) {
-    return undefined;
-  }
-
-  const cheminsDirects = [
-    corps.parametresUtilises,
-    corps.jeuParametres,
-    corps.trace,
-    estEnregistrement(corps.resultats) ? corps.resultats : undefined,
-    estEnregistrement(corps.itineraire) ? corps.itineraire : undefined,
-  ];
-
-  for (const noeud of cheminsDirects) {
-    if (!estEnregistrement(noeud) && !Array.isArray(noeud)) {
-      continue;
-    }
-    if (estEnregistrement(noeud)) {
-      const directe =
-        noeud[CLE_DISTANCE_MAX_POINT_EAU] ??
-        noeud.distanceMaxPointEau ??
-        noeud.distance_max_point_eau_m ??
-        (estEnregistrement(noeud.parametres)
-          ? (noeud.parametres[CLE_DISTANCE_MAX_POINT_EAU] ??
-            noeud.parametres.distanceMaxPointEau)
-          : undefined);
-      if (directe !== undefined) {
-        return directe;
-      }
-      if (Array.isArray(noeud.parametres)) {
-        const entree = (noeud.parametres as EntreeParametre[]).find(
-          (p) => p.cle === CLE_DISTANCE_MAX_POINT_EAU,
-        );
-        if (entree) {
-          return entree.valeur;
-        }
-      }
-    }
-  }
-
-  return undefined;
+/** Le fichier GPX contient-il le point d'eau témoin (`wpt` nommé) ? */
+function contientPointEauTemoin(gpx: string): boolean {
+  // Waypoint repéré par son nom ; le fichier y ajoute la mention « (indicatif) ».
+  return gpx.includes(`<name>${NOM_POINT_EAU}`);
 }
 
 function clonerConfig(config: AppConfig): AppConfig {
-  return structuredClone(config) as AppConfig;
+  return structuredClone(config);
 }
 
-function avecDecoupageZones(
-  config: AppConfig,
-  zoneId: string,
-): AppConfig {
+function avecDecoupageZones(config: AppConfig, zoneId: string): AppConfig {
   const clone = clonerConfig(config);
   const decoupage = {
     type: "FeatureCollection",
@@ -264,13 +249,15 @@ function avecDecoupageZones(
   } else {
     cible.decoupageMeteo = decoupage;
   }
-  return Object.freeze(clone) as AppConfig;
+  return Object.freeze(clone);
 }
 
 async function demarrerApplicationSurPort(
   dependances: DependancesApplication,
 ): Promise<{ adresse: string; fermer: () => Promise<void>; serveur: Server }> {
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -296,13 +283,13 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
   let libererBarriereCalcul: (() => void) | null;
   let calculsEnAttenteApresSnapshot: number;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    dependancesBase = (await creerDependancesTest({
+    dependancesBase = creerDependancesTest({
       horloge,
-    })) as DependancesApplication;
+    }) as unknown as DependancesApplication;
     accesBdd = dependancesBase.accesBdd;
   });
 
@@ -389,14 +376,15 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
     return { clientAdmin, clientUsager };
   }
 
-  async function lireCatalogueParametres(
-    clientAdmin: ClientTest,
-  ): Promise<{ parametres: EntreeParametre[]; historique: EntreeHistorique[] }> {
+  async function lireCatalogueParametres(clientAdmin: ClientTest): Promise<{
+    parametres: EntreeParametre[];
+    historique: EntreeHistorique[];
+  }> {
     const reponse = await clientAdmin.fetch(CHEMIN_ADMIN_PARAMETRES, {
       method: "GET",
     });
     expect(reponse.status).toBe(200);
-    const corps = (await reponse.json()) as unknown;
+    const corps = await reponse.json();
     return {
       parametres: extraireListeParametres(corps),
       historique: extraireHistorique(corps),
@@ -421,93 +409,177 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
     });
   }
 
-  async function lancerCalculTrail(clientUsager: ClientTest): Promise<{
-    statut: number;
-    corps: unknown;
-    distanceUtilisee: unknown;
-  }> {
-    const reponse = await clientUsager.fetch(CHEMIN_CALCUL_TRAIL, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(
-        Object.freeze({
-          depart: "La Possession",
-          arrivee: "Mafate",
-          allerRetour: false,
-        }),
-      ),
+  function ligneZ(
+    points: readonly { lon: number; lat: number; alt: number }[],
+  ): string {
+    return JSON.stringify({
+      type: "LineString",
+      coordinates: points.map((p) => [p.lon, p.lat, p.alt]),
     });
-    const corps = (await reponse.json()) as unknown;
-    return {
-      statut: reponse.status,
-      corps,
-      distanceUtilisee: extraireDistanceUtiliseeDansCalcul(corps),
-    };
   }
 
   /**
-   * Instrumente le registre des sources : après le snapshot paramètres
-   * (début de calcul), chaque collecte attend la barrière — sans simuler
-   * la logique de figement elle-même (ADR-003 point 5).
+   * Mini-référentiel : un sentier S1 ouvert de A vers B, météo connue, et un
+   * point d'eau témoin à ~120 m de B, non rattaché au sentier (retenu selon
+   * la seule distance au tracé).
    */
-  function instrumenterBarriereSources(
+  async function preparerReferentiel(): Promise<void> {
+    await accesBdd.query(
+      `INSERT INTO source (
+         code_source, producteur, donnees_fournies, frequence_maj,
+         quotas, conditions_utilisation, justification_fiabilite
+       ) VALUES
+         ($1, 'Open-Meteo', 'Prévisions horaires météo', 'horaire', NULL, 'CC BY 4.0', 'Source test'),
+         ($2, 'Source états sentiers test', 'État ouverture sentiers', 'horaire', NULL, 'Licence ouverte test', 'Source test')
+       ON CONFLICT (code_source) DO NOTHING`,
+      [SOURCE_METEO, SOURCE_ETATS_SENTIERS],
+    );
+    await accesBdd.query(
+      `INSERT INTO zone_meteo (zone_id, nom, type_zone, emprise, altitude_min, altitude_max)
+       VALUES ($1, 'Secteur ARCH 16', 'commune', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 0, 2000)
+       ON CONFLICT (zone_id) DO NOTHING`,
+      [ZONE_SECTEUR, GEOJSON_EMPRISE_REUNION],
+    );
+    for (const creneau of CRENEAUX_HORAIRES) {
+      await accesBdd.query(
+        `INSERT INTO serie_meteo (zone_id, creneau, type_donnee, valeur, source, maj_le)
+         VALUES
+           ($1, $2::timestamptz, 'pluie', 0, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'vent', 10, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'temperature', 22, $3, $4::timestamptz),
+           ($1, $2::timestamptz, 'ensoleillement', 60, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau, type_donnee) DO NOTHING`,
+        [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_FIXE],
+      );
+    }
+    const basePluieMs =
+      Math.floor(Date.parse(INSTANT_FIXE) / 3_600_000) * 3_600_000;
+    for (let h = 1; h <= 48; h += 1) {
+      const creneau = new Date(basePluieMs - h * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO NOTHING`,
+        [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_FIXE],
+      );
+    }
+    await accesBdd.query(
+      `INSERT INTO activite (id, type_activite, nom, maj_le)
+       VALUES ($1, 'sentier', 'S1', $2::timestamptz)
+       ON CONFLICT (id) DO NOTHING`,
+      [ID_S1, INSTANT_FIXE],
+    );
+    await accesBdd.query(
+      `INSERT INTO sentier (
+         id, type_activite, cotation, trace, longueur, denivele_positif, denivele_negatif
+       ) VALUES ($1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 1900, 100, 0)
+       ON CONFLICT (id) DO NOTHING`,
+      [ID_S1, ligneZ([PT_A, PT_B])],
+    );
+    await accesBdd.query(
+      `INSERT INTO point_jonction (id, position)
+       VALUES
+         ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326)),
+         ($5, ST_SetSRID(ST_MakePoint($6, $7, $8), 4326))
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        ID_J_A,
+        PT_A.lon,
+        PT_A.lat,
+        PT_A.alt,
+        ID_J_B,
+        PT_B.lon,
+        PT_B.lat,
+        PT_B.alt,
+      ],
+    );
+    await accesBdd.query(
+      `INSERT INTO jonction_sentier (jonction_id, sentier_id)
+       VALUES ($1, $3), ($2, $3)
+       ON CONFLICT DO NOTHING`,
+      [ID_J_A, ID_J_B, ID_S1],
+    );
+    await accesBdd.query(
+      `INSERT INTO etat_sentier_recu (sentier_id, source, etat, maj_le)
+       VALUES ($1, $2, $3, $4::timestamptz)
+       ON CONFLICT (sentier_id, source) DO NOTHING`,
+      [ID_S1, SOURCE_ETATS_SENTIERS, ETAT_SENTIER_OUVERT, INSTANT_FIXE],
+    );
+    await accesBdd.query(
+      `INSERT INTO point_eau (id, position, nom, source_maj_le)
+       VALUES ($1, ST_SetSRID(ST_MakePoint($2, $3, $4), 4326), $5, NULL)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        ID_POINT_EAU,
+        PT_POINT_EAU.lon,
+        PT_POINT_EAU.lat,
+        PT_POINT_EAU.alt,
+        NOM_POINT_EAU,
+      ],
+    );
+  }
+
+  /** Recherche A→B puis validation du trajet choisi (prérequis du fichier). */
+  async function rechercherEtValider(clientUsager: ClientTest): Promise<void> {
+    const recherche = await clientUsager.fetch(CHEMIN_RECHERCHE_TRAIL, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        depart: { latitude: PT_A.lat, longitude: PT_A.lon },
+        arrivee: { latitude: PT_B.lat, longitude: PT_B.lon },
+        heureDepart: HEURE_DEPART,
+        heureModifiee: false,
+        typeSortie: "aller_simple",
+        deniveleAccepte: 1500,
+      }),
+    });
+    expect(recherche.status, "recherche trail").toBe(200);
+    const validation = await clientUsager.fetch(CHEMIN_VALIDATION_GPX, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ type: "trajet_choisi" }),
+    });
+    expect(validation.status, "validation du trajet choisi").toBe(200);
+  }
+
+  /** Génère le fichier GPX : calcul qui applique la distance max point d'eau. */
+  async function telechargerGpx(clientUsager: ClientTest): Promise<string> {
+    const reponse = await clientUsager.fetch(CHEMIN_TELECHARGEMENT_GPX, {
+      method: "GET",
+    });
+    const texte = await reponse.text();
+    expect(reponse.status, `téléchargement GPX : ${texte.slice(0, 200)}`).toBe(
+      200,
+    );
+    return texte;
+  }
+
+  /**
+   * Suspend la génération GPX à la lecture des points d'eau de l'export, après
+   * le chargement de son jeu de paramètres (ADR-003 point 5), sans simuler la
+   * logique de figement elle-même. Chaque génération liste tous les points
+   * d'eau deux fois : à la réévaluation du trajet (avant les paramètres de
+   * l'export), puis à l'export ; seule la seconde lecture est suspendue.
+   */
+  function instrumenterBarrierePointsEau(
     dependances: DependancesApplication,
   ): DependancesApplication {
-    const registre = dependances.registreSources as {
-      obtenirToutes?: () => unknown[];
-      [cle: string]: unknown;
-    };
-
-    const envelopperSource = (source: unknown): unknown => {
-      if (!estEnregistrement(source)) {
-        return source;
-      }
-      const originale = source as {
-        collecter?: (...args: unknown[]) => Promise<unknown>;
-        [cle: string]: unknown;
-      };
-      if (typeof originale.collecter !== "function") {
-        return source;
-      }
-      const collecterOrigine = originale.collecter.bind(originale);
-      return new Proxy(originale, {
-        get(cible, prop, receveur) {
-          if (prop === "collecter") {
-            return async (...args: unknown[]) => {
-              calculsEnAttenteApresSnapshot += 1;
-              if (barriereCalcul) {
-                await barriereCalcul;
-              }
-              return collecterOrigine(...args);
-            };
+    const accesOrigine = dependances.accesBdd;
+    let listesCompletes = 0;
+    const accesInstrumente: AccesBdd = {
+      ...accesOrigine,
+      query: async (texte: string, valeurs?: readonly unknown[]) => {
+        if (barriereCalcul !== null && /FROM point_eau ORDER BY/u.test(texte)) {
+          listesCompletes += 1;
+          if (listesCompletes % 2 === 0) {
+            calculsEnAttenteApresSnapshot += 1;
+            await barriereCalcul;
           }
-          return Reflect.get(cible, prop, receveur);
-        },
-      });
-    };
-
-    if (typeof registre.obtenirToutes === "function") {
-      const obtenirOrigine = registre.obtenirToutes.bind(registre);
-      registre.obtenirToutes = () =>
-        obtenirOrigine().map((source) => envelopperSource(source));
-    } else if (Array.isArray(registre)) {
-      return {
-        ...dependances,
-        registreSources: registre.map((source) => envelopperSource(source)),
-      };
-    } else if (estEnregistrement(registre)) {
-      const enveloppe: Record<string, unknown> = {};
-      for (const [nom, source] of Object.entries(registre)) {
-        if (nom === "obtenirToutes") {
-          enveloppe[nom] = source;
-          continue;
         }
-        enveloppe[nom] = envelopperSource(source);
-      }
-      return { ...dependances, registreSources: enveloppe };
-    }
-
-    return { ...dependances, registreSources: registre };
+        return accesOrigine.query(texte, valeurs);
+      },
+    };
+    return { ...dependances, accesBdd: accesInstrumente };
   }
 
   function armerBarriereCalcul(): void {
@@ -537,6 +609,7 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
   it("test_CASE_ARCH_16_scalar_param_immediate_effect", async () => {
     await preparerServeur(dependancesBase);
     const { clientAdmin, clientUsager } = await preparerClients();
+    await preparerReferentiel();
 
     // Étant donné — catalogue initial des paramètres métier (seed db-test)
     const { parametres: catalogueInitial } =
@@ -545,33 +618,32 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
       catalogueInitial,
       CLE_DISTANCE_MAX_POINT_EAU,
     );
-    expect(valeurP0).toBeDefined();
+    // Le point d'eau témoin est dans le rayon P0 et hors du rayon P1.
+    expect(typeof valeurP0).toBe("number");
+    expect(valeurP0 as number).toBeGreaterThan(DISTANCE_POINT_EAU_M);
+    const valeurP1 = VALEUR_P1;
 
-    const calculAvant = await lancerCalculTrail(clientUsager);
-    expect(calculAvant.statut).toBeLessThan(500);
-    expect(calculAvant.distanceUtilisee).toEqual(valeurP0);
+    await rechercherEtValider(clientUsager);
+    const fichierAvant = await telechargerGpx(clientUsager);
+    expect(
+      contientPointEauTemoin(fichierAvant),
+      "point d'eau à ~120 m retenu sous P0",
+    ).toBe(true);
 
     // Quand — administrateur modifie le scalaire REQ-115 via PUT /api/admin/...
-    const valeurP1 =
-      typeof valeurP0 === "number" && Number.isFinite(valeurP0)
-        ? valeurP0 + 100
-        : "P1-ARCH16";
-    expect(valeurP1).not.toEqual(valeurP0);
-
     const publication = await publierParametre(
       clientAdmin,
       CLE_DISTANCE_MAX_POINT_EAU,
       valeurP1,
     );
-    expect(publication.status).toBeLessThan(500);
-    expect(publication.status).not.toBe(401);
-    expect(publication.status).not.toBe(403);
+    expect(publication.status).toBe(200);
 
-    // Alors — calcul suivant utilise P1 sans redémarrage ni recompilation
-    const calculApres = await lancerCalculTrail(clientUsager);
-    expect(calculApres.statut).toBeLessThan(500);
-    expect(calculApres.distanceUtilisee).toEqual(valeurP1);
-    expect(calculApres.distanceUtilisee).not.toEqual(valeurP0);
+    // Alors — le calcul suivant utilise P1 sans redémarrage ni recompilation
+    const fichierApres = await telechargerGpx(clientUsager);
+    expect(
+      contientPointEauTemoin(fichierApres),
+      "point d'eau à ~120 m écarté sous P1",
+    ).toBe(false);
 
     // Et — modification tracée dans l'historique d'audit (ADR-003 point 4)
     const { historique } = await lireCatalogueParametres(clientAdmin);
@@ -595,11 +667,9 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
   });
 
   it("test_CASE_ARCH_16_in_flight_calculation_keeps_snapshot", async () => {
-    armerBarriereCalcul();
-    const dependancesInstrumentees =
-      instrumenterBarriereSources(dependancesBase);
-    await preparerServeur(dependancesInstrumentees);
+    await preparerServeur(instrumenterBarrierePointsEau(dependancesBase));
     const { clientAdmin, clientUsager } = await preparerClients();
+    await preparerReferentiel();
 
     const { parametres: catalogueInitial } =
       await lireCatalogueParametres(clientAdmin);
@@ -607,52 +677,44 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
       catalogueInitial,
       CLE_DISTANCE_MAX_POINT_EAU,
     );
-    const valeurP1 =
-      typeof valeurP0 === "number" && Number.isFinite(valeurP0)
-        ? valeurP0 + 250
-        : "P1-SNAPSHOT-ARCH16";
-    expect(valeurP1).not.toEqual(valeurP0);
+    expect(valeurP0 as number).toBeGreaterThan(DISTANCE_POINT_EAU_M);
+    await rechercherEtValider(clientUsager);
 
-    // Étant donné — calcul métier démarré avec le jeu P0 (snapshot en cours)
-    const promesseCalculEnCours = lancerCalculTrail(clientUsager);
+    // Étant donné — génération démarrée avec le jeu P0, suspendue après
+    // lecture des paramètres (lecture des points d'eau)
+    armerBarriereCalcul();
+    const promesseCalculEnCours = telechargerGpx(clientUsager);
     await attendreSnapshotEnCours(1);
 
     // Quand — administrateur publie P1 pendant que ce calcul est encore en cours
     const publication = await publierParametre(
       clientAdmin,
       CLE_DISTANCE_MAX_POINT_EAU,
-      valeurP1,
+      VALEUR_P1,
     );
-    expect(publication.status).toBeLessThan(500);
+    expect(publication.status).toBe(200);
 
-    // Nouveau calcul démarré après P1 (attend aussi la barrière I/O)
-    const promesseCalculSuivant = lancerCalculTrail(clientUsager);
+    // Nouveau calcul démarré après P1 (suspendu au même point)
+    const promesseCalculSuivant = telechargerGpx(clientUsager);
     await attendreSnapshotEnCours(2);
 
     libererCalculsEnCours();
-
-    const [calculEnCours, calculSuivant] = await Promise.all([
+    const [fichierEnCours, fichierSuivant] = await Promise.all([
       promesseCalculEnCours,
       promesseCalculSuivant,
     ]);
 
-    expect(calculEnCours.statut).toBeLessThan(500);
-    expect(calculSuivant.statut).toBeLessThan(500);
-
-    // Alors — calcul en cours conserve P0 jusqu'à sa fin
-    expect(calculEnCours.distanceUtilisee).toEqual(valeurP0);
-
-    // Et — seul le nouveau calcul démarré après P1 consomme P1
-    expect(calculSuivant.distanceUtilisee).toEqual(valeurP1);
-    expect(calculSuivant.distanceUtilisee).not.toEqual(
-      calculEnCours.distanceUtilisee,
+    // Alors — le calcul en cours conserve P0 jusqu'à sa fin
+    const enCoursSurP0 = contientPointEauTemoin(fichierEnCours);
+    expect(enCoursSurP0, "calcul en cours : point d'eau retenu (P0)").toBe(
+      true,
     );
 
-    const isolationPourcent =
-      Object.is(calculEnCours.distanceUtilisee, valeurP0) &&
-      Object.is(calculSuivant.distanceUtilisee, valeurP1)
-        ? 100
-        : 0;
+    // Et — seul le nouveau calcul démarré après P1 consomme P1
+    const suivantSurP1 = !contientPointEauTemoin(fichierSuivant);
+    expect(suivantSurP1, "calcul suivant : point d'eau écarté (P1)").toBe(true);
+
+    const isolationPourcent = enCoursSurP0 && suivantSurP1 ? 100 : 0;
     expect(isolationPourcent).toBe(RESULTAT_ATTENDU.scenarioBIsolationPourcent);
     expect(RESULTAT_ATTENDU.recompilationsRequises).toBe(0);
   });
@@ -720,9 +782,7 @@ describe("CASE-ARCH-16 — paramétrage externalisé sans recompilation", () => 
     );
     expect(meteoObsolete.status).toBe(404);
 
-    expect(RESULTAT_ATTENDU.scenarioCPriseEffetPostCreerApplication).toBe(
-      true,
-    );
+    expect(RESULTAT_ATTENDU.scenarioCPriseEffetPostCreerApplication).toBe(true);
     expect(RESULTAT_ATTENDU.recompilationsRequises).toBe(0);
   });
 });

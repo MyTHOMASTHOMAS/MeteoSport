@@ -7,7 +7,7 @@
  * Cinq écrans / six champs 👁 (ECR-CPT-01, 02, 03, 05) :
  * WEB-FT-001/002/004/005 + WEB-FT-009.
  */
-import { cleanup, render, within } from "@testing-library/react";
+import { act, cleanup, render, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -62,7 +62,9 @@ function estChampMotDePasse(element: HTMLElement): boolean {
   return /password|mot[_-]?de[_-]?passe|mdp/.test(indices);
 }
 
-function champsMotDePasse(conteneur: HTMLElement = document.body): HTMLInputElement[] {
+function champsMotDePasse(
+  conteneur: HTMLElement = document.body,
+): HTMLInputElement[] {
   return Array.from(
     conteneur.querySelectorAll<HTMLInputElement>("input"),
   ).filter(estChampMotDePasse);
@@ -104,7 +106,7 @@ function boutonOeilPourChamp(champ: HTMLInputElement): HTMLElement {
   // Repli : bouton adjacent suivant le champ
   const suivant = champ.parentElement?.querySelector("button");
   if (suivant) {
-    return suivant as HTMLElement;
+    return suivant;
   }
 
   throw new Error("bouton 👁 introuvable pour un champ de mot de passe");
@@ -115,9 +117,7 @@ const ECRANS: readonly DefinitionEcran[] = Object.freeze([
     nom: "inscription",
     nombreChamps: 1,
     ouvrir: () => {
-      const rendu = render(
-        <RegistrationForm etapeInitiale="identifiants" />,
-      );
+      const rendu = render(<RegistrationForm etapeInitiale="identifiants" />);
       return {
         unmount: rendu.unmount,
         conteneur: rendu.container,
@@ -165,7 +165,9 @@ const ECRANS: readonly DefinitionEcran[] = Object.freeze([
           name: /supprimer|suppression/i,
         });
       if (boutonOuvrirConfirmation) {
-        boutonOuvrirConfirmation.click();
+        act(() => {
+          boutonOuvrirConfirmation.click();
+        });
       }
       return { unmount: rendu.unmount, conteneur: rendu.container };
     },
@@ -181,9 +183,9 @@ describe("CASE-AUTH-78 — mot de passe masqué par défaut pendant la saisie", 
     const user = userEvent.setup();
 
     expect(ECRANS).toHaveLength(RESULTAT_ATTENDU.ecrans);
-    expect(
-      ECRANS.reduce((somme, ecran) => somme + ecran.nombreChamps, 0),
-    ).toBe(RESULTAT_ATTENDU.champs);
+    expect(ECRANS.reduce((somme, ecran) => somme + ecran.nombreChamps, 0)).toBe(
+      RESULTAT_ATTENDU.champs,
+    );
 
     // ——— Après saisie, les six champs sont masqués (aucun 👁 activé) ———
     let totalMasquesApresSaisie = 0;

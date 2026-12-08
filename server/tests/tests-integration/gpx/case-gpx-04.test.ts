@@ -26,13 +26,14 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Départ de la recherche validée — Données CASE : 16/01/2027 à 06h00. */
 const HEURE_DEPART_06H_ISO = "2027-01-16T06:00:00.000+04:00";
 /** Nouvelle heure — situations 3 et 4 : 07h00. */
 const HEURE_DEPART_07H_ISO = "2027-01-16T07:00:00.000+04:00";
-/** Heure de la validation — Données CASE : 15/01/2027 à 20h00 (La Réunion). */
-const INSTANT_VALIDATION_ISO = "2027-01-15T20:00:00.000+04:00";
+/** Heure de la validation — jour même avant 06h00 (La Réunion, R-18). */
+const INSTANT_VALIDATION_ISO = "2027-01-16T05:00:00.000+04:00";
 
 const COMPTE_JULIEN = Object.freeze({
   identifiant: "julien@exemple.re",
@@ -43,7 +44,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -100,18 +101,10 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
-const PT_S3_M = Object.freeze({ lon: 55.3520, lat: -20.9550, alt: 250 });
-const PT_S6_M = Object.freeze({ lon: 55.3400, lat: -20.9280, alt: 150 });
-const PT_ALT = Object.freeze({ lon: 55.3450, lat: -20.9250, alt: 200 });
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
+const PT_S3_M = Object.freeze({ lon: 55.352, lat: -20.955, alt: 250 });
+const PT_S6_M = Object.freeze({ lon: 55.34, lat: -20.928, alt: 150 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -125,7 +118,14 @@ type Situation = {
   readonly n: number;
   readonly typeTrace: string;
   readonly annulationAttendue: boolean;
-  readonly action: "ajustement_s2_s3" | "ajustement_s1_s6" | "heure_07h" | "aller_retour" | "recherche_memes_criteres" | "suggestion_distance" | "consultations";
+  readonly action:
+    | "ajustement_s2_s3"
+    | "ajustement_s1_s6"
+    | "heure_07h"
+    | "aller_retour"
+    | "recherche_memes_criteres"
+    | "suggestion_distance"
+    | "consultations";
 };
 
 const SITUATIONS: readonly Situation[] = Object.freeze([
@@ -241,7 +241,7 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
         instant = new Date(iso);
       },
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
 
     const application = creerApplication(dependances);
@@ -287,6 +287,19 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
         [zoneId, creneau, pluieMm, SOURCE_METEO, INSTANT_VALIDATION_ISO],
       );
     }
+    const finHistMs = new Date(INSTANT_VALIDATION_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [zoneId, creneauHist, SOURCE_METEO, INSTANT_VALIDATION_ISO],
+      );
+    }
   }
 
   async function preparerReferentiel(avecS2Desactive: boolean): Promise<void> {
@@ -327,7 +340,7 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
          ($1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 1900, 100, 0),
          ($3, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($4), 4326), 1900, 100, 0),
          ($5, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($6), 4326), 2800, 100, 0),
-         ($7, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($8), 4326), 1400, 100, 0)
+         ($7, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($8), 4326), 2500, 100, 0)
        ON CONFLICT (id) DO NOTHING`,
       [
         ID_S1,
@@ -337,7 +350,7 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
         ID_S3,
         geoJsonLineStringZ([PT_J1, PT_S3_M, PT_MAFATE]),
         ID_S6,
-        geoJsonLineStringZ([PT_POSSESSION, PT_S6_M, PT_ALT]),
+        geoJsonLineStringZ([PT_POSSESSION, PT_S6_M, PT_J1]),
       ],
     );
 
@@ -372,6 +385,7 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
          ($2, $4),
          ($2, $5),
          ($2, $6),
+         ($2, $7),
          ($3, $5),
          ($3, $6)
        ON CONFLICT DO NOTHING`,
@@ -536,7 +550,7 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
     texte: string;
     contentDisposition: string | null;
     contentType: string | null;
-    corpsJson: unknown | null;
+    corpsJson: unknown;
   }> {
     const reponse = await client.fetch("/api/gpx/telechargement", {
       method: "GET",
@@ -544,7 +558,7 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
     const contentType = reponse.headers.get("content-type");
     const contentDisposition = reponse.headers.get("content-disposition");
     const texte = await reponse.text();
-    let corpsJson: unknown | null = null;
+    let corpsJson: unknown = null;
     if ((contentType ?? "").includes("json") || texte.trim().startsWith("{")) {
       try {
         corpsJson = JSON.parse(texte) as unknown;
@@ -575,7 +589,7 @@ describe("CASE-GPX-04 — modification après validation annule", () => {
   function assertAucunFichierAvecMessage(telechargement: {
     texte: string;
     contentDisposition: string | null;
-    corpsJson: unknown | null;
+    corpsJson: unknown;
   }): void {
     const disposition = (telechargement.contentDisposition ?? "").toLowerCase();
     expect(disposition).not.toContain("attachment");

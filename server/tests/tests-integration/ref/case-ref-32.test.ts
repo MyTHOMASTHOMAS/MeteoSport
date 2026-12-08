@@ -25,12 +25,21 @@ import { ETAT_SENTIER_FERME } from "@meteosport/shared/constants/trail.constants
 
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { Journaliseur } from "../../../src/types/logger.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
-import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
+import {
+  creerReferentialRepository,
+  type DepotReferentielLecture,
+} from "../../../src/libs/db/referential.repository.js";
 import { creerServiceGrapheSentiers } from "../../../src/services/referential/trail-graph.service.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+
+/** Vue d'inspection permissive de `DepotReferentiel` : variantes de noms de champs tolérées par le CASE. */
+type DepotReferentielInspecte = DepotReferentielLecture & {
+  readonly lireInformationsEtatSentier?: (id: string) => Promise<unknown>;
+  readonly listerEtatsSourcesSentier?: (id: string) => Promise<unknown>;
+};
 
 /** Horloge CASE — TZ=UTC. */
 const INSTANT_HORLOGE = "2026-06-15T08:00:00.000+04:00";
@@ -52,9 +61,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -86,13 +96,6 @@ const GEO_S1 = Object.freeze([
   Object.freeze([55.44, -21.06, 820] as const),
 ] as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type EntreeJournal = {
   niveau: string;
   message: string;
@@ -107,11 +110,9 @@ type SourceSimulee = SourceExterne & {
 };
 
 type ServiceGrapheSentiers = {
-  rattacherDonneesExternes?: (entree: unknown) => Promise<unknown> | unknown;
-  traiterInformationsEtatExternes?: (
-    entree: unknown,
-  ) => Promise<unknown> | unknown;
-  rattacherInformationsEtat?: (entree: unknown) => Promise<unknown> | unknown;
+  rattacherDonneesExternes?: (entree: unknown) => unknown;
+  traiterInformationsEtatExternes?: (entree: unknown) => unknown;
+  rattacherInformationsEtat?: (entree: unknown) => unknown;
 };
 
 function estEnregistrement(v: unknown): v is Record<string, unknown> {
@@ -159,7 +160,7 @@ function creerJournaliseurMemoire(journal: EntreeJournal[]): Journaliseur {
     debug: enregistrer("debug"),
     trace: enregistrer("trace"),
     child: () => creerJournaliseurMemoire(journal),
-  } as Journaliseur;
+  };
 }
 
 function creerSourceSimulee(id: string): SourceSimulee {
@@ -235,50 +236,60 @@ async function chargerUniquementS1(accesBdd: AccesBdd): Promise<void> {
   // Explicitement : aucun alias « SENTIER_EXTERNE_INCONNU », aucun état externe.
 }
 
-function texteJournalContient(entree: EntreeJournal, fragment: string): boolean {
-  if (entree.texteBrut.includes(fragment) || entree.message.includes(fragment)) {
+function texteJournalContient(
+  entree: EntreeJournal,
+  fragment: string,
+): boolean {
+  if (
+    entree.texteBrut.includes(fragment) ||
+    entree.message.includes(fragment)
+  ) {
     return true;
   }
   return JSON.stringify(entree.champs).includes(fragment);
 }
 
-async function lireInfosEtatS1(depot: DepotReferentiel): Promise<unknown[]> {
+async function lireInfosEtatS1(
+  depot: DepotReferentielInspecte,
+): Promise<unknown[]> {
   const viaLire =
     (await depot.lireInformationsEtatSentier?.(ID_S1)) ??
     (await depot.listerEtatsSourcesSentier?.(ID_S1)) ??
     [];
-  return Array.isArray(viaLire) ? [...viaLire] : [];
+  return Array.isArray(viaLire) ? [...(viaLire as readonly unknown[])] : [];
 }
 
-async function invoquerRattachement(
+function invoquerRattachement(
   service: ServiceGrapheSentiers,
   entree: unknown,
 ): Promise<unknown> {
   if (typeof service.rattacherDonneesExternes === "function") {
-    return service.rattacherDonneesExternes(entree);
+    return Promise.resolve(service.rattacherDonneesExternes(entree));
   }
   if (typeof service.traiterInformationsEtatExternes === "function") {
-    return service.traiterInformationsEtatExternes(entree);
+    return Promise.resolve(service.traiterInformationsEtatExternes(entree));
   }
   if (typeof service.rattacherInformationsEtat === "function") {
-    return service.rattacherInformationsEtat(entree);
+    return Promise.resolve(service.rattacherInformationsEtat(entree));
   }
-  throw new Error(
-    "Service graphe : méthode de rattachement d'état externe introuvable",
+  return Promise.reject(
+    new Error(
+      "Service graphe : méthode de rattachement d'état externe introuvable",
+    ),
   );
 }
 
 describe("CASE-REF-32 — info externe sans correspondance ignorée et consignée", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let serviceGraphe: ServiceGrapheSentiers;
   let journal: EntreeJournal[];
   let journaliseur: Journaliseur;
   let sourceOnf: SourceSimulee;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_HORLOGE),
     };
@@ -286,7 +297,7 @@ describe("CASE-REF-32 — info externe sans correspondance ignorée et consigné
     journaliseur = creerJournaliseurMemoire(journal);
     sourceOnf = creerSourceSimulee(SOURCE_ID);
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       journaliseur,
     });

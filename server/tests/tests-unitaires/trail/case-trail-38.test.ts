@@ -43,6 +43,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const ID_A = "A";
 const ID_B = "B";
@@ -148,7 +149,7 @@ const RESEAUX = Object.freeze([
       CONTRAINTE_DENIVELE_ACCEPTE,
       CONTRAINTE_DIFFICULTE_MAXIMALE,
     ]),
-    deniveleMinimalAttenduM: 1_800 as number | null,
+    deniveleMinimalAttenduM: 1_800,
   }),
   Object.freeze({
     n: 2,
@@ -179,7 +180,7 @@ const RESEAUX = Object.freeze([
       CONTRAINTE_DENIVELE_ACCEPTE,
       CONTRAINTE_DIFFICULTE_MAXIMALE,
     ]),
-    deniveleMinimalAttenduM: 1_800 as number | null,
+    deniveleMinimalAttenduM: 1_800,
   }),
   Object.freeze({
     n: 3,
@@ -207,7 +208,7 @@ const RESEAUX = Object.freeze([
       SENTIER_S9,
     ]),
     contraintesAttendues: Object.freeze([CONTRAINTE_DENIVELE_ACCEPTE]),
-    deniveleMinimalAttenduM: 2_200 as number | null,
+    deniveleMinimalAttenduM: 2_200,
   }),
   Object.freeze({
     n: 4,
@@ -280,10 +281,14 @@ function criteresAb(options?: { pointsHors?: boolean }) {
   });
 }
 
-function tenterTrajetAb(graphe: GrapheSentiers): TrajetChoisi | null | undefined {
+function tenterTrajetAb(
+  graphe: GrapheSentiers,
+): TrajetChoisi | null | undefined {
   return construireTrajetChoisi(
-    gelerProfond({ graphe, ...criteresAb() }),
-  ) as TrajetChoisi | null | undefined;
+    gelerProfond({ graphe, ...criteresAb() }) as unknown as Parameters<
+      typeof construireTrajetChoisi
+    >[0],
+  );
 }
 
 function diagnostiquerAb(
@@ -291,16 +296,16 @@ function diagnostiquerAb(
   options?: { pointsHors?: boolean },
 ): ResultatContraintesBloquantes {
   const resultat = identifierContraintesBloquantes(
-    gelerProfond({ graphe, ...criteresAb(options) }),
+    gelerProfond({ graphe, ...criteresAb(options) }) as unknown as Parameters<
+      typeof identifierContraintesBloquantes
+    >[0],
   );
   expect(resultat, "diagnostic contraintes").toBeTruthy();
   return resultat;
 }
 
-function codesContraintes(
-  resultat: ResultatContraintesBloquantes,
-): string[] {
-  const o = resultat as Record<string, unknown>;
+function codesContraintes(resultat: ResultatContraintesBloquantes): string[] {
+  const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
     o.blockingConstraints ??
@@ -309,7 +314,7 @@ function codesContraintes(
   return liste.map((c) => {
     if (typeof c === "string") return c;
     const co = c as Record<string, unknown>;
-    return String(
+    return enTexte(
       co.code ??
         co.contrainte ??
         co.type ??
@@ -323,7 +328,7 @@ function codesContraintes(
 function deniveleMinimalNecessaireM(
   resultat: ResultatContraintesBloquantes,
 ): number | null | undefined {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if ("deniveleMinimalNecessaireM" in o) {
     return o.deniveleMinimalNecessaireM as number | null | undefined;
   }
@@ -333,9 +338,10 @@ function deniveleMinimalNecessaireM(
   if ("deniveleMinimalM" in o) {
     return o.deniveleMinimalM as number | null | undefined;
   }
-  const liste = (o.contraintes ??
-    o.contraintesBloquantes ??
-    []) as Record<string, unknown>[];
+  const liste = (o.contraintes ?? o.contraintesBloquantes ?? []) as Record<
+    string,
+    unknown
+  >[];
   for (const c of liste) {
     if (c && "deniveleMinimalNecessaireM" in c) {
       return c.deniveleMinimalNecessaireM as number | null | undefined;
@@ -353,7 +359,7 @@ function deniveleMinimalNecessaireM(
 function parcoursProcheDuResultat(
   resultat: ResultatContraintesBloquantes,
 ): TrajetChoisi | null {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const proche =
     o.parcoursProche ??
     o.parcours_proche ??
@@ -365,25 +371,28 @@ function parcoursProcheDuResultat(
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  const o = passage as unknown as Record<string, unknown>;
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "passages").toBe(true);
   return passages.map(idSentier);
 }
 
 function finParcoursId(parcours: TrajetChoisi): string {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const direct = o.arriveeId ?? o.finId ?? o.jonctionArriveeId;
-  if (direct != null && String(direct) !== "") return String(direct);
+  if (direct != null && enTexte(direct) !== "") return enTexte(direct);
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   if (!Array.isArray(passages) || passages.length === 0) return "";
-  const dernier = passages[passages.length - 1] as Record<string, unknown>;
-  return String(
+  const dernier = passages[passages.length - 1] as unknown as Record<
+    string,
+    unknown
+  >;
+  return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
       dernier.finId ??
@@ -393,22 +402,22 @@ function finParcoursId(parcours: TrajetChoisi): string {
 }
 
 function denivelePositifM(parcours: TrajetChoisi): number | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   if (typeof o.denivelePositifM === "number") return o.denivelePositifM;
   if (typeof o.denivelePositif === "number") return o.denivelePositif;
   return null;
 }
 
 function cotationParcours(parcours: TrajetChoisi): string | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const c = o.cotation ?? o.difficulte ?? o.difficulteMaximale;
-  return c == null ? null : String(c);
+  return c == null ? null : enTexte(c);
 }
 
 function typeParcours(parcours: TrajetChoisi): string | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const t = o.type ?? o.typeTrajet ?? o.typeTrace;
-  return t == null ? null : String(t);
+  return t == null ? null : enTexte(t);
 }
 
 function estHorsReferentiel(rattache: unknown): boolean {
@@ -417,7 +426,7 @@ function estHorsReferentiel(rattache: unknown): boolean {
   return (
     o.horsReferentiel === true ||
     o.contrainte === "hors_referentiel" ||
-    String(o.code ?? o.statut ?? "").includes("hors_referentiel")
+    enTexte(o.code ?? o.statut ?? "").includes("hors_referentiel")
   );
 }
 
@@ -435,7 +444,7 @@ describe("CASE-TRAIL-38 — toutes les contraintes indiquées", () => {
       const jusquaB =
         trajet != null &&
         typeof trajet === "object" &&
-        finParcoursId(trajet as TrajetChoisi) === ID_B;
+        finParcoursId(trajet) === ID_B;
       expect(
         jusquaB,
         `réseau ${reseau.n} : aucun trajet choisi jusqu'à B`,
@@ -463,7 +472,7 @@ describe("CASE-TRAIL-38 — toutes les contraintes indiquées", () => {
       const min = deniveleMinimalNecessaireM(diag);
       if (reseau.deniveleMinimalAttenduM == null) {
         expect(
-          min == null || Number.isNaN(min as number),
+          min == null || Number.isNaN(min),
           `réseau ${reseau.n} : aucun dénivelé minimal`,
         ).toBe(true);
       } else {
@@ -528,9 +537,7 @@ describe("CASE-TRAIL-38 — toutes les contraintes indiquées", () => {
       }),
     );
     expect(estHorsReferentiel(rattacheDepart), "départ hors réf.").toBe(true);
-    expect(estHorsReferentiel(rattacheArrivee), "arrivée hors réf.").toBe(
-      true,
-    );
+    expect(estHorsReferentiel(rattacheArrivee), "arrivée hors réf.").toBe(true);
 
     const diagHors = diagnostiquerAb(grapheHors, { pointsHors: true });
     const codesHors = codesContraintes(diagHors);

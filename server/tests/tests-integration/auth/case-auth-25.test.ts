@@ -19,6 +19,7 @@ import { masquerChampsSensibles } from "../../../src/utils/log-redaction.utils.j
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2027-01-15T10:00:00.000+04:00";
@@ -61,13 +62,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   secretsJournaux: 0,
   lignesJournalMin: 1,
 });
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest> & {
   cookies?: Map<string, string> | Record<string, string>;
@@ -175,7 +169,7 @@ function creerJournaliseurMemoireDetaille(
     debug: enregistrer("debug"),
     trace: enregistrer("trace"),
     child: () => creerJournaliseurMemoireDetaille(journal),
-  } as Journaliseur;
+  };
 }
 
 /** Formes cherchées : texte brut + encodé pour une adresse web. */
@@ -249,7 +243,7 @@ async function requeteBruteMalformee(
   // Demande JSON mal formée contenant vraiment Fuite-2029 (revue CASE)
   const corpsMalforme = `{"identifiant":"${IDENTIFIANT}","motDePasse":"${MDP_FUITE}"`;
   expect(corpsMalforme.includes(MDP_FUITE)).toBe(true);
-  expect(() => JSON.parse(corpsMalforme)).toThrow();
+  expect(() => JSON.parse(corpsMalforme) as unknown).toThrow();
 
   const cookies =
     typeof client.lireCookies === "function"
@@ -354,7 +348,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
       maintenant: () => new Date(INSTANT_FIXE),
     };
     const journaliseur = creerJournaliseurMemoireDetaille(journal);
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       journaliseur,
       niveauJournal: "trace",
@@ -362,7 +356,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
     // Garantit le journaliseur mémoire au niveau le plus détaillé
     (dependances as { journaliseur: Journaliseur }).journaliseur = journaliseur;
 
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     transportCourriel =
       (
         dependances as {
@@ -370,7 +364,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
           mailer?: TransportCourrielTest;
         }
       ).transportCourriel ??
-      (dependances as { mailer: TransportCourrielTest }).mailer;
+      (dependances as unknown as { mailer: TransportCourrielTest }).mailer;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -419,7 +413,12 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
 
     // ——— 1. Inscription Court-7 — refusée ———
     enregistrerCapture(
-      await requeteJson(client, "POST", CHEMIN_INSCRIPTION, corpsInscription(MDP_COURT)),
+      await requeteJson(
+        client,
+        "POST",
+        CHEMIN_INSCRIPTION,
+        corpsInscription(MDP_COURT),
+      ),
       "ko",
     );
 
@@ -437,7 +436,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
 
     // ——— 3. Connexion Mauvais-2026 — refusée ———
     enregistrerCapture(
-      await requeteJson(creerClientTest(adresse) as ClientTest, "POST", CHEMIN_CONNEXION, {
+      await requeteJson(creerClientTest(adresse), "POST", CHEMIN_CONNEXION, {
         identifiant: IDENTIFIANT,
         motDePasse: MDP_MAUVAIS,
       }),
@@ -455,7 +454,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
 
     // ——— 5. Réinitialisation Lagon-2027 — acceptée ———
     const demande = await requeteJson(
-      creerClientTest(adresse) as ClientTest,
+      creerClientTest(adresse),
       "POST",
       CHEMIN_REINIT,
       { identifiant: IDENTIFIANT },
@@ -472,7 +471,7 @@ describe("CASE-AUTH-25 — aucun secret dans réponses, courriels et journaux", 
 
     enregistrerCapture(
       await requeteJson(
-        creerClientTest(adresse) as ClientTest,
+        creerClientTest(adresse),
         "POST",
         CHEMIN_REINIT_CONFIRMATION,
         {

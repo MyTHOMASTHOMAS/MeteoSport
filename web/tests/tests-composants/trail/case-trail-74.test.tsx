@@ -20,18 +20,12 @@
  * - `GET /api/sentiers/:id` ← SRV-CTL-005
  *   (`signature-server-controllers.md`)
  */
-import {
-  act,
-  cleanup,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ActiveAlerts } from "../../../src/components/features/alerts/active-alerts.js";
 import { TrailPage } from "../../../src/pages/trail-page.js";
+import { creerPageSentier } from "../../helpers/page-sentier.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const CHEMIN_API_SENTIER = "/api/sentiers/";
@@ -94,15 +88,8 @@ type CompteurFetch = {
   urls: string[];
 };
 
-function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
-}
-
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function urlDepuisEntree(entree: RequestInfo | URL): string {
@@ -118,35 +105,19 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
+/** Corps `GET /api/sentiers/:id` conforme au contrat (`schemaPageSentier`). */
 function corpsPage(page: PageSentier): unknown {
-  return gelerProfond({
+  return creerPageSentier({
     id: page.id,
-    sentierId: page.id,
-    identifiant: page.id,
     nom: page.nom,
-    panelPilote: page.panelPilote,
-    alertes: page.alertes.map((a) =>
-      gelerProfond({
-        titre: a.titre,
-        texte: a.titre,
-        message: a.titre,
-        libelle: a.titre,
-      }),
-    ),
-    alertesEnCours: page.alertes.map((a) =>
-      gelerProfond({
-        titre: a.titre,
-        texte: a.titre,
-        message: a.titre,
-      }),
-    ),
+    alertes: page.alertes.map((a) => a.titre),
   });
 }
 
 function installerFetch(compteur: CompteurFetch): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL) => {
+    vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       compteur.urls.push(url);
 
@@ -157,7 +128,9 @@ function installerFetch(compteur: CompteurFetch): void {
         url.includes("/api/trail/ajustement")
       ) {
         compteur.recherches += 1;
-        return reponseJson({ erreur: "recherche interdite dans ce CASE" }, 500);
+        return Promise.resolve(
+          reponseJson({ erreur: "recherche interdite dans ce CASE" }, 500),
+        );
       }
 
       const match = url.match(/\/api\/sentiers\/([^/?#]+)/);
@@ -166,12 +139,14 @@ function installerFetch(compteur: CompteurFetch): void {
         const id = decodeURIComponent(match[1]!);
         const page = PAGES[id as keyof typeof PAGES];
         if (!page) {
-          return reponseJson({ message: "sentier inconnu" }, 404);
+          return Promise.resolve(
+            reponseJson({ message: "sentier inconnu" }, 404),
+          );
         }
-        return reponseJson(corpsPage(page), 200);
+        return Promise.resolve(reponseJson(corpsPage(page), 200));
       }
 
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }
@@ -181,12 +156,7 @@ function creerRouteur(entree: string) {
     [
       {
         path: "/sentiers/:id",
-        element: (
-          <TrailPage
-            ActiveAlerts={ActiveAlerts as never}
-            activeAlerts={ActiveAlerts as never}
-          />
-        ),
+        element: <TrailPage />,
       },
     ],
     { initialEntries: [entree] },
@@ -209,8 +179,7 @@ async function attendrePage(nom: string): Promise<void> {
   await waitFor(() => {
     expect(
       contientNom(texteEcran(), nom) ||
-        screen.queryByRole("heading", { name: new RegExp(nom, "i") }) !==
-          null,
+        screen.queryByRole("heading", { name: new RegExp(nom, "i") }) !== null,
       `écran « ${nom} » visible`,
     ).toBe(true);
   });

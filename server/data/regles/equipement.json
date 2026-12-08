@@ -1,0 +1,81 @@
+{
+  "identifiant": "grille-equipement",
+  "version": "2026-12-03-provisoire",
+  "referencePublique": "Contenu à arrêter à la recette (REQ-012, CR-001/§6) ; liste de base reprise de SPEC-CALC-04 ; indice UV : guide OMS « Global Solar UV Index » (protection dès l'indice 3) ; pluie : seuil de précipitation mesurable OMM (0,1 mm) ; vent : échelle de Beaufort (force 6 >= 39 km/h)",
+  "dateValidationClient": "2026-12-04",
+  "listeBase": ["Lampe frontale", "Couverture de survie", "Trousse de secours"],
+  "lignes": [
+    {
+      "donnee": "pluie",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 0.1,
+      "unite": "mm/h",
+      "libelleCondition": "Pluie prévue à l'heure de passage (au moins 0,1 mm/h)",
+      "article": "Veste imperméable"
+    },
+    {
+      "donnee": "pluie",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 0.1,
+      "unite": "mm/h",
+      "libelleCondition": "Pluie prévue à l'heure de passage (au moins 0,1 mm/h)",
+      "article": "Housse de sac étanche"
+    },
+    {
+      "donnee": "indiceUv",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 3,
+      "unite": "",
+      "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+      "article": "Crème solaire"
+    },
+    {
+      "donnee": "indiceUv",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 3,
+      "unite": "",
+      "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+      "article": "Lunettes de soleil"
+    },
+    {
+      "donnee": "indiceUv",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 3,
+      "unite": "",
+      "libelleCondition": "Indice UV modéré ou plus à l'heure de passage (au moins 3)",
+      "article": "Chapeau ou casquette"
+    },
+    {
+      "donnee": "temperature",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": "<=",
+      "seuil": 10,
+      "unite": "°C",
+      "libelleCondition": "Fraîcheur à l'heure de passage (10 °C ou moins)",
+      "article": "Polaire ou doudoune légère"
+    },
+    {
+      "donnee": "temperature",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": "<=",
+      "seuil": 5,
+      "unite": "°C",
+      "libelleCondition": "Froid à l'heure de passage (5 °C ou moins)",
+      "article": "Gants et bonnet"
+    },
+    {
+      "donnee": "ventRafales",
+      "agregation": "valeur_a_heure_passage",
+      "operateur": ">=",
+      "seuil": 39,
+      "unite": "km/h",
+      "libelleCondition": "Vent frais en rafales à l'heure de passage (au moins 39 km/h)",
+      "article": "Coupe-vent"
+    }
+  ]
+}

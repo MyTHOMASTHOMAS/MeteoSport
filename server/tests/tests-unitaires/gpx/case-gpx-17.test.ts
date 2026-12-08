@@ -34,11 +34,6 @@ import {
 import { creerEcrivainXmlGpx } from "../../../src/libs/gpx/gpx-xml-writer.lib.js";
 import { creerValidateurXsdGpx } from "../../../src/libs/gpx/gpx-xsd-validator.lib.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type {
-  EcrivainXmlGpx,
-  ResultatValidationXsdGpx,
-  ValidateurXsdGpx,
-} from "../../../src/types/gpx-tools.types.js";
 
 const RACINE_PROJET = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -120,23 +115,27 @@ function creerHorloge(instant: Date): Horloge {
 
 function chargerJeu(): JeuGpx17 {
   const brut = JSON.parse(fs.readFileSync(CHEMIN_JEU, "utf8")) as JeuGpx17;
-  return gelerProfond(brut) as JeuGpx17;
+  return gelerProfond(brut);
 }
 
 /** Trois parcours du Gherkin (Îlet→Gîte + point d'eau, Roche Écrite, Piton). */
 function listerParcours(jeu: JeuGpx17): readonly ParcoursJeu17[] {
+  // Variables typées : Array.isArray sur un tableau readonly réduit les éléments à any.
   if (Array.isArray(jeu.parcours) && jeu.parcours.length > 0) {
-    return jeu.parcours;
+    const parcours: readonly ParcoursJeu17[] = jeu.parcours;
+    return parcours;
   }
   if (Array.isArray(jeu.contextes) && jeu.contextes.length > 0) {
-    return jeu.contextes;
+    const contextes: readonly ParcoursJeu17[] = jeu.contextes;
+    return contextes;
   }
   const liste: ParcoursJeu17[] = [];
   if (jeu.contexte) {
     liste.push({ id: "principal", contexte: jeu.contexte });
   }
   if (Array.isArray(jeu.autresParcours)) {
-    liste.push(...jeu.autresParcours);
+    const autres: readonly ParcoursJeu17[] = jeu.autresParcours;
+    liste.push(...autres);
   }
   return Object.freeze(liste);
 }
@@ -148,14 +147,37 @@ function documentDe(
     production !== null &&
     typeof production === "object" &&
     "document" in production &&
-    (production as ProductionDocumentGpx).document != null
+    production.document != null
   ) {
-    return (production as ProductionDocumentGpx).document!;
+    return production.document;
   }
   return production as DocumentGpx;
 }
 
-function xmlProduit(ecrivain: EcrivainXmlGpx, document: DocumentGpx): string {
+/**
+ * Vues permissives des outils GPX : le CASE n'impose pas les noms de méthode
+ * ni de champ de résultat, l'adaptateur essaie donc les variantes usuelles.
+ */
+type EcrivainXmlInspecte = {
+  readonly ecrire?: (document: DocumentGpx) => string;
+  readonly ecrireXml?: (document: DocumentGpx) => string;
+};
+type ResultatValidationInspecte = {
+  readonly isConforme?: boolean;
+  readonly conforme?: boolean;
+  readonly valide?: boolean;
+  readonly ecarts?: readonly unknown[];
+  readonly erreurs?: readonly unknown[];
+};
+type ValidateurXsdInspecte = {
+  readonly valider?: (xml: string) => Promise<ResultatValidationInspecte>;
+  readonly validerXml?: (xml: string) => Promise<ResultatValidationInspecte>;
+};
+
+function xmlProduit(
+  ecrivain: EcrivainXmlInspecte,
+  document: DocumentGpx,
+): string {
   if (typeof ecrivain.ecrire === "function") {
     return ecrivain.ecrire(document);
   }
@@ -165,20 +187,24 @@ function xmlProduit(ecrivain: EcrivainXmlGpx, document: DocumentGpx): string {
   throw new Error("EcrivainXmlGpx : méthode d'écriture introuvable");
 }
 
-function resultatValidation(
-  validateur: ValidateurXsdGpx,
+async function resultatValidation(
+  validateur: ValidateurXsdInspecte,
   xml: string,
-): ResultatValidationXsdGpx {
+): Promise<ResultatValidationInspecte> {
+  // Validation XSD asynchrone (`ValidateurXsdGpx.valider`) : attendue.
   if (typeof validateur.valider === "function") {
-    return validateur.valider(xml);
+    return await validateur.valider(xml);
   }
   if (typeof validateur.validerXml === "function") {
-    return validateur.validerXml(xml);
+    return await validateur.validerXml(xml);
   }
   throw new Error("ValidateurXsdGpx : méthode de validation introuvable");
 }
 
-function estConforme(resultat: ResultatValidationXsdGpx): boolean {
+function estConforme(resultat: ResultatValidationInspecte): boolean {
+  if (typeof resultat.isConforme === "boolean") {
+    return resultat.isConforme;
+  }
   if (typeof resultat.conforme === "boolean") {
     return resultat.conforme;
   }
@@ -189,7 +215,7 @@ function estConforme(resultat: ResultatValidationXsdGpx): boolean {
   return Array.isArray(ecarts) && ecarts.length === 0;
 }
 
-function texteEcarts(resultat: ResultatValidationXsdGpx): string {
+function texteEcarts(resultat: ResultatValidationInspecte): string {
   const ecarts = resultat.ecarts ?? resultat.erreurs ?? [];
   if (!Array.isArray(ecarts) || ecarts.length === 0) {
     return "(aucun écart listé)";
@@ -264,7 +290,7 @@ function inferieursNonEchappesDansTextes(xml: string): number {
 function produireXml(
   contexte: ContexteDocumentGpx,
   horloge: Horloge,
-  ecrivain: EcrivainXmlGpx,
+  ecrivain: EcrivainXmlInspecte,
 ): string {
   const contexteFige = gelerProfond({
     ...contexte,
@@ -278,7 +304,7 @@ function produireXml(
 }
 
 describe("CASE-GPX-17 — noms accentués et caractères spéciaux", () => {
-  it("test_CASE_GPX_17_noms_accentues_et_caracteres_speciaux_restitues", () => {
+  it("test_CASE_GPX_17_noms_accentues_et_caracteres_speciaux_restitues", async () => {
     expect(fs.existsSync(CHEMIN_SCHEMA_GPX_1_1)).toBe(true);
     expect(CARACTERES_RESERVES).toEqual(
       Object.freeze(["&", "<", ">", "'", '"'] as const),
@@ -303,12 +329,11 @@ describe("CASE-GPX-17 — noms accentués et caractères spéciaux", () => {
       const xmlUtf8 = Buffer.from(xml, "utf8").toString("utf8");
       xmlProduits.push(xmlUtf8);
 
-      expect(
-        declarationEncodageUtf8(xmlUtf8),
-        "encodage UTF-8 déclaré",
-      ).toBe(true);
+      expect(declarationEncodageUtf8(xmlUtf8), "encodage UTF-8 déclaré").toBe(
+        true,
+      );
 
-      const validation = resultatValidation(validateur, xmlUtf8);
+      const validation = await resultatValidation(validateur, xmlUtf8);
       expect(
         estConforme(validation),
         `écarts XSD (${p.id ?? "?"}) :\n${texteEcarts(validation)}`,

@@ -22,10 +22,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { DepotReferentiel } from "../../../src/types/referential-repository.types.js";
 import { creerReferentialRepository } from "../../../src/libs/db/referential.repository.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe (Horloge de test, ADR-011 point 6) — TZ=UTC. */
 const INSTANT_FIXE = "2027-01-15T06:00:00.000Z";
@@ -47,9 +47,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -80,13 +81,6 @@ const SP3 = Object.freeze({
   commune: "Sainte-Suzanne",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 /** Forme lue attendue (Résultat attendu CASE — propriétés dépôt référentiel). */
 type SpotLu = {
   readonly id: string;
@@ -97,6 +91,8 @@ type SpotLu = {
     readonly latitude?: number;
     readonly lon?: number;
     readonly longitude?: number;
+    /** Point GeoJSON `[lon, lat, alt]` (`PointZ`, SRV-TYP-005). */
+    readonly coordinates?: readonly number[];
   };
   readonly latitude?: number;
   readonly lat?: number;
@@ -105,11 +101,23 @@ type SpotLu = {
 };
 
 function lireLatitude(spot: SpotLu): number | undefined {
-  return spot.position?.lat ?? spot.position?.latitude ?? spot.lat ?? spot.latitude;
+  return (
+    spot.position?.lat ??
+    spot.position?.latitude ??
+    spot.position?.coordinates?.[1] ??
+    spot.lat ??
+    spot.latitude
+  );
 }
 
 function lireLongitude(spot: SpotLu): number | undefined {
-  return spot.position?.lon ?? spot.position?.longitude ?? spot.lon ?? spot.longitude;
+  return (
+    spot.position?.lon ??
+    spot.position?.longitude ??
+    spot.position?.coordinates?.[0] ??
+    spot.lon ??
+    spot.longitude
+  );
 }
 
 function lireCommune(spot: SpotLu): string | null | undefined {
@@ -151,14 +159,14 @@ async function chargerSpotsReferentiel(accesBdd: AccesBdd): Promise<void> {
 describe("CASE-REF-06 — consultation spot position précise et commune facultative", () => {
   let accesBdd: AccesBdd;
   let horloge: Horloge;
-  let depotReferentiel: DepotReferentiel;
+  let depotReferentiel: ReturnType<typeof creerReferentialRepository>;
   let fermerDependances: (() => Promise<void>) | undefined;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
+    const dependances = creerDependancesTest({ horloge });
     accesBdd = dependances.accesBdd;
     fermerDependances = dependances.fermer;
 

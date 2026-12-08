@@ -28,6 +28,8 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Horloge CASE : Julien 15/01, Sarah 16/01, Nadia 17/01/2027 à 10h00 Réunion. */
 const INSTANT_JULIEN_ISO = "2027-01-15T10:00:00.000+04:00";
@@ -105,13 +107,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   retraitsNadia: 0,
   valeursFormeNadia: 0,
 } as const);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -257,10 +252,7 @@ function estConnecte(corps: unknown): boolean {
 }
 
 function cleNormalisee(cle: string): string {
-  return cle
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("fr-FR");
+  return cle.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR");
 }
 
 function chercherParCles(
@@ -341,7 +333,11 @@ function lireEtatConsentement(corps: unknown): string | undefined {
   if (typeof brut === "object") {
     const enreg = brut as Record<string, unknown>;
     const etat =
-      enreg.etat ?? enreg.statut ?? enreg.valeur ?? enreg.courant ?? enreg.state;
+      enreg.etat ??
+      enreg.statut ??
+      enreg.valeur ??
+      enreg.courant ??
+      enreg.state;
     if (typeof etat === "boolean") {
       return etat ? "accorde" : "non_accorde";
     }
@@ -352,7 +348,7 @@ function lireEtatConsentement(corps: unknown): string | undefined {
   if (typeof brut === "string") {
     return normaliserLibelleConsentement(brut);
   }
-  return String(brut);
+  return enTexte(brut);
 }
 
 function normaliserLibelleConsentement(texte: string): string {
@@ -402,10 +398,7 @@ function lireHistoriqueConsentement(corps: unknown): {
     (c) => c === "historique" || c === "historiqueconsentement",
   ]);
 
-  function enregistrerEvenement(
-    typeBrut: unknown,
-    dateBrut: unknown,
-  ): void {
+  function enregistrerEvenement(typeBrut: unknown, dateBrut: unknown): void {
     const ms = instantMs(dateBrut);
     if (ms === undefined) {
       return;
@@ -614,7 +607,7 @@ function lireExportStructure(corps: unknown): ExportLu {
         : dateInscription instanceof Date
           ? dateInscription.toISOString()
           : dateInscription !== undefined && dateInscription !== null
-            ? String(dateInscription)
+            ? enTexte(dateInscription)
             : undefined,
     attestation: normaliserBooleen(attestation),
     dateAcceptationCgu:
@@ -623,7 +616,7 @@ function lireExportStructure(corps: unknown): ExportLu {
         : dateAcceptationCgu instanceof Date
           ? dateAcceptationCgu.toISOString()
           : dateAcceptationCgu !== undefined && dateAcceptationCgu !== null
-            ? String(dateAcceptationCgu)
+            ? enTexte(dateAcceptationCgu)
             : undefined,
     etatConsentement,
     historiqueConsentement: historique,
@@ -802,7 +795,9 @@ function assertDatesJulien(exportLu: ExportLu): void {
   );
   for (const accord of exportLu.historiqueConsentement.accords) {
     expect(estIso8601(accord)).toBe(true);
-    expect(instantMs(accord)).toBe(instantMs(RESULTAT_ATTENDU.instantJulienUtc));
+    expect(instantMs(accord)).toBe(
+      instantMs(RESULTAT_ATTENDU.instantJulienUtc),
+    );
   }
 }
 
@@ -880,8 +875,8 @@ describe("CASE-AUTH-41 — export JSON complet et à jour", () => {
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_JULIEN_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -1021,9 +1016,9 @@ describe("CASE-AUTH-41 — export JSON complet et à jour", () => {
     expect(lu2.vma).toBe(JULIEN_MODIF.vma);
     expect(lu2.classement).toEqual([...JULIEN_MODIF.classement]);
     expect(export2.texteBrut.includes(String(JULIEN.vma))).toBe(false);
-    expect(export2.texteBrut.includes(String(JULIEN.vma).replace(".", ","))).toBe(
-      false,
-    );
+    expect(
+      export2.texteBrut.includes(String(JULIEN.vma).replace(".", ",")),
+    ).toBe(false);
 
     // Et — ses neuf autres informations n'ont pas changé
     const inchangees: InfoExport[] = [
@@ -1077,8 +1072,12 @@ describe("CASE-AUTH-41 — export JSON complet et à jour", () => {
     );
 
     // Et — aucune valeur de forme
-    const valeursForme = [luNadia.age, luNadia.poids, luNadia.taille, luNadia.vma]
-      .filter((v) => v !== null && v !== undefined).length;
+    const valeursForme = [
+      luNadia.age,
+      luNadia.poids,
+      luNadia.taille,
+      luNadia.vma,
+    ].filter((v) => v !== null && v !== undefined).length;
     expect(valeursForme).toBe(RESULTAT_ATTENDU.valeursFormeNadia);
     expect(luNadia.age === null || luNadia.age === undefined).toBe(true);
     expect(luNadia.poids === null || luNadia.poids === undefined).toBe(true);

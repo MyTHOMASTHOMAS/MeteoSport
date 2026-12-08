@@ -11,13 +11,7 @@
  * - purge/redirection sur 401 ← WEB-LIB-003 / WEB-SVC-003 (ADR-006), sans
  *   appeler la purge directement depuis le test
  */
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  act,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +20,13 @@ import { AuthGuardLayout } from "../../../src/layouts/auth-guard-layout.js";
 import { LoginPage } from "../../../src/pages/login-page.js";
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+
+import {
+  creerProfil,
+  creerSessionOuverte,
+} from "../../helpers/compte.fixture.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Données CASE. */
 const IDENTIFIANT_JULIEN = "julien@exemple.re";
@@ -86,31 +87,23 @@ function reponseJson(corps: unknown, statut = 200): Response {
 
 function reponseSession(mode: ModeSession): Response {
   if (mode === "anonyme") {
-    return reponseJson({
-      connecte: false,
-      identifiant: null,
-      roles: [],
-    });
+    return reponseJson({ connecte: false, identifiant: null, roles: [] });
   }
-  if (mode === "sarah") {
-    return reponseJson({
-      connecte: true,
-      identifiant: IDENTIFIANT_SARAH,
-      roles: ["utilisateur"],
-    });
-  }
-  return reponseJson({
-    connecte: true,
-    identifiant: IDENTIFIANT_JULIEN,
-    roles: ["utilisateur"],
-  });
+  return reponseJson(
+    creerSessionOuverte(
+      mode === "sarah" ? IDENTIFIANT_SARAH : IDENTIFIANT_JULIEN,
+    ),
+  );
 }
 
+/** Corps `GET /api/moi/profil` conforme au contrat (consentement actif). */
 function reponseProfil(mode: ModeSession): Response {
-  if (mode === "sarah") {
-    return reponseJson({ vma: VMA_SARAH, profil: { vma: VMA_SARAH } });
-  }
-  return reponseJson({ vma: VMA_JULIEN, profil: { vma: VMA_JULIEN } });
+  return reponseJson(
+    creerProfil({
+      consentementActif: true,
+      vma: mode === "sarah" ? VMA_SARAH : VMA_JULIEN,
+    }),
+  );
 }
 
 function monterApplication(entreeInitiale: string): void {
@@ -141,8 +134,9 @@ function ecranConnexionVisible(): boolean {
 
 function lienInscriptionPresent(): boolean {
   const lien =
-    screen.queryByRole("link", { name: /inscription|créer.*compte|s'inscrire/i }) ??
-    screen.queryByRole("link", { name: /inscrire/i });
+    screen.queryByRole("link", {
+      name: /inscription|créer.*compte|s'inscrire/i,
+    }) ?? screen.queryByRole("link", { name: /inscrire/i });
   if (!lien) {
     return false;
   }
@@ -171,7 +165,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     sessionStore.definirSession?.({
       connecte: false,
       identifiant: null,
-      roles: Object.freeze([]),
+      roles: [],
     });
 
     assignSpy = vi.fn((cible: string) => {
@@ -199,33 +193,26 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
         }
 
         if (url.includes("/api/auth/connexion") && method === "POST") {
-          const corps =
-            typeof init?.body === "string" ? JSON.parse(init.body) : {};
-          const identifiant = String(corps.identifiant ?? "");
+          const corps = (
+            typeof init?.body === "string" ? JSON.parse(init.body) : {}
+          ) as Record<string, unknown>;
+          const identifiant = enTexte(corps.identifiant ?? "");
           if (identifiant === IDENTIFIANT_SARAH) {
             controle.modeSession = "sarah";
             sessionStore.definirSession?.({
               connecte: true,
               identifiant: IDENTIFIANT_SARAH,
-              roles: Object.freeze(["utilisateur"]),
+              roles: [ROLE_UTILISATEUR],
             });
-            return reponseJson({
-              connecte: true,
-              identifiant: IDENTIFIANT_SARAH,
-              roles: ["utilisateur"],
-            });
+            return reponseJson(creerSessionOuverte(IDENTIFIANT_SARAH));
           }
           controle.modeSession = "julien";
           sessionStore.definirSession?.({
             connecte: true,
             identifiant: IDENTIFIANT_JULIEN,
-            roles: Object.freeze(["utilisateur"]),
+            roles: [ROLE_UTILISATEUR],
           });
-          return reponseJson({
-            connecte: true,
-            identifiant: IDENTIFIANT_JULIEN,
-            roles: ["utilisateur"],
-          });
+          return reponseJson(creerSessionOuverte(IDENTIFIANT_JULIEN));
         }
 
         if (url.includes("/api/auth/deconnexion") && method === "POST") {
@@ -233,9 +220,9 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
           sessionStore.definirSession?.({
             connecte: false,
             identifiant: null,
-            roles: Object.freeze([]),
+            roles: [],
           });
-          return reponseJson({ ok: true });
+          return reponseJson({ message: "Vous êtes déconnecté." });
         }
 
         if (url.includes("/api/moi/profil") && method === "GET") {
@@ -264,7 +251,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
 
         return reponseJson({});
       },
-    ) as typeof fetch;
+    );
   });
 
   afterEach(() => {
@@ -302,14 +289,15 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     sessionStore.definirSession?.({
       connecte: true,
       identifiant: IDENTIFIANT_JULIEN,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
     monterApplication(CHEMIN_PROFIL_UI);
 
     await waitFor(() => {
-      expect(texteVisibleContientJulien(), "profil Julien avant déconnexion").toBe(
-        true,
-      );
+      expect(
+        texteVisibleContientJulien(),
+        "profil Julien avant déconnexion",
+      ).toBe(true);
     });
     expect(screen.getByText(/17[,.]3/)).toBeTruthy();
 
@@ -328,14 +316,15 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     sessionStore.definirSession?.({
       connecte: false,
       identifiant: null,
-      roles: Object.freeze([]),
+      roles: [],
     });
     monterApplication(CHEMIN_PROFIL_UI);
 
     await waitFor(() => {
-      expect(ecranConnexionVisible(), "connexion après déconnexion + /profil").toBe(
-        true,
-      );
+      expect(
+        ecranConnexionVisible(),
+        "connexion après déconnexion + /profil",
+      ).toBe(true);
     });
     expect(
       texteVisibleContientJulien(),
@@ -353,7 +342,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     sessionStore.definirSession?.({
       connecte: true,
       identifiant: IDENTIFIANT_JULIEN,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
     monterApplication(CHEMIN_PROFIL_UI);
 
@@ -380,7 +369,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
       sessionStore.definirSession?.({
         connecte: true,
         identifiant: IDENTIFIANT_JULIEN,
-        roles: Object.freeze(["utilisateur"]),
+        roles: [ROLE_UTILISATEUR],
       });
       monterApplication(CHEMIN_PROFIL_UI);
     }
@@ -410,11 +399,13 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     sessionStore.definirSession?.({
       connecte: false,
       identifiant: null,
-      roles: Object.freeze([]),
+      roles: [],
     });
+    // Affectée par les espions `location` : le contrôle de flux ne le voit pas.
+    const urlLue = urlRechargement as string | null;
     const cibleBrute =
-      urlRechargement && /connexion/i.test(urlRechargement)
-        ? urlRechargement.replace(/^https?:\/\/[^/]+/, "")
+      urlLue && /connexion/i.test(urlLue)
+        ? urlLue.replace(/^https?:\/\/[^/]+/, "")
         : CHEMIN_CONNEXION_UI;
     const cible = cibleBrute.startsWith("/") ? cibleBrute : CHEMIN_CONNEXION_UI;
     monterApplication(cible);
@@ -423,8 +414,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
       expect(ecranConnexionVisible()).toBe(true);
     });
     expect(
-      screen.queryByText(/session expir/i) ??
-        screen.queryByText(/reconnect/i),
+      screen.queryByText(/session expir/i) ?? screen.queryByText(/reconnect/i),
       "invite à se reconnecter (WEB-CST-002, formulation non figée)",
     ).toBeTruthy();
     expect(texteVisibleContientJulien()).toBe(false);
@@ -470,6 +460,7 @@ describe("CASE-AUTH-74 — retour connexion sans session valide", () => {
     ).toBe(false);
     expect(screen.queryByText(/12[,.]6/)).toBeNull();
 
+    // eslint-disable-next-line @typescript-eslint/require-await -- act async : vide les promesses en attente (React)
     await act(async () => {
       resolveSarah(reponseProfil("sarah"));
     });

@@ -22,13 +22,19 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 
+import { creerSourceQuotaRepository } from "../../../src/libs/db/source-quota.repository.js";
 import { creerDepotCacheMeteo } from "../../../src/libs/db/weather-cache.repository.js";
 import { creerServiceCollecteMeteo } from "../../../src/services/meteo/weather-collection.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { DepotMeteo } from "../../../src/types/weather-repository.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -43,13 +49,6 @@ const ID_SOURCE = "src-previsions-meteo19";
 /** Début de l'heure de 09h00 en UTC — Résultat attendu. */
 const DEBUT_09H_UTC = "2027-01-15T05:00:00.000Z";
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
 type SourceSimulee = SourceExterne & {
@@ -57,17 +56,10 @@ type SourceSimulee = SourceExterne & {
   payload: unknown;
   dateMaj: string;
   dateReception: string;
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
-  collecter: (secteur: {
-    zoneId?: string;
-    id?: string;
-  }) => Promise<unknown>;
+  collecter: (secteur: { zoneId?: string; id?: string }) => Promise<unknown>;
 };
 
 /** Pluie attendue pour un créneau, ou absence. */
@@ -136,12 +128,12 @@ const COLLECTES = Object.freeze([
         9: 1,
         10: 2,
         11: 3,
-      }) as Readonly<Record<number, number>>,
+      }),
       B: Object.freeze({
         9: 0,
         10: 5,
         // 11 absente
-      }) as Readonly<Record<number, number>>,
+      }),
     }),
   }),
   Object.freeze({
@@ -152,12 +144,12 @@ const COLLECTES = Object.freeze([
         // 9 absente
         10: 4,
         11: 6,
-      }) as Readonly<Record<number, number>>,
+      }),
       B: Object.freeze({
         // 9 absente
         10: 7,
         // 11 absente
-      }) as Readonly<Record<number, number>>,
+      }),
     }),
   }),
 ]);
@@ -237,7 +229,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 /** Prévisions d'une zone pour une collecte — Données (autres mesures présentes). */
@@ -280,25 +272,29 @@ function creerSourceSimulee(): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone inconnue ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        });
+        return Promise.reject<never>(
+          Object.assign(new Error(`zone inconnue ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
-      return Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: parZone,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: parZone,
+          }),
         }),
-      });
+      );
     },
   };
   return source;
@@ -364,7 +360,11 @@ function resoudreDepot(
       return c as DepotMeteo;
     }
   }
-  return creerDepotCacheMeteo({ accesBdd }) as DepotMeteo;
+  // DepotMeteo complet : cache + compteurs de quota, comme le service.
+  return Object.freeze({
+    ...creerDepotCacheMeteo({ accesBdd }),
+    ...creerSourceQuotaRepository({ accesBdd }),
+  });
 }
 
 function extraireListeHistorique(brut: unknown): Record<string, unknown>[] {
@@ -389,53 +389,31 @@ function extraireListeHistorique(brut: unknown): Record<string, unknown>[] {
   return [];
 }
 
+/** Durée d'une heure (ms). */
+const MS_HEURE = 3_600_000;
+
+/**
+ * Lit l'historique des heures terminées par le port `lireHistoriquePluies`
+ * (SRV-TYP-006) : fin exclue au début de l'heure courante, si bien qu'une
+ * heure n'est lue qu'une fois terminée (l'heure de 09h00 finit à 10h00). Le
+ * fuseau de La Réunion (UTC+4) est aligné sur l'heure pleine UTC.
+ *
+ * @param depot - Dépôt météo.
+ * @param zoneId - Zone lue.
+ * @param horloge - Horloge injectée.
+ * @returns Les pluies des heures terminées.
+ */
 async function lireViaDepot(
   depot: DepotMeteo,
   zoneId: string,
   horloge: Horloge,
 ): Promise<readonly Record<string, unknown>[]> {
-  const d = depot as Record<string, unknown>;
-  const maintenant = horloge.maintenant();
-  const essais: Array<() => Promise<unknown>> = [
-    async () =>
-      (d.lireHistoriqueHeuresTerminees as (z: string) => Promise<unknown>)?.(
-        zoneId,
-      ),
-    async () =>
-      (
-        d.lirePluiesHeuresTerminees as (z: string) => Promise<unknown>
-      )?.(zoneId),
-    async () =>
-      (
-        d.lireHistoriquePluies as (
-          z: string,
-          o?: { heuresTerminees?: boolean; maintenant?: Date },
-        ) => Promise<unknown>
-      )?.(zoneId, { heuresTerminees: true, maintenant }),
-    async () =>
-      (
-        d.lireHistorique as (
-          z: string,
-          o?: { maintenant?: Date },
-        ) => Promise<unknown>
-      )?.(zoneId, { maintenant }),
-    async () =>
-      (d.listerPluiesZone as (z: string) => Promise<unknown>)?.(zoneId),
-  ];
-
-  for (const essai of essais) {
-    try {
-      const brut = await essai();
-      if (brut !== undefined && brut !== null) {
-        return Object.freeze(extraireListeHistorique(brut));
-      }
-    } catch {
-      /* tenter la signature suivante */
-    }
-  }
-  throw new Error(
-    "point d'entrée lecture historique pluies manquant (SRV-TYP-006 / SRV-LIB-013)",
-  );
+  const maintenant = horloge.maintenant().getTime();
+  const debutHeureCourante = new Date(maintenant - (maintenant % MS_HEURE));
+  const releves = await depot.lireHistoriquePluies(zoneId, {
+    jusqua: debutHeureCourante,
+  });
+  return Object.freeze(extraireListeHistorique(releves.map((r) => ({ ...r }))));
 }
 
 async function demarrerServices(options: {
@@ -448,6 +426,10 @@ async function demarrerServices(options: {
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE_A, emprise: [55.2, -21.2, 55.35, -21.0] },
+      { identifiant: ID_ZONE_B, emprise: [55.35, -21.2, 55.5, -21.0] },
+    ]),
     accesBdd: options.accesBddExistant,
     registreSources: [source],
     parametresMetier: Object.freeze({
@@ -461,7 +443,7 @@ async function demarrerServices(options: {
         typesDonnees: Object.freeze(["previsions"]),
       }),
     }),
-  }) as Record<string, unknown> & { accesBdd: AccesBdd };
+  }) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   if (options.reinitialiser !== false && !options.accesBddExistant) {
     await reinitialiserBaseTest(dependances.accesBdd);
@@ -479,10 +461,12 @@ async function demarrerServices(options: {
     journaliseur: dependances.journaliseur,
   };
 
-  const serviceCollecte = creerServiceCollecteMeteo(depsCollecte);
+  const serviceCollecte = creerServiceCollecteMeteo(
+    depsCollecte as unknown as Parameters<typeof creerServiceCollecteMeteo>[0],
+  );
 
   const collecterMaintenant = async (): Promise<void> => {
-    const svc = serviceCollecte as {
+    const svc = serviceCollecte as unknown as {
       collecterMaintenant?: () => Promise<void>;
       collecter?: () => Promise<void>;
       executer?: () => Promise<void>;
@@ -514,13 +498,6 @@ async function demarrerServices(options: {
   };
 }
 
-function commeObjet(valeur: unknown): Record<string, unknown> | null {
-  if (valeur !== null && typeof valeur === "object" && !Array.isArray(valeur)) {
-    return valeur as Record<string, unknown>;
-  }
-  return null;
-}
-
 function champ(
   objet: Record<string, unknown> | null,
   cles: readonly string[],
@@ -543,6 +520,8 @@ function nombre(valeur: unknown): number | null {
 
 function chaine(valeur: unknown): string | null {
   if (typeof valeur === "string" && valeur.length > 0) return valeur;
+  // Le dépôt (DepotMeteo) renvoie les instants en Date.
+  if (valeur instanceof Date) return valeur.toISOString();
   return null;
 }
 
@@ -557,12 +536,14 @@ function hhMmReunion(valeur: unknown): string | null {
       hour12: false,
     });
   }
-  const s = String(valeur);
+  const s = enTexte(valeur);
   const mFuseau = s.match(/T(\d{2}:\d{2}).*(?:\+04:00|Indian\/Reunion)/);
   if (mFuseau?.[1]) return mFuseau[1];
   const mUtc = s.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
   if (mUtc) {
-    const d = new Date(s.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(s) ? s : `${s}Z`);
+    const d = new Date(
+      s.endsWith("Z") || /[+-]\d{2}:\d{2}$/.test(s) ? s : `${s}Z`,
+    );
     if (!Number.isNaN(d.getTime())) {
       return d.toLocaleString("en-GB", {
         timeZone: "Indian/Reunion",
@@ -591,13 +572,14 @@ function debutCreneauEntree(entree: Record<string, unknown>): string | null {
 
 function pluieEntree(entree: Record<string, unknown>): number | null {
   return nombre(
-    champ(entree, ["pluieMm", "pluie", "precipitationMm", "valeur"]),
+    champ(entree, ["pluieMm", "pluie", "precipitationMm", "valeur", "hauteur"]),
   );
 }
 
 function majEntree(entree: Record<string, unknown>): string | null {
   return chaine(
     champ(entree, [
+      "majLe",
       "dateMiseAJour",
       "miseAJour",
       "updatedAt",
@@ -608,9 +590,7 @@ function majEntree(entree: Record<string, unknown>): string | null {
 }
 
 function zoneEntree(entree: Record<string, unknown>): string | null {
-  return chaine(
-    champ(entree, ["zoneId", "zone", "identifiantZone", "idZone"]),
-  );
+  return chaine(champ(entree, ["zoneId", "zone", "identifiantZone", "idZone"]));
 }
 
 function trouverCreneau(

@@ -17,6 +17,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2026-06-15T09:00:00.000+04:00";
@@ -54,13 +55,6 @@ const DEMANDES = Object.freeze([
 const CHEMIN_INSCRIPTION = "/api/auth/inscription";
 const CHEMIN_PROFIL = "/api/moi/profil";
 const CHEMIN_CONSENTEMENT = "/api/moi/consentement";
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -197,7 +191,11 @@ async function consentementEnCours(
   }
 
   const api = await getJson(client, CHEMIN_CONSENTEMENT);
-  if (api.statut === 200 && api.corps !== null && typeof api.corps === "object") {
+  if (
+    api.statut === 200 &&
+    api.corps !== null &&
+    typeof api.corps === "object"
+  ) {
     const corps = api.corps as Record<string, unknown>;
     const accorde =
       corps.accorde ?? corps.consentement ?? corps.consentementAccorde;
@@ -260,8 +258,8 @@ describe("CASE-AUTH-28 — aucune donnée de forme sans consentement", () => {
     horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -337,7 +335,11 @@ describe("CASE-AUTH-28 — aucune donnée de forme sans consentement", () => {
 
         // Et — aucun consentement en cours (envoyer ≠ accorder)
         expect(
-          await consentementEnCours(accesBdd, compte.client, compte.identifiant),
+          await consentementEnCours(
+            accesBdd,
+            compte.client,
+            compte.identifiant,
+          ),
         ).toBe(false);
       }
     }

@@ -40,8 +40,7 @@ const REPERTORIES_CIBLES = Object.freeze([
  * - `@ts-expect-error` sans description (justification explicite obligatoire)
  */
 const MOTIF_TS_IGNORE = /@ts-ignore\b/u;
-const MOTIF_TS_EXPECT_ERROR_SANS_DESCRIPTION =
-  /@ts-expect-error(?!\s+\S)/u;
+const MOTIF_TS_EXPECT_ERROR_SANS_DESCRIPTION = /@ts-expect-error(?!\s+\S)/u;
 
 /** Résultat attendu calculé à la main (CASE-ARCH-26). */
 const RESULTAT_ATTENDU = Object.freeze({
@@ -245,9 +244,7 @@ describe("CASE-ARCH-26 — Bannissement absolu de any (no-explicit-any)", () => 
     );
     const violationsFixture = auditerAnyKeyword(sourceKo, "fixture-any.ts");
     expect(violationsFixture.length).toBeGreaterThan(0);
-    expect(
-      violationsFixture.some((v) => v.symbol === "any"),
-    ).toBe(true);
+    expect(violationsFixture.some((v) => v.symbol === "any")).toBe(true);
 
     const sourceIgnore = ts.createSourceFile(
       "fixture-ts-ignore.ts",
@@ -259,9 +256,7 @@ describe("CASE-ARCH-26 — Bannissement absolu de any (no-explicit-any)", () => 
       sourceIgnore,
       "fixture-ts-ignore.ts",
     );
-    expect(
-      ignoreViolations.some((v) => v.symbol === "@ts-ignore"),
-    ).toBe(true);
+    expect(ignoreViolations.some((v) => v.symbol === "@ts-ignore")).toBe(true);
 
     const sourceExpectOk = ts.createSourceFile(
       "fixture-ts-expect-ok.ts",
@@ -285,9 +280,7 @@ describe("CASE-ARCH-26 — Bannissement absolu de any (no-explicit-any)", () => 
       sourceExpectKo,
       "fixture-ts-expect-ko.ts",
     );
-    expect(
-      expectKo.some((v) => v.symbol === "@ts-expect-error"),
-    ).toBe(true);
+    expect(expectKo.some((v) => v.symbol === "@ts-expect-error")).toBe(true);
 
     const bilan = auditerBannissementAny();
 

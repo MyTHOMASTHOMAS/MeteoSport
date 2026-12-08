@@ -26,10 +26,19 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+  TypeDonneeSource,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU = "+04:00";
 const AGE_MAX_HEURES = 6;
@@ -55,9 +64,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -65,6 +75,13 @@ const ID_ZONE_A = "A";
 const ID_ZONE_B = "B";
 const ID_SPOT_S = uuidTest("meteo35-spot-s");
 const NOM_SPOT_S = "S";
+/**
+ * Le cas ne précise pas le type de « Autre ». Le test en fait une source
+ * d'état des sentiers, sur un seul sentier : un appel par passage, sans
+ * toucher aux prévisions de A et B ni aux données marines de S.
+ */
+const ID_SENTIER_AUTRE = uuidTest("meteo35-sentier-autre");
+const NOM_SENTIER_AUTRE = "Sentier de la source Autre";
 
 /** Plafonds — Données CASE (lus via config / paramètres de test, P-4). */
 const CLE_PLAFOND_COMMUN = "quotas.open-meteo.plafond_jour";
@@ -78,16 +95,15 @@ const COMPTE_UTILISATEUR = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
-type SourceComptee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourceComptee = Omit<SourceExterne, "collecter" | "typeDonnee"> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
+  readonly typeDonnee: TypeDonneeSource;
   readonly id: string;
   appels: number;
   appelsParPassage: number[];
@@ -139,6 +155,23 @@ function heureExactePrecedente(instantIso: string): string {
   return iso(jour, `${String(h).padStart(2, "0")}:00`);
 }
 
+/**
+ * Créneaux renvoyés par chaque source : toutes les heures du 15/01 à 00h00
+ * au 18/01 à 00h00, heure de La Réunion, pour couvrir toute la durée du test
+ * (Données CASE : « Prévisions renvoyées couvrent toute la durée du test »).
+ */
+const CRENEAUX_RENVOYES = Object.freeze(
+  Array.from({ length: 72 }, (_, h) =>
+    Object.freeze({
+      creneauUtc: new Date(
+        new Date(iso("2027-01-15", "00:00")).getTime() + h * 3_600_000,
+      ).toISOString(),
+      temperatureC: 22,
+      houleM: 1.2,
+    }),
+  ),
+);
+
 function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
   let instant = new Date(isoInitial);
   return {
@@ -151,10 +184,12 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
 
 function creerSourceComptee(
   id: string,
+  typeDonnee: TypeDonneeSource,
   horloge: HorlogePilotable,
 ): SourceComptee {
   const source: SourceComptee = {
     id,
+    typeDonnee,
     appels: 0,
     appelsParPassage: [],
     modeRefusQuota: false,
@@ -179,7 +214,7 @@ function creerSourceComptee(
     resetCompteurPassage() {
       source.appelsParPassage.push(0);
     },
-    async collecter() {
+    collecter() {
       const idx = source.appelsParPassage.length - 1;
       if (idx < 0) {
         source.appelsParPassage.push(0);
@@ -189,15 +224,15 @@ function creerSourceComptee(
       source.appelsParPassage[i] = (source.appelsParPassage[i] ?? 0) + 1;
 
       if (source.modeRefusQuota) {
-        throw Object.assign(new Error("refus quota"), {
-          code: "QUOTA_REFUSE",
-          heureReprise: source.heureRepriseIso,
-        });
+        return Promise.reject(
+          Object.assign(new Error("refus quota"), {
+            code: "QUOTA_REFUSE",
+            heureReprise: source.heureRepriseIso,
+          }),
+        );
       }
 
-      const dateMaj = heureExactePrecedente(
-        horloge.maintenant().toISOString(),
-      );
+      const dateMaj = heureExactePrecedente(horloge.maintenant().toISOString());
       // Si on est exactement à l'heure, la MAJ est cette heure.
       const maintenant = horloge.maintenant();
       const m = maintenant
@@ -214,18 +249,20 @@ function creerSourceComptee(
         month: "2-digit",
         day: "2-digit",
       }).format(maintenant);
-      const dateSiExacte =
-        m.endsWith(":00") ? iso(jourParts, m) : dateMaj;
+      const dateSiExacte = m.endsWith(":00") ? iso(jourParts, m) : dateMaj;
 
-      return Object.freeze({
-        dateMiseAJour: dateSiExacte,
-        dateReception: horloge.maintenant().toISOString(),
-        donnees: Object.freeze({
-          ok: true,
-          couvertureComplete: true,
-          source: id,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: dateSiExacte,
+          dateReception: horloge.maintenant().toISOString(),
+          donnees: Object.freeze({
+            ok: true,
+            couvertureComplete: true,
+            source: id,
+            creneaux: CRENEAUX_RENVOYES,
+          }),
         }),
-      });
+      );
     },
   };
   return source;
@@ -236,12 +273,16 @@ async function demarrerApplication(options: {
   horlogeIsoInitial: string;
 }): Promise<ContexteApp> {
   const horloge = creerHorlogePilotable(options.horlogeIsoInitial);
-  const previsions = creerSourceComptee(ID_PREVISIONS, horloge);
-  const marine = creerSourceComptee(ID_MARINE, horloge);
-  const autre = creerSourceComptee(ID_AUTRE, horloge);
+  const previsions = creerSourceComptee(ID_PREVISIONS, "previsions", horloge);
+  const marine = creerSourceComptee(ID_MARINE, "marines", horloge);
+  const autre = creerSourceComptee(ID_AUTRE, "etat_sentiers", horloge);
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE_A, emprise: [55.2, -21.2, 55.35, -21.0] },
+      { identifiant: ID_ZONE_B, emprise: [55.35, -21.2, 55.5, -21.0] },
+    ]),
     registreSources: [previsions, marine, autre],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
@@ -265,7 +306,7 @@ async function demarrerApplication(options: {
         clePlafond: CLE_PLAFOND_AUTRE,
       }),
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -276,11 +317,12 @@ async function demarrerApplication(options: {
   await preparerReferentiel(dependances.accesBdd, options.horlogeIsoInitial);
 
   const plafondCommunLu = Number(
-    dependances.parametresMetier?.[CLE_PLAFOND_COMMUN] ??
-      options.plafondCommun,
+    dependances.parametresMetier?.[CLE_PLAFOND_COMMUN] ?? options.plafondCommun,
   );
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -350,6 +392,30 @@ async function preparerReferentiel(
      VALUES ($1, 'spot_peche', ST_SetSRID(ST_MakePoint(55.28, -21.10, 0), 4326), NULL, $2)
      ON CONFLICT (id) DO UPDATE SET secteur_pluie_zone_id = EXCLUDED.secteur_pluie_zone_id`,
     [ID_SPOT_S, ID_ZONE_A],
+  );
+  await accesBdd.query(
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', $2, $3::timestamptz)
+     ON CONFLICT (id) DO UPDATE SET nom = EXCLUDED.nom`,
+    [ID_SENTIER_AUTRE, NOM_SENTIER_AUTRE, majLeIso],
+  );
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES ($1, 'sentier', 'T2', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 2000, 50, 50)
+     ON CONFLICT (id) DO NOTHING`,
+    [
+      ID_SENTIER_AUTRE,
+      JSON.stringify({
+        type: "LineString",
+        coordinates: [
+          [55.4, -21.1, 100],
+          [55.42, -21.1, 150],
+        ],
+      }),
+    ],
   );
 }
 
@@ -432,12 +498,12 @@ function extraireDate(corps: unknown): string | null {
     o.date ??
     (o.fraicheur as { date?: unknown } | undefined)?.date;
   if (brute === null || brute === undefined) return null;
-  return String(brute);
+  return enTexte(brute);
 }
 
 function aMessageIndisponibilite(corps: unknown): boolean {
   return collecterChaines(corps).some((t) =>
-    /indisponible|p[eé]rim/i.test(t),
+    /indisponible|pas disponible|p[eé]rim/i.test(t),
   );
 }
 
@@ -449,27 +515,45 @@ function aMessagePanne(corps: unknown): boolean {
 
 function datesEquivalentes(a: string | null, attendueIso: string): boolean {
   if (!a) return false;
-  return new Date(a).getTime() === new Date(attendueIso).getTime() ||
+  return (
+    new Date(a).getTime() === new Date(attendueIso).getTime() ||
     a.includes(attendueIso.slice(0, 16)) ||
-    attendueIso.includes(a.slice(0, 16));
+    attendueIso.includes(a.slice(0, 16))
+  );
 }
 
-async function consulterTrois(
-  client: ClientTest,
-): Promise<readonly unknown[]> {
-  const a = await lireJson(
-    client,
-    `/api/meteo/zones/${ID_ZONE_A}/previsions`,
-  );
-  const b = await lireJson(
-    client,
-    `/api/meteo/zones/${ID_ZONE_B}/previsions`,
-  );
+async function consulterTrois(client: ClientTest): Promise<readonly unknown[]> {
+  const a = await lireJson(client, `/api/meteo/zones/${ID_ZONE_A}/previsions`);
+  const b = await lireJson(client, `/api/meteo/zones/${ID_ZONE_B}/previsions`);
   const s = await lireJson(client, `/api/spots/${ID_SPOT_S}`);
   expect(a.statut).toBe(200);
   expect(b.statut).toBe(200);
   expect(s.statut).toBe(200);
-  return Object.freeze([a.corps, b.corps, s.corps]);
+  return Object.freeze([a.corps, b.corps, donneesMarinesDuSpot(s.corps)]);
+}
+
+/**
+ * Réduit la page du spot à ses données marines : valeurs, date et message
+ * (le cas ne vérifie que les données marines de « S »).
+ */
+function donneesMarinesDuSpot(page: unknown): unknown {
+  const marines = (
+    page as {
+      previsions?: {
+        marines?: {
+          fraicheur?: { dateDonnee?: { date?: unknown } | null };
+          creneaux?: unknown[];
+          message?: unknown;
+        };
+      };
+    }
+  ).previsions?.marines;
+  const creneaux = marines?.creneaux ?? [];
+  return Object.freeze({
+    marines: creneaux.length > 0 ? creneaux : null,
+    dateMiseAJour: marines?.fraicheur?.dateDonnee?.date ?? null,
+    message: marines?.message ?? null,
+  });
 }
 
 function dernierAppelsPassage(source: SourceComptee): number {
@@ -541,28 +625,6 @@ describe("CASE-METEO-35 — arrêt au plafond et reprise", () => {
       }),
     ]);
 
-    for (const p of passagesPlafond) {
-      ctx1.horloge.fixer(p.instant);
-      await ctx1.declencherCollecte();
-      expect(
-        dernierAppelsPassage(ctx1.sources.previsions),
-        `passage ${p.instant} Prévisions`,
-      ).toBe(p.previsions);
-      expect(
-        dernierAppelsPassage(ctx1.sources.marine),
-        `passage ${p.instant} Marine`,
-      ).toBe(p.marine);
-      expect(
-        dernierAppelsPassage(ctx1.sources.autre),
-        `passage ${p.instant} Autre`,
-      ).toBe(p.autre);
-    }
-
-    // Totaux 15/01 : commun 6 ; Autre 5 ; reprise 16/01 → +3 commun.
-    expect(ctx1.sources.previsions.appels).toBe(4); // 2+2+0+0+0+2
-    expect(ctx1.sources.marine.appels).toBe(2); // 1+1+0+0+0+1
-    expect(ctx1.sources.autre.appels).toBe(6); // 5 le 15 + 1 le 16
-
     const consultationsPlafond = Object.freeze([
       Object.freeze({
         instant: iso("2027-01-15", "10:30"),
@@ -590,16 +652,62 @@ describe("CASE-METEO-35 — arrêt au plafond et reprise", () => {
       }),
     ]);
 
-    for (const c of consultationsPlafond) {
-      ctx1.horloge.fixer(c.instant);
+    // Passages et consultations dans l'ordre du temps ; à la même heure, le
+    // passage a lieu avant la consultation (Données CASE).
+    const evenementsPlafond = [
+      ...passagesPlafond.map((p) => ({ instant: p.instant, passage: p })),
+      ...consultationsPlafond.map((c) => ({
+        instant: c.instant,
+        consultation: c,
+      })),
+    ].sort(
+      (a, b) =>
+        new Date(a.instant).getTime() - new Date(b.instant).getTime() ||
+        ("passage" in a ? -1 : 1) - ("passage" in b ? -1 : 1),
+    );
+
+    for (const evenement of evenementsPlafond) {
+      ctx1.horloge.fixer(evenement.instant);
+      if ("passage" in evenement) {
+        const p = evenement.passage;
+        await ctx1.declencherCollecte();
+        expect(
+          dernierAppelsPassage(ctx1.sources.previsions),
+          `passage ${p.instant} Prévisions`,
+        ).toBe(p.previsions);
+        expect(
+          dernierAppelsPassage(ctx1.sources.marine),
+          `passage ${p.instant} Marine`,
+        ).toBe(p.marine);
+        expect(
+          dernierAppelsPassage(ctx1.sources.autre),
+          `passage ${p.instant} Autre`,
+        ).toBe(p.autre);
+        continue;
+      }
+      const c = evenement.consultation;
       const corps = await consulterTrois(client1);
       for (const reponse of corps) {
-        expect(aValeurs(reponse)).toBe(c.valeurs);
-        expect(datesEquivalentes(extraireDate(reponse), c.date)).toBe(true);
-        expect(aMessageIndisponibilite(reponse)).toBe(c.indispo);
+        expect(aValeurs(reponse), `${c.instant} valeurs`).toBe(c.valeurs);
+        expect(
+          datesEquivalentes(extraireDate(reponse), c.date),
+          `${c.instant} date`,
+        ).toBe(true);
+        expect(aMessageIndisponibilite(reponse), `${c.instant} indispo`).toBe(
+          c.indispo,
+        );
         expect(aMessagePanne(reponse)).toBe(false); // P-16 : plafond ≠ panne
       }
     }
+
+    // Totaux du 15/01 (5 premiers passages) : commun 6 = 4 + 2 ; Autre 5.
+    // Le 16/01 : 3 appels communs et 1 pour « Autre ».
+    const appelsDu15 = (source: SourceComptee): number =>
+      source.appelsParPassage.slice(0, 5).reduce((t, n) => t + n, 0);
+    expect(appelsDu15(ctx1.sources.previsions)).toBe(4); // 2+2+0+0+0
+    expect(appelsDu15(ctx1.sources.marine)).toBe(2); // 1+1+0+0+0
+    expect(appelsDu15(ctx1.sources.autre)).toBe(5);
+    expect(dernierAppelsPassage(ctx1.sources.autre)).toBe(1); // 16/01
 
     await ctx1.fermer();
     aFermer.pop();
@@ -670,25 +778,47 @@ describe("CASE-METEO-35 — arrêt au plafond et reprise", () => {
         iso("2027-01-16", "00:00"),
       ]);
 
+      // Consultation après le passage qui la précède (ordre du temps).
+      const consultationsRestantes = [...situation.consultations];
+      const consulterJusqua = async (limiteIso: string): Promise<void> => {
+        while (
+          consultationsRestantes.length > 0 &&
+          new Date(consultationsRestantes[0]!.instant).getTime() <
+            new Date(limiteIso).getTime()
+        ) {
+          const c = consultationsRestantes.shift()!;
+          ctx.horloge.fixer(c.instant);
+          const corps = await consulterTrois(client);
+          expect(corps.length).toBe(3);
+          // Après refus : les 3 éléments (A, B, S) signalés en panne (P-19).
+          for (const reponse of corps) {
+            expect(aValeurs(reponse), `${c.instant} valeurs`).toBe(true); // P-1
+            expect(
+              datesEquivalentes(extraireDate(reponse), c.date),
+              `situation ${situation.n} ${c.instant} date`,
+            ).toBe(true);
+            expect(
+              aMessagePanne(reponse),
+              `situation ${situation.n} ${c.instant} panne`,
+            ).toBe(c.panne);
+          }
+        }
+      };
+
       for (let i = 0; i < instants.length; i += 1) {
         const instant = instants[i]!;
+        await consulterJusqua(instant);
         ctx.horloge.fixer(instant);
 
         if (instant === iso("2027-01-15", "09:00")) {
           ctx.sources.previsions.activerRefusQuota(situation.heureReprise);
           ctx.sources.marine.activerRefusQuota(situation.heureReprise);
         }
-        if (
-          situation.n === 2 &&
-          instant === iso("2027-01-15", "11:30")
-        ) {
+        if (situation.n === 2 && instant === iso("2027-01-15", "11:30")) {
           ctx.sources.previsions.desactiverRefusQuota();
           ctx.sources.marine.desactiverRefusQuota();
         }
-        if (
-          situation.n === 1 &&
-          instant === iso("2027-01-16", "00:00")
-        ) {
+        if (situation.n === 1 && instant === iso("2027-01-16", "00:00")) {
           ctx.sources.previsions.desactiverRefusQuota();
           ctx.sources.marine.desactiverRefusQuota();
         }
@@ -708,17 +838,7 @@ describe("CASE-METEO-35 — arrêt au plafond et reprise", () => {
         ).toBe(situation.appelsAutre[i]);
       }
 
-      // Après refus : les 3 éléments (A, B, S) signalés en panne (P-19).
-      for (const c of situation.consultations) {
-        ctx.horloge.fixer(c.instant);
-        const corps = await consulterTrois(client);
-        expect(corps.length).toBe(3);
-        for (const reponse of corps) {
-          expect(aValeurs(reponse)).toBe(true); // P-1 : valeurs gardées si à jour
-          expect(datesEquivalentes(extraireDate(reponse), c.date)).toBe(true);
-          expect(aMessagePanne(reponse)).toBe(c.panne);
-        }
-      }
+      await consulterJusqua(iso("2027-01-17", "00:00"));
 
       await ctx.fermer();
       aFermer.pop();

@@ -28,6 +28,13 @@ import {
   type ResultatQuantites,
 } from "../../../src/domain/calc/index.js";
 
+/** Vue d'inspection permissive de `ResultatQuantites` : variantes de noms de champs tolérées par le CASE. */
+type ResultatQuantitesInspecte = ResultatQuantites & {
+  readonly estimable?: unknown;
+  readonly quantiteCaloriesKcal?: unknown;
+  readonly quantiteEauLitres?: unknown;
+};
+
 /**
  * Paramètres de règles R-05 injectés (Données CASE — provisoire avant
  * validation client dans tdd/docs/regles-calcul.md).
@@ -172,10 +179,10 @@ function contexteAvecTroncons(
     tablesRegles: {
       ravitaillement: REGLE_RAVITAILLEMENT,
     },
-  }) as ContexteCalcul;
+  });
 }
 
-function eauDuResultat(resultat: ResultatQuantites): number | null {
+function eauDuResultat(resultat: ResultatQuantitesInspecte): number | null {
   const eau =
     resultat.eauLitres ??
     resultat.eau ??
@@ -187,7 +194,9 @@ function eauDuResultat(resultat: ResultatQuantites): number | null {
   return eau as number | null;
 }
 
-function caloriesDuResultat(resultat: ResultatQuantites): number | null {
+function caloriesDuResultat(
+  resultat: ResultatQuantitesInspecte,
+): number | null {
   const calories =
     resultat.caloriesKcal ??
     resultat.calories ??
@@ -200,7 +209,7 @@ function caloriesDuResultat(resultat: ResultatQuantites): number | null {
   return calories as number | null;
 }
 
-function estNonEstimable(resultat: ResultatQuantites): boolean {
+function estNonEstimable(resultat: ResultatQuantitesInspecte): boolean {
   if (resultat.nonEstimable === true) {
     return true;
   }
@@ -263,9 +272,9 @@ describe("CASE-CALC-09 — quantités eau/nourriture A-R, arrondis, filet altitu
     expect(sommeManuelle).toBeCloseTo(RESULTAT_ATTENDU.eauTotaleBruteL, 5);
 
     // --- Cas limite 5 : juste au-dessus d'un palier → toujours au supérieur ---
-    expect(
-      arrondirEauAffichage(RESULTAT_ATTENDU.casLimite5EauBruteL),
-    ).toBe(RESULTAT_ATTENDU.casLimite5EauAfficheeL);
+    expect(arrondirEauAffichage(RESULTAT_ATTENDU.casLimite5EauBruteL)).toBe(
+      RESULTAT_ATTENDU.casLimite5EauAfficheeL,
+    );
     expect(
       arrondirEnergieAffichage(RESULTAT_ATTENDU.casLimite5CaloriesBrutesKcal),
     ).toBe(RESULTAT_ATTENDU.casLimite5CaloriesAfficheesKcal);

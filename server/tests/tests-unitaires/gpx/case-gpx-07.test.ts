@@ -28,7 +28,6 @@ import { TYPE_SORTIE_ALLER_SIMPLE } from "@meteosport/shared/constants/trail.con
 import {
   construireDocumentGpx,
   type ContexteDocumentGpx,
-  type DocumentGpx,
   type PointTraceGpx,
 } from "../../../src/domain/gpx/index.js";
 
@@ -121,10 +120,28 @@ function gelerProfond<T>(valeur: T): T {
 
 function chargerJeu(): JeuGpx07 {
   const brut = JSON.parse(fs.readFileSync(CHEMIN_JEU, "utf8")) as JeuGpx07;
-  return gelerProfond(brut) as JeuGpx07;
+  return gelerProfond(brut);
 }
 
-function pointsDeLaTrace(document: DocumentGpx): readonly PointTraceGpx[] {
+/**
+ * Vue d'inspection permissive de la production GPX : traces / segments /
+ * points sous leurs noms GPX (`trk`, `trkseg`, `trkpt`) ou applicatifs.
+ */
+type SegmentInspecte = {
+  readonly points?: readonly PointTraceGpx[];
+  readonly trkpt?: readonly PointTraceGpx[];
+};
+type TraceInspectee = {
+  readonly segments?: readonly SegmentInspecte[];
+  readonly trkseg?: readonly SegmentInspecte[];
+};
+type DocumentInspecte = {
+  readonly traces?: readonly TraceInspectee[];
+  readonly trk?: readonly TraceInspectee[];
+};
+
+function pointsDeLaTrace(production: unknown): readonly PointTraceGpx[] {
+  const document = production as DocumentInspecte;
   const traces = document.traces ?? document.trk ?? [];
   expect(traces.length, "nombre de traces (trk)").toBe(1);
   const segments = traces[0]!.segments ?? traces[0]!.trkseg ?? [];
@@ -156,10 +173,7 @@ function utmDuPoint(
   attendu: PointJeu,
   repli: PointUtm,
 ): PointUtm {
-  if (
-    typeof point.est === "number" &&
-    typeof point.nord === "number"
-  ) {
+  if (typeof point.est === "number" && typeof point.nord === "number") {
     return { est: point.est, nord: point.nord };
   }
   if (typeof attendu.est === "number" && typeof attendu.nord === "number") {
@@ -254,9 +268,15 @@ describe("CASE-GPX-07 — trace suit tracé validé sans tronçon inventé", () 
     assertPositionsExactes(points1, jeu.attendu.points, ORDRE_SITUATION_1);
 
     // J1 (a3) non dupliqué : exactement 5 points, a3 une seule fois dans l'ordre.
-    const lats1 = points1.map((p) => p.lat ?? p.latitude);
-    const a3Lat = jeu.attendu.points[2]!.lat;
-    expect(lats1.filter((lat) => lat === a3Lat).length).toBe(1);
+    // Comparaison sur (lat, lon) : a1, a3 et c1 partagent la même latitude.
+    const a3 = jeu.attendu.points[2]!;
+    expect(
+      points1.filter(
+        (p) =>
+          (p.lat ?? p.latitude) === a3.lat &&
+          (p.lon ?? p.longitude ?? p.lng) === a3.lon,
+      ).length,
+    ).toBe(1);
 
     // Sens de S2 respecté : c2 puis c1 (pas c1 puis c2).
     const lonC2 = jeu.attendu.points[3]!.lon;
@@ -277,9 +297,11 @@ describe("CASE-GPX-07 — trace suit tracé validé sans tronçon inventé", () 
       jeu.attendu.points[0]!.lat,
     );
     if (jeu.lieuSaisi !== undefined) {
-      expect(points1[0]!.lat ?? points1[0]!.latitude).not.toBe(
-        jeu.lieuSaisi.lat,
-      );
+      // Le lieu saisi est à la même latitude que a1 (1 200 m plein ouest) :
+      // la différence se lit sur la longitude.
+      expect(
+        points1[0]!.lon ?? points1[0]!.longitude ?? points1[0]!.lng,
+      ).not.toBe(jeu.lieuSaisi.lon);
     }
 
     // --- Situation 2 : même tracé, départ projeté d0 au milieu de a1–a2 ---
@@ -289,9 +311,11 @@ describe("CASE-GPX-07 — trace suit tracé validé sans tronçon inventé", () 
         (jeu.contexteDepartProjete as { typeSortie?: string }).typeSortie ??
         TYPE_SORTIE_ALLER_SIMPLE,
       parametres: gelerProfond({
-        ...((jeu.contexteDepartProjete as {
-          parametres?: Record<string, unknown>;
-        }).parametres ?? {}),
+        ...((
+          jeu.contexteDepartProjete as {
+            parametres?: Record<string, unknown>;
+          }
+        ).parametres ?? {}),
         plafondPoints: PLAFOND_POINTS,
       }),
     }) as ContexteDocumentGpx;
@@ -323,9 +347,10 @@ describe("CASE-GPX-07 — trace suit tracé validé sans tronçon inventé", () 
       const lon = p.lon ?? p.longitude ?? p.lng;
       return lat === a1Attendu.lat && lon === a1Attendu.lon;
     });
-    expect(a1Present, "a1 n'appartient pas à la trace (départ projeté d0)").toBe(
-      false,
-    );
+    expect(
+      a1Present,
+      "a1 n'appartient pas à la trace (départ projeté d0)",
+    ).toBe(false);
 
     const refsAvecD0 = [
       ...jeu.attendu.points.filter((p) => p.id !== "a1"),

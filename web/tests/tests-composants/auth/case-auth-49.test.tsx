@@ -88,8 +88,7 @@ function caseAcceptationCgu(): HTMLElement {
   const caseCoche =
     screen.queryByRole("checkbox", {
       name: /accepte.*(cgu|conditions)|conditions d'utilisation/i,
-    }) ??
-    screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
+    }) ?? screen.queryByLabelText(/accepte.*(cgu|conditions)|j'accepte/i);
   expect(caseCoche, "case acceptation CGU attendue").toBeTruthy();
   return caseCoche!;
 }

@@ -12,9 +12,21 @@
           "sensParcours": "enregistrement",
           "nom": "Sentier de l'Îlet à Cordes",
           "points": [
-            { "id": "a1", "lat": -21.064, "lon": 55.52, "ele": 900, "name": "Îlet à Cordes" },
+            {
+              "id": "a1",
+              "lat": -21.064,
+              "lon": 55.52,
+              "ele": 900,
+              "name": "Îlet à Cordes"
+            },
             { "id": "a2", "lat": -21.07, "lon": 55.53, "ele": 1200 },
-            { "id": "a3", "lat": -21.08, "lon": 55.54, "ele": 1100, "name": "Gîte \"Bras <Rouge>\" & l'Ancien" }
+            {
+              "id": "a3",
+              "lat": -21.08,
+              "lon": 55.54,
+              "ele": 1100,
+              "name": "Gîte \"Bras <Rouge>\" & l'Ancien"
+            }
           ]
         }
       ]
@@ -39,15 +51,32 @@
               "sensParcours": "enregistrement",
               "nom": "Sentier de l'Îlet à Cordes",
               "points": [
-                { "id": "a1", "lat": -21.064, "lon": 55.52, "ele": 900, "name": "Îlet à Cordes" },
+                {
+                  "id": "a1",
+                  "lat": -21.064,
+                  "lon": 55.52,
+                  "ele": 900,
+                  "name": "Îlet à Cordes"
+                },
                 { "id": "a2", "lat": -21.07, "lon": 55.53, "ele": 1200 },
-                { "id": "a3", "lat": -21.08, "lon": 55.54, "ele": 1100, "name": "Gîte \"Bras <Rouge>\" & l'Ancien" }
+                {
+                  "id": "a3",
+                  "lat": -21.08,
+                  "lon": 55.54,
+                  "ele": 1100,
+                  "name": "Gîte \"Bras <Rouge>\" & l'Ancien"
+                }
               ]
             }
           ]
         },
         "pointsEau": [
-          { "id": "E-ILET", "lat": -21.07, "lon": 55.53, "nom": "Source de l'Îlet" }
+          {
+            "id": "E-ILET",
+            "lat": -21.07,
+            "lon": 55.53,
+            "nom": "Source de l'Îlet"
+          }
         ]
       },
       "nomsAttendus": [
@@ -71,7 +100,13 @@
               "sensParcours": "enregistrement",
               "points": [
                 { "id": "r1", "lat": -20.98, "lon": 55.425, "ele": 900 },
-                { "id": "r2", "lat": -20.995, "lon": 55.44, "ele": 1500, "name": "Roche Écrite" }
+                {
+                  "id": "r2",
+                  "lat": -20.995,
+                  "lon": 55.44,
+                  "ele": 1500,
+                  "name": "Roche Écrite"
+                }
               ]
             }
           ]
@@ -94,7 +129,13 @@
               "sensParcours": "enregistrement",
               "points": [
                 { "id": "n1", "lat": -21.135, "lon": 55.471, "ele": 1200 },
-                { "id": "n3", "lat": -21.1, "lon": 55.49, "ele": 3070, "name": "Piton des Neiges" }
+                {
+                  "id": "n3",
+                  "lat": -21.1,
+                  "lon": 55.49,
+                  "ele": 3070,
+                  "name": "Piton des Neiges"
+                }
               ]
             }
           ]

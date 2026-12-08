@@ -30,6 +30,11 @@ import {
   type PointTraceGpx,
 } from "../../../src/domain/gpx/index.js";
 
+/** Vue d'inspection permissive de `DocumentGpx` : variantes de noms de champs tolérées par le CASE. */
+type DocumentGpxInspecte = DocumentGpx & {
+  readonly trk?: unknown;
+};
+
 const RACINE_PROJET = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../../..",
@@ -85,10 +90,12 @@ function gelerProfond<T>(valeur: T): T {
 
 function chargerJeu(): JeuGpx09 {
   const brut = JSON.parse(fs.readFileSync(CHEMIN_JEU, "utf8")) as JeuGpx09;
-  return gelerProfond(brut) as JeuGpx09;
+  return gelerProfond(brut);
 }
 
-function pointsDeLaTrace(document: DocumentGpx): readonly PointTraceGpx[] {
+function pointsDeLaTrace(
+  document: DocumentGpxInspecte,
+): readonly PointTraceGpx[] {
   const traces = document.traces ?? document.trk ?? [];
   expect(traces.length, "nombre de traces").toBeGreaterThanOrEqual(1);
   const premiere = traces[0] as {
@@ -117,12 +124,12 @@ function champAltitude(point: PointTraceGpx): {
   const cleEle = Object.prototype.hasOwnProperty.call(point, "ele");
   const cleAltitude = Object.prototype.hasOwnProperty.call(point, "altitude");
   if (cleEle) {
-    return { present: true, valeur: point.ele as number | null | undefined };
+    return { present: true, valeur: point.ele };
   }
   if (cleAltitude) {
     return {
       present: true,
-      valeur: point.altitude as number | null | undefined,
+      valeur: point.altitude,
     };
   }
   return { present: false, valeur: undefined };
@@ -142,7 +149,9 @@ describe("CASE-GPX-09 — altitude du référentiel jamais supposée", () => {
     expect(Object.isFrozen(contexte)).toBe(true);
 
     const document = construireDocumentGpx(contexte);
-    const points = pointsDeLaTrace(document);
+    const points = pointsDeLaTrace(
+      document as unknown as Parameters<typeof pointsDeLaTrace>[0],
+    );
 
     expect(points.length).toBe(5);
     expect(jeu.attendu.points.length).toBe(5);

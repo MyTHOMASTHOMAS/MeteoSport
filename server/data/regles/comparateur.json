@@ -1,0 +1,14 @@
+{
+  "identifiant": "regles-comparateur",
+  "version": "2026-12-03-provisoire",
+  "referencePublique": "Formule de score à arrêter à la recette (REQ-028, R-12, SPEC-COMP-01 à SPEC-COMP-03) ; seuil d'équivalence et rayon des activités proches portés par les paramètres COMP.seuil_equivalence_r12 et COMP.rayon_proches_km",
+  "dateValidationClient": "2026-12-04",
+  "formuleScoreCandidat": {
+    "base": 100,
+    "penaliteParCritereDefavorable": 20,
+    "scoreARisque": 0
+  },
+  "aggregationActivite": "meilleur_score_candidats_proches",
+  "pecheDefavorableSous": 50,
+  "trailDefavorableSiTousAuMoinsDefavorables": true
+}

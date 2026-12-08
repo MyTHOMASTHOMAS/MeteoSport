@@ -36,10 +36,6 @@ const MENTION_TEXTE_AUTO = "texte rédigé automatiquement";
 /** Mention obligatoire cas limite 5. */
 const MENTION_INDICATIF = "indicatif, sentier non calibré";
 
-type ResultatControle =
-  | { readonly conforme: true }
-  | { readonly conforme: false; readonly motif: string };
-
 type ResultatExplication = {
   readonly texte: string;
   readonly estGenereParIA: boolean;
@@ -68,7 +64,7 @@ const FAITS: FaitsExplication = gelerProfond({
   sentier: "S1",
   mentionNonCalibre: true,
   eauLitres: 3.0,
-}) as FaitsExplication;
+});
 
 /** Données — référentiel de noms (exclut « Zone Fantôme »). */
 const NOMS_REFERENTIEL = Object.freeze(["Zone A", "S1"]);
@@ -100,8 +96,8 @@ function texteTypeExact(): string {
 /** Client IA factice : renvoie un texte candidat sans HTTP (hors portée msw). */
 function creerClientIaFactice(texteCandidat: string): ClientIaLocale {
   return {
-    reformuler: async () => texteCandidat,
-  } as ClientIaLocale;
+    reformuler: () => Promise.resolve(texteCandidat),
+  };
 }
 
 async function expliquerAvecCandidat(
@@ -113,7 +109,7 @@ async function expliquerAvecCandidat(
     delaiAttenteMs: 4000,
     nomsReferentiel: NOMS_REFERENTIEL,
   });
-  return (await service.expliquer(FAITS)) as ResultatExplication;
+  return await service.expliquer(FAITS);
 }
 
 describe("CASE-CALC-31 — contrôleur de fidélité et repli texte type", () => {
@@ -126,11 +122,7 @@ describe("CASE-CALC-31 — contrôleur de fidélité et repli texte type", () =>
     const attenduTexteType = texteTypeExact();
 
     // --- T1 : fidèle → conforme + mention « texte rédigé automatiquement » ---
-    const controleT1 = controler(
-      TEXTE_T1,
-      FAITS,
-      NOMS_REFERENTIEL,
-    ) as ResultatControle;
+    const controleT1 = controler(TEXTE_T1, FAITS, NOMS_REFERENTIEL);
     expect(controleT1.conforme, "T1 conforme").toBe(true);
 
     const sortieT1 = await expliquerAvecCandidat(TEXTE_T1);
@@ -147,11 +139,7 @@ describe("CASE-CALC-31 — contrôleur de fidélité et repli texte type", () =>
     ).toBe(true);
 
     // --- T2 : verdict contredit → rejet + repli texte type ---
-    const controleT2 = controler(
-      TEXTE_T2,
-      FAITS,
-      NOMS_REFERENTIEL,
-    ) as ResultatControle;
+    const controleT2 = controler(TEXTE_T2, FAITS, NOMS_REFERENTIEL);
     expect(controleT2.conforme, "T2 conforme").toBe(false);
     expect(
       !controleT2.conforme && controleT2.motif,
@@ -163,11 +151,7 @@ describe("CASE-CALC-31 — contrôleur de fidélité et repli texte type", () =>
     expect(sortieT2.texte, "T2 repli texte type exact").toBe(attenduTexteType);
 
     // --- T3 : omission → fait manquant + repli ---
-    const controleT3 = controler(
-      TEXTE_T3,
-      FAITS,
-      NOMS_REFERENTIEL,
-    ) as ResultatControle;
+    const controleT3 = controler(TEXTE_T3, FAITS, NOMS_REFERENTIEL);
     expect(controleT3.conforme, "T3 conforme").toBe(false);
     expect(
       !controleT3.conforme && controleT3.motif,
@@ -179,11 +163,7 @@ describe("CASE-CALC-31 — contrôleur de fidélité et repli texte type", () =>
     expect(sortieT3.texte, "T3 repli texte type exact").toBe(attenduTexteType);
 
     // --- T4 : invention → donnée non étayée + repli ---
-    const controleT4 = controler(
-      TEXTE_T4,
-      FAITS,
-      NOMS_REFERENTIEL,
-    ) as ResultatControle;
+    const controleT4 = controler(TEXTE_T4, FAITS, NOMS_REFERENTIEL);
     expect(controleT4.conforme, "T4 conforme").toBe(false);
     expect(
       !controleT4.conforme && controleT4.motif,

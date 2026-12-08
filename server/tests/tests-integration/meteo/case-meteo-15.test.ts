@@ -33,6 +33,8 @@ import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -132,13 +134,6 @@ const CONSULTATIONS: readonly Consultation[] = Object.freeze([
   }),
 ]);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -158,11 +153,7 @@ type SourceSimulee = SourceExterne & {
   payload: unknown;
   dateMaj: string;
   dateReception: string;
-  repondre: (
-    payload: unknown,
-    dateMaj: string,
-    dateReception: string,
-  ) => void;
+  repondre: (payload: unknown, dateMaj: string, dateReception: string) => void;
   etreEnPanne: () => void;
   atteindreQuota: () => void;
 };
@@ -248,7 +239,7 @@ function decoupageZ1(): FeatureCollection {
               [55.4, -21.1],
             ],
           ],
-        }) as PolygoneGeoJson,
+        }) as unknown as PolygoneGeoJson,
       }),
     ],
   });
@@ -272,28 +263,28 @@ function creerLecteur(fichier: FeatureCollection): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async (chemin: string) => {
+    lireFichierTexte: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return JSON.stringify(fichier);
+        return Promise.resolve(JSON.stringify(fichier));
       }
-      return "{}";
+      return Promise.resolve("{}");
     },
-    lireFichierJson: async (chemin: string) => {
+    lireFichierJson: (chemin: string) => {
       if (
         chemin.includes("weather") ||
         chemin.includes("zones") ||
         chemin.includes("geojson")
       ) {
-        return structuredClone(fichier);
+        return Promise.resolve(structuredClone(fichier));
       }
-      return {};
+      return Promise.resolve({});
     },
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 function creerSourceSimulee(): SourceSimulee {
@@ -314,25 +305,29 @@ function creerSourceSimulee(): SourceSimulee {
     atteindreQuota() {
       /* no-op */
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       const payload = source.payload as Record<string, unknown> | null;
       const parZone =
         payload && typeof payload === "object" ? payload[zoneId] : undefined;
       if (parZone === undefined || parZone === null) {
-        throw Object.assign(new Error(`zone inconnue ${zoneId}`), {
-          code: "ZONE_INCONNUE",
-        });
+        return Promise.reject(
+          Object.assign(new Error(`zone inconnue ${zoneId}`), {
+            code: "ZONE_INCONNUE",
+          }),
+        );
       }
-      return Object.freeze({
-        dateMiseAJour: source.dateMaj,
-        dateReception: source.dateReception,
-        natureDate: "producteur",
-        donnees: Object.freeze({
-          zoneId,
-          previsionsHoraires: parZone,
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: source.dateMaj,
+          dateReception: source.dateReception,
+          natureDate: "producteur",
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: parZone,
+          }),
         }),
-      });
+      );
     },
   };
   return source;
@@ -346,6 +341,7 @@ async function demarrerApplication(): Promise<ContexteApp> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: lecteur,
+    decoupageMeteo: decoupageZ1(),
     registreSources: [source],
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
@@ -356,7 +352,7 @@ async function demarrerApplication(): Promise<ContexteApp> {
         typesDonnees: Object.freeze(["previsions"]),
       }),
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -364,7 +360,9 @@ async function demarrerApplication(): Promise<ContexteApp> {
 
   await reinitialiserBaseTest(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -461,7 +459,7 @@ function listeJours(corps: unknown): unknown[] {
 
 function dateJour(jour: unknown): string {
   const o = commeObjet(jour);
-  if (!o) return String(jour ?? "");
+  if (!o) return enTexte(jour ?? "");
   const d = o.date ?? o.jour ?? o.dateLocale ?? o.jourLocal;
   return typeof d === "string" ? d.slice(0, 10) : "";
 }
@@ -469,8 +467,7 @@ function dateJour(jour: unknown): string {
 function heuresDuJour(jour: unknown): unknown[] {
   const o = commeObjet(jour);
   if (!o) return [];
-  const heures =
-    o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
+  const heures = o.heures ?? o.previsionsHoraires ?? o.vueHoraire ?? o.creneaux;
   return Array.isArray(heures) ? heures : [];
 }
 
@@ -542,9 +539,7 @@ function temperatureRepresentative(jour: unknown): number | "indisponible" {
     // Jour présent mais toutes heures indisponibles.
     const syn = syntheseDuJour(jour);
     const tMin =
-      syn?.temperatureMinC ??
-      syn?.temperatureMinimale ??
-      syn?.tempMinC;
+      syn?.temperatureMinC ?? syn?.temperatureMinimale ?? syn?.tempMinC;
     if (estIndisponible(tMin) || syn === null) {
       return "indisponible";
     }
@@ -554,30 +549,33 @@ function temperatureRepresentative(jour: unknown): number | "indisponible" {
   return temperature;
 }
 
-function texteSerialise(valeur: unknown): string {
-  try {
-    return JSON.stringify(valeur);
-  } catch {
-    return String(valeur);
-  }
+/** Jour de La Réunion (UTC+4) d'un instant ISO, quel que soit son décalage. */
+function jourReunion(iso: string): string {
+  return new Date(Date.parse(iso) + 4 * 3_600_000).toISOString().slice(0, 10);
 }
 
+/**
+ * Une heure de prévision du 15/01 (heure de La Réunion) est-elle renvoyée ?
+ * Seuls les jours et les heures de prévision comptent : la date de mise à
+ * jour de la première prévision (15/01 à 23h00) reste une date du 15/01.
+ */
 function contientHeure15Janvier(corps: unknown): boolean {
-  const texte = texteSerialise(corps);
-  if (texte.includes("2027-01-15T") || texte.includes("2027-01-15 ")) {
-    return true;
-  }
   for (const jour of listeJours(corps)) {
     if (dateJour(jour) === "2027-01-15") {
       return true;
+    }
+    for (const heure of heuresDuJour(jour)) {
+      const o = heure as Record<string, unknown>;
+      const debut = o.debutIso ?? o.debut ?? o.heure;
+      if (typeof debut === "string" && jourReunion(debut) === "2027-01-15") {
+        return true;
+      }
     }
   }
   return false;
 }
 
-async function consulterZ1(
-  client: ClientTest,
-): Promise<unknown> {
+async function consulterZ1(client: ClientTest): Promise<unknown> {
   const { statut, corps } = await lireJson(
     client,
     `/api/meteo/zones/${ID_ZONE}/previsions`,
@@ -586,10 +584,7 @@ async function consulterZ1(
   return corps;
 }
 
-function assertConsultation(
-  corps: unknown,
-  consultation: Consultation,
-): void {
+function assertConsultation(corps: unknown, consultation: Consultation): void {
   const jours = listeJours(corps);
   expect(jours, `3 jours @ ${consultation.instant}`).toHaveLength(3);
 
@@ -598,7 +593,7 @@ function assertConsultation(
 
   for (let i = 0; i < consultation.jours.length; i += 1) {
     const attendu = consultation.jours[i]!;
-    const obtenu = temperatureRepresentative(jours[i]!);
+    const obtenu = temperatureRepresentative(jours[i]);
     if (attendu.temperatureC === "indisponible") {
       expect(obtenu, `${attendu.date} indisponible`).toBe("indisponible");
       // Pas de répétition des 27 °C du 17/01 sur le 18/01.
@@ -635,9 +630,10 @@ function assertConsultation(
       ).toBe(true);
       expect(temp === 27 || temp === 26 || temp === 25).toBe(false);
     }
-    expect(estPartielle(syntheseDuJour(jour18)), "synthèse 18/01 partielle").toBe(
-      true,
-    );
+    expect(
+      estPartielle(syntheseDuJour(jour18)),
+      "synthèse 18/01 partielle",
+    ).toBe(true);
   }
 }
 

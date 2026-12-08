@@ -36,6 +36,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  CONTRAINTE_DENIVELE_ACCEPTE,
   ETAT_SENTIER_FERME,
   ETAT_SENTIER_OUVERT,
   TYPE_PARCOURS_PROCHE,
@@ -45,6 +46,10 @@ import {
 
 import { TrailResultPage } from "../../../src/pages/trail-result-page.js";
 import { trailSearchStore } from "../../../src/stores/trail-search.store.js";
+import {
+  creerReponseItineraire,
+  creerTrajet,
+} from "../../helpers/itineraire.fixture.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const CHEMIN_RECHERCHE = "/api/trail/recherche";
@@ -60,15 +65,10 @@ const ID_S2 = "S2";
 const ID_S4 = "S4";
 const ID_S8 = "S8";
 const ID_S9 = "S9";
-const NOM_ROCHE = "Roche Écrite";
 
 type ControleFetch = {
   mode: "choisi_conseille" | "bloque_proche" | "sans_alerte";
 };
-
-function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
-}
 
 function urlDepuisEntree(entree: RequestInfo | URL): string {
   if (typeof entree === "string") return entree;
@@ -83,190 +83,114 @@ function reponseJson(corps: unknown, statut = 200): Response {
   });
 }
 
-function alerteAdmin(
-  libelle: string,
-  sentierId: string,
-): Record<string, unknown> {
-  return gelerProfond({
-    type: "alerte_administrateur",
-    source: "administrateur",
-    code: "ALERTE_ADMIN",
-    libelle,
-    message: libelle,
-    sentierId,
-  });
-}
-
-function alerteFermeture(sentierId: string): Record<string, unknown> {
-  return gelerProfond({
-    type: "fermeture",
-    code: "SENTIER_FERME",
-    message: "Sentier fermé",
-    sentierId,
-  });
-}
-
-function passage(
-  sentierId: string,
-  etat: string,
-  etatAffiche: string,
-  alertesAdmin: readonly Record<string, unknown>[],
-  extras: readonly Record<string, unknown>[] = [],
-): Record<string, unknown> {
-  return gelerProfond({
-    sentierId,
-    nom: sentierId,
-    etat,
-    etatAffiche,
-    desactive: etat === ETAT_SENTIER_FERME,
-    alertesAdministrateur: alertesAdmin,
-    alertesAdmin,
-    alertes: gelerProfond([...alertesAdmin, ...extras]),
-  });
-}
-
 /** Première réponse : trajet choisi S1/S2 + conseillé Roche Écrite S4. */
 function corpsChoisiEtConseille(): unknown {
-  return gelerProfond({
-    trajetChoisi: gelerProfond({
-      id: "trajet-choisi-1",
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
       type: TYPE_TRAJET_CHOISI,
-      passages: gelerProfond([
-        passage(ID_S1, ETAT_SENTIER_OUVERT, "ouvert", [
-          alerteAdmin(ALERTE_TRAVAUX, ID_S1),
-          alerteAdmin(ALERTE_CHUTE, ID_S1),
-        ]),
-        passage(
-          ID_S2,
-          ETAT_SENTIER_FERME,
-          "fermé",
-          [],
-          [alerteFermeture(ID_S2)],
-        ),
-      ]),
-      etatsSentiers: gelerProfond([
-        passage(ID_S1, ETAT_SENTIER_OUVERT, "ouvert", [
-          alerteAdmin(ALERTE_TRAVAUX, ID_S1),
-          alerteAdmin(ALERTE_CHUTE, ID_S1),
-        ]),
-        passage(
-          ID_S2,
-          ETAT_SENTIER_FERME,
-          "fermé",
-          [],
-          [alerteFermeture(ID_S2)],
-        ),
-      ]),
+      sentiers: [
+        {
+          id: ID_S1,
+          estPilote: true,
+          etat: ETAT_SENTIER_OUVERT,
+          libelleEtat: "ouvert",
+          alertes: [ALERTE_TRAVAUX, ALERTE_CHUTE],
+        },
+        {
+          id: ID_S2,
+          estPilote: true,
+          etat: ETAT_SENTIER_FERME,
+          libelleEtat: "fermé",
+          alerteEtat: "Sentier fermé",
+        },
+      ],
     }),
-    trajetConseille: gelerProfond({
-      id: "roche-ecrite",
-      nom: NOM_ROCHE,
+    trajetConseille: creerTrajet({
       type: TYPE_TRAJET_CONSEILLE,
-      passages: gelerProfond([
-        passage(ID_S4, ETAT_SENTIER_OUVERT, "ouvert", [
-          alerteAdmin(ALERTE_EBOULEMENT, ID_S4),
-        ]),
-      ]),
-      etatsSentiers: gelerProfond([
-        passage(ID_S4, ETAT_SENTIER_OUVERT, "ouvert", [
-          alerteAdmin(ALERTE_EBOULEMENT, ID_S4),
-        ]),
-      ]),
+      sentiers: [
+        {
+          id: ID_S4,
+          estPilote: true,
+          etat: ETAT_SENTIER_OUVERT,
+          libelleEtat: "ouvert",
+          alertes: [ALERTE_EBOULEMENT],
+        },
+      ],
     }),
-    parcoursProche: null,
-    contraintes: gelerProfond([]),
   });
 }
 
 /** Détail trajet conseillé (éventuel second appel). */
 function corpsDetailConseille(): unknown {
-  const base = corpsChoisiEtConseille() as {
-    trajetConseille: Record<string, unknown>;
-  };
-  return gelerProfond({
-    ...base.trajetConseille,
-    detail: true,
+  return corpsChoisiEtConseille();
+}
+
+/** Parcours S8 avec l'alerte « arbre tombé ». */
+function trajetS8(
+  type: typeof TYPE_PARCOURS_PROCHE | typeof TYPE_TRAJET_CHOISI,
+) {
+  return creerTrajet({
+    type,
+    sentiers: [
+      {
+        id: ID_S8,
+        etat: ETAT_SENTIER_OUVERT,
+        libelleEtat: "ouvert",
+        alertes: [ALERTE_ARBRE],
+      },
+    ],
   });
 }
 
 /** Recherche bloquée + parcours proche S8. */
 function corpsBloqueProche(): unknown {
-  return gelerProfond({
-    trajetChoisi: null,
-    contraintes: gelerProfond([
-      gelerProfond({ code: "DENIVELE_ACCEPTE", message: "Dénivelé insuffisant" }),
-    ]),
-    parcoursProche: gelerProfond({
-      id: "proche-s8",
-      type: TYPE_PARCOURS_PROCHE,
-      passages: gelerProfond([
-        passage(ID_S8, ETAT_SENTIER_OUVERT, "ouvert", [
-          alerteAdmin(ALERTE_ARBRE, ID_S8),
-        ]),
-      ]),
-      etatsSentiers: gelerProfond([
-        passage(ID_S8, ETAT_SENTIER_OUVERT, "ouvert", [
-          alerteAdmin(ALERTE_ARBRE, ID_S8),
-        ]),
-      ]),
-    }),
-    trajetConseille: null,
+  return creerReponseItineraire({
+    contraintes: [
+      {
+        code: CONTRAINTE_DENIVELE_ACCEPTE,
+        message: "Le dénivelé accepté est insuffisant pour relier ces points.",
+        valeurNecessaire: null,
+      },
+    ],
+    parcoursProche: trajetS8(TYPE_PARCOURS_PROCHE),
   });
 }
 
 /** Après « Voir ce parcours » — S8 devient trajet choisi. */
 function corpsParcoursProcheCommeChoisi(): unknown {
-  const proche = (corpsBloqueProche() as { parcoursProche: Record<string, unknown> })
-    .parcoursProche;
-  return gelerProfond({
-    trajetChoisi: gelerProfond({
-      ...proche,
-      id: "trajet-choisi-s8",
-      type: TYPE_TRAJET_CHOISI,
-    }),
-    parcoursProche: null,
-    contraintes: gelerProfond([]),
-    trajetConseille: null,
-  });
+  return creerReponseItineraire({ trajetChoisi: trajetS8(TYPE_TRAJET_CHOISI) });
 }
 
 /** Trajet choisi S9 sans alerte admin. */
 function corpsSansAlerte(): unknown {
-  return gelerProfond({
-    trajetChoisi: gelerProfond({
-      id: "trajet-choisi-s9",
+  return creerReponseItineraire({
+    trajetChoisi: creerTrajet({
       type: TYPE_TRAJET_CHOISI,
-      passages: gelerProfond([
-        passage(ID_S9, ETAT_SENTIER_OUVERT, "ouvert", []),
-      ]),
-      etatsSentiers: gelerProfond([
-        passage(ID_S9, ETAT_SENTIER_OUVERT, "ouvert", []),
-      ]),
+      sentiers: [
+        { id: ID_S9, etat: ETAT_SENTIER_OUVERT, libelleEtat: "ouvert" },
+      ],
     }),
-    trajetConseille: null,
-    parcoursProche: null,
-    contraintes: gelerProfond([]),
   });
 }
 
 function installerFetch(ctrl: ControleFetch): void {
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (entree: RequestInfo | URL) => {
+    vi.fn((entree: RequestInfo | URL) => {
       const url = urlDepuisEntree(entree);
       if (url.includes(CHEMIN_CONSEILLE)) {
-        return reponseJson(corpsDetailConseille(), 200);
+        return Promise.resolve(reponseJson(corpsDetailConseille(), 200));
       }
       if (url.includes(CHEMIN_RECHERCHE)) {
         if (ctrl.mode === "bloque_proche") {
-          return reponseJson(corpsBloqueProche(), 200);
+          return Promise.resolve(reponseJson(corpsBloqueProche(), 200));
         }
         if (ctrl.mode === "sans_alerte") {
-          return reponseJson(corpsSansAlerte(), 200);
+          return Promise.resolve(reponseJson(corpsSansAlerte(), 200));
         }
-        return reponseJson(corpsChoisiEtConseille(), 200);
+        return Promise.resolve(reponseJson(corpsChoisiEtConseille(), 200));
       }
-      return reponseJson({ ok: true }, 200);
+      return Promise.resolve(reponseJson({ ok: true }, 200));
     }),
   );
 }
@@ -279,28 +203,11 @@ function appliquerResultat(corps: unknown): void {
 
 function monterEcran(corps: unknown): void {
   appliquerResultat(corps);
-  render(
-    <TrailResultPage
-      resultat={corps as never}
-      reponse={corps as never}
-      trajetChoisi={
-        (corps as { trajetChoisi?: unknown }).trajetChoisi as never
-      }
-      trajetConseille={
-        (corps as { trajetConseille?: unknown }).trajetConseille as never
-      }
-      parcoursProche={
-        (corps as { parcoursProche?: unknown }).parcoursProche as never
-      }
-    />,
-  );
+  render(<TrailResultPage resultat={corps as never} />);
 }
 
 function sansAccents(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function zoneSentier(sentierId: string): HTMLElement {
@@ -365,7 +272,9 @@ async function ouvrirTrajetConseille(
   expect(action, "action pour ouvrir le trajet conseillé").toBeTruthy();
   await user.click(action!);
   await waitFor(() => {
-    expect(screen.getByText(new RegExp(ID_S4, "i"))).toBeTruthy();
+    expect(
+      screen.queryAllByText(new RegExp(ID_S4, "i")).length,
+    ).toBeGreaterThan(0);
   });
 }
 
@@ -384,7 +293,9 @@ async function voirParcoursProche(
   await user.click(action!);
   appliquerResultat(corpsParcoursProcheCommeChoisi());
   await waitFor(() => {
-    expect(screen.getByText(new RegExp(ID_S8, "i"))).toBeTruthy();
+    expect(
+      screen.queryAllByText(new RegExp(ID_S8, "i")).length,
+    ).toBeGreaterThan(0);
   });
 }
 

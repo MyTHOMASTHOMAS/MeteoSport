@@ -38,10 +38,16 @@ import {
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { LecteurDonneesDemarrage } from "../../../src/types/file-store.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import type { TypeDonneeSource } from "../../../src/types/weather-source.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -73,9 +79,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -130,13 +137,10 @@ const COMPTE = Object.freeze({
 });
 
 type ClientTest = ReturnType<typeof creerClientTest>;
-type AccesBdd = {
-  query: (sql: string, params?: unknown[]) => Promise<unknown>;
-};
 type HorlogeTest = Horloge & { fixer: (iso: string) => void };
 type SourceSimulee = SourceExterne & {
   id: string;
-  typeDonnee: string;
+  typeDonnee: TypeDonneeSource;
   mode: "repondre" | "panne" | "arretee";
   payloads: Map<string, { payload: unknown; maj: string; rec: string }>;
   payloadDefaut: unknown;
@@ -149,7 +153,6 @@ type SourceSimulee = SourceExterne & {
     maj: string,
     rec: string,
   ) => void;
-  collecter: (secteur: Record<string, unknown>) => Promise<unknown>;
 };
 
 type Contexte = {
@@ -175,7 +178,7 @@ type SnapshotMetier = {
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 function iso(h: number, m = 0): string {
@@ -217,7 +220,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_Z_S2,
           nom: ID_Z_S2,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON_A - 0.05, LON_B + 0.02),
       },
@@ -227,7 +230,7 @@ function decoupage() {
         properties: Object.freeze({
           identifiant: ID_Z_RE,
           nom: ID_Z_RE,
-          type: "secteur",
+          type: "secteur_altitude",
         }),
         geometry: polygone(LON_RE_A - 0.02, LON_PN_B + 0.05),
       },
@@ -254,10 +257,10 @@ function creerLecteur(): LecteurDonneesDemarrage {
   });
   return {
     lireEnvironnementBrut: () => ({ ...env }),
-    lireFichierTexte: async () => JSON.stringify(fichier),
-    lireFichierJson: async () => structuredClone(fichier),
-    ecrireRapport: async () => undefined,
-  } as LecteurDonneesDemarrage;
+    lireFichierTexte: () => Promise.resolve(JSON.stringify(fichier)),
+    lireFichierJson: () => Promise.resolve(structuredClone(fichier)),
+    ecrireRapport: () => Promise.resolve(undefined),
+  };
 }
 
 /**
@@ -277,6 +280,8 @@ function payloadPrevisions(zoneId: string): unknown {
         pluieMmH: pluie,
         precipitationMmH: pluie,
         temperatureC: 22,
+        ventKmh: 5,
+        rafalesKmh: 10,
         zoneId,
       }),
     );
@@ -284,7 +289,7 @@ function payloadPrevisions(zoneId: string): unknown {
   return gelerProfond({ zoneId, previsionsHoraires: heures });
 }
 
-function creerSource(id: string, typeDonnee: string): SourceSimulee {
+function creerSource(id: string, typeDonnee: TypeDonneeSource): SourceSimulee {
   const source: SourceSimulee = {
     id,
     typeDonnee,
@@ -302,7 +307,10 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
     repondreSecteur(secteurId, payload, maj, rec) {
       source.payloads.set(secteurId, Object.freeze({ payload, maj, rec }));
     },
-    async collecter(secteur: Record<string, unknown>) {
+    collecter(
+      secteur: SecteurCollecte &
+        Partial<Record<"zoneId" | "spotId" | "sentierId", string>>,
+    ) {
       const sid = String(
         secteur.zoneId ??
           secteur.sentierId ??
@@ -312,19 +320,23 @@ function creerSource(id: string, typeDonnee: string): SourceSimulee {
       );
       const cible = sid ? source.payloads.get(sid) : undefined;
       if (cible) {
-        return gelerProfond({
-          payload: cible.payload,
-          dateMiseAJour: cible.maj,
-          dateReception: cible.rec,
-          natureDate: "producteur",
-        });
+        return Promise.resolve(
+          gelerProfond({
+            donnees: cible.payload,
+            dateMiseAJour: cible.maj,
+            dateReception: cible.rec,
+            natureDate: "producteur",
+          }),
+        );
       }
-      return gelerProfond({
-        payload: source.payloadDefaut,
-        dateMiseAJour: source.majDefaut,
-        dateReception: source.recDefaut,
-        natureDate: "producteur",
-      });
+      return Promise.resolve(
+        gelerProfond({
+          donnees: source.payloadDefaut,
+          dateMiseAJour: source.majDefaut,
+          dateReception: source.recDefaut,
+          natureDate: "producteur",
+        }),
+      );
     },
   };
   return source;
@@ -426,17 +438,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
        ($3, $8), ($4, $8),
        ($5, $9), ($6, $9)
      ON CONFLICT (jonction_id, sentier_id) DO NOTHING`,
-    [
-      ID_A,
-      ID_B,
-      ID_RE_A,
-      ID_RE_B,
-      ID_PN_A,
-      ID_PN_B,
-      ID_S2,
-      ID_S4,
-      ID_S5,
-    ],
+    [ID_A, ID_B, ID_RE_A, ID_RE_B, ID_PN_A, ID_PN_B, ID_S2, ID_S4, ID_S5],
   );
 
   await accesBdd.query(
@@ -455,14 +457,7 @@ async function preparerReferentiel(accesBdd: AccesBdd): Promise<void> {
     `INSERT INTO parcours_sentier (parcours_id, ordre, sentier_id)
      VALUES ($1, 1, $2), ($3, 1, $4), ($5, 1, $6)
      ON CONFLICT (parcours_id, ordre) DO NOTHING`,
-    [
-      ID_PARCOURS_LPM,
-      ID_S2,
-      ID_PARCOURS_RE,
-      ID_S4,
-      ID_PARCOURS_PN,
-      ID_S5,
-    ],
+    [ID_PARCOURS_LPM, ID_S2, ID_PARCOURS_RE, ID_S4, ID_PARCOURS_PN, ID_S5],
   );
 
   // Règle « pluie forte » sur S2 — Données CASE
@@ -498,6 +493,7 @@ async function demarrerContexte(): Promise<Contexte> {
   const dependances = creerDependancesTest({
     horloge,
     lecteurDonnees: creerLecteur(),
+    decoupageMeteo: decoupage(),
     registreSources: [sourcePrevisions, sourceEtat],
     ordreCollecte: [sourcePrevisions.id, sourceEtat.id],
     cacheExterneVide: true,
@@ -521,7 +517,7 @@ async function demarrerContexte(): Promise<Contexte> {
         typesDonnees: ["etat_sentiers"],
       },
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -530,7 +526,20 @@ async function demarrerContexte(): Promise<Contexte> {
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerReferentiel(dependances.accesBdd);
 
-  const application = creerApplication(dependances);
+  const finHistMs = new Date(`${JOUR}T06:00:00.000${FUSEAU}`).getTime();
+  for (let k = 1; k <= 48; k += 1) {
+    const creneauIso = new Date(finHistMs - k * 3_600_000).toISOString();
+    await dependances.accesBdd.query(
+      `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+       VALUES ($1, $2::timestamptz, 0, 'open-meteo-forecast', $3::timestamptz)
+       ON CONFLICT (zone_id, creneau) DO NOTHING`,
+      [ID_Z_S2, creneauIso, RECEPTION_ISO],
+    );
+  }
+
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((r) => {
     serveur.listen(0, "127.0.0.1", () => r());
@@ -696,10 +705,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function idsSentiersDuCorps(corps: unknown): string[] {
@@ -721,16 +727,18 @@ function idsSentiersDuCorps(corps: unknown): string[] {
     }
     const o = n as Record<string, unknown>;
     const sid = o.sentierId ?? o.sentier ?? o.idSentier;
-    if (typeof sid === "string" && /^S\d+$/.test(sid)) ids.push(sid);
+    if (
+      typeof sid === "string" &&
+      /^(S\d+|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.test(sid)
+    )
+      ids.push(sid);
     for (const v of Object.values(o)) visiter(v, profondeur + 1);
   };
   visiter(corps, 0);
   return [...new Set(ids)];
 }
 
-function extraireTrajetChoisi(
-  corps: unknown,
-): Record<string, unknown> {
+function extraireTrajetChoisi(corps: unknown): Record<string, unknown> {
   const o = corps as Record<string, unknown>;
   const c =
     o.trajetChoisi ??
@@ -758,26 +766,34 @@ function infoSentier(
   trajet: Record<string, unknown>,
   sentierId: string,
 ): Record<string, unknown> | null {
+  const fusion: Record<string, unknown> = {};
+  let trouve = false;
   const listes = [
-    trajet.passages,
-    trajet.troncons,
-    trajet.sentiers,
     trajet.etatsSentiers,
+    trajet.troncons,
+    trajet.passages,
+    trajet.sentiers,
   ];
   for (const liste of listes) {
     if (!Array.isArray(liste)) continue;
     for (const item of liste) {
       if (item == null || typeof item !== "object") continue;
       const o = item as Record<string, unknown>;
-      const id = String(o.sentierId ?? o.sentier ?? o.id ?? "");
-      if (id === sentierId) return o;
+      const id = enTexte(o.sentierId ?? o.sentier ?? o.id ?? "");
+      if (id === sentierId) {
+        Object.assign(fusion, o);
+        trouve = true;
+      }
     }
   }
-  return null;
+  return trouve ? fusion : null;
 }
 
 function normaliserEtat(valeur: unknown): string {
-  const t = normaliser(String(valeur ?? ""));
+  if (valeur !== null && typeof valeur === "object" && "etat" in valeur) {
+    return normaliserEtat((valeur as Record<string, unknown>).etat);
+  }
+  const t = normaliser(enTexte(valeur ?? ""));
   if (t.includes("desactiv") || t.includes("regle")) return "desactive";
   if (t.includes("ferm")) return "ferme";
   if (t.includes("ouvert")) return "ouvert";
@@ -789,12 +805,16 @@ function normaliserEtat(valeur: unknown): string {
 
 function lireVerdict(corps: unknown, trajet: Record<string, unknown>): string {
   const o = corps as Record<string, unknown>;
-  const v =
+  const brut =
     trajet.verdict ??
     (trajet.resultats as Record<string, unknown> | undefined)?.verdict ??
     (o.resultats as Record<string, unknown> | undefined)?.verdict ??
     o.verdict;
-  return normaliser(String(v ?? ""));
+  const v =
+    brut !== null && typeof brut === "object" && "valeur" in brut
+      ? (brut as Record<string, unknown>).valeur
+      : brut;
+  return normaliser(enTexte(v ?? ""));
 }
 
 function estRocheEcrite(conseille: Record<string, unknown>): boolean {
@@ -813,10 +833,13 @@ function pluieDuPassage(
   corps: unknown,
 ): number | null {
   const candidats = [
+    info.pluieMm,
     info.pluieMmH,
     info.pluiePassage,
     info.precipitationMmH,
+    (info.meteo as Record<string, unknown> | undefined)?.pluieMm,
     (info.meteo as Record<string, unknown> | undefined)?.pluieMmH,
+    (info.meteoAuPassage as Record<string, unknown> | undefined)?.pluieMm,
     (info.meteoAuPassage as Record<string, unknown> | undefined)?.pluieMmH,
   ];
   for (const c of candidats) {
@@ -828,41 +851,61 @@ function pluieDuPassage(
   return null;
 }
 
-function heuresPassage(
-  info: Record<string, unknown>,
-): { debut: string | null; fin: string | null } {
-  return {
-    debut: info.debut != null ? String(info.debut) : info.heureDebut != null
-      ? String(info.heureDebut)
-      : null,
-    fin: info.fin != null ? String(info.fin) : info.heureFin != null
-      ? String(info.heureFin)
-      : null,
-  };
+function heuresPassage(info: Record<string, unknown>): {
+  debut: string | null;
+  fin: string | null;
+} {
+  const debut =
+    info.debut != null
+      ? enTexte(info.debut)
+      : info.heureDebut != null
+        ? enTexte(info.heureDebut)
+        : info.heurePassage != null
+          ? enTexte(info.heurePassage)
+          : null;
+  let fin =
+    info.fin != null
+      ? enTexte(info.fin)
+      : info.heureFin != null
+        ? enTexte(info.heureFin)
+        : null;
+  if (
+    fin === null &&
+    debut !== null &&
+    typeof info.dureeMinutes === "number" &&
+    Number.isFinite(info.dureeMinutes)
+  ) {
+    const ms = Date.parse(debut) + info.dureeMinutes * 60_000 + 4 * 3_600_000;
+    if (Number.isFinite(ms)) {
+      fin = new Date(ms).toISOString().replace(/Z$/, "+04:00");
+    }
+  }
+  return { debut, fin };
 }
 
 function contientHeure(texte: string, h: number): boolean {
   const t = normaliser(texte);
   const hh = String(h).padStart(2, "0");
   return (
-    t.includes(`${hh}:00`) ||
-    t.includes(`${hh}h00`) ||
-    t.includes(`t${hh}:00`)
+    t.includes(`${hh}:00`) || t.includes(`${hh}h00`) || t.includes(`t${hh}:00`)
   );
 }
 
 function aVestePluie(corps: unknown): boolean {
   const o = corps as Record<string, unknown>;
+  const choisi = o.trajetChoisi as Record<string, unknown> | undefined;
   const sources = [
     o.equipement,
     o.equipements,
     (o.resultats as Record<string, unknown> | undefined)?.equipement,
-    (o.trajetChoisi as Record<string, unknown> | undefined)?.equipement,
+    choisi?.equipement,
+    (choisi?.resultats as Record<string, unknown> | undefined)?.equipement,
   ];
   const texte = normaliser(sources.map((s) => texteAgrege(s)).join(" "));
   return (
-    texte.includes("veste") && texte.includes("pluie")
-  ) || texte.includes(normaliser(LIBELLE_VESTE));
+    (texte.includes("veste") && texte.includes("pluie")) ||
+    texte.includes(normaliser(LIBELLE_VESTE))
+  );
 }
 
 function explicationMentionnePluieForte(corps: unknown): boolean {
@@ -883,25 +926,6 @@ function explicationMentionnePluieForte(corps: unknown): boolean {
   return (
     texte.includes(normaliser(NOM_REGLE)) ||
     (texte.includes("pluie") && texte.includes("forte") && texte.includes("s2"))
-  );
-}
-
-function explicationAucunProbleme(corps: unknown): boolean {
-  const o = corps as Record<string, unknown>;
-  const texte = normaliser(
-    texteAgrege(o.explication) +
-      " " +
-      texteAgrege(
-        (o.resultats as Record<string, unknown> | undefined)?.explication,
-      ),
-  );
-  if (texte.includes(normaliser(NOM_REGLE))) return false;
-  return (
-    texte.length === 0 ||
-    texte.includes("aucun probleme") ||
-    texte.includes("favorable") ||
-    texte.includes("pas de probleme") ||
-    !texte.includes("pluie forte")
   );
 }
 
@@ -981,7 +1005,10 @@ async function rechercherComplet(
   expect(infoS2, "S2 dans le trajet choisi").toBeTruthy();
   const heures = heuresPassage(infoS2!);
   const etat = normaliserEtat(
-    infoS2!.etat ?? infoS2!.etatSentier ?? infoS2!.etatAffiche ?? infoS2!.statut,
+    infoS2!.etat ??
+      infoS2!.etatSentier ??
+      infoS2!.etatAffiche ??
+      infoS2!.statut,
   );
   const verdict = lireVerdict(corps, choisi);
   const pluie = pluieDuPassage(infoS2!, corps);
@@ -1014,10 +1041,9 @@ function assertSnapshot09h(
     ).toBe(true);
   }
   if (s.passageFin != null) {
-    expect(
-      contientHeure(s.passageFin, 10),
-      `${label} : fin passage 10h`,
-    ).toBe(true);
+    expect(contientHeure(s.passageFin, 10), `${label} : fin passage 10h`).toBe(
+      true,
+    );
   }
   expect(s.pluieMmH, `${label} : pluie 12 mm/h`).toBe(PLUIE_FORTE);
   expect(s.etatS2, `${label} : S2 désactivé`).toBe("desactive");
@@ -1029,7 +1055,7 @@ function assertSnapshot09h(
   expect(s.conseilleRoche, `${label} : Roche Écrite conseillée`).toBe(true);
   expect(conseille).toBeTruthy();
   // Trajet conseillé part à 09h00 (heure choisie)
-  const dep = String(
+  const dep = enTexte(
     conseille!.heureDepart ??
       conseille!.debut ??
       (conseille!.passages as Record<string, unknown>[] | undefined)?.[0]
@@ -1037,10 +1063,9 @@ function assertSnapshot09h(
       "",
   );
   if (dep.length > 0) {
-    expect(
-      contientHeure(dep, 9),
-      `${label} : conseillé départ 09h00`,
-    ).toBe(true);
+    expect(contientHeure(dep, 9), `${label} : conseillé départ 09h00`).toBe(
+      true,
+    );
   }
 }
 
@@ -1052,26 +1077,20 @@ function assertSnapshot07h(s: SnapshotMetier, label: string): void {
     ).toBe(true);
   }
   if (s.passageFin != null) {
-    expect(
-      contientHeure(s.passageFin, 8),
-      `${label} : fin passage 08h`,
-    ).toBe(true);
+    expect(contientHeure(s.passageFin, 8), `${label} : fin passage 08h`).toBe(
+      true,
+    );
   }
   expect(s.pluieMmH, `${label} : pluie 1 mm/h`).toBe(PLUIE_FAIBLE);
   expect(s.etatS2, `${label} : S2 ouvert`).toBe("ouvert");
   expect(s.verdict, `${label} : verdict favorable`).toBe(VERDICT_FAVORABLE);
-  expect(s.explicationPluieForte, `${label} : pas de pluie forte`).toBe(
-    false,
-  );
+  expect(s.explicationPluieForte, `${label} : pas de pluie forte`).toBe(false);
   expect(s.vestePluie, `${label} : pas de veste`).toBe(false);
   expect(s.conseilleRoche, `${label} : aucun conseillé`).toBe(false);
 }
 
 /** Compare snapshots métier (hors éléments techniques de réponse). */
-function snapshotsIdentiques(
-  a: SnapshotMetier,
-  b: SnapshotMetier,
-): boolean {
+function snapshotsIdentiques(a: SnapshotMetier, b: SnapshotMetier): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 

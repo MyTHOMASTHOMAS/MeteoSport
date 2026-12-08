@@ -26,6 +26,7 @@ import {
   type ContexteCalcul,
   type ResultatVerdict,
 } from "../../../src/domain/calc/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Fuseau processus attendu (ADR-011 pt 7 / Vitest). */
 const FUSEAU_PROCESSUS = "UTC";
@@ -162,7 +163,7 @@ function contexteSousCasA(): ContexteCalcul {
       grilleGenerale: GRILLE_GENERALE_VERDICT,
       verdict: GRILLE_GENERALE_VERDICT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 /** Sous-cas B : S1 fermé R-02 + même filet altitude. */
@@ -194,11 +195,11 @@ function contexteSousCasB(): ContexteCalcul {
       grilleGenerale: GRILLE_GENERALE_VERDICT,
       verdict: GRILLE_GENERALE_VERDICT,
     },
-  }) as ContexteCalcul;
+  }) as unknown as ContexteCalcul;
 }
 
 function normaliserNiveau(brut: unknown): string {
-  return String(brut ?? "")
+  return enTexte(brut ?? "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
@@ -218,7 +219,8 @@ function verdictDuResultat(resultat: ResultatVerdict): string {
   const niveau = normaliserNiveau(brut);
   if (niveau === "favorable") return VERDICT_FAVORABLE;
   if (niveau === "defavorable") return VERDICT_DEFAVORABLE;
-  if (niveau === "a_risque" || niveau.includes("risque")) return VERDICT_A_RISQUE;
+  if (niveau === "a_risque" || niveau.includes("risque"))
+    return VERDICT_A_RISQUE;
   return niveau;
 }
 
@@ -230,10 +232,14 @@ function verdictIncomplet(resultat: ResultatVerdict): boolean {
     resultat.trace?.verdictIncomplet;
   if (typeof brut === "boolean") return brut;
   const texte = JSON.stringify(resultat).toLowerCase();
-  return texte.includes("verdict incomplet") || texte.includes("verdict_incomplet");
+  return (
+    texte.includes("verdict incomplet") || texte.includes("verdict_incomplet")
+  );
 }
 
-function criteresDuResultat(resultat: ResultatVerdict): Record<string, unknown>[] {
+function criteresDuResultat(
+  resultat: ResultatVerdict,
+): Record<string, unknown>[] {
   const brut =
     resultat.criteresDeclenches ??
     resultat.criteres ??
@@ -243,7 +249,7 @@ function criteresDuResultat(resultat: ResultatVerdict): Record<string, unknown>[
     resultat.trace?.criteres;
   expect(brut, "liste des critères absente").toBeDefined();
   expect(Array.isArray(brut)).toBe(true);
-  return brut as Record<string, unknown>[];
+  return brut as unknown as Record<string, unknown>[];
 }
 
 function estNonEvaluable(critere: Record<string, unknown>): boolean {
@@ -263,7 +269,9 @@ function estNonEvaluable(critere: Record<string, unknown>): boolean {
   );
 }
 
-function criteresHorairesZoneBNonEvaluables(resultat: ResultatVerdict): boolean {
+function criteresHorairesZoneBNonEvaluables(
+  resultat: ResultatVerdict,
+): boolean {
   const criteres = criteresDuResultat(resultat);
   const surZoneBOuT2 = criteres.filter((c) => {
     const texte = JSON.stringify(c).toLowerCase();
@@ -290,8 +298,8 @@ function heurePassageT2(resultat: ResultatVerdict): unknown {
   if (Array.isArray(passages)) {
     const t2 = passages.find((p) => {
       const o = p as Record<string, unknown>;
-      const id = String(o.identifiant ?? o.troncon ?? o.id ?? "");
-      const zone = String(o.zone ?? "");
+      const id = enTexte(o.identifiant ?? o.troncon ?? o.id ?? "");
+      const zone = enTexte(o.zone ?? "");
       return id === "T2" || zone === "Zone B";
     }) as Record<string, unknown> | undefined;
     if (t2) {
@@ -301,7 +309,8 @@ function heurePassageT2(resultat: ResultatVerdict): unknown {
   /** Repli : champ dédié. */
   const dedie =
     (resultat as { heurePassageT2?: unknown }).heurePassageT2 ??
-    (resultat as { trace?: { heurePassageT2?: unknown } }).trace?.heurePassageT2;
+    (resultat as { trace?: { heurePassageT2?: unknown } }).trace
+      ?.heurePassageT2;
   return dedie === undefined ? null : dedie;
 }
 
@@ -317,7 +326,7 @@ function aucuneHeureInventeeZoneB(resultat: ResultatVerdict): void {
   const criteres = criteresDuResultat(resultat);
   for (const c of criteres) {
     const t = JSON.stringify(c).toLowerCase();
-    if (!(t.includes("zone b") || t.includes("\"t2\""))) continue;
+    if (!(t.includes("zone b") || t.includes('"t2"'))) continue;
     if (estNonEvaluable(c)) continue;
     const heureCritere = c.heure ?? c.heurePassage;
     expect(

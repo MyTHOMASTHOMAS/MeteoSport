@@ -28,14 +28,19 @@ import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants
 
 import { creerApplication } from "../../../src/app.js";
 import { calculerCumulPluies } from "../../../src/domain/meteo/index.js";
+import { creerSourceQuotaRepository } from "../../../src/libs/db/source-quota.repository.js";
 import { creerDepotCacheMeteo } from "../../../src/libs/db/weather-cache.repository.js";
 import { creerServiceParametres } from "../../../src/services/config/parameters.service.js";
 import { creerServicePurgeHistoriquePluies } from "../../../src/services/meteo/rain-history-purge.service.js";
 import { creerServiceImportReferentiel } from "../../../src/services/referential/referential-import.service.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { DepotMeteo } from "../../../src/types/weather-repository.types.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -64,9 +69,10 @@ function uuidTest(cle: string): string {
     h1.toString(16).padStart(8, "0") +
     h2.toString(16).padStart(8, "0") +
     h3.toString(16).padStart(8, "0");
-  const variant = ((Number.parseInt(hex.slice(16, 17), 16) & 0x3) | 0x8).toString(
-    16,
-  );
+  const variant = (
+    (Number.parseInt(hex.slice(16, 17), 16) & 0x3) |
+    0x8
+  ).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -74,6 +80,12 @@ const ID_SOURCE = "src-previsions";
 const ID_ZONE_1 = "Z1";
 const ID_ZONE_2 = "Z2";
 const ID_SENTIER = uuidTest("meteo24-sentier-critere-pluie");
+
+/** Clés du catalogue des paramètres (`parameter-catalog-entries.config.ts`). */
+const CLE_CONSERVATION = "METEO.duree_conservation_pluies_h";
+/** Fenêtre des pluies récentes, commune au verdict et à la clarté (SPEC-METEO-05). */
+const CLE_FENETRE = "CALC.fenetre_pluies_recentes_h";
+const META_TEST = Object.freeze({ motif: "test-meteo24" });
 
 const COMPTE_ADMIN = Object.freeze({
   identifiant: "admin.meteo24@exemple.re",
@@ -89,13 +101,6 @@ const HEURES_INITIALES = Object.freeze([
   Object.freeze({ jour: JOUR_14, heure: 12, majJour: JOUR_14, majHeure: 12 }),
   Object.freeze({ jour: JOUR_15, heure: 9, majJour: JOUR_15, majHeure: 9 }),
 ]);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
 
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
@@ -130,7 +135,7 @@ function creerHorlogePilotable(isoInitial: string): HorlogePilotable {
     fixer: (iso: string) => {
       courant = iso;
     },
-  } as HorlogePilotable;
+  };
 }
 
 /** Valeur distincte par zone × heure ; 0 mm pour Z2 à 15/01 09h — Données. */
@@ -164,9 +169,13 @@ type Contexte = {
   depot: DepotMeteo;
   dependances: Record<string, unknown>;
   purger: () => Promise<{ supprimees: number }>;
-  modifierConservation: (heures: number) => Promise<{ accepte: boolean; motif?: string }>;
+  modifierConservation: (
+    heures: number,
+  ) => Promise<{ accepte: boolean; motif?: string }>;
   lirePluies: (zoneId: string) => Promise<readonly PluieStockee[]>;
-  lirePrevisions: (zoneId: string) => Promise<readonly Record<string, unknown>[]>;
+  lirePrevisions: (
+    zoneId: string,
+  ) => Promise<readonly Record<string, unknown>[]>;
   fermer?: () => Promise<void>;
 };
 
@@ -174,11 +183,19 @@ function resoudreDepot(
   dependances: Record<string, unknown>,
   accesBdd: AccesBdd,
 ): DepotMeteo {
-  for (const cle of ["depotMeteo", "depotCacheMeteo", "weatherCacheRepository"]) {
+  for (const cle of [
+    "depotMeteo",
+    "depotCacheMeteo",
+    "weatherCacheRepository",
+  ]) {
     const c = dependances[cle];
     if (c !== null && typeof c === "object") return c as DepotMeteo;
   }
-  return creerDepotCacheMeteo({ accesBdd }) as DepotMeteo;
+  // DepotMeteo complet : cache + compteurs de quota, comme le service.
+  return Object.freeze({
+    ...creerDepotCacheMeteo({ accesBdd }),
+    ...creerSourceQuotaRepository({ accesBdd }),
+  });
 }
 
 async function preparerZones(accesBdd: AccesBdd): Promise<void> {
@@ -214,6 +231,51 @@ async function preparerZones(accesBdd: AccesBdd): Promise<void> {
   }
 }
 
+/**
+ * Critère de pluie d'un sentier enregistré (réglage « critère d'un sentier »
+ * du cas) : un sentier et un critère de cumul sur `periodeHeures`.
+ */
+async function enregistrerCritereSentier(
+  accesBdd: AccesBdd,
+  periodeHeures: number,
+): Promise<void> {
+  await accesBdd.query(
+    `INSERT INTO activite (id, type_activite, nom, maj_le)
+     VALUES ($1, 'sentier', 'Sentier critère pluie', $2::timestamptz)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_SENTIER, INSTANT_ETAPES],
+  );
+  await accesBdd.query(
+    `INSERT INTO sentier (
+       id, type_activite, cotation, trace,
+       longueur, denivele_positif, denivele_negatif
+     )
+     VALUES ($1, 'sentier', 'T2',
+       ST_SetSRID(ST_GeomFromText('LINESTRING Z(55.25 -21.10 100, 55.26 -21.10 120)'), 4326),
+       1000, 20, 0)
+     ON CONFLICT (id) DO NOTHING`,
+    [ID_SENTIER],
+  );
+  await accesBdd.query(`DELETE FROM critere_securite WHERE sentier_id = $1`, [
+    ID_SENTIER,
+  ]);
+  await accesBdd.query(
+    `INSERT INTO critere_securite (id, sentier_id, sensibilite, condition, zone_id, valide_recette)
+     VALUES ($1, $2, 'pluie', $3::jsonb, $4, TRUE)`,
+    [
+      uuidTest(`meteo24-critere-${String(periodeHeures)}`),
+      ID_SENTIER,
+      JSON.stringify({
+        donnee: "pluie",
+        operateur: ">",
+        seuil: 50,
+        periodeHeures,
+      }),
+      ID_ZONE_1,
+    ],
+  );
+}
+
 async function insererPluiesInitiales(accesBdd: AccesBdd): Promise<void> {
   for (const zoneId of [ID_ZONE_1, ID_ZONE_2]) {
     for (const h of HEURES_INITIALES) {
@@ -226,7 +288,13 @@ async function insererPluiesInitiales(accesBdd: AccesBdd): Promise<void> {
            hauteur = EXCLUDED.hauteur,
            source = EXCLUDED.source,
            maj_le = EXCLUDED.maj_le`,
-        [zoneId, debutIso, pluiePour(zoneId, h.jour, h.heure), ID_SOURCE, majIso],
+        [
+          zoneId,
+          debutIso,
+          pluiePour(zoneId, h.jour, h.heure),
+          ID_SOURCE,
+          majIso,
+        ],
       );
     }
   }
@@ -294,42 +362,59 @@ async function demarrerContexte(options: {
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE_1, emprise: [55.2, -21.2, 55.35, -21.0] },
+      { identifiant: ID_ZONE_2, emprise: [55.35, -21.2, 55.5, -21.0] },
+    ]),
     parametresMetier: Object.freeze({
       "age_max.previsions": AGE_MAX_HEURES,
       "pluies.duree_conservation": options.conservationHeures,
       "verdict.periode_pluie_heures": periodes.verdict,
       "clarte.periode_heures": periodes.clarte,
-      "critere_sentier.periode_pluie_max_heures": periodes.critereSentier,
     }),
-  }) as Record<string, unknown> & { accesBdd: AccesBdd };
+  }) as unknown as Record<string, unknown> & { accesBdd: AccesBdd };
 
   await reinitialiserBaseTest(dependances.accesBdd);
   await preparerZones(dependances.accesBdd);
+  await enregistrerCritereSentier(
+    dependances.accesBdd,
+    periodes.critereSentier,
+  );
 
   const depot = resoudreDepot(dependances, dependances.accesBdd);
   const servicePurge = creerServicePurgeHistoriquePluies({
     horloge,
     accesBdd: dependances.accesBdd,
     depotMeteo: depot,
-    journaliseur: dependances.journaliseur,
-    parametres: dependances.parametres ?? dependances.serviceParametres,
+    journaliseur: dependances.journaliseur as Parameters<
+      typeof creerServicePurgeHistoriquePluies
+    >[0]["journaliseur"],
+    parametres: (dependances.parametres ??
+      dependances.serviceParametres) as Parameters<
+      typeof creerServicePurgeHistoriquePluies
+    >[0]["parametres"],
   });
   const serviceParametres =
-    (dependances.serviceParametres as ReturnType<typeof creerServiceParametres>) ??
+    (dependances.serviceParametres as ReturnType<
+      typeof creerServiceParametres
+    >) ??
     creerServiceParametres({
       accesBdd: dependances.accesBdd,
       horloge,
-      journaliseur: dependances.journaliseur,
+      journaliseur: dependances.journaliseur as Parameters<
+        typeof creerServiceParametres
+      >[0]["journaliseur"],
     });
 
   const purger = async (): Promise<{ supprimees: number }> => {
     const svc = servicePurge as {
       executer?: () => Promise<{ supprimees?: number } | number | void>;
       purger?: () => Promise<{ supprimees?: number } | number | void>;
-      supprimerTropAnciennes?: () => Promise<{ supprimees?: number } | number | void>;
+      supprimerTropAnciennes?: () => Promise<
+        { supprimees?: number } | number | void
+      >;
     };
-    const run =
-      svc.executer ?? svc.purger ?? svc.supprimerTropAnciennes;
+    const run = svc.executer ?? svc.purger ?? svc.supprimerTropAnciennes;
     if (typeof run !== "function") {
       throw new Error("point d'entrée purge manquant (SRV-SVC-022)");
     }
@@ -344,7 +429,7 @@ async function demarrerContexte(options: {
   const modifierConservation = async (
     heures: number,
   ): Promise<{ accepte: boolean; motif?: string }> => {
-    const svc = serviceParametres as {
+    const svc = serviceParametres as unknown as {
       modifier?: (
         cle: string,
         valeur: unknown,
@@ -360,7 +445,7 @@ async function demarrerContexte(options: {
       throw new Error("point d'entrée paramètres manquant (SRV-SVC-003)");
     }
     try {
-      const r = await fn.call(svc, "pluies.duree_conservation", heures, {
+      const r = await fn.call(svc, CLE_CONSERVATION, heures, {
         auteur: COMPTE_ADMIN.identifiant,
         motif: "test-meteo24",
       });
@@ -377,7 +462,9 @@ async function demarrerContexte(options: {
     }
   };
 
-  const lirePluies = async (zoneId: string): Promise<readonly PluieStockee[]> => {
+  const lirePluies = async (
+    zoneId: string,
+  ): Promise<readonly PluieStockee[]> => {
     const resultat = await dependances.accesBdd.query(
       `SELECT zone_id, creneau AS debut_heure, hauteur AS pluie_mm, maj_le AS date_mise_a_jour
          FROM historique_pluie WHERE zone_id = $1
@@ -421,7 +508,9 @@ async function demarrerContexte(options: {
 
   let fermer: (() => Promise<void>) | undefined;
   if (options.avecHttp) {
-    const application = creerApplication(dependances);
+    const application = creerApplication(
+      dependances as unknown as Parameters<typeof creerApplication>[0],
+    );
     const serveur = createServer(application);
     await new Promise<void>((resolve) => {
       serveur.listen(0, "127.0.0.1", () => resolve());
@@ -553,7 +642,9 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
     }
     // 0 mm gardée (Z2 @ 15/01 09h)
     const z2 = await ctx.lirePluies(ID_ZONE_2);
-    const zero = z2.find((p) => cleHeure(p.debutIso) === cleHeure(creneau(JOUR_15, 9)));
+    const zero = z2.find(
+      (p) => cleHeure(p.debutIso) === cleHeure(creneau(JOUR_15, 9)),
+    );
     expect(zero?.pluieMm).toBe(0);
 
     // Étape 2 — même durée, mêmes pluies (0 suppression)
@@ -578,16 +669,13 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
     // ========== Limite exacte P-20 ==========
     await reinitialiserBaseTest(ctx.accesBdd);
     await preparerZones(ctx.accesBdd);
-    await ctx.modifierConservation(72);
-    // Remettre aussi les périodes à 72 h pour le cumul limite.
+    expect((await ctx.modifierConservation(72)).accepte).toBe(true);
+    // Périodes de cumul à 72 h pour toutes les utilisations (Données).
     const svcParam = ctx.dependances.serviceParametres as {
-      modifier?: (c: string, v: unknown) => Promise<unknown>;
+      modifier: (c: string, v: unknown, meta: unknown) => Promise<unknown>;
     };
-    if (typeof svcParam?.modifier === "function") {
-      await svcParam.modifier("verdict.periode_pluie_heures", 72);
-      await svcParam.modifier("clarte.periode_heures", 72);
-      await svcParam.modifier("critere_sentier.periode_pluie_max_heures", 72);
-    }
+    await svcParam.modifier(CLE_FENETRE, 72, META_TEST);
+    await enregistrerCritereSentier(ctx.accesBdd, 72);
     await insererHistoriqueCompletLimite(ctx.accesBdd);
 
     const limites = Object.freeze([
@@ -613,10 +701,9 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
       ctx.horloge.fixer(instant(JOUR_15, lim.horloge));
       await ctx.purger();
       const pluies = await ctx.lirePluies(ID_ZONE_1);
-      expect(
-        premiereHeureGardee(pluies),
-        `limite @ ${lim.horloge}`,
-      ).toBe(lim.premiere);
+      expect(premiereHeureGardee(pluies), `limite @ ${lim.horloge}`).toBe(
+        lim.premiere,
+      );
 
       const cumul = calculerCumulPluies(
         gelerProfond({
@@ -674,9 +761,7 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
     let n3Accepte = true;
     let n3Motif = "";
     try {
-      const r = await svc.modifier("verdict.periode_pluie_heures", 73, {
-        motif: "test",
-      });
+      const r = await svc.modifier(CLE_FENETRE, 73, META_TEST);
       n3Accepte = Boolean(r?.accepte ?? r?.ok ?? false);
       n3Motif = String(r?.motif ?? "");
     } catch (e) {
@@ -688,51 +773,49 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
     expect((await ctxP21.lirePluies(ID_ZONE_1)).length).toBe(pluiesAvant);
 
     // n°4 — clarté 73 h au démarrage : application ne démarre pas
+    // Réglages incorrects préparés en base avant le démarrage (Données), puis
+    // contrôle des paramètres du démarrage (`src/index.ts`), qui précède
+    // l'ouverture du serveur. Les réglages acceptés sont remis ensuite.
+    const fenetreAvant = await ctxP21.accesBdd.query<{ valeur: unknown }>(
+      `SELECT valeur FROM parametre WHERE cle = $1`,
+      [CLE_FENETRE],
+    );
+    await ctxP21.accesBdd.query(
+      `UPDATE parametre SET valeur = '73'::jsonb WHERE cle = $1`,
+      [CLE_FENETRE],
+    );
     let demarrageOk = true;
     let motifDemarrage = "";
     try {
-      creerDependancesTest({
-        horloge: creerHorlogePilotable(INSTANT_ETAPES),
-        parametresMetier: Object.freeze({
-          "pluies.duree_conservation": 72,
-          "verdict.periode_pluie_heures": 48,
-          "clarte.periode_heures": 73,
-          "critere_sentier.periode_pluie_max_heures": 60,
-        }),
-      });
-      creerApplication(
-        creerDependancesTest({
-          horloge: creerHorlogePilotable(INSTANT_ETAPES),
-          parametresMetier: Object.freeze({
-            "pluies.duree_conservation": 72,
-            "verdict.periode_pluie_heures": 48,
-            "clarte.periode_heures": 73,
-            "critere_sentier.periode_pluie_max_heures": 60,
-          }),
-        }),
-      );
+      await (
+        ctxP21.dependances.serviceParametres as {
+          controlerCompletudeAuDemarrage: () => Promise<unknown>;
+        }
+      ).controlerCompletudeAuDemarrage();
     } catch (e) {
       demarrageOk = false;
       motifDemarrage = e instanceof Error ? e.message : String(e);
     }
+    await ctxP21.accesBdd.query(
+      `UPDATE parametre SET valeur = $2::jsonb WHERE cle = $1`,
+      [CLE_FENETRE, JSON.stringify(fenetreAvant.rows[0]?.valeur)],
+    );
     expect(demarrageOk, "n°4 démarrage refusé").toBe(false);
     expect(motifDemarrage).toMatch(/clarte|clarté|conservation|73/i);
 
     // n°5 / n°6 — critère sentier à l'import
     const serviceImport =
       (ctxP21.dependances.serviceImportReferentiel as {
-        importer?: (d: unknown) => Promise<{ accepte?: boolean; ok?: boolean; motif?: string }>;
+        importer?: (
+          d: unknown,
+        ) => Promise<{ accepte?: boolean; ok?: boolean; motif?: string }>;
       }) ??
-      (creerServiceImportReferentiel({
+      creerServiceImportReferentiel({
         accesBdd: ctxP21.accesBdd,
         horloge: ctxP21.horloge,
-        journaliseur: ctxP21.dependances.journaliseur,
-      }) as {
-        importer: (d: unknown) => Promise<{
-          accepte?: boolean;
-          ok?: boolean;
-          motif?: string;
-        }>;
+        journaliseur: ctxP21.dependances.journaliseur as Parameters<
+          typeof creerServiceImportReferentiel
+        >[0]["journaliseur"],
       });
 
     const importerCritere = async (
@@ -744,6 +827,8 @@ describe("CASE-METEO-24 — suppression des pluies trop anciennes", () => {
             sentiers: [
               {
                 id: ID_SENTIER,
+                // Seuls les sentiers du panel pilote portent des critères (R-19).
+                estPanelPilote: true,
                 criteres: [
                   {
                     identifiant: "pluie-recente",

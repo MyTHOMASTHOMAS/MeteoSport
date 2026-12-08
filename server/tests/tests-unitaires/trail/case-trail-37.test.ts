@@ -41,6 +41,7 @@ import {
   type ResultatEtatSentier,
   type ResultatTrajetConseille,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const JOUR = "2027-01-15";
 const FUSEAU = "+04:00";
@@ -100,12 +101,13 @@ type Situation = {
   readonly ventGrilleManquant: boolean;
   readonly parcoursAttendu: typeof ID_PARCOURS_RE | typeof ID_PARCOURS_PN;
   readonly motifEcartPiton: MotifEcart;
-  readonly verdictAttendu: typeof VERDICT_FAVORABLE | typeof VERDICT_DEFAVORABLE;
+  readonly verdictAttendu:
+    typeof VERDICT_FAVORABLE | typeof VERDICT_DEFAVORABLE;
   readonly incomplet: boolean;
 };
 
 function gelerProfond<T>(valeur: T): T {
-  return Object.freeze(valeur) as T;
+  return Object.freeze(valeur);
 }
 
 const SITUATIONS: readonly Situation[] = Object.freeze([
@@ -340,7 +342,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
         ageMaxPrevisionsHeures: 24,
         instant: new Date(INSTANT),
       }),
-    }),
+    }) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   const evalRetour = evaluerRegles(
@@ -357,7 +359,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
         ageMaxPrevisionsHeures: 24,
         instant: new Date(INSTANT),
       }),
-    }),
+    }) as unknown as Parameters<typeof evaluerRegles>[0],
   );
 
   return evaluerEtatSentier(
@@ -390,7 +392,7 @@ function evaluerP1(situation: Situation): ResultatEtatSentier {
       ageMaxPrevisionsHeures: 24,
       instant: new Date(INSTANT),
     }),
-  ) as ResultatEtatSentier;
+  );
 }
 
 function verdictCandidat(
@@ -432,13 +434,10 @@ function verdictCandidat(
         // vent volontairement absent
       }),
     }),
-  ) as Record<string, unknown>;
+  ) as unknown as Record<string, unknown>;
 
   return gelerProfond({
-    verdict:
-      resultat.verdict ??
-      resultat.niveau ??
-      VERDICT_DEFAVORABLE,
+    verdict: resultat.verdict ?? resultat.niveau ?? VERDICT_DEFAVORABLE,
     incomplet:
       resultat.incomplet === true ||
       resultat.verdictIncomplet === true ||
@@ -583,7 +582,7 @@ function choisir(situation: Situation, etatP1: ResultatEtatSentier) {
       vigilance: null,
       typeSortie: TYPE_SORTIE_ALLER_RETOUR,
     }),
-  ) as ResultatTrajetConseille;
+  );
 }
 
 function texteAgrege(valeur: unknown): string {
@@ -602,10 +601,7 @@ function texteAgrege(valeur: unknown): string {
 }
 
 function normaliser(texte: string): string {
-  return texte
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
+  return texte.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
 function extraireTrajet(
@@ -622,7 +618,7 @@ function idParcours(
   trajet: Record<string, unknown> | null,
 ): string | null {
   if (trajet == null) return null;
-  const id = String(
+  const id = enTexte(
     trajet.parcoursId ??
       trajet.id ??
       (resultat as Record<string, unknown>).parcoursId ??
@@ -670,9 +666,7 @@ function traceEcartePiton(
     for (const e of ecartes) {
       if (e == null || typeof e !== "object") continue;
       const o = e as Record<string, unknown>;
-      const p = normaliser(
-        String(o.parcoursId ?? o.parcours ?? o.nom ?? ""),
-      );
+      const p = normaliser(enTexte(o.parcoursId ?? o.parcours ?? o.nom ?? ""));
       const m = normaliser(texteAgrege(o));
       if (
         p.includes("piton") ||
@@ -723,7 +717,10 @@ describe("CASE-TRAIL-37 — candidat non vérifiable écarté", () => {
       const etatP1 = evaluerP1(situation);
       const resultat = choisir(situation, etatP1);
       const trajet = extraireTrajet(resultat);
-      expect(trajet, `situation ${situation.n} : conseillé présent`).toBeTruthy();
+      expect(
+        trajet,
+        `situation ${situation.n} : conseillé présent`,
+      ).toBeTruthy();
       expect(
         idParcours(resultat, trajet),
         `situation ${situation.n} : parcours attendu`,

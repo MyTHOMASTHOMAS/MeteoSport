@@ -113,7 +113,7 @@ function niveauDuResultat(resultat: ResultatNiveauUtilisateur): string {
     resultat.trace?.niveau ??
     resultat.trace?.identifiantPalier;
   expect(niveau, "niveau / identifiantPalier absent du résultat").toBeDefined();
-  return niveau as string;
+  return niveau;
 }
 
 function estDefautVmaDuResultat(
@@ -131,7 +131,7 @@ function contexteAvecProfilEffectif(
   return gelerProfond({
     profil: profilEffectif,
     parametres: PARAMETRES,
-  }) as ContexteCalcul;
+  });
 }
 
 describe("CASE-CALC-07 — niveau défaut sans VMA et avertissement R-17", () => {
@@ -160,7 +160,8 @@ describe("CASE-CALC-07 — niveau défaut sans VMA et avertissement R-17", () =>
       expect(signaux).toMatch(/VMA/i);
 
       const estDefaut =
-        estDefautVmaDuResultat(resultat) ?? estDefautVmaDuResultat(profilResolu);
+        estDefautVmaDuResultat(resultat) ??
+        estDefautVmaDuResultat(profilResolu);
       expect(estDefaut, "estDefautVma attendu à true").toBe(true);
     },
   );

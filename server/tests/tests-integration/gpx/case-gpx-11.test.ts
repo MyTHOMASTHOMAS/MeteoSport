@@ -37,6 +37,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Données CASE — dernière MAJ source (La Réunion). */
 const MAJ_SOURCE_POINTS_EAU_ISO = "2027-01-10T08:00:00.000+04:00";
@@ -61,7 +62,7 @@ function uuidTest(cle: string): string {
   const graines = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35] as const;
   const hex = graines
     .map((graine, idx) => {
-      let acc = graine;
+      let acc: number = graine;
       for (let i = 0; i < cle.length; i += 1) {
         acc ^= cle.charCodeAt(i) + idx * 131;
         acc = Math.imul(acc, 0x01000193);
@@ -118,7 +119,7 @@ const GEOJSON_EMPRISE_REUNION = JSON.stringify({
 const PT_POSSESSION = Object.freeze({ lon: 55.3352, lat: -20.9305, alt: 100 });
 const PT_S1_MID = Object.freeze({ lon: 55.3427, lat: -20.9355, alt: 150 });
 const PT_J1 = Object.freeze({ lon: 55.3502, lat: -20.9405, alt: 200 });
-const PT_S2_M = Object.freeze({ lon: 55.3580, lat: -20.9450, alt: 250 });
+const PT_S2_M = Object.freeze({ lon: 55.358, lat: -20.945, alt: 250 });
 const PT_MAFATE = Object.freeze({ lon: 55.3658, lat: -20.9495, alt: 300 });
 
 /** E1 sur S1 ; E2 ≈ 40 m du tracé ; E3 ≈ 250 m ; E4 = J1. */
@@ -137,24 +138,17 @@ const PT_E3 = Object.freeze({
 });
 const PT_E4 = PT_J1;
 
-const PT_BRULE = Object.freeze({ lon: 55.4250, lat: -20.9800, alt: 200 });
-const PT_S5_P2 = Object.freeze({ lon: 55.4300, lat: -20.9850, alt: 300 });
-const PT_S5_P3 = Object.freeze({ lon: 55.4350, lat: -20.9900, alt: 400 });
-const PT_ROCHE = Object.freeze({ lon: 55.4400, lat: -20.9950, alt: 500 });
+const PT_BRULE = Object.freeze({ lon: 55.425, lat: -20.98, alt: 200 });
+const PT_S5_P2 = Object.freeze({ lon: 55.43, lat: -20.985, alt: 300 });
+const PT_S5_P3 = Object.freeze({ lon: 55.435, lat: -20.99, alt: 400 });
+const PT_ROCHE = Object.freeze({ lon: 55.44, lat: -20.995, alt: 500 });
 const PT_E5 = PT_S5_P2;
 
 /** S8 hors zone des points E1–E4. */
-const PT_S8_A = Object.freeze({ lon: 55.5000, lat: -21.0500, alt: 100 });
-const PT_S8_B = Object.freeze({ lon: 55.5100, lat: -21.0600, alt: 200 });
+const PT_S8_A = Object.freeze({ lon: 55.5, lat: -21.05, alt: 100 });
+const PT_S8_B = Object.freeze({ lon: 55.51, lat: -21.06, alt: 200 });
 
 const TOLERANCE_COORD = 1e-4;
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -280,7 +274,7 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
     sourcePointsEau = creerSourceSimulee("points-eau");
     sourcePointsEau.repondre({ disponibles: true }, MAJ_SOURCE_POINTS_EAU_ISO);
 
-    const dependances = await creerDependancesTest({
+    const dependances = creerDependancesTest({
       horloge,
       registreSources: { [sourcePointsEau.id]: sourcePointsEau },
     });
@@ -339,9 +333,10 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
          quotas, conditions_utilisation, justification_fiabilite
        ) VALUES
          ($1, 'Source états sentiers test', 'État ouverture sentiers', 'horaire', NULL, 'Licence ouverte test', 'Source test'),
-         ($2, 'Open-Meteo', 'Prévisions horaires météo', 'horaire', '10000 appels/j', 'CC BY 4.0', 'Source test')
+         ($2, 'Open-Meteo', 'Prévisions horaires météo', 'horaire', '10000 appels/j', 'CC BY 4.0', 'Source test'),
+         ($3, 'Points eau test', 'Disponibilité points d''eau', 'quotidienne', NULL, 'Licence ouverte test', 'Source test')
        ON CONFLICT (code_source) DO NOTHING`,
-      [SOURCE_ETATS_SENTIERS, SOURCE_METEO],
+      [SOURCE_ETATS_SENTIERS, SOURCE_METEO, sourcePointsEau.id],
     );
 
     await accesBdd.query(
@@ -364,6 +359,19 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
                source = EXCLUDED.source,
                maj_le = EXCLUDED.maj_le`,
         [ZONE_SECTEUR, creneau, SOURCE_METEO, INSTANT_FRAIS_ISO],
+      );
+    }
+    const finHistMs = new Date(INSTANT_FRAIS_ISO).getTime();
+    for (let k = 1; k <= 48; k += 1) {
+      const creneauHist = new Date(finHistMs - k * 3_600_000).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, INSTANT_FRAIS_ISO],
       );
     }
   }
@@ -416,7 +424,13 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
          ($2, $3, $4, $5::timestamptz)
        ON CONFLICT (sentier_id, source) DO UPDATE
          SET etat = EXCLUDED.etat, maj_le = EXCLUDED.maj_le`,
-      [ID_S1, ID_S2, SOURCE_ETATS_SENTIERS, ETAT_SENTIER_OUVERT, INSTANT_FRAIS_ISO],
+      [
+        ID_S1,
+        ID_S2,
+        SOURCE_ETATS_SENTIERS,
+        ETAT_SENTIER_OUVERT,
+        INSTANT_FRAIS_ISO,
+      ],
     );
 
     await accesBdd.query(
@@ -477,10 +491,7 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
        ) VALUES (
          $1, 'sentier', 'facile', ST_SetSRID(ST_GeomFromGeoJSON($2), 4326), 2400, 300, 0
        ) ON CONFLICT (id) DO NOTHING`,
-      [
-        ID_S5,
-        geoJsonLineStringZ([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE]),
-      ],
+      [ID_S5, geoJsonLineStringZ([PT_BRULE, PT_S5_P2, PT_S5_P3, PT_ROCHE])],
     );
 
     await accesBdd.query(
@@ -639,7 +650,10 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
     expect(wE1, "E1 présent à sa position").toBeDefined();
     expect(wE2, "E2 présent à sa position (40 m ≤ distance max)").toBeDefined();
     expect(wE4, "E4 présent à J1").toBeDefined();
-    expect(trouverWpt(wpts1, PT_E3), "E3 exclu (250 m > distance max)").toBeUndefined();
+    expect(
+      trouverWpt(wpts1, PT_E3),
+      "E3 exclu (250 m > distance max)",
+    ).toBeUndefined();
 
     // E4 dédoublonné (une seule occurrence).
     const occurrencesE4 = wpts1.filter((w) =>
@@ -727,8 +741,46 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
     const ageMaxMs = ageMaxJours * 24 * 60 * 60 * 1000;
     const instantPerime = new Date(majMs + ageMaxMs + 60_000);
     horloge.fixer(instantPerime.toISOString());
+    // « La première situation » : seuls les points d'eau sont périmés ; l'état
+    // des sentiers et la météo restent à jour (reçus à l'instant avancé).
+    const decalageHeuresMs =
+      Math.round(
+        (instantPerime.getTime() - new Date(INSTANT_FRAIS_ISO).getTime()) /
+          3_600_000,
+      ) * 3_600_000;
+    await accesBdd.query(
+      `UPDATE etat_sentier_recu SET maj_le = $1::timestamptz`,
+      [instantPerime.toISOString()],
+    );
+    await accesBdd.query(
+      `UPDATE serie_meteo
+          SET creneau = creneau + ($2 * interval '1 millisecond'),
+              maj_le = $1::timestamptz`,
+      [instantPerime.toISOString(), decalageHeuresMs],
+    );
+    const finHistPerimeMs =
+      Math.floor(instantPerime.getTime() / 3_600_000) * 3_600_000;
+    await accesBdd.query(`DELETE FROM historique_pluie WHERE zone_id = $1`, [
+      ZONE_SECTEUR,
+    ]);
+    for (let k = 0; k <= 49; k += 1) {
+      const creneauHist = new Date(
+        finHistPerimeMs - k * 3_600_000,
+      ).toISOString();
+      await accesBdd.query(
+        `INSERT INTO historique_pluie (zone_id, creneau, hauteur, source, maj_le)
+         VALUES ($1, $2::timestamptz, 0, $3, $4::timestamptz)
+         ON CONFLICT (zone_id, creneau) DO UPDATE
+           SET hauteur = EXCLUDED.hauteur,
+               source = EXCLUDED.source,
+               maj_le = EXCLUDED.maj_le`,
+        [ZONE_SECTEUR, creneauHist, SOURCE_METEO, instantPerime.toISOString()],
+      );
+    }
 
-    const dl3 = await client3.fetch("/api/gpx/telechargement", { method: "GET" });
+    const dl3 = await client3.fetch("/api/gpx/telechargement", {
+      method: "GET",
+    });
     expect(dl3.status).toBe(200);
     const xml3 = await dl3.text();
     expect(extraireWpt(xml3).length).toBe(0);
@@ -773,8 +825,19 @@ describe("CASE-GPX-11 — points d'eau indicatifs, source relue au téléchargem
     expect(lireIssueValidation(await validation4.json())).toMatch(/valid/i);
 
     sourcePointsEau.etreEnPanne(MAJ_SOURCE_POINTS_EAU_ISO);
+    await accesBdd.query(
+      `INSERT INTO panne_source (source, type_donnee, secteur_id, depuis, motif)
+       VALUES
+         ($1, 'points_eau', $2, $4::timestamptz, 'panne'),
+         ($1, 'points_eau', $3, $4::timestamptz, 'panne')
+       ON CONFLICT (source, secteur_id) DO UPDATE
+         SET depuis = EXCLUDED.depuis, motif = EXCLUDED.motif`,
+      [sourcePointsEau.id, ID_S1, ID_S2, MAJ_SOURCE_POINTS_EAU_ISO],
+    );
 
-    const dl4 = await client4.fetch("/api/gpx/telechargement", { method: "GET" });
+    const dl4 = await client4.fetch("/api/gpx/telechargement", {
+      method: "GET",
+    });
     expect(dl4.status).toBe(200);
     const xml4 = await dl4.text();
     expect(extraireWpt(xml4).length).toBe(0);

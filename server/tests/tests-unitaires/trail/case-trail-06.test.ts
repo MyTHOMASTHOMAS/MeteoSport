@@ -34,6 +34,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -192,8 +193,8 @@ function construireGrapheTest(tousDansPanel: boolean): GrapheSentiers {
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  const o = passage as unknown as Record<string, unknown>;
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDuTrajet(trajet: TrajetChoisi): PassageTrajet[] {
@@ -209,14 +210,14 @@ function idsSentiersOrdre(trajet: TrajetChoisi): string[] {
 }
 
 function pointsDuPassage(passage: PassageTrajet): Point3d[] {
-  const o = passage as Record<string, unknown>;
+  const o = passage as unknown as Record<string, unknown>;
   const g = o.geometrie ?? o.points;
   if (!Array.isArray(g)) return [];
   return g as Point3d[];
 }
 
 function pointsDuTrajet(trajet: TrajetChoisi): Point3d[] {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (Array.isArray(o.geometrie)) return o.geometrie as Point3d[];
   if (Array.isArray(o.points)) return o.points as Point3d[];
   const points: Point3d[] = [];
@@ -242,7 +243,7 @@ function pointsEgaux(a: Point3d, b: Point3d): boolean {
 }
 
 function longueurKm(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM / 1000;
   if (typeof o.longueurKm === "number") return o.longueurKm;
   if (typeof o.distanceM === "number") return o.distanceM / 1000;
@@ -250,14 +251,9 @@ function longueurKm(trajet: TrajetChoisi): number | null {
 }
 
 function noeudRattacheId(rattache: PointRattache): string {
-  const o = rattache as Record<string, unknown>;
-  return String(
-    o.jonctionId ??
-      o.noeudId ??
-      o.pointId ??
-      o.id ??
-      o.extremiteId ??
-      "",
+  const o = rattache as unknown as Record<string, unknown>;
+  return enTexte(
+    o.jonctionId ?? o.noeudId ?? o.pointId ?? o.id ?? o.extremiteId ?? "",
   );
 }
 
@@ -274,8 +270,9 @@ function construireTrajetVersD(
   );
   expect(rattachement, "rattachement du départ saisi").toBeTruthy();
   expect(
-    (rattachement as Record<string, unknown>).horsReferentiel === true ||
-      (rattachement as Record<string, unknown>).contrainte ===
+    (rattachement as unknown as Record<string, unknown>).horsReferentiel ===
+      true ||
+      (rattachement as unknown as Record<string, unknown>).contrainte ===
         "hors_referentiel",
     "40 m ≤ 200 m : pas hors référentiel",
   ).toBe(false);
@@ -298,15 +295,16 @@ function construireTrajetVersD(
     }),
   );
   expect(trajet, "trajet choisi construit jusqu'à D").toBeTruthy();
-  return trajet;
+  return trajet!;
 }
 
 function assertTrajetSurReferentiel(trajet: TrajetChoisi): void {
   const ordre = idsSentiersOrdre(trajet);
-  expect(
-    ordre,
-    "sentiers empruntés dans l'ordre : S1, S2, S3",
-  ).toEqual([ID_S1, ID_S2, ID_S3]);
+  expect(ordre, "sentiers empruntés dans l'ordre : S1, S2, S3").toEqual([
+    ID_S1,
+    ID_S2,
+    ID_S3,
+  ]);
   expect(ordre).not.toContain(ID_S4);
 
   // Tous les tronçons appartiennent à S1, S2 ou S3
@@ -341,13 +339,10 @@ function assertTrajetSurReferentiel(trajet: TrajetChoisi): void {
 
   const pts = pointsDuTrajet(trajet);
   expect(pts.length, "tracé non vide").toBeGreaterThan(1);
-  expect(pointsEgaux(pts[0]!, PT_A), "tracé commence en A, sur S1").toBe(
+  expect(pointsEgaux(pts[0]!, PT_A), "tracé commence en A, sur S1").toBe(true);
+  expect(pointsEgaux(pts[pts.length - 1]!, PT_D), "tracé se termine en D").toBe(
     true,
   );
-  expect(
-    pointsEgaux(pts[pts.length - 1]!, PT_D),
-    "tracé se termine en D",
-  ).toBe(true);
 
   // Point saisi hors sentier absent du tracé (pas de ligne droite ajoutée)
   expect(

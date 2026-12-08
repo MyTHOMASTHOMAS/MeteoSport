@@ -160,6 +160,7 @@ Autres garanties ajoutées au niveau physique :
 | `session` | Sessions serveur | Structure imposée par `connect-pg-simple` (`sid`, `sess`, `expire`) ; aucune clé étrangère vers `compte` | `ADR-004` |
 | `info_sans_correspondance` | Journal des informations reçues pour un alias inconnu | Jamais affichée | `SPEC-REF-06` AC-2 |
 | `compteur_appels` | Appels du jour par source | Clé `(source, jour)` ; incrément atomique | `ADR-005` |
+| `panne_source` | Panne en cours par source et par élément | Créée au premier échec, supprimée au premier essai réussi | `P-18`, `P-19` |
 
 Les grilles de règles restent hors base, versionnées dans le dépôt
 (dictionnaire § 3.5).

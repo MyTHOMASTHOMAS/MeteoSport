@@ -36,6 +36,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions — Données CASE. */
 const ID_A = "A";
@@ -261,8 +262,8 @@ function construireGrapheTest(
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  const o = passage as unknown as Record<string, unknown>;
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesAller(trajet: TrajetChoisi): PassageTrajet[] {
@@ -272,10 +273,10 @@ function passagesAller(trajet: TrajetChoisi): PassageTrajet[] {
   expect(Array.isArray(passages), "liste de passages").toBe(true);
   return passages.filter((p) => {
     const sens =
-      (p as Record<string, unknown>).sens ??
-      (p as Record<string, unknown>).sensPassage;
+      (p as unknown as Record<string, unknown>).sens ??
+      (p as unknown as Record<string, unknown>).sensPassage;
     if (sens == null) return true;
-    const t = String(sens).toLowerCase();
+    const t = enTexte(sens).toLowerCase();
     return !t.includes("retour");
   });
 }
@@ -285,7 +286,7 @@ function idsSentiersAller(trajet: TrajetChoisi): string[] {
 }
 
 function longueurKm(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.longueurM === "number") return o.longueurM / 1000;
   if (typeof o.longueurKm === "number") return o.longueurKm;
   if (typeof o.distanceM === "number") return o.distanceM / 1000;
@@ -293,7 +294,7 @@ function longueurKm(trajet: TrajetChoisi): number | null {
 }
 
 function denivelePositifM(trajet: TrajetChoisi): number | null {
-  const o = trajet as Record<string, unknown>;
+  const o = trajet as unknown as Record<string, unknown>;
   if (typeof o.denivelePositifM === "number") return o.denivelePositifM;
   if (typeof o.denivelePositif === "number") return o.denivelePositif;
   return null;
@@ -321,7 +322,7 @@ function construireTrajet(
     }),
   );
   expect(trajet, "trajet choisi construit A→B").toBeTruthy();
-  return trajet;
+  return trajet!;
 }
 
 describe("CASE-TRAIL-07 — dénivelé et difficulté respectés", () => {
@@ -391,9 +392,9 @@ describe("CASE-TRAIL-07 — dénivelé et difficulté respectés", () => {
     );
 
     // Précondition revue : M1 est bien le plus court A→M (2 km < 4 km)
-    expect(SENTIER_M1.longueurM).toBeLessThan(SENTIER_M2.longueurM);
-    expect(SENTIER_M1.longueurM + SENTIER_M3.longueurM).toBe(5000);
-    expect(SENTIER_M1.denivelePositifM + SENTIER_M3.denivelePositifM).toBe(
+    expect(SENTIER_M1.longueurM).toBeLessThan(SENTIER_M2.longueurM!);
+    expect(SENTIER_M1.longueurM! + SENTIER_M3.longueurM!).toBe(5000);
+    expect(SENTIER_M1.denivelePositifM! + SENTIER_M3.denivelePositifM!).toBe(
       900,
     );
     expect(900).toBeGreaterThan(600);

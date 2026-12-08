@@ -41,6 +41,7 @@ import {
   type SentierReferentiel,
   type TrajetChoisi,
 } from "../../../src/domain/trail/index.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jonctions / sentiers — Données CASE. */
 const ID_A = "A";
@@ -204,12 +205,10 @@ function tenterTrajetChoisi(
       deniveleAccepteM: DENIVELE_ACCEPTE_M,
       difficulteMaximale: null,
     }),
-  ) as TrajetChoisi | null | undefined;
+  );
 }
 
-function diagnostiquer(
-  graphe: GrapheSentiers,
-): ResultatContraintesBloquantes {
+function diagnostiquer(graphe: GrapheSentiers): ResultatContraintesBloquantes {
   const resultat = identifierContraintesBloquantes(
     gelerProfond({
       graphe,
@@ -225,10 +224,8 @@ function diagnostiquer(
   return resultat;
 }
 
-function codesContraintes(
-  resultat: ResultatContraintesBloquantes,
-): string[] {
-  const o = resultat as Record<string, unknown>;
+function codesContraintes(resultat: ResultatContraintesBloquantes): string[] {
+  const o = resultat as unknown as Record<string, unknown>;
   const liste = (o.contraintes ??
     o.contraintesBloquantes ??
     o.blockingConstraints ??
@@ -237,7 +234,7 @@ function codesContraintes(
   return liste.map((c) => {
     if (typeof c === "string") return c;
     const co = c as Record<string, unknown>;
-    return String(
+    return enTexte(
       co.code ??
         co.contrainte ??
         co.type ??
@@ -251,7 +248,7 @@ function codesContraintes(
 function deniveleMinimalNecessaireM(
   resultat: ResultatContraintesBloquantes,
 ): number | null | undefined {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   if ("deniveleMinimalNecessaireM" in o) {
     return o.deniveleMinimalNecessaireM as number | null | undefined;
   }
@@ -262,9 +259,10 @@ function deniveleMinimalNecessaireM(
     return o.deniveleMinimalM as number | null | undefined;
   }
 
-  const liste = (o.contraintes ??
-    o.contraintesBloquantes ??
-    []) as Record<string, unknown>[];
+  const liste = (o.contraintes ?? o.contraintesBloquantes ?? []) as Record<
+    string,
+    unknown
+  >[];
   for (const c of liste) {
     if (c && "deniveleMinimalNecessaireM" in c) {
       return c.deniveleMinimalNecessaireM as number | null | undefined;
@@ -282,7 +280,7 @@ function deniveleMinimalNecessaireM(
 function parcoursProcheDuResultat(
   resultat: ResultatContraintesBloquantes,
 ): TrajetChoisi {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   const proche =
     o.parcoursProche ??
     o.parcours_proche ??
@@ -298,17 +296,17 @@ function parcoursProcheDuResultat(
 function trajetChoisiDuResultat(
   resultat: ResultatContraintesBloquantes,
 ): unknown {
-  const o = resultat as Record<string, unknown>;
+  const o = resultat as unknown as Record<string, unknown>;
   return o.trajetChoisi ?? o.trajet_choisi ?? o.itineraireChoisi ?? null;
 }
 
 function idSentier(passage: PassageTrajet): string {
-  const o = passage as Record<string, unknown>;
-  return String(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
+  const o = passage as unknown as Record<string, unknown>;
+  return enTexte(o.sentierId ?? o.sentier ?? o.idSentier ?? o.id ?? "");
 }
 
 function passagesDuParcours(parcours: TrajetChoisi): PassageTrajet[] {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const passages = (o.passages ?? o.troncons ?? []) as PassageTrajet[];
   expect(Array.isArray(passages), "passages du parcours proche").toBe(true);
   return passages;
@@ -319,14 +317,14 @@ function idsSentiersOrdre(parcours: TrajetChoisi): string[] {
 }
 
 function debutParcoursId(parcours: TrajetChoisi): string {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const direct = o.departId ?? o.debutId ?? o.jonctionDepartId;
-  if (direct != null && String(direct) !== "") return String(direct);
+  if (direct != null && enTexte(direct) !== "") return enTexte(direct);
 
   const passages = passagesDuParcours(parcours);
   expect(passages.length, "au moins un passage").toBeGreaterThan(0);
-  const premier = passages[0] as Record<string, unknown>;
-  return String(
+  const premier = passages[0] as unknown as Record<string, unknown>;
+  return enTexte(
     premier.departId ??
       premier.jonctionDepartId ??
       premier.debutId ??
@@ -336,14 +334,17 @@ function debutParcoursId(parcours: TrajetChoisi): string {
 }
 
 function finParcoursId(parcours: TrajetChoisi): string {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const direct = o.arriveeId ?? o.finId ?? o.jonctionArriveeId ?? o.extremiteId;
-  if (direct != null && String(direct) !== "") return String(direct);
+  if (direct != null && enTexte(direct) !== "") return enTexte(direct);
 
   const passages = passagesDuParcours(parcours);
   expect(passages.length, "au moins un passage").toBeGreaterThan(0);
-  const dernier = passages[passages.length - 1] as Record<string, unknown>;
-  return String(
+  const dernier = passages[passages.length - 1] as unknown as Record<
+    string,
+    unknown
+  >;
+  return enTexte(
     dernier.arriveeId ??
       dernier.jonctionArriveeId ??
       dernier.finId ??
@@ -353,9 +354,9 @@ function finParcoursId(parcours: TrajetChoisi): string {
 }
 
 function typeParcours(parcours: TrajetChoisi): string | null {
-  const o = parcours as Record<string, unknown>;
+  const o = parcours as unknown as Record<string, unknown>;
   const t = o.type ?? o.typeTrajet ?? o.typeTrace;
-  return t == null ? null : String(t);
+  return t == null ? null : enTexte(t);
 }
 
 function estHorsReferentiel(code: string): boolean {
@@ -378,9 +379,9 @@ describe("CASE-TRAIL-12 — points non reliés avec parcours proche", () => {
     expect(SENTIER_S1.denivelePositifM).toBe(400);
     expect(ID_S1 < ID_S2).toBe(true);
     // S3 : dénivelé plus éloigné de la limite (écart 200 > 100)
-    expect(DENIVELE_ACCEPTE_M - SENTIER_S3.denivelePositifM).toBe(200);
-    expect(DENIVELE_ACCEPTE_M - SENTIER_S1.denivelePositifM).toBe(100);
-    expect(DENIVELE_ACCEPTE_M - SENTIER_S2.denivelePositifM).toBe(100);
+    expect(DENIVELE_ACCEPTE_M - SENTIER_S3.denivelePositifM!).toBe(200);
+    expect(DENIVELE_ACCEPTE_M - SENTIER_S1.denivelePositifM!).toBe(100);
+    expect(DENIVELE_ACCEPTE_M - SENTIER_S2.denivelePositifM!).toBe(100);
 
     // A et C sur des sentiers (pas hors référentiel)
     expect(SENTIER_S1.jonctionsDeclarees).toContain(ID_A);
@@ -396,12 +397,11 @@ describe("CASE-TRAIL-12 — points non reliés avec parcours proche", () => {
     const construitJusquaC =
       trajet != null &&
       typeof trajet === "object" &&
-      (finParcoursId(trajet as TrajetChoisi) === ID_C ||
-        idsSentiersOrdre(trajet as TrajetChoisi).includes(ID_S4));
-    expect(
-      construitJusquaC,
-      "aucun trajet choisi construit jusqu'à C",
-    ).toBe(false);
+      (finParcoursId(trajet) === ID_C ||
+        idsSentiersOrdre(trajet).includes(ID_S4));
+    expect(construitJusquaC, "aucun trajet choisi construit jusqu'à C").toBe(
+      false,
+    );
 
     const diagnostic = diagnostiquer(graphe);
 
@@ -413,9 +413,7 @@ describe("CASE-TRAIL-12 — points non reliés avec parcours proche", () => {
       ).toBe(false);
       // Pas de passage inventé entre les deux réseaux
       const ids = idsSentiersOrdre(depuisDiagnostic as TrajetChoisi);
-      expect(ids.includes(ID_S4) && ids.some((id) => id !== ID_S4)).toBe(
-        false,
-      );
+      expect(ids.includes(ID_S4) && ids.some((id) => id !== ID_S4)).toBe(false);
     }
 
     // Liste : seulement « non reliés » — pas le dénivelé, pas hors référentiel
@@ -429,7 +427,7 @@ describe("CASE-TRAIL-12 — points non reliés avec parcours proche", () => {
     // Aucun dénivelé minimal (aucun dénivelé ne relierait A et C)
     const min = deniveleMinimalNecessaireM(diagnostic);
     expect(
-      min == null || Number.isNaN(min as number),
+      min == null || Number.isNaN(min),
       "aucun dénivelé minimal nécessaire indiqué",
     ).toBe(true);
 

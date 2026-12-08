@@ -29,6 +29,8 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Tous les événements à 10h00 Réunion → 06h00 UTC (Données CASE). */
 const INSTANT_INSCRIPTION_ISO = "2026-11-24T10:00:00.000+04:00";
@@ -40,7 +42,6 @@ const INSTANT_RETRAIT_SARAH_1_UTC = "2026-11-27T06:00:00.000Z";
 const INSTANT_RETRAIT_JULIEN_ISO = "2026-11-30T10:00:00.000+04:00";
 const INSTANT_RETRAIT_JULIEN_UTC = "2026-11-30T06:00:00.000Z";
 
-const INSTANT_ACCORD_SARAH_2_ISO = "2026-11-30T10:00:00.000+04:00";
 const INSTANT_ACCORD_SARAH_2_UTC = "2026-11-30T06:00:00.000Z";
 
 const INSTANT_RETRAIT_SARAH_2_ISO = "2026-12-03T10:00:00.000+04:00";
@@ -87,13 +88,6 @@ const RESULTAT_ATTENDU = Object.freeze({
   anciennesTrouvees: 0,
 } as const);
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
-
 type ClientTest = ReturnType<typeof creerClientTest>;
 
 type ReponseJson = { statut: number; corps: unknown };
@@ -110,10 +104,7 @@ type EvenementExport = {
 };
 
 function cleNormalisee(cle: string): string {
-  return cle
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLocaleLowerCase("fr-FR");
+  return cle.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr-FR");
 }
 
 function instantMs(valeur: unknown): number | undefined {
@@ -249,7 +240,11 @@ function lireEtatConsentement(corps: unknown): string | undefined {
   if (typeof brut === "object") {
     const enreg = brut as Record<string, unknown>;
     const etat =
-      enreg.etat ?? enreg.statut ?? enreg.valeur ?? enreg.courant ?? enreg.state;
+      enreg.etat ??
+      enreg.statut ??
+      enreg.valeur ??
+      enreg.courant ??
+      enreg.state;
     if (typeof etat === "boolean") {
       return etat ? "accorde" : "non_accorde";
     }
@@ -260,7 +255,7 @@ function lireEtatConsentement(corps: unknown): string | undefined {
   if (typeof brut === "string") {
     return normaliserLibelleConsentement(brut);
   }
-  return String(brut);
+  return enTexte(brut);
 }
 
 function typeEvenement(typeBrut: unknown): EvenementExport["type"] {
@@ -385,7 +380,10 @@ function lireHistoriqueOrdonne(corps: unknown): EvenementExport[] {
       ) {
         pousser("accord", noeud);
       }
-      if (cle.includes("retrait") && (cle.includes("date") || instantMs(noeud) !== undefined)) {
+      if (
+        cle.includes("retrait") &&
+        (cle.includes("date") || instantMs(noeud) !== undefined)
+      ) {
         pousser("retrait", noeud);
       }
     }
@@ -540,9 +538,9 @@ async function telechargerExport(client: ClientTest): Promise<ReponseExport> {
   const exportApi = await parseExport(reponse);
   expect(exportApi.statut).toBeGreaterThanOrEqual(200);
   expect(exportApi.statut).toBeLessThan(300);
-  expect(
-    exportApi.corps !== null && typeof exportApi.corps === "object",
-  ).toBe(true);
+  expect(exportApi.corps !== null && typeof exportApi.corps === "object").toBe(
+    true,
+  );
   return exportApi;
 }
 
@@ -591,8 +589,8 @@ describe("CASE-AUTH-44 — export après retrait du consentement", () => {
     };
     expect(horloge.maintenant().toISOString()).toBe(INSTANT_INSCRIPTION_UTC);
 
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
 
     const application = creerApplication(dependances);
     const serveur = createServer(application);
@@ -670,7 +668,9 @@ describe("CASE-AUTH-44 — export après retrait du consentement", () => {
 
     // ——— 27/11/2026 — premier retrait Sarah ———
     avancerHorloge(INSTANT_RETRAIT_SARAH_1_ISO);
-    expect(horloge.maintenant().toISOString()).toBe(INSTANT_RETRAIT_SARAH_1_UTC);
+    expect(horloge.maintenant().toISOString()).toBe(
+      INSTANT_RETRAIT_SARAH_1_UTC,
+    );
     await assurerSession(clientSarah, SARAH);
     const retraitSarah1 = await deleteJson(clientSarah, CHEMIN_CONSENTEMENT);
     expect(retraitSarah1.statut).toBeGreaterThanOrEqual(200);
@@ -704,7 +704,9 @@ describe("CASE-AUTH-44 — export après retrait du consentement", () => {
 
     // ——— 03/12/2026 — second retrait Sarah ———
     avancerHorloge(INSTANT_RETRAIT_SARAH_2_ISO);
-    expect(horloge.maintenant().toISOString()).toBe(INSTANT_RETRAIT_SARAH_2_UTC);
+    expect(horloge.maintenant().toISOString()).toBe(
+      INSTANT_RETRAIT_SARAH_2_UTC,
+    );
     await assurerSession(clientSarah, SARAH);
     const retraitSarah2 = await deleteJson(clientSarah, CHEMIN_CONSENTEMENT);
     expect(retraitSarah2.statut).toBeGreaterThanOrEqual(200);
@@ -773,10 +775,7 @@ describe("CASE-AUTH-44 — export après retrait du consentement", () => {
     }
 
     // Et — aucune valeur de forme (0 sur 8)
-    const formeJulien = assertAucuneValeurForme(
-      exportJulien.corps,
-      "Julien",
-    );
+    const formeJulien = assertAucuneValeurForme(exportJulien.corps, "Julien");
     const formeSarah = assertAucuneValeurForme(exportSarah.corps, "Sarah");
     expect(formeJulien + formeSarah).toBe(RESULTAT_ATTENDU.valeursForme);
 

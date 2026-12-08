@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProfileForm } from "../../../src/components/features/profile/profile-form.js";
 import { ProfilePage } from "../../../src/pages/profile-page.js";
 import { sessionStore } from "../../../src/stores/session.store.js";
+import { ROLE_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
 
 /** Données CASE-AUTH-73. */
 const IDENTIFIANT = "julien@exemple.re";
@@ -87,11 +88,11 @@ describe("CASE-AUTH-73 — identifiant en lecture seule dans le compte", () => {
     sessionStore.definirSession({
       connecte: true,
       identifiant: IDENTIFIANT,
-      roles: Object.freeze(["utilisateur"]),
+      roles: [ROLE_UTILISATEUR],
     });
 
     fetchOriginal = globalThis.fetch;
-    globalThis.fetch = vi.fn(async (entree: RequestInfo | URL) => {
+    globalThis.fetch = vi.fn((entree: RequestInfo | URL) => {
       const url =
         typeof entree === "string"
           ? entree
@@ -100,40 +101,46 @@ describe("CASE-AUTH-73 — identifiant en lecture seule dans le compte", () => {
             : entree.url;
 
       if (url.includes("/api/session")) {
-        return new Response(
-          JSON.stringify({
-            connecte: true,
-            identifiant: IDENTIFIANT,
-            roles: ["utilisateur"],
-          }),
-          {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          },
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              connecte: true,
+              identifiant: IDENTIFIANT,
+              roles: [ROLE_UTILISATEUR],
+            }),
+            {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            },
+          ),
         );
       }
 
       if (url.includes("/api/moi/profil") || url.includes("/api/moi/")) {
-        return new Response(
-          JSON.stringify({
-            consentement: true,
-            age: null,
-            poids: null,
-            taille: null,
-            vma: null,
-          }),
-          {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          },
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              consentement: true,
+              age: null,
+              poids: null,
+              taille: null,
+              vma: null,
+            }),
+            {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            },
+          ),
         );
       }
 
-      return new Response(JSON.stringify({}), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
-    }) as typeof fetch;
+      return Promise.resolve(
+        new Response(JSON.stringify({}), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+    });
   });
 
   afterEach(() => {

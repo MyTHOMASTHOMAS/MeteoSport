@@ -28,10 +28,18 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { creerApplication } from "../../../src/app.js";
 import type { Horloge } from "../../../src/types/clock.types.js";
-import type { SourceExterne } from "../../../src/types/weather-source.types.js";
+import type {
+  SecteurCollecte,
+  SourceExterne,
+} from "../../../src/types/weather-source.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
-import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import {
+  creerDependancesTest,
+  decoupageRectangles,
+} from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 /** Jour du test — Données CASE (La Réunion UTC+4). */
 const JOUR = "2027-01-15";
@@ -49,13 +57,6 @@ const COMPTE_UTILISATEUR = Object.freeze({
   motDePasse: "Sentier-2027",
 });
 
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[] }>;
-};
-
 type HorlogePilotable = Horloge & { fixer: (iso: string) => void };
 
 type ReponseSource =
@@ -63,7 +64,15 @@ type ReponseSource =
   | { readonly type: "erreur" }
   | { readonly type: "aucune" };
 
-type SourcePrevisionsSimulee = SourceExterne & {
+/**
+ * Double de source : `collecter` reste volontairement plus souple que le
+ * contrat (réponses simulées partielles, secteur réduit aux identifiants).
+ */
+type SourcePrevisionsSimulee = Omit<
+  SourceExterne,
+  "collecter" | "typeDonnee"
+> & {
+  collecter(secteur: SecteurCollecte): Promise<unknown>;
   readonly id: string;
   appels: number;
   zonesDemandeesDernierPassage: string[];
@@ -71,10 +80,7 @@ type SourcePrevisionsSimulee = SourceExterne & {
   repondre: (donnees: unknown, dateProducteur: string) => void;
   etreEnPanne: (derniereDateConnue?: string | null) => void;
   atteindreQuota: () => void;
-  preparerFile: (
-    zoneId: string,
-    reponses: readonly ReponseSource[],
-  ) => void;
+  preparerFile: (zoneId: string, reponses: readonly ReponseSource[]) => void;
 };
 
 type PassageAttendu = {
@@ -210,7 +216,7 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
     preparerFile(zoneId, reponses) {
       files.set(zoneId, [...reponses]);
     },
-    async collecter(secteur: { zoneId?: string; id?: string }) {
+    collecter(secteur: { zoneId?: string; id?: string }) {
       const zoneId = String(secteur.zoneId ?? secteur.id ?? "");
       source.zonesDemandeesDernierPassage.push(zoneId);
       source.appels += 1;
@@ -218,20 +224,35 @@ function creerSourcePrevisions(): SourcePrevisionsSimulee {
       const prochaine = file.shift();
       files.set(zoneId, file);
       if (!prochaine || prochaine.type === "erreur") {
-        throw Object.assign(new Error("erreur source"), {
-          code: "ERREUR_SOURCE",
-        });
+        return Promise.reject(
+          Object.assign(new Error("erreur source"), {
+            code: "ERREUR_SOURCE",
+          }),
+        );
       }
       if (prochaine.type === "aucune") {
-        throw Object.assign(new Error("aucune réponse"), {
-          code: "AUCUNE_REPONSE",
-        });
+        return Promise.reject(
+          Object.assign(new Error("aucune réponse"), {
+            code: "AUCUNE_REPONSE",
+          }),
+        );
       }
-      return Object.freeze({
-        dateMiseAJour: iso(prochaine.heureMaj),
-        dateReception: source /* renseigné par la collecte via Horloge */,
-        donnees: Object.freeze({ zoneId, ok: true }),
-      });
+      return Promise.resolve(
+        Object.freeze({
+          dateMiseAJour: iso(prochaine.heureMaj),
+          dateReception: source /* renseigné par la collecte via Horloge */,
+          // Une donnée de prévision : l'heure de sa mise à jour.
+          donnees: Object.freeze({
+            zoneId,
+            previsionsHoraires: Object.freeze([
+              Object.freeze({
+                debutIso: iso(prochaine.heureMaj),
+                temperatureC: 22,
+              }),
+            ]),
+          }),
+        }),
+      );
     },
   };
   return source;
@@ -259,6 +280,10 @@ async function demarrerApplication(options: {
 
   const dependances = creerDependancesTest({
     horloge,
+    decoupageMeteo: decoupageRectangles([
+      { identifiant: ID_ZONE_A, emprise: [55.2, -21.2, 55.35, -21.0] },
+      { identifiant: ID_ZONE_B, emprise: [55.35, -21.2, 55.5, -21.0] },
+    ]),
     accesBdd: options.accesBddExistant,
     registreSources: [source],
     parametresMetier: Object.freeze({
@@ -272,7 +297,7 @@ async function demarrerApplication(options: {
         typesDonnees: Object.freeze(["previsions"]),
       }),
     }),
-  }) as {
+  }) as unknown as {
     accesBdd: AccesBdd;
     declencherCollecte?: () => Promise<void>;
     serviceCollecte?: { executer?: () => Promise<void> };
@@ -283,7 +308,9 @@ async function demarrerApplication(options: {
     await preparerZones(dependances.accesBdd);
   }
 
-  const application = creerApplication(dependances);
+  const application = creerApplication(
+    dependances as unknown as Parameters<typeof creerApplication>[0],
+  );
   const serveur = createServer(application);
   await new Promise<void>((resolve) => {
     serveur.listen(0, "127.0.0.1", () => resolve());
@@ -315,7 +342,7 @@ async function demarrerApplication(options: {
     if (brute === null || brute === undefined) {
       return null;
     }
-    const d = brute instanceof Date ? brute : new Date(String(brute));
+    const d = brute instanceof Date ? brute : new Date(enTexte(brute));
     if (!Number.isNaN(d.getTime())) {
       const hh = d.toLocaleString("en-GB", {
         timeZone: "Indian/Reunion",
@@ -325,7 +352,7 @@ async function demarrerApplication(options: {
       });
       return hh.length >= 5 ? hh.slice(0, 5) : null;
     }
-    const m = String(brute).match(/T(\d{2}:\d{2})/);
+    const m = enTexte(brute).match(/T(\d{2}:\d{2})/);
     return m?.[1] ?? null;
   };
 
@@ -450,8 +477,15 @@ function extraireDateAffichee(corps: unknown): string | null {
   if (brute === null || brute === undefined) {
     return null;
   }
-  const m = String(brute).match(/T(\d{2}:\d{2})/);
-  return m?.[1] ?? String(brute);
+  // Toute date ISO avec fuseau est acceptée par le contrat : l'heure est lue
+  // en heure de La Réunion (UTC+4, sans heure d'été).
+  const instant = new Date(enTexte(brute));
+  if (Number.isNaN(instant.getTime())) {
+    return enTexte(brute);
+  }
+  return new Date(instant.getTime() + 4 * 3_600_000)
+    .toISOString()
+    .slice(11, 16);
 }
 
 function contientMessagePanne(corps: unknown): boolean {

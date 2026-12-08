@@ -80,6 +80,10 @@ const LICENCES_LIBRES = Object.freeze(
     "BlueOak-1.0.0",
     "Python-2.0",
     "WTFPL",
+    // Gratuites, sans redevance (REQ-102 coût nul) :
+    // caniuse-lite (données, CC-BY-4.0), react-leaflet (Hippocratic-2.1).
+    "CC-BY-4.0",
+    "Hippocratic-2.1",
   ]),
 );
 
@@ -322,9 +326,9 @@ describe("CASE-ARCH-36 — audit coût nul REQ-102", () => {
           message: "Mailpit local attendu (ADR-004 / Gherkin Et)",
         });
       }
-      const images = [...compose.matchAll(/^\s*image:\s*["']?([^\s"']+)/gim)].map(
-        (m) => m[1] ?? "",
-      );
+      const images = [
+        ...compose.matchAll(/^\s*image:\s*["']?([^\s"']+)/gim),
+      ].map((m) => m[1] ?? "");
       for (const image of images) {
         const autorisee = IMAGES_COMPOSE_AUTORISEES.some((m) => m.test(image));
         if (!autorisee) {
@@ -389,12 +393,15 @@ describe("CASE-ARCH-36 — audit coût nul REQ-102", () => {
         ...envExample.matchAll(
           /^\s*(STRIPE_|AWS_SECRET|OPENAI_API_KEY|MAPBOX_ACCESS_TOKEN)\s*=\s*(\S+)/gm,
         ),
-      ].filter((m) => (m[2] ?? "").length > 0 && m[2] !== '""' && m[2] !== "''");
+      ].filter(
+        (m) => (m[2] ?? "").length > 0 && m[2] !== '""' && m[2] !== "''",
+      );
       for (const m of clesPayantesPreRemplies) {
         violations.push({
           file: ARTEFACTS.envExample,
           symbol: m[1],
-          message: "clé de service payant préremplie — interdite au démarrage (REQ-102)",
+          message:
+            "clé de service payant préremplie — interdite au démarrage (REQ-102)",
         });
       }
     }
@@ -410,9 +417,8 @@ describe("CASE-ARCH-36 — audit coût nul REQ-102", () => {
     ).toBe(RESULTAT_ATTENDU.servicesOuDependancesPayantes);
 
     // Démarrage avec IA_ACTIVE=false sans service IA externe obligatoire
-    expect(
-      iaActive,
-      "démarrage avec IA_ACTIVE=false (Résultat attendu)",
-    ).toBe(RESULTAT_ATTENDU.iaActiveParDefaut);
+    expect(iaActive, "démarrage avec IA_ACTIVE=false (Résultat attendu)").toBe(
+      RESULTAT_ATTENDU.iaActiveParDefaut,
+    );
   });
 });

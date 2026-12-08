@@ -45,6 +45,7 @@ import { creerMeteoFranceVigilanceProvider } from "../../../src/libs/sources/met
 import type { Horloge } from "../../../src/types/clock.types.js";
 import type { SourceExterne } from "../../../src/types/weather-source.types.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
+import { enTexte } from "../../../../tests/helpers/texte.helper.js";
 
 const FUSEAU_PROCESSUS = "UTC";
 const FUSEAU = "+04:00";
@@ -77,10 +78,7 @@ const RACINE_FIXTURES = join(
 );
 
 type TypeEchec =
-  | "source_en_erreur"
-  | "delai_depasse"
-  | "reponse_illisible"
-  | "quota_refuse";
+  "source_en_erreur" | "delai_depasse" | "reponse_illisible" | "quota_refuse";
 
 type ScenarioEchec = {
   readonly n: number;
@@ -316,7 +314,9 @@ async function repondrePourMeta(
     });
   }
 
-  return HttpResponse.json(corpsSelonMode(meta));
+  return HttpResponse.json(
+    corpsSelonMode(meta) as Parameters<typeof HttpResponse.json>[0],
+  );
 }
 
 const gardeReseauMsw = setupServer(
@@ -479,7 +479,7 @@ function idsDepuisRegistre(registre: unknown): string[] {
       .map((s) => {
         if (s && typeof s === "object") {
           const o = s as Record<string, unknown>;
-          return String(o.id ?? o.identifiant ?? o.code ?? "");
+          return enTexte(o.id ?? o.identifiant ?? o.code ?? "");
         }
         return String(s);
       })
@@ -524,21 +524,21 @@ function creerConnecteur(
       httpJson,
       horloge,
       baseUrl: URL_FORECAST,
-    }) as SourceExterne;
+    });
   }
   if (meta.idRegistre === "openMeteoMarine") {
     return creerOpenMeteoMarineProvider({
       httpJson,
       horloge,
       baseUrl: URL_MARINE,
-    }) as SourceExterne;
+    });
   }
   return creerMeteoFranceVigilanceProvider({
     httpJson,
     horloge,
     baseUrl: URL_VIGILANCE,
     cleApi: CLE_VIGILANCE_TEST,
-  }) as SourceExterne;
+  });
 }
 
 async function collecter(
@@ -563,11 +563,13 @@ async function collecter(
         };
 
   if (typeof source.collecter === "function") {
-    return source.collecter(secteur);
+    return source.collecter(
+      secteur as unknown as Parameters<typeof source.collecter>[0],
+    );
   }
   if (typeof (source as { fetch?: unknown }).fetch === "function") {
     return (
-      source as { fetch: (s: unknown) => Promise<unknown> }
+      source as unknown as { fetch: (s: unknown) => Promise<unknown> }
     ).fetch(secteur);
   }
   throw new Error(`connecteur ${meta.idRegistre} : pas de méthode collecter`);
@@ -590,7 +592,7 @@ function typeEchecDe(resultat: unknown): TypeEchec | null {
     // Exception typée ?
     return null;
   }
-  const code = String(
+  const code = enTexte(
     o.code ?? o.type ?? o.kind ?? o.statut ?? o.echec ?? "",
   ).toLowerCase();
   const t = texteSerre(o).toLowerCase();
@@ -633,7 +635,10 @@ function estEchec(resultat: unknown): boolean {
   return typeEchecDe(resultat) !== null || resultat instanceof Error;
 }
 
-function extraireEchec(resultat: unknown, erreur: unknown): {
+function extraireEchec(
+  resultat: unknown,
+  erreur: unknown,
+): {
   type: TypeEchec | null;
   corps: unknown;
 } {
@@ -690,6 +695,35 @@ function heureRepriseDe(corps: unknown): string | null {
   return null;
 }
 
+/**
+ * Mesure du créneau qui commence à l'instant UTC donné.
+ *
+ * @param resultat - Résultat du connecteur.
+ * @param debutUtc - Début du créneau (préfixe ISO UTC).
+ * @param champ - Mesure lue.
+ * @returns La valeur, `null` si absente, `undefined` sans ce créneau.
+ */
+function mesureDuCreneau(
+  resultat: unknown,
+  debutUtc: string,
+  champ: string,
+): unknown {
+  if (resultat === null || typeof resultat !== "object") {
+    return undefined;
+  }
+  const o = resultat as Record<string, unknown>;
+  if (typeof o.creneauUtc === "string" && o.creneauUtc.startsWith(debutUtc)) {
+    return o[champ];
+  }
+  for (const enfant of Object.values(o)) {
+    const v = mesureDuCreneau(enfant, debutUtc, champ);
+    if (v !== undefined) {
+      return v;
+    }
+  }
+  return undefined;
+}
+
 function assertSuccesNormal(
   resultat: unknown,
   meta: MetaConnecteur,
@@ -699,9 +733,9 @@ function assertSuccesNormal(
   const t = texteSerre(resultat);
   const attendu = VALEURS_ATTENDUES[meta.idRegistre];
 
-  expect(t.includes(attendu.element) || t.includes(ID_ZONE) || t.includes(ID_SPOT)).toBe(
-    true,
-  );
+  expect(
+    t.includes(attendu.element) || t.includes(ID_ZONE) || t.includes(ID_SPOT),
+  ).toBe(true);
 
   if (meta.idRegistre === "openMeteoForecast") {
     const a = VALEURS_ATTENDUES.openMeteoForecast;
@@ -721,12 +755,12 @@ function assertSuccesNormal(
             )),
         "ensoleillement absent signalé (pas 0 inventé)",
       ).toBe(true);
+      // Seul le créneau de 08h00 (04h00 UTC) a perdu sa mesure : les 0 des
+      // heures de nuit sont de vraies valeurs de la réponse.
       expect(
-        /"ensoleillements"\s*:\s*0|"sunshine_duration"\s*:\s*0/.test(
-          t.toLowerCase(),
-        ),
+        mesureDuCreneau(resultat, "2027-01-15T04:00", "ensoleillementS"),
         "pas de 0 de remplacement",
-      ).toBe(false);
+      ).toBeNull();
     } else {
       expect(t.includes(String(a.ensoleillementS))).toBe(true);
     }
@@ -747,7 +781,12 @@ function assertSuccesNormal(
             /"hauteurmerm"\s*:\s*null/.test(t.toLowerCase())),
         "hauteur mer absente signalée",
       ).toBe(true);
-      expect(/"hauteurmerm"\s*:\s*0/.test(t.toLowerCase())).toBe(false);
+      // Créneau neutralisé de 08h00 (04h00 UTC) : null, jamais 0 ; les
+      // autres hauteurs (0,4 m…) sont de vraies valeurs.
+      expect(
+        mesureDuCreneau(resultat, "2027-01-15T04:00", "hauteurMerM"),
+        "pas de 0 de remplacement",
+      ).toBeNull();
     }
   }
 
@@ -793,9 +832,11 @@ describe("CASE-METEO-45 — réponses et erreurs de chaque connecteur", () => {
     expect(process.env.TZ ?? FUSEAU_PROCESSUS).toBe(FUSEAU_PROCESSUS);
 
     const horlogeRegistre = creerHorlogePilotable(INSTANT);
-    const deps = await creerDependancesTest({
+    const deps = creerDependancesTest({
       horloge: horlogeRegistre,
       adaptateursHttpReels: true,
+      // Les trois connecteurs de l'ADR-005, vigilances comprises.
+      vigilancesMeteoFrance: true,
     });
     const ids = idsDepuisRegistre(
       (deps as { registreSources?: unknown }).registreSources,
@@ -897,10 +938,7 @@ describe("CASE-METEO-45 — réponses et erreurs de chaque connecteur", () => {
         );
         expect(typesDistincts.size).toBeGreaterThanOrEqual(4);
 
-        assertPasDeValeurNiDate(
-          corps,
-          `${meta.idRegistre} n° ${scenario.n}`,
-        );
+        assertPasDeValeurNiDate(corps, `${meta.idRegistre} n° ${scenario.n}`);
 
         const reprise = heureRepriseDe(corps);
         if (scenario.repriseIso === null) {

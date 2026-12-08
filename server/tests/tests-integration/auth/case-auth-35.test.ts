@@ -22,6 +22,7 @@ import type { Horloge } from "../../../src/types/clock.types.js";
 import { creerClientTest } from "../../helpers/creer-client-test.js";
 import { creerDependancesTest } from "../../helpers/creer-dependances-test.js";
 import { reinitialiserBaseTest } from "../../helpers/reinitialiser-base-test.js";
+import type { AccesBdd } from "../../../src/types/database.types.js";
 
 /** Instant fixe injecté (Horloge de test, ADR-011 point 6). */
 const INSTANT_FIXE = "2026-06-15T09:00:00.000+04:00";
@@ -76,13 +77,6 @@ const CLES_VMA_DEFAUT = Object.freeze([
   "vma_defaut",
   "profil.vmaDefaut",
 ] as const);
-
-type AccesBdd = {
-  query: (
-    texte: string,
-    valeurs?: readonly unknown[],
-  ) => Promise<{ rows: Record<string, unknown>[]; rowCount?: number }>;
-};
 
 type ClientTest = ReturnType<typeof creerClientTest>;
 
@@ -179,7 +173,7 @@ function extraireNombre(brut: unknown): number {
     return Number(brut);
   }
   if (typeof brut === "object" && brut !== null && "valeur" in brut) {
-    return Number((brut as { valeur: unknown }).valeur);
+    return Number(brut.valeur);
   }
   return Number.NaN;
 }
@@ -229,7 +223,7 @@ async function fixerParametreNumerique(
   if (serviceParametres) {
     const ecrivain = serviceParametres.ecrire ?? serviceParametres.definir;
     if (ecrivain) {
-      await ecrivain.call(serviceParametres, cles[0], valeur);
+      await ecrivain.call(serviceParametres, cles[0]!, valeur);
       return;
     }
   }
@@ -320,13 +314,15 @@ function preparerProfilCalcul(
 ): ProfilEffectif {
   return appliquerDefautsProfil(
     gelerProfond({
+      // Colonnes NUMERIC lues en texte par `pg` : converties en nombres comme
+      // le fait le dépôt du profil avant tout calcul.
       profil: {
-        age: stocke.age,
-        poids: stocke.poids,
-        poidsKg: stocke.poids,
-        taille: stocke.taille,
-        tailleCm: stocke.taille,
-        vma: stocke.vma,
+        age: nombre(stocke.age) ?? null,
+        poids: nombre(stocke.poids) ?? null,
+        poidsKg: nombre(stocke.poids) ?? null,
+        taille: nombre(stocke.taille) ?? null,
+        tailleCm: nombre(stocke.taille) ?? null,
+        vma: nombre(stocke.vma) ?? null,
       },
       parametres,
     }),
@@ -335,12 +331,12 @@ function preparerProfilCalcul(
 
 function champsSignalesParDefaut(profil: ProfilEffectif): string[] {
   const parties = [
-    ...((profil as { defautsAppliques?: readonly unknown[] }).defautsAppliques ??
-      []),
+    ...((profil as { defautsAppliques?: readonly unknown[] })
+      .defautsAppliques ?? []),
     ...((profil as { avertissements?: readonly unknown[] }).avertissements ??
       []),
-    ...(((profil as { trace?: { defautsAppliques?: readonly unknown[] } })
-      .trace?.defautsAppliques ?? []) as readonly unknown[]),
+    ...((profil as { trace?: { defautsAppliques?: readonly unknown[] } }).trace
+      ?.defautsAppliques ?? []),
   ];
   const texte = JSON.stringify(parties).toLocaleLowerCase("fr-FR");
   const signales: string[] = [];
@@ -356,7 +352,7 @@ function valeurEffective(
   profil: ProfilEffectif,
   champ: (typeof CHAMPS_FORME)[number],
 ): number | undefined {
-  const enregistre = profil as Record<string, unknown>;
+  const enregistre = profil as unknown as Record<string, unknown>;
   if (champ === "poids") {
     return nombre(enregistre.poids ?? enregistre.poidsKg);
   }
@@ -413,8 +409,8 @@ describe("CASE-AUTH-35 — données absentes remplacées et signalées", () => {
     const horloge: Horloge = {
       maintenant: () => new Date(INSTANT_FIXE),
     };
-    const dependances = await creerDependancesTest({ horloge });
-    accesBdd = (dependances as { accesBdd: AccesBdd }).accesBdd;
+    const dependances = creerDependancesTest({ horloge });
+    accesBdd = (dependances as unknown as { accesBdd: AccesBdd }).accesBdd;
     serviceParametres = (
       dependances as { serviceParametres?: ServiceParametresTest }
     ).serviceParametres;
@@ -485,7 +481,7 @@ describe("CASE-AUTH-35 — données absentes remplacées et signalées", () => {
     expect(majJulien.statut).toBeGreaterThanOrEqual(200);
     expect(majJulien.statut).toBeLessThan(300);
 
-    const clientSarah = await inscrire(adresse, SARAH);
+    await inscrire(adresse, SARAH);
 
     const clientNadia = await inscrire(adresse, NADIA);
     const majNadia = await putJson(clientNadia, CHEMIN_PROFIL, {
@@ -572,7 +568,10 @@ describe("CASE-AUTH-35 — données absentes remplacées et signalées", () => {
     expect(nombre(stockePaulApres.poids)).toBe(PROFIL_PARTIEL.poids);
     expect(nombre(stockePaulApres.taille)).toBe(PROFIL_PARTIEL.taille);
 
-    const calculPaulApres = preparerProfilCalcul(stockePaulApres, parametresLus);
+    const calculPaulApres = preparerProfilCalcul(
+      stockePaulApres,
+      parametresLus,
+    );
 
     // Alors — VMA 12 par défaut pour Paul, seule cette valeur signalée
     assertProfilCalcul(
