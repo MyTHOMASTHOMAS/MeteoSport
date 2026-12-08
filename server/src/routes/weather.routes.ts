@@ -5,13 +5,13 @@
  *
  * @packageDocumentation
  */
-import { API_METEO_ZONE_PREVISIONS } from "@meteosport/shared/constants/api-paths.constants.js";
-import { NIVEAU_ACCES_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
-import { schemaParametresZone } from "@meteosport/shared/schemas/weather.schema.js";
+import { API_METEO_ZONE_PREVISIONS } from '@meteosport/shared/constants/api-paths.constants.js';
+import { NIVEAU_ACCES_UTILISATEUR } from '@meteosport/shared/constants/role.constants.js';
+import { schemaParametresZone } from '@meteosport/shared/schemas/weather.schema.js';
 
-import type { ControleurMeteo } from "../controllers/weather.controller.js";
-import { creerMiddlewareValidation } from "../middlewares/request-validation.middleware.js";
-import type { DefinitionRoute } from "../types/http.types.js";
+import type { ControleurMeteo } from '../controllers/weather.controller.js';
+import { creerMiddlewareValidation } from '../middlewares/request-validation.middleware.js';
+import type { DefinitionRoute } from '../types/http.types.js';
 
 /** Dépendances injectées pour construire les routes météo. */
 export interface DependancesRoutesMeteo {
@@ -25,18 +25,15 @@ export interface DependancesRoutesMeteo {
  * @param dependances - Contrôleur météo injecté.
  * @returns Liste figée des définitions de routes météo.
  */
-export function creerRoutesMeteo(
-  dependances: DependancesRoutesMeteo,
-): readonly DefinitionRoute[] {
+export function creerRoutesMeteo(dependances: DependancesRoutesMeteo): readonly DefinitionRoute[] {
   const { controleurMeteo } = dependances;
 
   return Object.freeze([
     Object.freeze({
-      methode: "GET",
+      methode: 'GET',
       chemin: API_METEO_ZONE_PREVISIONS,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description:
-        "Prévisions météo sur 3 jours d'une zone, heure par heure et par jour.",
+      description: "Prévisions météo sur 3 jours d'une zone, heure par heure et par jour.",
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([
         creerMiddlewareValidation({ parametres: schemaParametresZone }),

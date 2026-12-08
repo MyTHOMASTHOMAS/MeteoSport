@@ -4,8 +4,8 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
-import { NavLink } from "react-router-dom";
+import type { JSX } from 'react';
+import { NavLink } from 'react-router-dom';
 
 import {
   ROUTE_ACCUEIL,
@@ -13,8 +13,8 @@ import {
   ROUTE_PECHE,
   ROUTE_PROFIL,
   ROUTE_TRAIL_RECHERCHE,
-} from "../../../constants/routes.constants.js";
-import styles from "./app-shell.module.css";
+} from '../../../constants/routes.constants.js';
+import styles from './app-shell.module.css';
 
 /** Propriétés du composant {@link MainNavigation}. */
 export interface MainNavigationProps {
@@ -30,10 +30,10 @@ interface EntreeNavigation {
 
 const ENTREES_NAVIGATION: readonly EntreeNavigation[] = Object.freeze([
   Object.freeze({ to: ROUTE_ACCUEIL, label: "Aujourd'hui", end: true }),
-  Object.freeze({ to: ROUTE_TRAIL_RECHERCHE, label: "Trail" }),
-  Object.freeze({ to: ROUTE_PECHE, label: "Pêche" }),
-  Object.freeze({ to: ROUTE_COMPARATEUR, label: "Comparer" }),
-  Object.freeze({ to: ROUTE_PROFIL, label: "Profil" }),
+  Object.freeze({ to: ROUTE_TRAIL_RECHERCHE, label: 'Trail' }),
+  Object.freeze({ to: ROUTE_PECHE, label: 'Pêche' }),
+  Object.freeze({ to: ROUTE_COMPARATEUR, label: 'Comparer' }),
+  Object.freeze({ to: ROUTE_PROFIL, label: 'Profil' }),
 ]);
 
 /**
@@ -44,10 +44,7 @@ const ENTREES_NAVIGATION: readonly EntreeNavigation[] = Object.freeze([
  */
 export function MainNavigation(props: MainNavigationProps = {}): JSX.Element {
   return (
-    <nav
-      className={styles.nav}
-      aria-label={props.ariaLabel ?? "Navigation principale"}
-    >
+    <nav className={styles.nav} aria-label={props.ariaLabel ?? 'Navigation principale'}>
       {ENTREES_NAVIGATION.map((entree) => (
         <NavLink
           key={entree.to}
@@ -56,7 +53,7 @@ export function MainNavigation(props: MainNavigationProps = {}): JSX.Element {
           className={({ isActive }) =>
             [styles.navLink, isActive ? styles.navLinkActive : undefined]
               .filter((value): value is string => Boolean(value))
-              .join(" ")
+              .join(' ')
           }
         >
           {entree.label}

@@ -19,10 +19,7 @@ export interface HacheurMotDePasse {
   /** Hache un mot de passe en clair (Argon2id, sel aléatoire). */
   readonly hacher: (motDePasse: string) => Promise<string>;
   /** Vérifie un mot de passe en clair contre un haché ; `false` si différent. */
-  readonly verifier: (
-    empreinte: string,
-    motDePasse: string,
-  ) => Promise<boolean>;
+  readonly verifier: (empreinte: string, motDePasse: string) => Promise<boolean>;
   /** Génère un jeton aléatoire et son empreinte. */
   readonly genererJeton: () => Promise<JetonGenere>;
   /** Calcule l'empreinte d'un jeton reçu, pour la comparer à l'empreinte stockée. */

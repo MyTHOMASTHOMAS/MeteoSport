@@ -5,13 +5,10 @@
  *
  * @packageDocumentation
  */
-import type {
-  GrapheSentiers,
-  SentierReferentiel,
-} from "../../domain/trail/index.js";
+import type { GrapheSentiers, SentierReferentiel } from '../../domain/trail/index.js';
 
 /** Rôle du point recherché dans un itinéraire départ → arrivée. */
-export type RolePointRecherche = "depart" | "arrivee";
+export type RolePointRecherche = 'depart' | 'arrivee';
 
 /** Résultat minimal de résolution d'un point par nom sur le graphe. */
 export interface ResultatResolutionNom {
@@ -26,21 +23,17 @@ export interface ResultatResolutionNom {
 
 function normaliserLibelle(valeur: string): string {
   return valeur
-    .normalize("NFD")
-    .replaceAll(/[\u0300-\u036f]/gu, "")
+    .normalize('NFD')
+    .replaceAll(/[\u0300-\u036f]/gu, '')
     .toLowerCase()
-    .replaceAll(/\s+/gu, " ")
+    .replaceAll(/\s+/gu, ' ')
     .trim();
 }
 
 function decouperExtremitesNom(
   nomNormalise: string,
 ): { readonly gauche: string; readonly droite: string } | null {
-  const separateur = nomNormalise.includes("→")
-    ? "→"
-    : nomNormalise.includes("->")
-      ? "->"
-      : null;
+  const separateur = nomNormalise.includes('→') ? '→' : nomNormalise.includes('->') ? '->' : null;
   if (separateur === null) {
     return null;
   }
@@ -59,10 +52,10 @@ function choisirDepuisExtremites(
   cible: string,
   role?: RolePointRecherche,
 ): string | null {
-  if (extremites.gauche === cible && role !== "arrivee") {
+  if (extremites.gauche === cible && role !== 'arrivee') {
     return sentier.jonctionDepartId;
   }
-  if (extremites.droite === cible && role !== "depart") {
+  if (extremites.droite === cible && role !== 'depart') {
     return sentier.jonctionArriveeId;
   }
   if (extremites.gauche === cible) {
@@ -85,9 +78,7 @@ function choisirExtremite(
     return choisirDepuisExtremites(sentier, extremites, cible, role);
   }
   if (nom === cible) {
-    return role === "arrivee"
-      ? sentier.jonctionArriveeId
-      : sentier.jonctionDepartId;
+    return role === 'arrivee' ? sentier.jonctionArriveeId : sentier.jonctionDepartId;
   }
   return null;
 }

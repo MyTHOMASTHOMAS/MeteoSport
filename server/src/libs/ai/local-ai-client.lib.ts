@@ -7,12 +7,9 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import type {
-  ClientIaLocale,
-  DemandeReformulation,
-} from "../../types/explanation-ai.types.js";
+import type { ClientIaLocale, DemandeReformulation } from '../../types/explanation-ai.types.js';
 
 /** Options injectées du client Ollama. */
 export interface OptionsClientIaLocale {
@@ -36,7 +33,7 @@ const schemaReponseOllama = z.object({
  * @returns L'URL sans slash final.
  */
 function normaliserBaseUrl(baseUrl: string): string {
-  return baseUrl.replace(/\/+$/u, "");
+  return baseUrl.replace(/\/+$/u, '');
 }
 
 /**
@@ -47,16 +44,16 @@ function normaliserBaseUrl(baseUrl: string): string {
  */
 function construirePrompt(demande: DemandeReformulation): string {
   return [
-    "Reformule le texte suivant en langage courant.",
+    'Reformule le texte suivant en langage courant.',
     "N'ajoute ni ne retire aucune information.",
-    "Ne mentionne aucune donnée personnelle.",
-    "",
-    "Texte type :",
+    'Ne mentionne aucune donnée personnelle.',
+    '',
+    'Texte type :',
     demande.texteType,
-    "",
-    "Faits :",
+    '',
+    'Faits :',
     JSON.stringify(demande.faits),
-  ].join("\n");
+  ].join('\n');
 }
 
 /**
@@ -66,10 +63,7 @@ function construirePrompt(demande: DemandeReformulation): string {
  * @returns `true` si l'appel a été annulé.
  */
 function isAbandon(cause: unknown): boolean {
-  return (
-    cause instanceof Error &&
-    (cause.name === "AbortError" || cause.name === "TimeoutError")
-  );
+  return cause instanceof Error && (cause.name === 'AbortError' || cause.name === 'TimeoutError');
 }
 
 /**
@@ -94,8 +88,8 @@ async function appelerOllama(
   }, delaiMs);
   try {
     const reponse = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
       signal: controleur.signal,
       body: JSON.stringify({
         model,
@@ -135,9 +129,7 @@ async function appelerOllama(
  * @returns Le client figé implémentant `ClientIaLocale`.
  * @throws {RangeError} Si le délai d'attente n'est pas strictement positif.
  */
-export function creerClientIaLocale(
-  options: OptionsClientIaLocale,
-): ClientIaLocale {
+export function creerClientIaLocale(options: OptionsClientIaLocale): ClientIaLocale {
   if (!Number.isFinite(options.delaiAttenteMs) || options.delaiAttenteMs <= 0) {
     throw new RangeError(
       "Délai d'attente IA invalide : nombre de millisecondes strictement positif attendu.",

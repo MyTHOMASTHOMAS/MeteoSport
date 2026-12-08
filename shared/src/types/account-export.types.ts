@@ -4,12 +4,12 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaExportCompte,
   schemaExportConsentement,
-} from "../schemas/account-export.schema.js";
+} from '../schemas/account-export.schema.js';
 
 /** Bloc du consentement de l'export. */
 export type ExportConsentement = z.infer<typeof schemaExportConsentement>;

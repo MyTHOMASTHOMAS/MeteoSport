@@ -15,7 +15,7 @@ import type {
   ProfilEffectif,
   ProfilSaisi,
   RegleEffortEquivalent,
-} from "./calculation-context.types.js";
+} from './calculation-context.types.js';
 
 /** Allure résolue pour un calcul de temps. */
 export interface AllureResolue {
@@ -32,18 +32,11 @@ export interface AllureResolue {
  * @param fraction - Alias décimal éventuel.
  * @returns Facteur dans ]0 ; 1], ou `null`.
  */
-function facteurPourcentage(
-  brut: number | undefined,
-  fraction: number | undefined,
-): number | null {
-  if (
-    typeof fraction === "number" &&
-    Number.isFinite(fraction) &&
-    fraction > 0
-  ) {
+function facteurPourcentage(brut: number | undefined, fraction: number | undefined): number | null {
+  if (typeof fraction === 'number' && Number.isFinite(fraction) && fraction > 0) {
     return fraction <= 1 ? fraction : fraction / 100;
   }
-  if (typeof brut === "number" && Number.isFinite(brut) && brut > 0) {
+  if (typeof brut === 'number' && Number.isFinite(brut) && brut > 0) {
     return brut <= 1 ? brut : brut / 100;
   }
   return null;
@@ -57,7 +50,7 @@ function facteurPourcentage(
  * @returns `true` si nombre non-NaN (fini ou infini).
  */
 function isBorneNumerique(valeur: unknown): valeur is number {
-  return typeof valeur === "number" && !Number.isNaN(valeur);
+  return typeof valeur === 'number' && !Number.isNaN(valeur);
 }
 
 /**
@@ -69,14 +62,8 @@ function isBorneNumerique(valeur: unknown): valeur is number {
 function bornesPalier(
   palier: Readonly<PalierVmaCalcul>,
 ): { readonly min: number; readonly max: number } | null {
-  const min =
-    typeof palier.vminInclusive === "number"
-      ? palier.vminInclusive
-      : palier.min;
-  const max =
-    typeof palier.vmaxExclusive === "number"
-      ? palier.vmaxExclusive
-      : palier.max;
+  const min = typeof palier.vminInclusive === 'number' ? palier.vminInclusive : palier.min;
+  const max = typeof palier.vmaxExclusive === 'number' ? palier.vmaxExclusive : palier.max;
   if (!isBorneNumerique(min) || !isBorneNumerique(max)) {
     return null;
   }
@@ -89,11 +76,9 @@ function bornesPalier(
  * @param palier - Palier injecté.
  * @returns Mode, ou `undefined`.
  */
-function modeDuPalier(
-  palier: Readonly<PalierVmaCalcul>,
-): ModeAllure | undefined {
+function modeDuPalier(palier: Readonly<PalierVmaCalcul>): ModeAllure | undefined {
   const mode = palier.modeAllure ?? palier.allure;
-  return mode === "randonnee" || mode === "trail" ? mode : undefined;
+  return mode === 'randonnee' || mode === 'trail' ? mode : undefined;
 }
 
 /**
@@ -103,14 +88,11 @@ function modeDuPalier(
  * @param tries - Paliers triés.
  * @returns Mode d'allure ou `null`.
  */
-function trouverModeDansPaliers(
-  vma: number,
-  tries: readonly PalierVmaCalcul[],
-): ModeAllure | null {
+function trouverModeDansPaliers(vma: number, tries: readonly PalierVmaCalcul[]): ModeAllure | null {
   for (const palier of tries) {
     const b = bornesPalier(palier);
     if (b !== null && vma >= b.min && vma < b.max) {
-      return modeDuPalier(palier) ?? "randonnee";
+      return modeDuPalier(palier) ?? 'randonnee';
     }
   }
   return null;
@@ -129,11 +111,9 @@ export function deduireModeAllure(
   paliers: readonly PalierVmaCalcul[] | undefined,
 ): ModeAllure {
   // Variable typée : Array.isArray sur un tableau readonly réduit les éléments à any.
-  const liste: readonly PalierVmaCalcul[] = Array.isArray(paliers)
-    ? paliers
-    : [];
+  const liste: readonly PalierVmaCalcul[] = Array.isArray(paliers) ? paliers : [];
   if (liste.length === 0) {
-    return "randonnee";
+    return 'randonnee';
   }
   const tries = [...liste].sort(
     (a, b) => (bornesPalier(a)?.min ?? 0) - (bornesPalier(b)?.min ?? 0),
@@ -141,17 +121,17 @@ export function deduireModeAllure(
   const premier = tries[0];
   const dernier = tries[tries.length - 1];
   if (premier === undefined || dernier === undefined) {
-    return "randonnee";
+    return 'randonnee';
   }
   const bornesPremier = bornesPalier(premier);
   if (bornesPremier !== null && vma < bornesPremier.min) {
-    return modeDuPalier(premier) ?? "randonnee";
+    return modeDuPalier(premier) ?? 'randonnee';
   }
   const bornesDernier = bornesPalier(dernier);
   if (bornesDernier !== null && vma >= bornesDernier.max) {
-    return modeDuPalier(dernier) ?? "trail";
+    return modeDuPalier(dernier) ?? 'trail';
   }
-  return trouverModeDansPaliers(vma, tries) ?? "randonnee";
+  return trouverModeDansPaliers(vma, tries) ?? 'randonnee';
 }
 
 /**
@@ -170,14 +150,11 @@ export function resoudreAllure(args: {
   const regle = args.regle;
   if (
     regle !== undefined &&
-    typeof regle.allureKmH === "number" &&
+    typeof regle.allureKmH === 'number' &&
     Number.isFinite(regle.allureKmH) &&
     regle.allureKmH > 0
   ) {
-    const mode = deduireModeAllure(
-      args.vma ?? 0,
-      args.paliers ?? args.parametres.paliersVma,
-    );
+    const mode = deduireModeAllure(args.vma ?? 0, args.paliers ?? args.parametres.paliersVma);
     return Object.freeze({ modeAllure: mode, allureKmH: regle.allureKmH });
   }
   if (args.vma === null || !Number.isFinite(args.vma) || args.vma <= 0) {
@@ -186,19 +163,14 @@ export function resoudreAllure(args: {
   const paliers = args.paliers ?? args.parametres.paliersVma;
   const mode = deduireModeAllure(args.vma, paliers);
   const facteur =
-    mode === "trail"
-      ? facteurPourcentage(
-          args.parametres.pourcentageAllureTrail,
-          args.parametres.allureTrailPct,
-        )
+    mode === 'trail'
+      ? facteurPourcentage(args.parametres.pourcentageAllureTrail, args.parametres.allureTrailPct)
       : facteurPourcentage(
           args.parametres.pourcentageAllureRandonnee,
           args.parametres.allureRandonneePct,
         );
   if (facteur === null) {
-    throw new RangeError(
-      "pourcentageAllureRandonnee / pourcentageAllureTrail : attendu",
-    );
+    throw new RangeError('pourcentageAllureRandonnee / pourcentageAllureTrail : attendu');
   }
   return Object.freeze({
     modeAllure: mode,
@@ -215,11 +187,7 @@ export function resoudreAllure(args: {
 export function profilEstDefautVma(
   profil: Readonly<ProfilSaisi> | Readonly<ProfilEffectif> | undefined,
 ): boolean {
-  return (
-    profil !== undefined &&
-    "estDefautVma" in profil &&
-    profil.estDefautVma === true
-  );
+  return profil !== undefined && 'estDefautVma' in profil && profil.estDefautVma === true;
 }
 
 /**
@@ -231,11 +199,8 @@ export function profilEstDefautVma(
 export function coefficientDenivelePositif(
   regle: Readonly<RegleEffortEquivalent> | undefined,
 ): number {
-  const brut =
-    regle?.kmPar100mDenivelePositif ?? regle?.kmEffortPar100mDenivelePositif;
-  return typeof brut === "number" && Number.isFinite(brut) && brut >= 0
-    ? brut
-    : 0;
+  const brut = regle?.kmPar100mDenivelePositif ?? regle?.kmEffortPar100mDenivelePositif;
+  return typeof brut === 'number' && Number.isFinite(brut) && brut >= 0 ? brut : 0;
 }
 
 /**
@@ -247,9 +212,8 @@ export function coefficientDenivelePositif(
 export function coefficientDeniveleNegatif(
   regle: Readonly<RegleEffortEquivalent> | undefined,
 ): number {
-  const brut =
-    regle?.kmPar100mDeniveleNegatif ?? regle?.kmEffortPar100mDeniveleNegatif;
-  return typeof brut === "number" && Number.isFinite(brut) ? brut : 0;
+  const brut = regle?.kmPar100mDeniveleNegatif ?? regle?.kmEffortPar100mDeniveleNegatif;
+  return typeof brut === 'number' && Number.isFinite(brut) ? brut : 0;
 }
 
 /** Entrée du calcul de distance d'effort. */
@@ -272,9 +236,7 @@ export interface EntreeDistanceEffort {
  * @param entree - Longueur, dénivelés et coefficients injectés.
  * @returns Distance d'effort.
  */
-export function distanceEffortKm(
-  entree: Readonly<EntreeDistanceEffort>,
-): number {
+export function distanceEffortKm(entree: Readonly<EntreeDistanceEffort>): number {
   return (
     entree.longueurKm +
     (entree.denivelePositifM / 100) * entree.coeffPos +
@@ -292,9 +254,7 @@ const PRECISION_BRUIT_FLOTTANT = 1e9;
  * @returns Valeur arrondie à 1e-9 près.
  */
 function retirerBruitFlottant(valeur: number): number {
-  return (
-    Math.round(valeur * PRECISION_BRUIT_FLOTTANT) / PRECISION_BRUIT_FLOTTANT
-  );
+  return Math.round(valeur * PRECISION_BRUIT_FLOTTANT) / PRECISION_BRUIT_FLOTTANT;
 }
 
 /**

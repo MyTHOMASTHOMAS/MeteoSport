@@ -5,12 +5,12 @@
  *
  * @packageDocumentation
  */
-import type { ContexteCalcul } from "./calculation-context.types.js";
+import type { ContexteCalcul } from './calculation-context.types.js';
 import type {
   ArticleEquipement,
   MotifEquipement,
   ResultatEquipement,
-} from "./calculation-engines.types.js";
+} from './calculation-engines.types.js';
 import {
   comparerSeuil,
   creerMotif,
@@ -18,7 +18,7 @@ import {
   lireValeurDonnee,
   type GrilleEquipement,
   type PassageEquipement,
-} from "./equipment-motif.helper.js";
+} from './equipment-motif.helper.js';
 
 /**
  * Lit la grille d'équipement injectée.
@@ -29,7 +29,7 @@ import {
 function lireGrille(contexte: Readonly<ContexteCalcul>): GrilleEquipement {
   const tables = contexte.tablesRegles;
   const brut = tables?.equipement;
-  if (brut && typeof brut === "object") {
+  if (brut && typeof brut === 'object') {
     return brut;
   }
   return {};
@@ -41,9 +41,7 @@ function lireGrille(contexte: Readonly<ContexteCalcul>): GrilleEquipement {
  * @param contexte - Contexte.
  * @returns Passages ordonnés.
  */
-function lirePassages(
-  contexte: Readonly<ContexteCalcul>,
-): readonly PassageEquipement[] {
+function lirePassages(contexte: Readonly<ContexteCalcul>): readonly PassageEquipement[] {
   const trajet = contexte.trajet as
     Readonly<{ passages?: readonly PassageEquipement[] }> | undefined;
   return trajet?.passages ?? [];
@@ -73,7 +71,7 @@ function appliquerGrillePassage(
       article === undefined ||
       donnee === undefined ||
       operateur === undefined ||
-      typeof seuil !== "number"
+      typeof seuil !== 'number'
     ) {
       continue;
     }
@@ -97,18 +95,12 @@ function isPassageNonEvaluable(passage: Readonly<PassageEquipement>): boolean {
   const altitudesAbsentes =
     passage.altitudes === null ||
     (Array.isArray(passage.altitudes) && passage.altitudes.length === 0);
-  return (
-    passage.heurePassage === null ||
-    passage.heurePassage === undefined ||
-    altitudesAbsentes
-  );
+  return passage.heurePassage === null || passage.heurePassage === undefined || altitudesAbsentes;
 }
 
 function nomZonePassage(passage: Readonly<Record<string, unknown>>): string {
   const candidat = passage.nomZone ?? passage.zone ?? passage.nomSentier;
-  return typeof candidat === "string" && candidat.length > 0
-    ? candidat
-    : "hors zone";
+  return typeof candidat === 'string' && candidat.length > 0 ? candidat : 'hors zone';
 }
 
 /**
@@ -118,9 +110,7 @@ function nomZonePassage(passage: Readonly<Record<string, unknown>>): string {
  * @returns Articles (base + météo) dédupliqués avec motifs.
  * @throws Ne lève pas : les manques sont signalés.
  */
-export function calculerEquipement(
-  contexte: Readonly<ContexteCalcul>,
-): ResultatEquipement {
+export function calculerEquipement(contexte: Readonly<ContexteCalcul>): ResultatEquipement {
   const grille = lireGrille(contexte);
   const passages = lirePassages(contexte);
   const motifsParArticle = new Map<string, MotifEquipement[]>();
@@ -133,7 +123,7 @@ export function calculerEquipement(
   }[] = [];
 
   for (const passage of passages) {
-    const zone = String(passage.zone ?? "");
+    const zone = String(passage.zone ?? '');
     const nomZone = nomZonePassage(passage);
     if (isPassageNonEvaluable(passage)) {
       const msg =
@@ -178,8 +168,7 @@ export function calculerEquipement(
     });
   }
 
-  const messagePrevision =
-    zonesSansPrevision.length > 0 ? avertissements[0] : undefined;
+  const messagePrevision = zonesSansPrevision.length > 0 ? avertissements[0] : undefined;
 
   return {
     equipements: articles,

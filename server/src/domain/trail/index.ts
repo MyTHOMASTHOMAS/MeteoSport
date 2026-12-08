@@ -32,19 +32,19 @@ export type {
   TraceSuggeree,
   TrajetChoisi,
   TraverseeArete,
-} from "./trail-graph.types.js";
+} from './trail-graph.types.js';
 
-export { construireGraphe } from "./graph-builder.engine.js";
+export { construireGraphe } from './graph-builder.engine.js';
 
-export { rattacherPoint } from "./point-snapping.engine.js";
+export { rattacherPoint } from './point-snapping.engine.js';
 
-export { construireTrajetChoisi } from "./constrained-path.engine.js";
+export { construireTrajetChoisi } from './constrained-path.engine.js';
 
-export { identifierContraintesBloquantes } from "./blocking-constraints.engine.js";
+export { identifierContraintesBloquantes } from './blocking-constraints.engine.js';
 
-export { suggererTrace } from "./route-suggestion.engine.js";
+export { suggererTrace } from './route-suggestion.engine.js';
 
-export { ajusterTrajetChoisi } from "./route-adjustment.engine.js";
+export { ajusterTrajetChoisi } from './route-adjustment.engine.js';
 
 export {
   evaluerEtatSentier,
@@ -55,7 +55,7 @@ export {
   type IssueCritereEntree,
   type ResultatEtatSentier,
   type SentierEtatEntree,
-} from "./trail-status.engine.js";
+} from './trail-status.engine.js';
 
 export {
   COTATION_NON_RENSEIGNEE,
@@ -66,7 +66,7 @@ export {
   type PassageEntreeDifficulte,
   type PassageResultatDifficulte,
   type ResultatDifficulteParcours,
-} from "./route-difficulty.engine.js";
+} from './route-difficulty.engine.js';
 
 export {
   choisirTrajetConseille,
@@ -79,4 +79,4 @@ export {
   type PointGeoSimple,
   type ResultatTrajetConseille,
   type TrajetConseilleSelectionne,
-} from "./advised-route.engine.js";
+} from './advised-route.engine.js';

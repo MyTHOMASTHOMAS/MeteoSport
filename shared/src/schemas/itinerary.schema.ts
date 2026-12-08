@@ -12,7 +12,7 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
 import {
   CONTRAINTES_BLOQUANTES,
@@ -21,22 +21,19 @@ import {
   TYPE_TRAJET_CONSEILLE,
   TYPES_SORTIE,
   TYPES_TRAJET,
-} from "../constants/trail.constants.js";
+} from '../constants/trail.constants.js';
 import {
   schemaCoordonnee3d,
   schemaDateDonnee,
   schemaDateHeureIso,
   schemaIdentifiantReferentiel,
-} from "./common.schema.js";
-import { schemaResultatsCalcul } from "./assessment.schema.js";
-import {
-  schemaAlertesAffichees,
-  schemaEtatSentierAffiche,
-} from "./referential.schema.js";
-import { schemaJourCivil, schemaMeteoPassage } from "./weather.schema.js";
+} from './common.schema.js';
+import { schemaResultatsCalcul } from './assessment.schema.js';
+import { schemaAlertesAffichees, schemaEtatSentierAffiche } from './referential.schema.js';
+import { schemaJourCivil, schemaMeteoPassage } from './weather.schema.js';
 
 /** Mention accompagnant la difficulté globale d'un parcours (`SPEC-TRAIL-06` AC-1). */
-export const MENTION_DIFFICULTE_DEDUITE = "difficulté déduite" as const;
+export const MENTION_DIFFICULTE_DEDUITE = 'difficulté déduite' as const;
 
 /** Longueur maximale d'un nom ou d'une cotation (MPD `VARCHAR(200)`). */
 const LONGUEUR_MAX_LIBELLE = 200;
@@ -64,10 +61,10 @@ const schemaCoordonnee2d = z.tuple([
  * jamais supposée sinon (`SPEC-CALC-01` cas limite 5, `SPEC-GPX-02` AC-3).
  */
 export const schemaLigneTroncon = z.object({
-  type: z.literal("LineString"),
+  type: z.literal('LineString'),
   coordinates: z
     .array(z.union([schemaCoordonnee3d, schemaCoordonnee2d]))
-    .min(2, { message: "Un tronçon compte au moins 2 points." }),
+    .min(2, { message: 'Un tronçon compte au moins 2 points.' }),
 });
 
 /**
@@ -198,9 +195,8 @@ export const schemaItineraire = z
       return (itineraire.trajetChoisi === null) === hasContrainte;
     },
     {
-      message:
-        "Sans trajet choisi, au moins une contrainte bloquante est nommée.",
-      path: ["contraintes"],
+      message: 'Sans trajet choisi, au moins une contrainte bloquante est nommée.',
+      path: ['contraintes'],
     },
   )
   .refine(
@@ -208,8 +204,8 @@ export const schemaItineraire = z
       itineraire.trajetConseille === null ||
       itineraire.trajetConseille.type === TYPE_TRAJET_CONSEILLE,
     {
-      message: "Le trajet conseillé est typé comme tel.",
-      path: ["trajetConseille"],
+      message: 'Le trajet conseillé est typé comme tel.',
+      path: ['trajetConseille'],
     },
   );
 

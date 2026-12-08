@@ -12,41 +12,37 @@ import {
   TYPE_DONNEE_HOULE,
   TYPE_DONNEE_PLUIE,
   TYPE_DONNEE_VENT,
-} from "@meteosport/shared/constants/weather.constants.js";
-import { TEXTE_INVITATION_REGLEMENTATION_LOCALE } from "@meteosport/shared/schemas/referential.schema.js";
-import type { SpotRecommande } from "@meteosport/shared/types/fishing.types.js";
-import type { AlerteAffichee } from "@meteosport/shared/types/referential.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import { TEXTE_INVITATION_REGLEMENTATION_LOCALE } from '@meteosport/shared/schemas/referential.schema.js';
+import type { SpotRecommande } from '@meteosport/shared/types/fishing.types.js';
+import type { AlerteAffichee } from '@meteosport/shared/types/referential.types.js';
 import type {
   AlertePrioritaire,
   IndisponibiliteSecteur,
-} from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/types/weather.types.js';
 
-import {
-  calculerPhaseLune,
-  evaluerFraicheur,
-  type ZoneMeteo,
-} from "../../domain/meteo/index.js";
-import type { SpotClasse, SpotPecheEntree } from "../../domain/peche/index.js";
-import type { SpotStocke } from "../../types/referential-repository.types.js";
+import { calculerPhaseLune, evaluerFraicheur, type ZoneMeteo } from '../../domain/meteo/index.js';
+import type { SpotClasse, SpotPecheEntree } from '../../domain/peche/index.js';
+import type { SpotStocke } from '../../types/referential-repository.types.js';
 import type {
   CreneauMarinStocke,
   DepotMeteo,
   PrevisionHoraireStockee,
-} from "../../types/weather-repository.types.js";
-import { datesFraicheur } from "../meteo/weather-read-format.service.js";
+} from '../../types/weather-repository.types.js';
+import { datesFraicheur } from '../meteo/weather-read-format.service.js';
 import {
   creerIndisponibilite,
   extraireTendanceMareeCreneau,
   lireCumulPluieZone,
   lireVigilancesSecteur,
   type VigilancesZoneResolvees,
-} from "./fishing-data.service.js";
+} from './fishing-data.service.js';
 import {
   calculerDistanceKm,
   formaterIsoReunion,
   resoudreZoneSpot,
   type SeuilsFraicheurPeche,
-} from "./fishing-geo.service.js";
+} from './fishing-geo.service.js';
 
 const MS_PAR_HEURE = 3_600_000;
 
@@ -60,9 +56,7 @@ export interface DonneesSpotPreparees {
 }
 
 function moyenneNumerique(valeurs: readonly (number | null)[]): number | null {
-  const valides = valeurs.filter(
-    (v): v is number => typeof v === "number" && Number.isFinite(v),
-  );
+  const valides = valeurs.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
   if (valides.length === 0) {
     return null;
   }
@@ -102,10 +96,7 @@ export async function preparerSpotPourClassement(args: {
   readonly marineRetiree: boolean;
   readonly depotMeteo: Pick<
     DepotMeteo,
-    | "lirePrevisions"
-    | "lireVigilances"
-    | "lireDonneesMarines"
-    | "lireHistoriquePluies"
+    'lirePrevisions' | 'lireVigilances' | 'lireDonneesMarines' | 'lireHistoriquePluies'
   >;
 }): Promise<DonneesSpotPreparees> {
   const { spot, depart, debutDate, finDate, maintenant, seuils } = args;
@@ -152,43 +143,20 @@ export async function preparerSpotPourClassement(args: {
 
   const indispos: IndisponibiliteSecteur[] = [];
   if (zoneId && fraicheurMeteo.etat !== ETAT_FRAICHEUR_COURANTE) {
-    indispos.push(
-      creerIndisponibilite(TYPE_DONNEE_PLUIE, zoneId, zoneId, fraicheurMeteo),
-    );
+    indispos.push(creerIndisponibilite(TYPE_DONNEE_PLUIE, zoneId, zoneId, fraicheurMeteo));
   }
-  if (
-    !args.marineRetiree &&
-    fraicheurMarines.etat !== ETAT_FRAICHEUR_COURANTE
-  ) {
-    indispos.push(
-      creerIndisponibilite(
-        TYPE_DONNEE_HOULE,
-        spot.id,
-        spot.nom,
-        fraicheurMarines,
-      ),
-    );
+  if (!args.marineRetiree && fraicheurMarines.etat !== ETAT_FRAICHEUR_COURANTE) {
+    indispos.push(creerIndisponibilite(TYPE_DONNEE_HOULE, spot.id, spot.nom, fraicheurMarines));
   }
   if (vigilancesZone.indisponibilite) {
     indispos.push(vigilancesZone.indisponibilite);
   }
 
-  const prevFenetre = filtrerDansCreneau(
-    previsions,
-    debutDate.getTime(),
-    finDate.getTime(),
-  );
-  const marinesFenetre = filtrerDansCreneau(
-    marines,
-    debutDate.getTime(),
-    finDate.getTime(),
-  );
+  const prevFenetre = filtrerDansCreneau(previsions, debutDate.getTime(), finDate.getTime());
+  const marinesFenetre = filtrerDansCreneau(marines, debutDate.getTime(), finDate.getTime());
   const coeffSolunaire = Math.round(
     Math.abs(
-      2 *
-        calculerPhaseLune(debutDate, { latitude: lat, longitude: lon })
-          .partieEclairee -
-        1,
+      2 * calculerPhaseLune(debutDate, { latitude: lat, longitude: lon }).partieEclairee - 1,
     ) * 100,
   );
   const dateMeteo = fraicheurMeteo.date;
@@ -200,8 +168,7 @@ export async function preparerSpotPourClassement(args: {
     .filter((p) => p.typeDonnee === TYPE_DONNEE_PLUIE)
     .map((p) => p.valeur);
   const ventKmH =
-    moyenneNumerique(ventsPrev) ??
-    moyenneNumerique(marinesFenetre.map((m) => m.vent));
+    moyenneNumerique(ventsPrev) ?? moyenneNumerique(marinesFenetre.map((m) => m.vent));
   const vigRef = vigilancesZone.vigilances.find((v) => v.niveau.length > 0);
   const dateVig = vigilancesZone.fraicheur.dateDonnee?.date ?? null;
 
@@ -216,8 +183,7 @@ export async function preparerSpotPourClassement(args: {
         niveau: vigRef?.niveau ?? null,
         majeure: vigilancesZone.majeure,
         dateMiseAJour: dateVig,
-        sourceDisponible:
-          vigilancesZone.fraicheur.etat === ETAT_FRAICHEUR_COURANTE,
+        sourceDisponible: vigilancesZone.fraicheur.etat === ETAT_FRAICHEUR_COURANTE,
         etat: vigilancesZone.fraicheur.etat,
       },
       donnees: {
@@ -228,17 +194,12 @@ export async function preparerSpotPourClassement(args: {
           fraicheurMarines.etat === ETAT_FRAICHEUR_COURANTE
             ? ETAT_FRAICHEUR_COURANTE
             : fraicheurMeteo.etat,
-        houleM: args.marineRetiree
-          ? null
-          : moyenneNumerique(marinesFenetre.map((m) => m.houle)),
+        houleM: args.marineRetiree ? null : moyenneNumerique(marinesFenetre.map((m) => m.houle)),
         dateMiseAJourHoule: dateMarines,
         houleEtat: fraicheurMarines.etat,
         mareeTendance: args.marineRetiree
           ? null
-          : extraireTendanceMareeCreneau(
-              marinesFenetre,
-              formaterIsoReunion(debutDate),
-            ),
+          : extraireTendanceMareeCreneau(marinesFenetre, formaterIsoReunion(debutDate)),
         dateMiseAJourMaree: dateMarines,
         mareeEtat: fraicheurMarines.etat,
         solunaireCoefficient: coeffSolunaire,
@@ -250,9 +211,7 @@ export async function preparerSpotPourClassement(args: {
         cumulPluie48hMm: pluie48h.cumulMm,
         dateMiseAJourCumulPluie: pluie48h.dateMaj,
         cumulPluieEtat:
-          pluie48h.cumulMm !== null
-            ? ETAT_FRAICHEUR_COURANTE
-            : ETAT_FRAICHEUR_INDISPONIBLE,
+          pluie48h.cumulMm !== null ? ETAT_FRAICHEUR_COURANTE : ETAT_FRAICHEUR_INDISPONIBLE,
       },
     },
     dateMeteo,
@@ -299,9 +258,7 @@ export function mapperSpotRecommande(args: {
       valeur: c.valeur,
       estimation: c.estimation,
       explication: c.explication,
-      dateDonnee: c.dateDonnee
-        ? { date: c.dateDonnee, nature: NATURE_DATE_PRODUCTEUR }
-        : null,
+      dateDonnee: c.dateDonnee ? { date: c.dateDonnee, nature: NATURE_DATE_PRODUCTEUR } : null,
     })),
     alertePrioritaire,
     dateMiseAJourMarines: dateMarines,

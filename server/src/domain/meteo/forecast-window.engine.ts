@@ -16,13 +16,10 @@ import {
   NATURE_DATE_RECEPTION,
   SECTEUR_HORS_ZONE,
   type NatureDate,
-} from "@meteosport/shared/constants/weather.constants.js";
-import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import { FUSEAU_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 
-import {
-  evaluerFraicheur,
-  formulerMessageIndisponibilite,
-} from "./freshness.engine.js";
+import { evaluerFraicheur, formulerMessageIndisponibilite } from './freshness.engine.js';
 import {
   construireCreneau,
   heureLocaleCourante,
@@ -32,8 +29,8 @@ import {
   type CreneauAffiche,
   type PrevisionHoraireBrute,
   type SyntheseAffichee,
-} from "./forecast-window-creneau.helper.js";
-import { synthetiserJour } from "./forecast-window-synthese.helper.js";
+} from './forecast-window-creneau.helper.js';
+import { synthetiserJour } from './forecast-window-synthese.helper.js';
 
 /** Paquet de prévisions d'une zone (forme service ou dépôt). */
 export interface PaquetPrevisionsZone {
@@ -82,9 +79,7 @@ export interface ResultatPrevisionsZone {
 export interface ContextePrevisionsSpot {
   readonly spotId: string;
   readonly zoneId: string | null;
-  readonly previsionsParZone: Readonly<
-    Record<string, Readonly<PaquetPrevisionsZone>>
-  >;
+  readonly previsionsParZone: Readonly<Record<string, Readonly<PaquetPrevisionsZone>>>;
   readonly instant: string | Date;
   readonly ageMaxHeures: number;
   readonly fuseau?: string;
@@ -103,17 +98,14 @@ export function preparerPrevisions(
 ): ResultatPrevisionsZone {
   const instantMs = parserMs(contexte.instant);
   if (instantMs === null) {
-    throw new RangeError("instant : date valide attendue");
+    throw new RangeError('instant : date valide attendue');
   }
-  if (
-    typeof contexte.ageMaxHeures !== "number" ||
-    !Number.isFinite(contexte.ageMaxHeures)
-  ) {
-    throw new RangeError("ageMaxHeures : nombre fini attendu");
+  if (typeof contexte.ageMaxHeures !== 'number' || !Number.isFinite(contexte.ageMaxHeures)) {
+    throw new RangeError('ageMaxHeures : nombre fini attendu');
   }
   const instant = new Date(instantMs);
   const horizon =
-    typeof contexte.horizonJours === "number" && contexte.horizonJours > 0
+    typeof contexte.horizonJours === 'number' && contexte.horizonJours > 0
       ? Math.floor(contexte.horizonJours)
       : HORIZON_PREVISIONS_JOURS;
   const enReception = contexte.natureDate === NATURE_DATE_RECEPTION;
@@ -132,9 +124,7 @@ export function preparerPrevisions(
       fraicheur,
       jours: Object.freeze([]),
       message:
-        fraicheur.etat === "indisponible"
-          ? "Prévisions indisponibles."
-          : "Prévisions périmées.",
+        fraicheur.etat === 'indisponible' ? 'Prévisions indisponibles.' : 'Prévisions périmées.',
       dateMiseAJour: dateMaj,
     });
   }
@@ -145,7 +135,7 @@ export function preparerPrevisions(
     contexte.joursDeclares ?? joursCibles,
   );
   const heureCourante = heureLocaleCourante(instant);
-  const jourCourant = joursCibles[0] ?? "";
+  const jourCourant = joursCibles[0] ?? '';
   const jours = joursCibles.map((date) =>
     construireJour(index, date, date === jourCourant ? heureCourante : 0),
   );
@@ -170,7 +160,7 @@ export function preparerPrevisions(
 export function preparerPrevisionsSpot(
   contexte: Readonly<ContextePrevisionsSpot>,
 ): ResultatPrevisionsZone | ResultatSpotHorsZone {
-  if (contexte.zoneId === null || contexte.zoneId === "") {
+  if (contexte.zoneId === null || contexte.zoneId === '') {
     return resultatSpotHorsZone(contexte.spotId);
   }
   const paquet = contexte.previsionsParZone[contexte.zoneId];
@@ -214,7 +204,7 @@ export interface ResultatSpotHorsZone {
  */
 function resultatSpotHorsZone(spotId: string): ResultatSpotHorsZone {
   const message = formulerMessageIndisponibilite({
-    typeDonnee: "previsions",
+    typeDonnee: 'previsions',
     secteur: { type: SECTEUR_HORS_ZONE, nom: spotId },
     motif: MOTIF_METEO_HORS_ZONE,
   });

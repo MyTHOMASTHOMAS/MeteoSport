@@ -3,12 +3,12 @@
  *
  * @packageDocumentation
  */
-import type { JSX, ReactNode } from "react";
+import type { JSX, ReactNode } from 'react';
 
-import styles from "./alert-banner.module.css";
+import styles from './alert-banner.module.css';
 
 /** Niveau de criticité d'un bandeau {@link AlertBanner}. */
-export type AlertBannerTone = "info" | "success" | "warning" | "danger";
+export type AlertBannerTone = 'info' | 'success' | 'warning' | 'danger';
 
 /** Propriétés du composant {@link AlertBanner}. */
 export interface AlertBannerProps {
@@ -32,12 +32,12 @@ const TONE_CLASS: Readonly<Record<AlertBannerTone, string | undefined>> = {
  * @returns Élément bandeau JSX.
  */
 export function AlertBanner(props: AlertBannerProps): JSX.Element {
-  const tone = props.tone ?? "info";
+  const tone = props.tone ?? 'info';
   const toneClass = TONE_CLASS[tone] ?? styles.info;
-  const role = tone === "danger" || tone === "warning" ? "alert" : "status";
+  const role = tone === 'danger' || tone === 'warning' ? 'alert' : 'status';
   const classes = [styles.banner, toneClass, props.className]
     .filter((value): value is string => Boolean(value))
-    .join(" ");
+    .join(' ');
 
   return (
     <div role={role} className={classes}>

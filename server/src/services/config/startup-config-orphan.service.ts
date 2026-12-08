@@ -10,18 +10,18 @@
 import {
   listerReferencesZonesAbsentes,
   type ReferenceZoneAbsente,
-} from "../../domain/referential/index.js";
-import { creerReferentialRepository } from "../../libs/db/referential.repository.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { LecteurDonneesDemarrage } from "../../types/file-store.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
+} from '../../domain/referential/index.js';
+import { creerReferentialRepository } from '../../libs/db/referential.repository.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { LecteurDonneesDemarrage } from '../../types/file-store.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
 import type {
   CritereSecuriteStocke,
   SentierStocke,
   SpotStocke,
-} from "../../types/referential-repository.types.js";
+} from '../../types/referential-repository.types.js';
 
-import { rapportReferencesOrphelines } from "./startup-config-zones.service.js";
+import { rapportReferencesOrphelines } from './startup-config-zones.service.js';
 
 /**
  * Charge spots / sentiers et liste les références orphelines.
@@ -31,20 +31,14 @@ import { rapportReferencesOrphelines } from "./startup-config-zones.service.js";
  * @returns Les références orphelines figées.
  */
 export async function detecterReferencesOrphelines(
-  accesBdd: AccesBdd | Pick<AccesBdd, "query">,
+  accesBdd: AccesBdd | Pick<AccesBdd, 'query'>,
   zonesActives: readonly string[],
 ): Promise<readonly ReferenceZoneAbsente[]> {
-  if (
-    !("transaction" in accesBdd) ||
-    typeof accesBdd.transaction !== "function"
-  ) {
+  if (!('transaction' in accesBdd) || typeof accesBdd.transaction !== 'function') {
     return Object.freeze([]);
   }
   const depot = creerReferentialRepository({ accesBdd });
-  const [sentiers, spots] = await Promise.all([
-    depot.listerSentiers(),
-    depot.listerSpots(),
-  ]);
+  const [sentiers, spots] = await Promise.all([depot.listerSentiers(), depot.listerSpots()]);
   return listerReferencesZonesAbsentes({
     zonesActives,
     sentiers: sentiersVersImport(sentiers),
@@ -79,7 +73,7 @@ export async function signalerOrphelines(
       criteres: references.map((r) => r.critereId).filter(Boolean),
       zones: references.map((r) => r.zoneId),
     },
-    "Zones météo référencées absentes du découpage (signalement non bloquant)",
+    'Zones météo référencées absentes du découpage (signalement non bloquant)',
   );
   try {
     await deps.lecteurDonnees.ecrireRapport(
@@ -87,9 +81,7 @@ export async function signalerOrphelines(
       rapport,
     );
   } catch {
-    deps.journaliseur?.warn(
-      "Impossible d'écrire le rapport des zones météo orphelines.",
-    );
+    deps.journaliseur?.warn("Impossible d'écrire le rapport des zones météo orphelines.");
   }
 }
 

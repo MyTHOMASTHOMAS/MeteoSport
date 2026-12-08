@@ -4,9 +4,9 @@
  *
  * @packageDocumentation
  */
-import type { MotifIndisponibiliteMeteo } from "@meteosport/shared/constants/weather.constants.js";
+import type { MotifIndisponibiliteMeteo } from '@meteosport/shared/constants/weather.constants.js';
 
-import type { PrevisionHoraireBrute } from "./forecast-window-creneau.helper.js";
+import type { PrevisionHoraireBrute } from './forecast-window-creneau.helper.js';
 
 /** Paquet de prévisions d'une zone pour le passage. */
 export interface PaquetZonePassage {
@@ -24,9 +24,7 @@ export interface ContexteMeteoPassage {
   readonly zoneId: string | null;
   readonly tronconId?: string;
   readonly sens?: string;
-  readonly previsionsParZone: Readonly<
-    Record<string, Readonly<PaquetZonePassage>>
-  >;
+  readonly previsionsParZone: Readonly<Record<string, Readonly<PaquetZonePassage>>>;
   readonly heurePassageDebut: string | Date;
   readonly heurePassageFin: string | Date;
   readonly longueurKm?: number;

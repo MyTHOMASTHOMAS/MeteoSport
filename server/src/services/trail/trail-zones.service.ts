@@ -5,21 +5,18 @@
  *
  * @packageDocumentation
  */
-import { SENS_PASSAGE_RETOUR } from "@meteosport/shared/constants/trail.constants.js";
+import { SENS_PASSAGE_RETOUR } from '@meteosport/shared/constants/trail.constants.js';
 
 import {
   decouperAreteParZones,
   zonePrincipale,
   type TronconParZone,
   type ZoneMeteo,
-} from "../../domain/meteo/index.js";
-import type { PassageTrajet } from "../../domain/trail/index.js";
-import type { SentierStocke } from "../../types/referential-repository.types.js";
-import type {
-  DepotMeteo,
-  ZoneMeteoStockee,
-} from "../../types/weather-repository.types.js";
-import type { GrapheSentiersEnMemoire } from "../referential/trail-graph.service.js";
+} from '../../domain/meteo/index.js';
+import type { PassageTrajet } from '../../domain/trail/index.js';
+import type { SentierStocke } from '../../types/referential-repository.types.js';
+import type { DepotMeteo, ZoneMeteoStockee } from '../../types/weather-repository.types.js';
+import type { GrapheSentiersEnMemoire } from '../referential/trail-graph.service.js';
 
 /** Partie d'un sentier dans une zone (découpage du tracé). */
 type PartieZone = {
@@ -67,7 +64,7 @@ function versZoneDomaine(zone: Readonly<ZoneMeteoStockee>): ZoneMeteo {
  */
 export async function resoudreZonesEffectives(
   zonesConfig: readonly ZoneMeteo[] | undefined,
-  depotMeteo: Partial<Pick<DepotMeteo, "lireZonesMeteo">> | undefined,
+  depotMeteo: Partial<Pick<DepotMeteo, 'lireZonesMeteo'>> | undefined,
 ): Promise<readonly ZoneMeteo[]> {
   const base = zonesConfig ?? [];
   if (!depotMeteo?.lireZonesMeteo) {
@@ -133,8 +130,11 @@ export function resoudreZonesParSentier(
     if (partiesParSentier.has(p.sentierId) || zonesMeteo.length === 0) {
       continue;
     }
-    const coords = (sentiersParId.get(p.sentierId)?.trace.coordinates ??
-      []) as readonly (readonly [number, number, number])[];
+    const coords = (sentiersParId.get(p.sentierId)?.trace.coordinates ?? []) as readonly (readonly [
+      number,
+      number,
+      number,
+    ])[];
     const points = coords.map(([lon, lat, alt]) => ({
       longitude: lon,
       latitude: lat,
@@ -178,8 +178,7 @@ export function zonesTraverseesTrajet(
   const ids: string[] = [];
   for (const p of passages) {
     const duSentier = zones.zonesTraverseesParSentier.get(p.sentierId) ?? [];
-    const ordre =
-      p.sens === SENS_PASSAGE_RETOUR ? [...duSentier].reverse() : duSentier;
+    const ordre = p.sens === SENS_PASSAGE_RETOUR ? [...duSentier].reverse() : duSentier;
     for (const z of ordre) {
       if (!ids.includes(z)) {
         ids.push(z);

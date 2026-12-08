@@ -8,22 +8,22 @@ import {
   TYPE_SORTIE_ALLER_RETOUR,
   TYPE_SORTIE_ALLER_SIMPLE,
   type TypeSortie,
-} from "@meteosport/shared/constants/trail.constants.js";
-import type { ReponseItineraire } from "@meteosport/shared/types/itinerary.types.js";
+} from '@meteosport/shared/constants/trail.constants.js';
+import type { ReponseItineraire } from '@meteosport/shared/types/itinerary.types.js';
 import {
   heureReunion,
   jourReunion,
   versFuseauReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
-import { type FormEvent, type JSX, useState } from "react";
+} from '@meteosport/shared/utils/datetime.utils.js';
+import { type FormEvent, type JSX, useState } from 'react';
 
-import { useTrailSearch } from "../../../hooks/use-trail-search.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { RadioGroup, type RadioOption } from "../../ui/radio-group.js";
-import { SelectField, type SelectOption } from "../../ui/select-field.js";
-import { TextField } from "../../ui/text-field.js";
-import styles from "./trail-features.module.css";
+import { useTrailSearch } from '../../../hooks/use-trail-search.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { RadioGroup, type RadioOption } from '../../ui/radio-group.js';
+import { SelectField, type SelectOption } from '../../ui/select-field.js';
+import { TextField } from '../../ui/text-field.js';
+import styles from './trail-features.module.css';
 
 /** Propriétés du composant {@link TrailSearchForm}. */
 export interface TrailSearchFormProps {
@@ -39,30 +39,30 @@ interface ErreursFormulaireRecherche {
 }
 
 const OPTIONS_TYPE_SORTIE: readonly RadioOption[] = Object.freeze([
-  { value: TYPE_SORTIE_ALLER_SIMPLE, label: "Aller simple" },
-  { value: TYPE_SORTIE_ALLER_RETOUR, label: "Aller-retour" },
+  { value: TYPE_SORTIE_ALLER_SIMPLE, label: 'Aller simple' },
+  { value: TYPE_SORTIE_ALLER_RETOUR, label: 'Aller-retour' },
 ]);
 
 const OPTIONS_DIFFICULTE: readonly SelectOption[] = Object.freeze([
-  { value: "", label: "Toutes" },
-  { value: "tres_facile", label: "Très facile" },
-  { value: "facile", label: "Facile" },
-  { value: "moyen", label: "Moyen" },
-  { value: "difficile", label: "Difficile" },
-  { value: "tres_difficile", label: "Très difficile" },
+  { value: '', label: 'Toutes' },
+  { value: 'tres_facile', label: 'Très facile' },
+  { value: 'facile', label: 'Facile' },
+  { value: 'moyen', label: 'Moyen' },
+  { value: 'difficile', label: 'Difficile' },
+  { value: 'tres_difficile', label: 'Très difficile' },
 ]);
 
 const MOTIF_HEURE = /^([01]\d|2[0-3]):([0-5]\d)$/u;
 
 function formaterJourAffiche(instant: Readonly<Date>): string {
   const c = versFuseauReunion(instant);
-  const j = String(c.jour).padStart(2, "0");
-  const m = String(c.mois).padStart(2, "0");
+  const j = String(c.jour).padStart(2, '0');
+  const m = String(c.mois).padStart(2, '0');
   return `${j}/${m}/${c.annee}`;
 }
 
 function normaliserHeureSaisie(brute: string): string | null {
-  const texte = brute.trim().replace("h", ":");
+  const texte = brute.trim().replace('h', ':');
   const match = MOTIF_HEURE.exec(texte);
   if (!match) {
     return null;
@@ -110,11 +110,11 @@ function validerHeure(
 function validerDenivele(brute: string): string | undefined {
   const texte = brute.trim();
   if (texte.length === 0) {
-    return "Le dénivelé accepté est obligatoire.";
+    return 'Le dénivelé accepté est obligatoire.';
   }
   const valeur = Number(texte);
   if (!Number.isFinite(valeur) || valeur <= 0) {
-    return "Le dénivelé accepté doit être un nombre strictement positif.";
+    return 'Le dénivelé accepté doit être un nombre strictement positif.';
   }
   return undefined;
 }
@@ -128,17 +128,13 @@ function validerDenivele(brute: string): string | undefined {
 export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
   const { rechercher, isChargement, erreur } = useTrailSearch();
   const [instantOuverture] = useState<Date>(() => new Date());
-  const [depart, setDepart] = useState("");
-  const [arrivee, setArrivee] = useState("");
-  const [heureDepart, setHeureDepart] = useState(() =>
-    heureReunion(instantOuverture),
-  );
+  const [depart, setDepart] = useState('');
+  const [arrivee, setArrivee] = useState('');
+  const [heureDepart, setHeureDepart] = useState(() => heureReunion(instantOuverture));
   const [heureModifiee, setHeureModifiee] = useState(false);
-  const [typeSortie, setTypeSortie] = useState<TypeSortie>(
-    TYPE_SORTIE_ALLER_SIMPLE,
-  );
-  const [denivele, setDenivele] = useState("");
-  const [difficulteMaximale, setDifficulteMaximale] = useState("");
+  const [typeSortie, setTypeSortie] = useState<TypeSortie>(TYPE_SORTIE_ALLER_SIMPLE);
+  const [denivele, setDenivele] = useState('');
+  const [difficulteMaximale, setDifficulteMaximale] = useState('');
   const [erreurs, setErreurs] = useState<ErreursFormulaireRecherche>({});
 
   function handleHeureChange(valeur: string): void {
@@ -146,22 +142,15 @@ export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
     setHeureModifiee(true);
   }
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const maintenant = new Date();
     const departTrim = depart.trim();
     const arriveeTrim = arrivee.trim();
 
-    const errDepart =
-      departTrim.length === 0
-        ? "Le point de départ est obligatoire."
-        : undefined;
+    const errDepart = departTrim.length === 0 ? 'Le point de départ est obligatoire.' : undefined;
     const errArrivee = validerArrivee(departTrim, arriveeTrim, typeSortie);
-    const heureEffective = heureModifiee
-      ? heureDepart
-      : heureReunion(maintenant);
+    const heureEffective = heureModifiee ? heureDepart : heureReunion(maintenant);
     const errHeure = validerHeure(heureEffective, heureModifiee, maintenant);
     const errDenivele = validerDenivele(denivele);
 
@@ -176,8 +165,7 @@ export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
     }
 
     setErreurs({});
-    const hhmm =
-      normaliserHeureSaisie(heureEffective) ?? heureReunion(maintenant);
+    const hhmm = normaliserHeureSaisie(heureEffective) ?? heureReunion(maintenant);
     const reponse = await rechercher({
       depart: { nom: departTrim },
       arrivee: { nom: arriveeTrim },
@@ -185,8 +173,7 @@ export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
       heureModifiee,
       typeSortie,
       deniveleAccepte: Number(denivele.trim()),
-      difficulteMaximale:
-        difficulteMaximale.length > 0 ? difficulteMaximale : null,
+      difficulteMaximale: difficulteMaximale.length > 0 ? difficulteMaximale : null,
     });
 
     if (reponse.ok) {

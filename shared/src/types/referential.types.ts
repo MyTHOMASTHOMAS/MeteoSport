@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaAlerteAffichee,
@@ -14,7 +14,7 @@ import type {
   schemaPageSpot,
   schemaPointEau,
   schemaSpot,
-} from "../schemas/referential.schema.js";
+} from '../schemas/referential.schema.js';
 
 /** Spot de pêche du référentiel. */
 export type Spot = z.infer<typeof schemaSpot>;

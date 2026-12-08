@@ -14,18 +14,15 @@ import {
   NATURE_DATE_PRODUCTEUR,
   NATURE_DATE_RECEPTION,
   type NatureDate,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type {
-  DateDonnee,
-  Fraicheur,
-} from "@meteosport/shared/types/common.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { DateDonnee, Fraicheur } from '@meteosport/shared/types/common.types.js';
 
 export {
   formulerMessageIndisponibilite,
   formulerMessagePanne,
   type EntreeMessageIndisponibilite,
   type SecteurMessage,
-} from "./freshness-message.helper.js";
+} from './freshness-message.helper.js';
 
 /** Millisecondes dans une heure. */
 const MS_PAR_HEURE = 3_600_000;
@@ -72,7 +69,7 @@ export interface ResultatFraicheur extends Fraicheur {
  * @returns L'instant, ou `null` si absent / invalide.
  */
 function parserDate(valeur: string | Date | null | undefined): Date | null {
-  if (valeur === null || valeur === undefined || valeur === "") {
+  if (valeur === null || valeur === undefined || valeur === '') {
     return null;
   }
   const date = valeur instanceof Date ? valeur : new Date(String(valeur));
@@ -120,21 +117,13 @@ function resoudreDateDonnee(
  * @throws {RangeError} Si les deux formes sont absentes ou non finies.
  */
 function seuilAgeMs(entree: Readonly<EntreeFraicheur>): number {
-  if (
-    typeof entree.ageMaxHeures === "number" &&
-    Number.isFinite(entree.ageMaxHeures)
-  ) {
+  if (typeof entree.ageMaxHeures === 'number' && Number.isFinite(entree.ageMaxHeures)) {
     return entree.ageMaxHeures * MS_PAR_HEURE;
   }
-  if (
-    typeof entree.ageMaxJours === "number" &&
-    Number.isFinite(entree.ageMaxJours)
-  ) {
+  if (typeof entree.ageMaxJours === 'number' && Number.isFinite(entree.ageMaxJours)) {
     return entree.ageMaxJours * MS_PAR_JOUR;
   }
-  throw new RangeError(
-    "ageMaxHeures ou ageMaxJours : seuil d'âge fini attendu",
-  );
+  throw new RangeError("ageMaxHeures ou ageMaxJours : seuil d'âge fini attendu");
 }
 
 /**
@@ -146,7 +135,7 @@ function seuilAgeMs(entree: Readonly<EntreeFraicheur>): number {
  * @returns Résultat figé.
  */
 function resultatFraicheur(
-  etat: Fraicheur["etat"],
+  etat: Fraicheur['etat'],
   dateDonnee: DateDonnee | null,
   natureRetenue: NatureDate | null,
 ): ResultatFraicheur {
@@ -172,12 +161,10 @@ function resultatFraicheur(
  * @returns État de fraîcheur et date retenue (jamais inventée).
  * @throws {RangeError} Si l'instant ou le seuil d'âge est invalide.
  */
-export function evaluerFraicheur(
-  entree: Readonly<EntreeFraicheur>,
-): ResultatFraicheur {
+export function evaluerFraicheur(entree: Readonly<EntreeFraicheur>): ResultatFraicheur {
   const maintenant = parserDate(entree.maintenant);
   if (maintenant === null) {
-    throw new RangeError("maintenant : date valide attendue");
+    throw new RangeError('maintenant : date valide attendue');
   }
   const resolue = resoudreDateDonnee(entree);
   if (resolue === null) {
@@ -190,11 +177,7 @@ export function evaluerFraicheur(
     nature: resolue.nature,
   });
   if (ageMs <= seuil) {
-    return resultatFraicheur(
-      ETAT_FRAICHEUR_COURANTE,
-      dateDonnee,
-      resolue.nature,
-    );
+    return resultatFraicheur(ETAT_FRAICHEUR_COURANTE, dateDonnee, resolue.nature);
   }
   return resultatFraicheur(ETAT_FRAICHEUR_PERIMEE, dateDonnee, resolue.nature);
 }

@@ -6,16 +6,16 @@
  *
  * @packageDocumentation
  */
-import "leaflet/dist/leaflet.css";
-import "./app.css";
+import 'leaflet/dist/leaflet.css';
+import './app.css';
 
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 
-import { chargerConfigWeb } from "../services/config.service.js";
-import { initialiserSurveillanceReseau } from "../services/connectivity.service.js";
-import { initialiserInstallationPwa } from "../services/installation.service.js";
-import { App } from "./App.js";
+import { chargerConfigWeb } from '../services/config.service.js';
+import { initialiserSurveillanceReseau } from '../services/connectivity.service.js';
+import { initialiserInstallationPwa } from '../services/installation.service.js';
+import { App } from './App.js';
 
 /**
  * Démarre l'application frontend MeteoSport dans le nœud DOM `#root`.
@@ -25,9 +25,9 @@ function demarrerApplication(): void {
   initialiserInstallationPwa();
   initialiserSurveillanceReseau();
 
-  const racine = document.getElementById("root");
+  const racine = document.getElementById('root');
   if (!racine) {
-    throw new Error("Élément racine #root introuvable dans index.html.");
+    throw new Error('Élément racine #root introuvable dans index.html.');
   }
 
   createRoot(racine).render(

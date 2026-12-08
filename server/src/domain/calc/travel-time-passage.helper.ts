@@ -12,17 +12,17 @@ import {
   ajouterDuree,
   estMemeJour,
   versFuseauReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
+} from '@meteosport/shared/utils/datetime.utils.js';
 
 import type {
   PassageTroncon,
   ResultatHeuresPassage,
   SensParcours,
   TronconCalcul,
-} from "./calculation-context.types.js";
+} from './calculation-context.types.js';
 
 /** Décalage fixe de La Réunion (pas d'heure d'été). */
-const OFFSET_REUNION = "+04:00";
+const OFFSET_REUNION = '+04:00';
 
 /**
  * Parse un instant ISO ou `Date` fourni en entrée.
@@ -32,15 +32,11 @@ const OFFSET_REUNION = "+04:00";
  * @returns Instant absolu.
  * @throws {RangeError} Si la valeur est absente ou invalide.
  */
-export function parserInstant(
-  valeur: string | Readonly<Date> | undefined,
-  nom: string,
-): Date {
-  if (valeur === undefined || valeur === null || valeur === "") {
+export function parserInstant(valeur: string | Readonly<Date> | undefined, nom: string): Date {
+  if (valeur === undefined || valeur === null || valeur === '') {
     throw new RangeError(`${nom} : instant attendu`);
   }
-  const date =
-    valeur instanceof Date ? new Date(valeur.getTime()) : new Date(valeur);
+  const date = valeur instanceof Date ? new Date(valeur.getTime()) : new Date(valeur);
   if (Number.isNaN(date.getTime())) {
     throw new RangeError(`${nom} : instant invalide`);
   }
@@ -55,7 +51,7 @@ export function parserInstant(
  */
 export function formaterIsoReunion(instant: Readonly<Date>): string {
   const c = versFuseauReunion(instant);
-  const p = (n: number, l = 2): string => String(n).padStart(l, "0");
+  const p = (n: number, l = 2): string => String(n).padStart(l, '0');
   return `${p(c.annee, 4)}-${p(c.mois)}-${p(c.jour)}T${p(c.heure)}:${p(c.minute)}:${p(c.seconde)}${OFFSET_REUNION}`;
 }
 
@@ -66,7 +62,7 @@ export function formaterIsoReunion(instant: Readonly<Date>): string {
  * @returns Sens retenu.
  */
 function sensTroncon(troncon: Readonly<TronconCalcul>): SensParcours {
-  return troncon.sens === "retour" ? "retour" : "aller";
+  return troncon.sens === 'retour' ? 'retour' : 'aller';
 }
 
 /**
@@ -81,17 +77,15 @@ export function cumulerPassages(args: {
   readonly coucherSoleil: string | undefined;
   readonly troncons: readonly TronconCalcul[];
 }): ResultatHeuresPassage {
-  const depart = parserInstant(args.heureDepart, "heureDepart");
+  const depart = parserInstant(args.heureDepart, 'heureDepart');
   let curseur = depart;
   const passages: PassageTroncon[] = [];
   let dureeTotale = 0;
 
   for (const troncon of args.troncons) {
     const duree = troncon.tempsEstimeMinutes;
-    if (typeof duree !== "number" || !Number.isFinite(duree) || duree < 0) {
-      throw new RangeError(
-        `tempsEstimeMinutes manquant ou invalide pour ${troncon.identifiant}`,
-      );
+    if (typeof duree !== 'number' || !Number.isFinite(duree) || duree < 0) {
+      throw new RangeError(`tempsEstimeMinutes manquant ou invalide pour ${troncon.identifiant}`);
     }
     const entree = curseur;
     const sortie = ajouterDuree(entree, duree);
@@ -110,11 +104,8 @@ export function cumulerPassages(args: {
 
   const heureArrivee = formaterIsoReunion(curseur);
   const coucher =
-    args.coucherSoleil === undefined
-      ? null
-      : parserInstant(args.coucherSoleil, "coucherSoleil");
-  const apresCoucherSoleil =
-    coucher !== null && curseur.getTime() > coucher.getTime();
+    args.coucherSoleil === undefined ? null : parserInstant(args.coucherSoleil, 'coucherSoleil');
+  const apresCoucherSoleil = coucher !== null && curseur.getTime() > coucher.getTime();
   const apresMinuit = !estMemeJour(depart, curseur);
 
   return Object.freeze({
@@ -125,10 +116,8 @@ export function cumulerPassages(args: {
     apresMinuit,
     avertissements: Object.freeze(
       [
-        ...(apresCoucherSoleil
-          ? (["arrivée après le coucher du soleil"] as const)
-          : []),
-        ...(apresMinuit ? (["arrivée après minuit"] as const) : []),
+        ...(apresCoucherSoleil ? (['arrivée après le coucher du soleil'] as const) : []),
+        ...(apresMinuit ? (['arrivée après minuit'] as const) : []),
       ].slice(),
     ),
     trace: Object.freeze({

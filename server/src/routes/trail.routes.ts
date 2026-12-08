@@ -5,26 +5,26 @@
  *
  * @packageDocumentation
  */
-import type { ZodType } from "zod";
+import type { ZodType } from 'zod';
 import {
   API_SENTIER,
   API_TRAIL_AJUSTEMENT,
   API_TRAIL_RECHERCHE,
   API_TRAIL_SUGGESTION,
   API_TRAIL_TRAJET_CONSEILLE,
-} from "@meteosport/shared/constants/api-paths.constants.js";
-import { NIVEAU_ACCES_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
+import { NIVEAU_ACCES_UTILISATEUR } from '@meteosport/shared/constants/role.constants.js';
 import {
   schemaCriteresRecherche,
   schemaDemandeAjustement,
   schemaDemandeSuggestion,
   schemaDemandeTrajetConseille,
-} from "@meteosport/shared/schemas/trail-search.schema.js";
+} from '@meteosport/shared/schemas/trail-search.schema.js';
 
-import type { ControleurPageSentier } from "../controllers/trail-page.controller.js";
-import type { ControleurRechercheTrail } from "../controllers/trail-search.controller.js";
-import { creerMiddlewareValidation } from "../middlewares/request-validation.middleware.js";
-import type { DefinitionRoute } from "../types/http.types.js";
+import type { ControleurPageSentier } from '../controllers/trail-page.controller.js';
+import type { ControleurRechercheTrail } from '../controllers/trail-search.controller.js';
+import { creerMiddlewareValidation } from '../middlewares/request-validation.middleware.js';
+import type { DefinitionRoute } from '../types/http.types.js';
 
 /** Dépendances injectées pour construire les routes trail. */
 export interface DependancesRoutesTrail {
@@ -40,14 +40,12 @@ export interface DependancesRoutesTrail {
  * @param dependances - Contrôleurs trail injectés.
  * @returns Liste figée des définitions de routes trail.
  */
-export function creerRoutesTrail(
-  dependances: DependancesRoutesTrail,
-): readonly DefinitionRoute[] {
+export function creerRoutesTrail(dependances: DependancesRoutesTrail): readonly DefinitionRoute[] {
   const { controleurRechercheTrail, controleurPageSentier } = dependances;
 
   return Object.freeze([
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_TRAIL_RECHERCHE,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
       description: "Recherche d'itinéraire trail départ → arrivée.",
@@ -60,10 +58,10 @@ export function creerRoutesTrail(
       ]),
     }),
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_TRAIL_SUGGESTION,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Suggestion de trace trail par distance ou niveau.",
+      description: 'Suggestion de trace trail par distance ou niveau.',
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([
         creerMiddlewareValidation({
@@ -73,10 +71,10 @@ export function creerRoutesTrail(
       ]),
     }),
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_TRAIL_AJUSTEMENT,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Ajustement du trajet trail choisi.",
+      description: 'Ajustement du trajet trail choisi.',
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([
         creerMiddlewareValidation({
@@ -86,7 +84,7 @@ export function creerRoutesTrail(
       ]),
     }),
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_TRAIL_TRAJET_CONSEILLE,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
       description: "Recommandation d'un trajet conseillé sur le panel pilote.",
@@ -99,7 +97,7 @@ export function creerRoutesTrail(
       ]),
     }),
     Object.freeze({
-      methode: "GET",
+      methode: 'GET',
       chemin: API_SENTIER,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
       description: "Page détaillée d'un sentier.",

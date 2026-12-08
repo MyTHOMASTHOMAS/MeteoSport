@@ -9,35 +9,31 @@
  *
  * @packageDocumentation
  */
-import {
-  controler,
-  rediger,
-  type FaitsExplication,
-} from "../../domain/explanation/index.js";
+import { controler, rediger, type FaitsExplication } from '../../domain/explanation/index.js';
 import type {
   ClientIaLocale,
   FaitsExplicationTransmis,
   ValeurFaitExplication,
-} from "../../types/explanation-ai.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
+} from '../../types/explanation-ai.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
 
 /** Mention discrète ajoutée aux textes reformulés par l'IA (`ADR-009`). */
-const MENTION_TEXTE_AUTOMATIQUE = "texte rédigé automatiquement";
+const MENTION_TEXTE_AUTOMATIQUE = 'texte rédigé automatiquement';
 
 /** Délai d'attente par défaut si non précisé (ms, `ADR-009` point 8). */
 const DELAI_IA_DEFAUT_MS = 4000;
 
 /** Clés interdites dans les faits transmis à l'IA (`ADR-009` point 2). */
 const CLES_INTERDITES_IA = new Set<string>([
-  "age",
-  "poids",
-  "taille",
-  "vma",
-  "email",
-  "identifiant",
-  "compteId",
-  "auteur",
-  "motif",
+  'age',
+  'poids',
+  'taille',
+  'vma',
+  'email',
+  'identifiant',
+  'compteId',
+  'auteur',
+  'motif',
 ]);
 
 /** Dépendances et réglages du service d'explication. */
@@ -80,9 +76,7 @@ export interface ServiceExplication {
   ) => Promise<ResultatExplication>;
 }
 
-function epurerObjetPourIa(
-  valeur: object,
-): Record<string, ValeurFaitExplication> {
+function epurerObjetPourIa(valeur: object): Record<string, ValeurFaitExplication> {
   const resultat: Record<string, ValeurFaitExplication> = {};
   for (const [cle, val] of Object.entries(valeur)) {
     if (!CLES_INTERDITES_IA.has(cle) && val !== undefined) {
@@ -101,21 +95,19 @@ function epurerObjetPourIa(
 function epurerValeurPourIa(valeur: unknown): ValeurFaitExplication {
   if (
     valeur === null ||
-    typeof valeur === "string" ||
-    typeof valeur === "number" ||
-    typeof valeur === "boolean"
+    typeof valeur === 'string' ||
+    typeof valeur === 'number' ||
+    typeof valeur === 'boolean'
   ) {
     return valeur;
   }
   if (Array.isArray(valeur)) {
     return valeur.map((item) => epurerValeurPourIa(item));
   }
-  if (typeof valeur === "object") {
+  if (typeof valeur === 'object') {
     return epurerObjetPourIa(valeur);
   }
-  return typeof valeur === "symbol" || typeof valeur === "bigint"
-    ? valeur.toString()
-    : "";
+  return typeof valeur === 'symbol' || typeof valeur === 'bigint' ? valeur.toString() : '';
 }
 
 /**
@@ -124,11 +116,9 @@ function epurerValeurPourIa(valeur: unknown): ValeurFaitExplication {
  * @param faits - Faits d'explication.
  * @returns Faits épurés conformes à `FaitsExplicationTransmis`.
  */
-function preparerFaitsTransmis(
-  faits: Readonly<FaitsExplication>,
-): FaitsExplicationTransmis {
+function preparerFaitsTransmis(faits: Readonly<FaitsExplication>): FaitsExplicationTransmis {
   const epure = epurerValeurPourIa(faits);
-  if (epure !== null && typeof epure === "object" && !Array.isArray(epure)) {
+  if (epure !== null && typeof epure === 'object' && !Array.isArray(epure)) {
     return epure as FaitsExplicationTransmis;
   }
   return {};
@@ -160,9 +150,9 @@ function estErreurTimeout(cause: unknown): boolean {
   }
   const msg = cause.message.toLowerCase();
   return (
-    cause.name === "AbortError" ||
-    cause.name === "TimeoutError" ||
-    msg.includes("timeout") ||
+    cause.name === 'AbortError' ||
+    cause.name === 'TimeoutError' ||
+    msg.includes('timeout') ||
     msg.includes("délai d'attente") ||
     msg.includes("delai d'attente")
   );
@@ -186,7 +176,7 @@ async function appelerIaAvecPlafond(
   let minuterie: ReturnType<typeof setTimeout> | undefined;
   const promesseTimeout = new Promise<never>((_resolve, reject) => {
     minuterie = setTimeout(() => {
-      reject(new Error("timeout IA locale dépassé"));
+      reject(new Error('timeout IA locale dépassé'));
     }, delaiMaxMs);
   });
   try {
@@ -207,24 +197,20 @@ async function appelerIaAvecPlafond(
  * @param journaliseur - Journaliseur optionnel.
  * @param cause - Erreur technique capturée.
  */
-function journaliserErreurTechnique(
-  journaliseur: Journaliseur | undefined,
-  cause: unknown,
-): void {
+function journaliserErreurTechnique(journaliseur: Journaliseur | undefined, cause: unknown): void {
   if (!journaliseur) {
     return;
   }
   if (estErreurTimeout(cause)) {
     journaliseur.warn(
-      { raison: "repli_ia", cause: "timeout" },
-      "Repli sur le texte type : timeout IA locale.",
+      { raison: 'repli_ia', cause: 'timeout' },
+      'Repli sur le texte type : timeout IA locale.',
     );
     return;
   }
-  const messageTechnique =
-    cause instanceof Error ? cause.message : "erreur_inconnue";
+  const messageTechnique = cause instanceof Error ? cause.message : 'erreur_inconnue';
   journaliseur.warn(
-    { raison: "repli_ia", cause: messageTechnique },
+    { raison: 'repli_ia', cause: messageTechnique },
     `Repli sur le texte type : ${messageTechnique}`,
   );
 }
@@ -239,10 +225,9 @@ function journaliserErreurTechnique(
 export function creerServiceExplication(
   dependances: DependancesServiceExplication = {},
 ): ServiceExplication {
-  const iaActive =
-    Boolean(dependances.iaActive) && Boolean(dependances.clientIa);
+  const iaActive = Boolean(dependances.iaActive) && Boolean(dependances.clientIa);
   const delaiMaxMs =
-    typeof dependances.delaiAttenteMs === "number" &&
+    typeof dependances.delaiAttenteMs === 'number' &&
     Number.isFinite(dependances.delaiAttenteMs) &&
     dependances.delaiAttenteMs > 0
       ? dependances.delaiAttenteMs
@@ -252,7 +237,7 @@ export function creerServiceExplication(
   if (!dependances.iaActive) {
     dependances.journaliseur?.info(
       { iaActive: false },
-      "IA locale désactivée (ia_active=false) : rédaction par textes types uniquement.",
+      'IA locale désactivée (ia_active=false) : rédaction par textes types uniquement.',
     );
   }
 
@@ -285,11 +270,11 @@ export function creerServiceExplication(
       if (!controle.conforme) {
         dependances.journaliseur?.warn(
           {
-            raison: "repli_ia",
-            code: "fidelity_rejected",
+            raison: 'repli_ia',
+            code: 'fidelity_rejected',
             motif: controle.motif,
           },
-          "Repli sur le texte type : fidelity_rejected.",
+          'Repli sur le texte type : fidelity_rejected.',
         );
         return { texte: texteType, estGenereParIA: false };
       }

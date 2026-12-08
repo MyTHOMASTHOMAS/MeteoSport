@@ -21,10 +21,10 @@ import {
   parametresSoleil,
   positionLuneEcliptique,
   type PointLatLon,
-} from "./solunar-astronomy.helper.js";
+} from './solunar-astronomy.helper.js';
 
 /** Évolution de la partie éclairée de la Lune. */
-export type EvolutionLune = "croissante" | "decroissante";
+export type EvolutionLune = 'croissante' | 'decroissante';
 
 /** Résultat de phase lunaire. */
 export interface ResultatPhaseLune {
@@ -65,20 +65,13 @@ const ELEVATION_SOLEIL_LEVER_DEG = -0.833;
  * @param _point - Lieu (API unifiée ; phase géocentrique).
  * @returns Angle de phase, partie éclairée et évolution.
  */
-export function calculerPhaseLune(
-  instant: Date,
-  _point: Readonly<PointLatLon>,
-): ResultatPhaseLune {
+export function calculerPhaseLune(instant: Date, _point: Readonly<PointLatLon>): ResultatPhaseLune {
   const jd = jourJulien(instant);
   const anglePhaseDeg = normaliserDegres(
     positionLuneEcliptique(jd).longitude - longitudeSoleil(jd),
   );
-  const partieEclairee = Math.min(
-    1,
-    Math.max(0, (1 - Math.cos(enRadians(anglePhaseDeg))) / 2),
-  );
-  const evolution: EvolutionLune =
-    anglePhaseDeg <= 180 ? "croissante" : "decroissante";
+  const partieEclairee = Math.min(1, Math.max(0, (1 - Math.cos(enRadians(anglePhaseDeg))) / 2));
+  const evolution: EvolutionLune = anglePhaseDeg <= 180 ? 'croissante' : 'decroissante';
   return Object.freeze({ anglePhaseDeg, partieEclairee, evolution });
 }
 
@@ -105,14 +98,10 @@ export function calculerPositionLune(
  * @param declinaisonRad - Déclinaison solaire.
  * @returns Angle horaire en degrés.
  */
-function angleHoraireLeverCoucher(
-  latitudeDeg: number,
-  declinaisonRad: number,
-): number | null {
+function angleHoraireLeverCoucher(latitudeDeg: number, declinaisonRad: number): number | null {
   const phi = enRadians(latitudeDeg);
   const cosH =
-    (Math.sin(enRadians(ELEVATION_SOLEIL_LEVER_DEG)) -
-      Math.sin(phi) * Math.sin(declinaisonRad)) /
+    (Math.sin(enRadians(ELEVATION_SOLEIL_LEVER_DEG)) - Math.sin(phi) * Math.sin(declinaisonRad)) /
     (Math.cos(phi) * Math.cos(declinaisonRad));
   if (cosH < -1 || cosH > 1) {
     return null;
@@ -127,10 +116,7 @@ function angleHoraireLeverCoucher(
  * @param minutesLocales - Minutes depuis 00:00 UTC+4.
  * @returns L'instant UTC correspondant.
  */
-function instantDepuisMinutesReunion(
-  dateJourReunion: string,
-  minutesLocales: number,
-): Date {
+function instantDepuisMinutesReunion(dateJourReunion: string, minutesLocales: number): Date {
   const base = new Date(`${dateJourReunion}T00:00:00.000+04:00`);
   return new Date(base.getTime() + minutesLocales * 60_000);
 }
@@ -151,23 +137,14 @@ export function calculerLeverCoucherSoleil(
     throw new RangeError(`Date civile invalide : ${dateJourReunion}`);
   }
   const midiLocal = new Date(`${dateJourReunion}T12:00:00.000+04:00`);
-  const { declinaisonRad, eqTempsMin } = parametresSoleil(
-    jourJulien(midiLocal),
-  );
+  const { declinaisonRad, eqTempsMin } = parametresSoleil(jourJulien(midiLocal));
   const ha = angleHoraireLeverCoucher(point.latitude, declinaisonRad);
   if (ha === null) {
-    throw new RangeError("Pas de lever/coucher (Soleil circumpolaire)");
+    throw new RangeError('Pas de lever/coucher (Soleil circumpolaire)');
   }
-  const midiSolaireMin =
-    720 - 4 * point.longitude - eqTempsMin + DECALAGE_REUNION_MIN;
+  const midiSolaireMin = 720 - 4 * point.longitude - eqTempsMin + DECALAGE_REUNION_MIN;
   return Object.freeze({
-    lever: instantDepuisMinutesReunion(
-      dateJourReunion,
-      midiSolaireMin - 4 * ha,
-    ),
-    coucher: instantDepuisMinutesReunion(
-      dateJourReunion,
-      midiSolaireMin + 4 * ha,
-    ),
+    lever: instantDepuisMinutesReunion(dateJourReunion, midiSolaireMin - 4 * ha),
+    coucher: instantDepuisMinutesReunion(dateJourReunion, midiSolaireMin + 4 * ha),
   });
 }

@@ -11,18 +11,18 @@ import {
   API_MOI_MOT_DE_PASSE,
   API_MOI_PROFIL,
   API_MOI_SUPPRESSION,
-} from "@meteosport/shared/constants/api-paths.constants.js";
-import { schemaCorpsMessage } from "@meteosport/shared/schemas/common.schema.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
+import { schemaCorpsMessage } from '@meteosport/shared/schemas/common.schema.js';
 import {
   schemaClassementSports,
   schemaConsentement,
   schemaProfil,
-} from "@meteosport/shared/schemas/profile.schema.js";
+} from '@meteosport/shared/schemas/profile.schema.js';
 import type {
   ConfirmationSuppression,
   DemandeChangementMotDePasse,
-} from "@meteosport/shared/types/auth.types.js";
-import type { CorpsMessage } from "@meteosport/shared/types/common.types.js";
+} from '@meteosport/shared/types/auth.types.js';
+import type { CorpsMessage } from '@meteosport/shared/types/common.types.js';
 import type {
   ClassementSports,
   Consentement,
@@ -30,17 +30,14 @@ import type {
   DemandeConsentement,
   Profil,
   ValeursForme,
-} from "@meteosport/shared/types/profile.types.js";
-import { z } from "zod";
+} from '@meteosport/shared/types/profile.types.js';
+import { z } from 'zod';
 
-import {
-  requeteJson,
-  telechargerFichier,
-} from "../services/api-client.service.js";
-import type { ResultatFichierHttp, ResultatHttp } from "../types/http.types.js";
+import { requeteJson, telechargerFichier } from '../services/api-client.service.js';
+import type { ResultatFichierHttp, ResultatHttp } from '../types/http.types.js';
 
 /** Nom de fichier par défaut pour l'export JSON du compte. */
-const NOM_FICHIER_EXPORT_COMPTE = "meteosport-export-compte.json";
+const NOM_FICHIER_EXPORT_COMPTE = 'meteosport-export-compte.json';
 
 /** Schéma de réponse de mise à jour du classement des sports. */
 const schemaReponseClassement = z.object({
@@ -55,7 +52,7 @@ const schemaReponseClassement = z.object({
 export function lireProfil(): Promise<ResultatHttp<Profil>> {
   return requeteJson({
     chemin: API_MOI_PROFIL,
-    methode: "GET",
+    methode: 'GET',
     schema: schemaProfil,
   });
 }
@@ -66,12 +63,10 @@ export function lireProfil(): Promise<ResultatHttp<Profil>> {
  * @param corps - Âge, poids, taille et VMA (champs omis ou `null`).
  * @returns Profil mis à jour.
  */
-export function modifierProfil(
-  corps: Partial<ValeursForme>,
-): Promise<ResultatHttp<Profil>> {
+export function modifierProfil(corps: Partial<ValeursForme>): Promise<ResultatHttp<Profil>> {
   return requeteJson({
     chemin: API_MOI_PROFIL,
-    methode: "PUT",
+    methode: 'PUT',
     corps,
     schema: schemaProfil,
   });
@@ -88,7 +83,7 @@ export function modifierClassementSports(
 ): Promise<ResultatHttp<{ readonly classementSports: ClassementSports }>> {
   return requeteJson({
     chemin: API_MOI_CLASSEMENT,
-    methode: "PUT",
+    methode: 'PUT',
     corps,
     schema: schemaReponseClassement,
   });
@@ -102,7 +97,7 @@ export function modifierClassementSports(
 export function lireConsentement(): Promise<ResultatHttp<Consentement>> {
   return requeteJson({
     chemin: API_MOI_CONSENTEMENT,
-    methode: "GET",
+    methode: 'GET',
     schema: schemaConsentement,
   });
 }
@@ -118,7 +113,7 @@ export function modifierConsentement(
 ): Promise<ResultatHttp<Consentement>> {
   return requeteJson({
     chemin: API_MOI_CONSENTEMENT,
-    methode: "PUT",
+    methode: 'PUT',
     corps,
     schema: schemaConsentement,
   });
@@ -132,7 +127,7 @@ export function modifierConsentement(
 export function retirerConsentement(): Promise<ResultatHttp<Consentement>> {
   return requeteJson({
     chemin: API_MOI_CONSENTEMENT,
-    methode: "DELETE",
+    methode: 'DELETE',
     schema: schemaConsentement,
   });
 }
@@ -145,7 +140,7 @@ export function retirerConsentement(): Promise<ResultatHttp<Consentement>> {
 export function exporterDonneesCompte(): Promise<ResultatFichierHttp> {
   return telechargerFichier({
     chemin: API_MOI_EXPORT,
-    methode: "GET",
+    methode: 'GET',
     nomFichierDefaut: NOM_FICHIER_EXPORT_COMPTE,
   });
 }
@@ -161,7 +156,7 @@ export function supprimerCompte(
 ): Promise<ResultatHttp<CorpsMessage>> {
   return requeteJson({
     chemin: API_MOI_SUPPRESSION,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaCorpsMessage,
   });
@@ -178,7 +173,7 @@ export function changerMotDePasse(
 ): Promise<ResultatHttp<CorpsMessage>> {
   return requeteJson({
     chemin: API_MOI_MOT_DE_PASSE,
-    methode: "PUT",
+    methode: 'PUT',
     corps,
     schema: schemaCorpsMessage,
   });

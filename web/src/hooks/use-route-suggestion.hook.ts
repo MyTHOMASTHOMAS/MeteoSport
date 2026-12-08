@@ -9,18 +9,15 @@ import type {
   Itineraire,
   ReponseItineraire,
   Trajet,
-} from "@meteosport/shared/types/itinerary.types.js";
-import { flushSync } from "react-dom";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/itinerary.types.js';
+import { flushSync } from 'react-dom';
+import { useCallback, useState } from 'react';
 
-import { suggererItineraire } from "../api/trail.api.js";
-import {
-  LABEL_HORS_CONNEXION,
-  LABEL_RECONNECTER,
-} from "../constants/labels.constants.js";
-import { trailSearchStore } from "../stores/trail-search.store.js";
-import type { EchecHttp, ResultatHttp } from "../types/http.types.js";
-import { useStore } from "./use-store.hook.js";
+import { suggererItineraire } from '../api/trail.api.js';
+import { LABEL_HORS_CONNEXION, LABEL_RECONNECTER } from '../constants/labels.constants.js';
+import { trailSearchStore } from '../stores/trail-search.store.js';
+import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
+import { useStore } from './use-store.hook.js';
 
 /** Interface publique retournée par `useRouteSuggestion`. */
 export interface EtatHookSuggestionTrace {
@@ -55,7 +52,7 @@ export interface EtatHookSuggestionTrace {
  * @returns Message utilisateur.
  */
 function messageEchecSuggestion(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
+  if (echec.type === 'hors_connexion') {
     return `${LABEL_HORS_CONNEXION}. ${LABEL_RECONNECTER}`;
   }
   return echec.message;

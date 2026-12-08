@@ -5,19 +5,11 @@
  *
  * @packageDocumentation
  */
-import type { ResultatVerdict } from "../calc/index.js";
+import type { ResultatVerdict } from '../calc/index.js';
 
 /** Clés de données personnelles interdites dans les faits (`ADR-009` pt 2). */
 export type ClePersonnelleInterdite =
-  | "age"
-  | "poids"
-  | "taille"
-  | "vma"
-  | "email"
-  | "identifiant"
-  | "compteId"
-  | "auteur"
-  | "motif";
+  'age' | 'poids' | 'taille' | 'vma' | 'email' | 'identifiant' | 'compteId' | 'auteur' | 'motif';
 
 /** Vigilance officielle exposée dans les faits. */
 export interface VigilanceFaits {

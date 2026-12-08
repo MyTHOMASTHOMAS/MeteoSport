@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-import { FUSEAU_REUNION } from "@meteosport/shared/constants/territory.constants.js";
+import { FUSEAU_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 import {
   MOTIF_METEO_PERIMEE,
   MOTIF_METEO_SOURCE_INDISPONIBLE,
@@ -14,33 +14,30 @@ import {
   SECTEUR_ZONE,
   TYPE_DONNEE_HOULE,
   type TYPE_DONNEE_PLUIE,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { Fraicheur } from "@meteosport/shared/types/common.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { Fraicheur } from '@meteosport/shared/types/common.types.js';
 import type {
   EtatVigilances,
   IndisponibiliteSecteur,
-} from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/types/weather.types.js';
 
-import {
-  calculerCumulPluies,
-  formulerMessageIndisponibilite,
-} from "../../domain/meteo/index.js";
-import { evaluerTendanceMaree } from "../../domain/peche/index.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import { maxMajLe } from "../meteo/weather-read-format.service.js";
-import { formaterIsoReunion } from "./fishing-geo.service.js";
+import { calculerCumulPluies, formulerMessageIndisponibilite } from '../../domain/meteo/index.js';
+import { evaluerTendanceMaree } from '../../domain/peche/index.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import { maxMajLe } from '../meteo/weather-read-format.service.js';
+import { formaterIsoReunion } from './fishing-geo.service.js';
 
 import {
   construireEtatVigilancesImpl,
   lireVigilancesSecteurImpl,
   type EntreeVigilancesSecteur,
   type VigilancesZoneResolvees,
-} from "./fishing-vigilance-format.service.js";
+} from './fishing-vigilance-format.service.js';
 
 export type {
   EntreeVigilancesSecteur,
   VigilancesZoneResolvees,
-} from "./fishing-vigilance-format.service.js";
+} from './fishing-vigilance-format.service.js';
 
 const MS_PAR_HEURE = 3_600_000;
 
@@ -62,9 +59,7 @@ export function lireVigilancesSecteur(
  * @param res - Res.
  * @returns Valeur de type `EtatVigilances`.
  */
-export function construireEtatVigilances(
-  res: VigilancesZoneResolvees,
-): EtatVigilances {
+export function construireEtatVigilances(res: VigilancesZoneResolvees): EtatVigilances {
   return construireEtatVigilancesImpl(res);
 }
 
@@ -78,7 +73,7 @@ export function construireEtatVigilances(
  * @returns Valeur de type `Promise<{ readonly cumulMm: number | null; readonly dateMaj: string | null; }>`.
  */
 export async function lireCumulPluieZone(
-  depotMeteo: Pick<DepotMeteo, "lireHistoriquePluies">,
+  depotMeteo: Pick<DepotMeteo, 'lireHistoriquePluies'>,
   zoneId: string | null,
   maintenant: Readonly<Date>,
   options: {
@@ -164,12 +159,9 @@ export function creerIndisponibilite(
   secteurNom: string,
   fraicheur: Fraicheur,
 ): IndisponibiliteSecteur {
-  const typeSecteur =
-    typeDonnee === TYPE_DONNEE_HOULE ? SECTEUR_SPOT : SECTEUR_ZONE;
+  const typeSecteur = typeDonnee === TYPE_DONNEE_HOULE ? SECTEUR_SPOT : SECTEUR_ZONE;
   const motif =
-    fraicheur.dateDonnee === null
-      ? MOTIF_METEO_SOURCE_INDISPONIBLE
-      : MOTIF_METEO_PERIMEE;
+    fraicheur.dateDonnee === null ? MOTIF_METEO_SOURCE_INDISPONIBLE : MOTIF_METEO_PERIMEE;
   return {
     typeDonnee,
     secteur: {

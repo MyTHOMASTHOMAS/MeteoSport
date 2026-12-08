@@ -7,36 +7,30 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import type { ServiceSuppressionCompte } from "../services/auth/account-deletion.service.js";
-import type { ServiceExportCompte } from "../services/auth/account-export.service.js";
-import type { ServiceChangementMotDePasse } from "../services/auth/password-change.service.js";
-import { ErreurNonAuthentifie } from "../utils/app-error.utils.js";
+import type { ServiceSuppressionCompte } from '../services/auth/account-deletion.service.js';
+import type { ServiceExportCompte } from '../services/auth/account-export.service.js';
+import type { ServiceChangementMotDePasse } from '../services/auth/password-change.service.js';
+import { ErreurNonAuthentifie } from '../utils/app-error.utils.js';
 
 /** Nom par défaut du cookie de session `express-session`. */
-const NOM_COOKIE_SESSION_DEFAUT = "connect.sid";
+const NOM_COOKIE_SESSION_DEFAUT = 'connect.sid';
 
 /** Valeur de l'en-tête `Clear-Site-Data` émise après suppression du compte. */
 const EN_TETE_CLEAR_SITE_DATA = '"cache"';
 
 /** Nom du fichier JSON proposé au téléchargement lors de l'export RGPD. */
-const NOM_FICHIER_EXPORT = "meteosport-donnees-personnelles.json";
+const NOM_FICHIER_EXPORT = 'meteosport-donnees-personnelles.json';
 
 /** Dépendances injectées du contrôleur de gestion du compte personnel. */
 export interface DependancesControleurCompteMoi {
   /** Service d'export JSON des données personnelles. */
-  readonly serviceExportCompte: Pick<ServiceExportCompte, "exporterCompte">;
+  readonly serviceExportCompte: Pick<ServiceExportCompte, 'exporterCompte'>;
   /** Service de suppression définitive du compte. */
-  readonly serviceSuppressionCompte: Pick<
-    ServiceSuppressionCompte,
-    "supprimerCompte"
-  >;
+  readonly serviceSuppressionCompte: Pick<ServiceSuppressionCompte, 'supprimerCompte'>;
   /** Service de changement du mot de passe en session. */
-  readonly serviceChangementMotDePasse: Pick<
-    ServiceChangementMotDePasse,
-    "changerMotDePasse"
-  >;
+  readonly serviceChangementMotDePasse: Pick<ServiceChangementMotDePasse, 'changerMotDePasse'>;
   /** Nom du cookie de session à effacer après suppression du compte. */
   readonly nomCookieSession?: string;
 }
@@ -60,9 +54,9 @@ export interface ControleurCompteMoi {
  */
 function exigerCompteIdSession(req: Request): string {
   const sessionObjet: unknown = req.session;
-  if (sessionObjet !== null && typeof sessionObjet === "object") {
-    const valeur: unknown = Reflect.get(sessionObjet, "compteId");
-    if (typeof valeur === "string" && valeur.length > 0) {
+  if (sessionObjet !== null && typeof sessionObjet === 'object') {
+    const valeur: unknown = Reflect.get(sessionObjet, 'compteId');
+    if (typeof valeur === 'string' && valeur.length > 0) {
       return valeur;
     }
   }
@@ -77,12 +71,12 @@ function exigerCompteIdSession(req: Request): string {
 function detruireSessionLocale(req: Request): Promise<void> {
   return new Promise((resolve) => {
     const sessionObjet: unknown = req.session;
-    if (sessionObjet === null || typeof sessionObjet !== "object") {
+    if (sessionObjet === null || typeof sessionObjet !== 'object') {
       resolve();
       return;
     }
-    const methodeDestroy: unknown = Reflect.get(sessionObjet, "destroy");
-    if (typeof methodeDestroy !== "function") {
+    const methodeDestroy: unknown = Reflect.get(sessionObjet, 'destroy');
+    if (typeof methodeDestroy !== 'function') {
       resolve();
       return;
     }
@@ -116,34 +110,24 @@ function envelopperAsync(
 export function creerControleurCompteMoi(
   dependances: DependancesControleurCompteMoi,
 ): ControleurCompteMoi {
-  const {
-    serviceExportCompte,
-    serviceSuppressionCompte,
-    serviceChangementMotDePasse,
-  } = dependances;
-  const nomCookieSession =
-    dependances.nomCookieSession ?? NOM_COOKIE_SESSION_DEFAUT;
+  const { serviceExportCompte, serviceSuppressionCompte, serviceChangementMotDePasse } =
+    dependances;
+  const nomCookieSession = dependances.nomCookieSession ?? NOM_COOKIE_SESSION_DEFAUT;
 
   const exporterCompte = envelopperAsync(async (req, res) => {
     const compteId = exigerCompteIdSession(req);
     const donnees = await serviceExportCompte.exporterCompte(compteId);
-    res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename="${NOM_FICHIER_EXPORT}"`,
-    );
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${NOM_FICHIER_EXPORT}"`);
     res.status(200).send(JSON.stringify(donnees, null, 2));
   });
 
   const supprimerCompte = envelopperAsync(async (req, res) => {
     const compteId = exigerCompteIdSession(req);
-    const reponse = await serviceSuppressionCompte.supprimerCompte(
-      compteId,
-      req.body as unknown,
-    );
+    const reponse = await serviceSuppressionCompte.supprimerCompte(compteId, req.body as unknown);
     await detruireSessionLocale(req);
-    res.setHeader("Clear-Site-Data", EN_TETE_CLEAR_SITE_DATA);
-    res.clearCookie(nomCookieSession, { path: "/" });
+    res.setHeader('Clear-Site-Data', EN_TETE_CLEAR_SITE_DATA);
+    res.clearCookie(nomCookieSession, { path: '/' });
     res.status(200).json(reponse);
   });
 

@@ -4,19 +4,19 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
-import { Link, useInRouterContext } from "react-router-dom";
+import type { JSX } from 'react';
+import { Link, useInRouterContext } from 'react-router-dom';
 
-import { ExplanationText } from "../components/features/calc/explanation-text.js";
-import { VerdictCard } from "../components/features/calc/verdict-card.js";
-import { GpxExportPanel } from "../components/features/gpx/gpx-export-panel.js";
-import { AdvisedRouteCard } from "../components/features/trail/advised-route-card.js";
-import { ItinerarySummary } from "../components/features/trail/itinerary-summary.js";
-import { TrailMap } from "../components/features/trail/trail-map.js";
-import { ROUTE_TRAIL_RECHERCHE } from "../constants/routes.constants.js";
-import { useAdvisedRoute } from "../hooks/use-advised-route.hook.js";
-import { versPointsEauCarte } from "../utils/trail-result.utils.js";
-import styles from "./pages.module.css";
+import { ExplanationText } from '../components/features/calc/explanation-text.js';
+import { VerdictCard } from '../components/features/calc/verdict-card.js';
+import { GpxExportPanel } from '../components/features/gpx/gpx-export-panel.js';
+import { AdvisedRouteCard } from '../components/features/trail/advised-route-card.js';
+import { ItinerarySummary } from '../components/features/trail/itinerary-summary.js';
+import { TrailMap } from '../components/features/trail/trail-map.js';
+import { ROUTE_TRAIL_RECHERCHE } from '../constants/routes.constants.js';
+import { useAdvisedRoute } from '../hooks/use-advised-route.hook.js';
+import { versPointsEauCarte } from '../utils/trail-result.utils.js';
+import styles from './pages.module.css';
 
 /**
  * Page présentant le trajet conseillé sur le panel pilote, son explication et son export GPX.
@@ -25,29 +25,19 @@ import styles from "./pages.module.css";
  */
 export function AdvisedRoutePage(): JSX.Element {
   const inRouter = useInRouterContext();
-  const {
-    trajetConseille,
-    messageIndisponibilite,
-    isChargement,
-    erreur,
-    demanderTrajetConseille,
-  } = useAdvisedRoute();
+  const { trajetConseille, messageIndisponibilite, isChargement, erreur, demanderTrajetConseille } =
+    useAdvisedRoute();
 
   const pointsEauCarte = trajetConseille
     ? versPointsEauCarte(trajetConseille.resultats.pointsEau.points)
     : [];
 
   return (
-    <section
-      className={styles.page}
-      aria-label="Trajet conseillé"
-      data-testid="advised-route-page"
-    >
+    <section className={styles.page} aria-label="Trajet conseillé" data-testid="advised-route-page">
       <header className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Trajet conseillé</h1>
         <p className={styles.pageSubtitle}>
-          Proposition sur le panel pilote lorsque le réseau principal est
-          perturbé.
+          Proposition sur le panel pilote lorsque le réseau principal est perturbé.
         </p>
       </header>
 
@@ -66,9 +56,7 @@ export function AdvisedRoutePage(): JSX.Element {
           <TrailMap trajet={trajetConseille} pointsEau={pointsEauCarte} />
           <ItinerarySummary trajet={trajetConseille} />
           <VerdictCard verdict={trajetConseille.resultats.verdict} />
-          <ExplanationText
-            explicationVerdict={trajetConseille.resultats.explicationVerdict}
-          />
+          <ExplanationText explicationVerdict={trajetConseille.resultats.explicationVerdict} />
           <GpxExportPanel typeTrajet={trajetConseille.type} />
         </div>
       ) : null}

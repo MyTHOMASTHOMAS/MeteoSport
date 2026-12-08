@@ -5,30 +5,25 @@
  *
  * @packageDocumentation
  */
-import type { FaitsExplication } from "./explanation-facts.engine.js";
-import { rediger } from "./explanation-writer.engine.js";
+import type { FaitsExplication } from './explanation-facts.engine.js';
+import { rediger } from './explanation-writer.engine.js';
 import {
   extraireDatesTexte,
   extraireHeuresTexte,
   extraireJetonsFaits,
   extraireNombresTexte,
   type JetonsFaits,
-} from "./fidelity-check-tokens.helper.js";
+} from './fidelity-check-tokens.helper.js';
 
 /** Libellés de verdict reconnus (français). */
-const LIBELLES_VERDICT = Object.freeze([
-  "favorable",
-  "défavorable",
-  "à risque",
-] as const);
+const LIBELLES_VERDICT = Object.freeze(['favorable', 'défavorable', 'à risque'] as const);
 
 /** Borne basse technique de longueur (`ADR-009` point 9). */
 export const MIN_CHARS_FIDELITE = 40 as const;
 
 /** Résultat du contrôle de fidélité. */
 export type ResultatControleFidelite =
-  | { readonly conforme: true }
-  | { readonly conforme: false; readonly motif: string };
+  { readonly conforme: true } | { readonly conforme: false; readonly motif: string };
 
 /**
  * Contrôle qu'un texte reste fidèle aux faits calculés.
@@ -44,14 +39,14 @@ export function controler(
   faits: Readonly<FaitsExplication>,
   nomsReferentiel: readonly string[],
 ): ResultatControleFidelite {
-  if (typeof texte !== "string") {
-    throw new RangeError("texte : chaîne attendue");
+  if (typeof texte !== 'string') {
+    throw new RangeError('texte : chaîne attendue');
   }
-  if (faits === null || typeof faits !== "object") {
-    throw new RangeError("faits : objet attendu");
+  if (faits === null || typeof faits !== 'object') {
+    throw new RangeError('faits : objet attendu');
   }
   if (!Array.isArray(nomsReferentiel)) {
-    throw new RangeError("nomsReferentiel : tableau attendu");
+    throw new RangeError('nomsReferentiel : tableau attendu');
   }
 
   const jetons = extraireJetonsFaits(faits);
@@ -85,18 +80,18 @@ function controlerVerdict(
   texte: string,
   verdict: string | undefined,
 ): ResultatControleFidelite | null {
-  if (typeof verdict !== "string" || verdict.length === 0) {
+  if (typeof verdict !== 'string' || verdict.length === 0) {
     return null;
   }
   if (!contientLibelleVerdict(texte, verdict)) {
-    return { conforme: false, motif: "verdict contredit" };
+    return { conforme: false, motif: 'verdict contredit' };
   }
   for (const autre of LIBELLES_VERDICT) {
     if (autre === verdict) {
       continue;
     }
     if (contientLibelleVerdict(texte, autre)) {
-      return { conforme: false, motif: "verdict contredit" };
+      return { conforme: false, motif: 'verdict contredit' };
     }
   }
   return null;
@@ -111,16 +106,16 @@ function controlerVerdict(
  * @returns `true` si le libellé apparaît de façon autonome.
  */
 function contientLibelleVerdict(texte: string, libelle: string): boolean {
-  if (libelle !== "favorable") {
+  if (libelle !== 'favorable') {
     return texte.includes(libelle);
   }
   let from = 0;
   while (from < texte.length) {
-    const i = texte.indexOf("favorable", from);
+    const i = texte.indexOf('favorable', from);
     if (i < 0) {
       return false;
     }
-    if (i < 2 || texte.slice(i - 2, i) !== "dé") {
+    if (i < 2 || texte.slice(i - 2, i) !== 'dé') {
       return true;
     }
     from = i + 1;
@@ -144,10 +139,10 @@ function controlerFaitsObligatoires(
       continue;
     }
     // Accepte « forcage » sans cédille pour le motif R-08.
-    if (jeton === "forçage" && texte.toLowerCase().includes("forcage")) {
+    if (jeton === 'forçage' && texte.toLowerCase().includes('forcage')) {
       continue;
     }
-    return { conforme: false, motif: "fait manquant" };
+    return { conforme: false, motif: 'fait manquant' };
   }
   return null;
 }
@@ -165,17 +160,17 @@ function controlerValeursInventees(
 ): ResultatControleFidelite | null {
   for (const n of extraireNombresTexte(texte)) {
     if (!jetons.nombres.has(n)) {
-      return { conforme: false, motif: "donnée non étayée" };
+      return { conforme: false, motif: 'donnée non étayée' };
     }
   }
   for (const h of extraireHeuresTexte(texte)) {
     if (!jetons.heures.has(h)) {
-      return { conforme: false, motif: "donnée non étayée" };
+      return { conforme: false, motif: 'donnée non étayée' };
     }
   }
   for (const d of extraireDatesTexte(texte)) {
     if (!jetons.dates.has(d)) {
-      return { conforme: false, motif: "donnée non étayée" };
+      return { conforme: false, motif: 'donnée non étayée' };
     }
   }
   return null;
@@ -195,14 +190,14 @@ function controlerNomsReferentiel(
   nomsReferentiel: readonly string[],
 ): ResultatControleFidelite | null {
   for (const nom of nomsReferentiel) {
-    if (typeof nom !== "string" || nom.length === 0) {
+    if (typeof nom !== 'string' || nom.length === 0) {
       continue;
     }
     if (!texte.includes(nom)) {
       continue;
     }
     if (!jetons.nomsFaits.has(nom)) {
-      return { conforme: false, motif: "donnée non étayée" };
+      return { conforme: false, motif: 'donnée non étayée' };
     }
   }
   return null;
@@ -222,7 +217,7 @@ function controlerLongueur(
   const texteType = rediger(faits).texte;
   const maxChars = Math.max(600, 2 * texteType.length);
   if (texte.length < MIN_CHARS_FIDELITE || texte.length > maxChars) {
-    return { conforme: false, motif: "donnée non étayée" };
+    return { conforme: false, motif: 'donnée non étayée' };
   }
   return { conforme: true };
 }

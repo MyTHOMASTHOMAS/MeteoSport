@@ -20,11 +20,11 @@ import {
   TYPE_TRAJET_CONSEILLE,
   type EtatSentier,
   type TypeTrajet,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 import {
   VERDICT_FAVORABLE,
   type NiveauVerdict,
-} from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
 
 /** Sentier évalué pour validation ou relecture GPX. */
 export interface SentierValidationGpx {
@@ -103,22 +103,21 @@ export interface ContexteRelectureTelechargement {
 
 /** Décision de relecture au moment du téléchargement GPX. */
 export type ResultatRelectureTelechargement =
-  | { readonly statut: "autorise" }
+  | { readonly statut: 'autorise' }
   | {
-      readonly statut: "confirmation_requise";
+      readonly statut: 'confirmation_requise';
       readonly rappel: RappelValidationGpx;
     }
   | {
-      readonly statut: "annule";
+      readonly statut: 'annule';
       readonly doitRecalculerTrajetConseille: boolean;
       readonly message: string;
     };
 
 function normaliserCanonique(valeur: unknown): unknown {
-  if (valeur === null || typeof valeur !== "object") return valeur;
+  if (valeur === null || typeof valeur !== 'object') return valeur;
   if (valeur instanceof Date) return valeur.toISOString();
-  if (Array.isArray(valeur))
-    return valeur.map((item) => normaliserCanonique(item));
+  if (Array.isArray(valeur)) return valeur.map((item) => normaliserCanonique(item));
   const entree = valeur as Readonly<Record<string, unknown>>;
   const resultat: Record<string, unknown> = {};
   for (const cle of Object.keys(entree).sort()) {
@@ -135,9 +134,7 @@ function normaliserCanonique(valeur: unknown): unknown {
  * @param criteres - Objet des critères de recherche.
  * @returns Représentation canonique JSON à clés triées.
  */
-export function calculerEmpreinteCriteres(
-  criteres: Readonly<Record<string, unknown>>,
-): string {
+export function calculerEmpreinteCriteres(criteres: Readonly<Record<string, unknown>>): string {
   return JSON.stringify(normaliserCanonique(criteres));
 }
 
@@ -158,9 +155,7 @@ export function criteresModifies(
 function extraireFermesOuDesactives(
   sentiers: readonly SentierValidationGpx[],
 ): readonly SentierValidationGpx[] {
-  return sentiers.filter(
-    (s) => s.etat === ETAT_SENTIER_FERME || s.etat === ETAT_SENTIER_DESACTIVE,
-  );
+  return sentiers.filter((s) => s.etat === ETAT_SENTIER_FERME || s.etat === ETAT_SENTIER_DESACTIVE);
 }
 
 function extraireEtatInconnu(
@@ -179,9 +174,8 @@ function construireRappel(
   }>,
 ): RappelValidationGpx {
   const motifs: string[] = [];
-  if (sentiersDesactives.length > 0)
-    motifs.push("sentier(s) fermé(s) ou désactivé(s)");
-  if (sentiersEtatInconnu.length > 0) motifs.push("sentier(s) à état inconnu");
+  if (sentiersDesactives.length > 0) motifs.push('sentier(s) fermé(s) ou désactivé(s)');
+  if (sentiersEtatInconnu.length > 0) motifs.push('sentier(s) à état inconnu');
   if (verdict !== VERDICT_FAVORABLE) motifs.push(`verdict ${verdict}`);
   if (contexte.alertePrioritaire !== null)
     motifs.push(`vigilance majeure (${contexte.alertePrioritaire.niveau})`);
@@ -191,7 +185,7 @@ function construireRappel(
     sentiersEtatInconnu,
     alertes: contexte.alertes,
     alertePrioritaire: contexte.alertePrioritaire,
-    message: `Confirmation requise avant validation : ${motifs.join(", ")}.`,
+    message: `Confirmation requise avant validation : ${motifs.join(', ')}.`,
   };
 }
 
@@ -205,14 +199,10 @@ function construireRappel(
 export function evaluerValidationTrace(
   contexte: Readonly<ContexteValidationTrace>,
 ): ResultatValidationTrace {
-  if (
-    !contexte.presentDansDerniereRecherche ||
-    contexte.sentiers.length === 0
-  ) {
+  if (!contexte.presentDansDerniereRecherche || contexte.sentiers.length === 0) {
     return {
       issue: ISSUE_VALIDATION_REFUSE,
-      message:
-        "Aucun tracé proposé par la dernière recherche ne peut être validé.",
+      message: 'Aucun tracé proposé par la dernière recherche ne peut être validé.',
       doitRecalculerTrajetConseille: false,
     };
   }
@@ -225,7 +215,7 @@ export function evaluerValidationTrace(
     return {
       issue: ISSUE_VALIDATION_REFUSE,
       message:
-        "Le trajet conseillé emprunte un sentier désactivé, fermé ou à état inconnu et doit être recalculé.",
+        'Le trajet conseillé emprunte un sentier désactivé, fermé ou à état inconnu et doit être recalculé.',
       doitRecalculerTrajetConseille: true,
     };
   }
@@ -238,36 +228,23 @@ export function evaluerValidationTrace(
   if (confirmationRequise && !contexte.confirmation) {
     return {
       issue: ISSUE_VALIDATION_CONFIRMATION_REQUISE,
-      rappel: construireRappel(
-        contexte.verdict,
-        sentiersDesactives,
-        sentiersEtatInconnu,
-        contexte,
-      ),
+      rappel: construireRappel(contexte.verdict, sentiersDesactives, sentiersEtatInconnu, contexte),
     };
   }
   const avertissements =
     sentiersEtatInconnu.length > 0
-      ? [
-          "Attention : au moins un sentier du tracé choisi présente un état inconnu.",
-        ]
+      ? ['Attention : au moins un sentier du tracé choisi présente un état inconnu.']
       : [];
   return { issue: ISSUE_VALIDATION_VALIDE, avertissements };
 }
 
-function estDegradeDepuisValidation(
-  contexte: Readonly<ContexteRelectureTelechargement>,
-): boolean {
+function estDegradeDepuisValidation(contexte: Readonly<ContexteRelectureTelechargement>): boolean {
   const precedent = contexte.instantaneValidation;
   if (!precedent) {
-    return (
-      contexte.verdict !== VERDICT_FAVORABLE ||
-      contexte.alertePrioritaire !== null
-    );
+    return contexte.verdict !== VERDICT_FAVORABLE || contexte.alertePrioritaire !== null;
   }
   return (
-    (precedent.verdict === VERDICT_FAVORABLE &&
-      contexte.verdict !== VERDICT_FAVORABLE) ||
+    (precedent.verdict === VERDICT_FAVORABLE && contexte.verdict !== VERDICT_FAVORABLE) ||
     (!precedent.vigilanceMajeure && contexte.alertePrioritaire !== null)
   );
 }
@@ -285,44 +262,30 @@ export function evaluerRelectureTelechargement(
   const etatsPrecedents = contexte.instantaneValidation?.etatsSentiers;
   const nouvellementDesactives = sentiersDesactives.filter((s) => {
     const etatInitial = etatsPrecedents?.[s.id];
-    return (
-      etatInitial !== ETAT_SENTIER_FERME &&
-      etatInitial !== ETAT_SENTIER_DESACTIVE
-    );
+    return etatInitial !== ETAT_SENTIER_FERME && etatInitial !== ETAT_SENTIER_DESACTIVE;
   });
   if (nouvellementDesactives.length > 0) {
     return {
-      statut: "annule",
-      doitRecalculerTrajetConseille:
-        contexte.typeTrajet === TYPE_TRAJET_CONSEILLE,
-      message:
-        "Un sentier du tracé est devenu fermé ou désactivé ; la validation est annulée.",
+      statut: 'annule',
+      doitRecalculerTrajetConseille: contexte.typeTrajet === TYPE_TRAJET_CONSEILLE,
+      message: 'Un sentier du tracé est devenu fermé ou désactivé ; la validation est annulée.',
     };
   }
   const sentiersEtatInconnu = extraireEtatInconnu(contexte.sentiers);
-  if (
-    contexte.typeTrajet === TYPE_TRAJET_CONSEILLE &&
-    sentiersEtatInconnu.length > 0
-  ) {
+  if (contexte.typeTrajet === TYPE_TRAJET_CONSEILLE && sentiersEtatInconnu.length > 0) {
     return {
-      statut: "annule",
+      statut: 'annule',
       doitRecalculerTrajetConseille: true,
       message:
-        "Un sentier du trajet conseillé est passé à état inconnu ; la validation est annulée et le trajet doit être recalculé.",
+        'Un sentier du trajet conseillé est passé à état inconnu ; la validation est annulée et le trajet doit être recalculé.',
     };
   }
-  const besoinConfirmation =
-    sentiersEtatInconnu.length > 0 || estDegradeDepuisValidation(contexte);
+  const besoinConfirmation = sentiersEtatInconnu.length > 0 || estDegradeDepuisValidation(contexte);
   if (besoinConfirmation && !contexte.confirmation) {
     return {
-      statut: "confirmation_requise",
-      rappel: construireRappel(
-        contexte.verdict,
-        sentiersDesactives,
-        sentiersEtatInconnu,
-        contexte,
-      ),
+      statut: 'confirmation_requise',
+      rappel: construireRappel(contexte.verdict, sentiersDesactives, sentiersEtatInconnu, contexte),
     };
   }
-  return { statut: "autorise" };
+  return { statut: 'autorise' };
 }

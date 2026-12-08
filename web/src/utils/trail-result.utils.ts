@@ -3,16 +3,9 @@
  *
  * @packageDocumentation
  */
-import type {
-  Contrainte,
-  Itineraire,
-  Trajet,
-} from "@meteosport/shared/types/itinerary.types.js";
-import type {
-  AlerteAffichee,
-  PointEau,
-} from "@meteosport/shared/types/referential.types.js";
-import { versFuseauReunion } from "@meteosport/shared/utils/datetime.utils.js";
+import type { Contrainte, Itineraire, Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type { AlerteAffichee, PointEau } from '@meteosport/shared/types/referential.types.js';
+import { versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
 /** Propriétés optionnelles de `TrailResultPage`. */
 export interface TrailResultPageProps {
@@ -30,7 +23,7 @@ export interface PointEauGeoCarte {
   readonly id: string;
   readonly nom: string;
   readonly position: {
-    readonly type: "Point";
+    readonly type: 'Point';
     readonly coordinates: [number, number, number];
   };
 }
@@ -47,21 +40,17 @@ export interface DonneesResultatNormalisees {
 }
 
 function asRecord(valeur: unknown): Readonly<Record<string, unknown>> | null {
-  if (typeof valeur !== "object" || valeur === null) {
+  if (typeof valeur !== 'object' || valeur === null) {
     return null;
   }
   return valeur as Readonly<Record<string, unknown>>;
 }
 
 function asChaine(valeur: unknown): string | null {
-  return typeof valeur === "string" && valeur.trim().length > 0
-    ? valeur.trim()
-    : null;
+  return typeof valeur === 'string' && valeur.trim().length > 0 ? valeur.trim() : null;
 }
 
-function extraireBlocItineraire(
-  brut: unknown,
-): Readonly<Record<string, unknown>> | null {
+function extraireBlocItineraire(brut: unknown): Readonly<Record<string, unknown>> | null {
   const obj = asRecord(brut);
   if (!obj) {
     return null;
@@ -85,14 +74,13 @@ function normaliserContraintes(brut: unknown): readonly Contrainte[] {
       continue;
     }
     const val =
-      typeof obj.valeurNecessaire === "number" ||
-      typeof obj.valeurNecessaire === "string"
+      typeof obj.valeurNecessaire === 'number' || typeof obj.valeurNecessaire === 'string'
         ? obj.valeurNecessaire
-        : typeof obj.deniveleMinimalNecessaireM === "number"
+        : typeof obj.deniveleMinimalNecessaireM === 'number'
           ? obj.deniveleMinimalNecessaireM
           : null;
     resultat.push({
-      code: code as Contrainte["code"],
+      code: code as Contrainte['code'],
       message: asChaine(obj.message) ?? code,
       valeurNecessaire: val,
     });
@@ -166,9 +154,7 @@ export function extraireDonneesResultat(
   hasPrioriteMagasin = false,
 ): DonneesResultatNormalisees {
   const blocMagasin = extraireBlocItineraire(resultatMagasin);
-  const blocProps =
-    extraireBlocItineraire(props.resultat) ??
-    extraireBlocItineraire(props.reponse);
+  const blocProps = extraireBlocItineraire(props.resultat) ?? extraireBlocItineraire(props.reponse);
   const depuisMagasin = hasPrioriteMagasin && blocMagasin !== null;
   const sourceBrute = depuisMagasin ? blocMagasin : (blocProps ?? blocMagasin);
 
@@ -212,19 +198,13 @@ export function extraireDonneesResultat(
  * @param points - Liste des points d'eau.
  * @returns Liste de marqueurs pour `TrailMap`.
  */
-export function versPointsEauCarte(
-  points: readonly PointEau[],
-): readonly PointEauGeoCarte[] {
+export function versPointsEauCarte(points: readonly PointEau[]): readonly PointEauGeoCarte[] {
   return points.map((point) => ({
     id: point.id,
     nom: point.nom ?? "Point d'eau indicatif",
     position: {
-      type: "Point",
-      coordinates: [
-        point.position.lon,
-        point.position.lat,
-        point.position.altitude ?? 0,
-      ],
+      type: 'Point',
+      coordinates: [point.position.lon, point.position.lat, point.position.altitude ?? 0],
     },
   }));
 }
@@ -244,10 +224,10 @@ export function formaterArriveeReunion(iso: string | null): string | null {
     return null;
   }
   const c = versFuseauReunion(date);
-  const jour = String(c.jour).padStart(2, "0");
-  const mois = String(c.mois).padStart(2, "0");
-  const heure = String(c.heure).padStart(2, "0");
-  const minute = String(c.minute).padStart(2, "0");
+  const jour = String(c.jour).padStart(2, '0');
+  const mois = String(c.mois).padStart(2, '0');
+  const heure = String(c.heure).padStart(2, '0');
+  const minute = String(c.minute).padStart(2, '0');
   return `${jour}/${mois}/${c.annee} à ${heure}h${minute}`;
 }
 
@@ -257,9 +237,7 @@ export function formaterArriveeReunion(iso: string | null): string | null {
  * @param trajet - Trajet affiché.
  * @returns Liste dédupliquée des alertes actives.
  */
-export function extraireAlertesTrajet(
-  trajet: Trajet,
-): readonly AlerteAffichee[] {
+export function extraireAlertesTrajet(trajet: Trajet): readonly AlerteAffichee[] {
   if (!Array.isArray(trajet.sentiers)) {
     return [];
   }

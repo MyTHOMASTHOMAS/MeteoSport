@@ -5,12 +5,12 @@
  *
  * @packageDocumentation
  */
-import { type JSX, useState } from "react";
+import { type JSX, useState } from 'react';
 
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { CheckboxField } from "../../ui/checkbox-field.js";
-import styles from "./auth-features.module.css";
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { CheckboxField } from '../../ui/checkbox-field.js';
+import styles from './auth-features.module.css';
 
 /** Propriétés du composant {@link ConsentForm}. */
 export interface ConsentFormProps {
@@ -65,9 +65,8 @@ export function ConsentForm(props: ConsentFormProps): JSX.Element {
   return (
     <div className={styles.form}>
       <AlertBanner tone="info">
-        Donnez votre consentement pour enregistrer vos données de forme physique
-        (âge, poids, taille, VMA). Sans consentement, les valeurs par défaut
-        s&apos;appliquent.
+        Donnez votre consentement pour enregistrer vos données de forme physique (âge, poids,
+        taille, VMA). Sans consentement, les valeurs par défaut s&apos;appliquent.
       </AlertBanner>
       {!isFormulaireOuvert ? (
         <div className={styles.actions}>

@@ -5,17 +5,17 @@
  *
  * @packageDocumentation
  */
-import type { FaitsExplication } from "./explanation-facts.engine.js";
+import type { FaitsExplication } from './explanation-facts.engine.js';
 import {
   GABARIT_INDICATIF_NON_CALIBRE,
   GABARIT_VERDICT_INCOMPLET,
-} from "./explanation-templates.constants.js";
+} from './explanation-templates.constants.js';
 import {
   extraireNombresTexte,
   normaliserDate,
   normaliserHeure,
   normaliserNombre,
-} from "./fidelity-check-numbers.helper.js";
+} from './fidelity-check-numbers.helper.js';
 
 export {
   extraireDatesTexte,
@@ -23,7 +23,7 @@ export {
   extraireNombresTexte,
   normaliserHeure,
   normaliserNombre,
-} from "./fidelity-check-numbers.helper.js";
+} from './fidelity-check-numbers.helper.js';
 
 /** Jetons textuels et numériques tirés des faits. */
 export interface JetonsFaits {
@@ -45,19 +45,12 @@ export interface JetonsFaits {
  * @param faits - Faits d'explication.
  * @returns Jetons pour le contrôle de fidélité.
  */
-export function extraireJetonsFaits(
-  faits: Readonly<FaitsExplication>,
-): JetonsFaits {
+export function extraireJetonsFaits(faits: Readonly<FaitsExplication>): JetonsFaits {
   const jetons = [...jetonsAplatis(faits), ...jetonsStructures(faits)].filter(
-    (j): j is Jeton => typeof j[0] === "string" && j[0].length > 0,
+    (j): j is Jeton => typeof j[0] === 'string' && j[0].length > 0,
   );
-  const obligatoires = [
-    ...jetons.map(([valeur]) => valeur),
-    ...mentionsObligatoires(faits),
-  ];
-  const nomsFaits = new Set(
-    jetons.filter(([, estNom]) => estNom).map(([valeur]) => valeur),
-  );
+  const obligatoires = [...jetons.map(([valeur]) => valeur), ...mentionsObligatoires(faits)];
+  const nomsFaits = new Set(jetons.filter(([, estNom]) => estNom).map(([valeur]) => valeur));
 
   const nombres = new Set<number>();
   const heures = new Set<string>();
@@ -95,9 +88,7 @@ function nom(valeur: string | undefined): JetonBrut {
  * @param faits - Faits.
  * @returns Jetons bruts, dans l'ordre des champs.
  */
-function jetonsAplatis(
-  faits: Readonly<FaitsExplication>,
-): readonly JetonBrut[] {
+function jetonsAplatis(faits: Readonly<FaitsExplication>): readonly JetonBrut[] {
   const base = [
     faits.verdict,
     faits.zone,
@@ -109,10 +100,10 @@ function jetonsAplatis(
     faits.dateForcage,
     faits.secteurDemande,
   ].map(nom);
-  if (typeof faits.conseille === "string") {
+  if (typeof faits.conseille === 'string') {
     return [...base, nom(faits.conseille)];
   }
-  if (faits.conseille !== null && typeof faits.conseille === "object") {
+  if (faits.conseille !== null && typeof faits.conseille === 'object') {
     return [...base, nom(faits.conseille.nom), nom(faits.conseille.secteur)];
   }
   return base;
@@ -124,21 +115,17 @@ function jetonsAplatis(
  * @param faits - Faits.
  * @returns Jetons bruts ; « forçage » est obligatoire sans être un nom.
  */
-function jetonsStructures(
-  faits: Readonly<FaitsExplication>,
-): readonly JetonBrut[] {
+function jetonsStructures(faits: Readonly<FaitsExplication>): readonly JetonBrut[] {
   return [
     ...(faits.vigilances ?? []).flatMap((v) => [v.commune, v.niveau].map(nom)),
     ...(faits.criteres ?? []).flatMap((c) =>
-      [c.nom, c.zone, c.heure, c.passage, c.valeur, c.sentier, c.commune].map(
-        nom,
-      ),
+      [c.nom, c.zone, c.heure, c.passage, c.valeur, c.sentier, c.commune].map(nom),
     ),
     ...(faits.donneesManquantes ?? []).map(nom),
     ...(faits.sentiersNonPilotes ?? []).map(nom),
     ...(faits.sentiersEvites ?? []).flatMap((s): JetonBrut[] => [
       ...[s.nom, s.dateForcage, s.dateFermeture, s.regle, s.heure].map(nom),
-      ...(s.raison === "ferme_forcage" ? [["forçage", false] as const] : []),
+      ...(s.raison === 'ferme_forcage' ? [['forçage', false] as const] : []),
     ]),
   ];
 }
@@ -149,12 +136,9 @@ function jetonsStructures(
  * @param faits - Faits.
  * @returns Gabarits à retrouver dans le texte.
  */
-function mentionsObligatoires(
-  faits: Readonly<FaitsExplication>,
-): readonly string[] {
+function mentionsObligatoires(faits: Readonly<FaitsExplication>): readonly string[] {
   const nonCalibre =
-    faits.mentionNonCalibre === true ||
-    (faits.sentiersNonPilotes ?? []).length > 0;
+    faits.mentionNonCalibre === true || (faits.sentiersNonPilotes ?? []).length > 0;
   return [
     ...(faits.incomplet === true ? [GABARIT_VERDICT_INCOMPLET] : []),
     ...(nonCalibre ? [GABARIT_INDICATIF_NON_CALIBRE] : []),
@@ -194,11 +178,11 @@ function parcourirPourNombres(
   heures: Set<string>,
   dates: Set<string>,
 ): void {
-  if (typeof valeur === "number" && Number.isFinite(valeur)) {
+  if (typeof valeur === 'number' && Number.isFinite(valeur)) {
     nombres.add(normaliserNombre(valeur));
     return;
   }
-  if (typeof valeur === "string") {
+  if (typeof valeur === 'string') {
     collecterDepuisChaine(valeur, nombres, heures, dates);
     return;
   }
@@ -208,7 +192,7 @@ function parcourirPourNombres(
     }
     return;
   }
-  if (valeur !== null && typeof valeur === "object") {
+  if (valeur !== null && typeof valeur === 'object') {
     for (const item of Object.values(valeur)) {
       parcourirPourNombres(item, nombres, heures, dates);
     }

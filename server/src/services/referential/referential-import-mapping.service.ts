@@ -8,7 +8,7 @@
  *
  * @packageDocumentation
  */
-import type { LigneZ, PointZ } from "@meteosport/shared/types/common.types.js";
+import type { LigneZ, PointZ } from '@meteosport/shared/types/common.types.js';
 
 import type {
   CritereImportBrut,
@@ -17,7 +17,7 @@ import type {
   ResultatControleImport,
   SentierImportBrut,
   SpotImportBrut,
-} from "../../domain/referential/index.js";
+} from '../../domain/referential/index.js';
 
 import type {
   AliasSource,
@@ -25,50 +25,46 @@ import type {
   LotImportReferentiel,
   RetraitReferentiel,
   SentierAEcrire,
-} from "../../types/referential-repository.types.js";
+} from '../../types/referential-repository.types.js';
 
 /** Élément jonction brut issu de `EntreeControleImport`. */
-export type JonctionImportBrute = NonNullable<
-  EntreeControleImport["jonctions"]
->[number];
+export type JonctionImportBrute = NonNullable<EntreeControleImport['jonctions']>[number];
 
 /** Source par défaut attribuée aux alias simples sans code de source explicite. */
-const SOURCE_ALIAS_DEFAUT = "externe";
+const SOURCE_ALIAS_DEFAUT = 'externe';
 
 /** Indique si une position brute contient des coordonnées numériques finies. */
-function aPositionValide(pos: SpotImportBrut["position"]): boolean {
-  if (pos === undefined || pos === null || typeof pos !== "object") {
+function aPositionValide(pos: SpotImportBrut['position']): boolean {
+  if (pos === undefined || pos === null || typeof pos !== 'object') {
     return false;
   }
   const rec = pos as Readonly<Record<string, unknown>>;
-  const lon = rec["lon"] ?? rec["longitude"];
-  const lat = rec["lat"] ?? rec["latitude"];
+  const lon = rec['lon'] ?? rec['longitude'];
+  const lat = rec['lat'] ?? rec['latitude'];
   return (
-    typeof lon === "number" &&
+    typeof lon === 'number' &&
     Number.isFinite(lon) &&
-    typeof lat === "number" &&
+    typeof lat === 'number' &&
     Number.isFinite(lat)
   );
 }
 
 /** Construit un `PointZ` GeoJSON à partir d'une position brute. */
-function versPointZ(pos: SpotImportBrut["position"]): PointZ {
+function versPointZ(pos: SpotImportBrut['position']): PointZ {
   const rec = (pos ?? {}) as Readonly<Record<string, unknown>>;
-  const lon = Number(rec["lon"] ?? rec["longitude"] ?? 0);
-  const lat = Number(rec["lat"] ?? rec["latitude"] ?? 0);
+  const lon = Number(rec['lon'] ?? rec['longitude'] ?? 0);
+  const lat = Number(rec['lat'] ?? rec['latitude'] ?? 0);
   const alt =
-    typeof rec["altitude"] === "number" && Number.isFinite(rec["altitude"])
-      ? rec["altitude"]
-      : 0;
+    typeof rec['altitude'] === 'number' && Number.isFinite(rec['altitude']) ? rec['altitude'] : 0;
   // Gel à l'exécution ; le type partagé (Zod) reste mutable.
   return Object.freeze({
-    type: "Point" as const,
+    type: 'Point' as const,
     coordinates: Object.freeze([lon, lat, alt]),
   }) as PointZ;
 }
 
 /** Construit une `LigneZ` GeoJSON à partir d'un tracé brut admis. */
-function versLigneZ(trace: SentierImportBrut["trace"]): LigneZ {
+function versLigneZ(trace: SentierImportBrut['trace']): LigneZ {
   const sommets = (trace ?? []).map((p): readonly [number, number, number] => {
     if (Array.isArray(p)) {
       return Object.freeze([Number(p[0]), Number(p[1]), Number(p[2] ?? 0)]);
@@ -78,7 +74,7 @@ function versLigneZ(trace: SentierImportBrut["trace"]): LigneZ {
   });
   // Gel à l'exécution ; le type partagé (Zod) reste mutable.
   return Object.freeze({
-    type: "LineString" as const,
+    type: 'LineString' as const,
     coordinates: Object.freeze(sommets),
   }) as LigneZ;
 }
@@ -91,7 +87,7 @@ function aliasRetenus(
   refusAlias: ReadonlySet<string>,
 ): readonly AliasSource[] {
   const candidats: string[] = [];
-  if (typeof aliasSource === "string" && aliasSource.length > 0) {
+  if (typeof aliasSource === 'string' && aliasSource.length > 0) {
     candidats.push(aliasSource);
   }
   for (const a of aliases ?? []) {
@@ -102,9 +98,7 @@ function aliasRetenus(
   return Object.freeze(
     candidats
       .filter(
-        (alias) =>
-          !refusAlias.has(`${elementId}::${alias}`) &&
-          !refusAlias.has(`*::${alias}`),
+        (alias) => !refusAlias.has(`${elementId}::${alias}`) && !refusAlias.has(`*::${alias}`),
       )
       .map((alias) => Object.freeze({ source: SOURCE_ALIAS_DEFAUT, alias })),
   );
@@ -117,16 +111,14 @@ function versCritereStocke(
   sentierId: string,
 ): CritereSecuriteStocke {
   const id =
-    typeof c.id === "string" && c.id.length > 0
-      ? c.id
-      : `${sentierId}-crit-${String(index + 1)}`;
+    typeof c.id === 'string' && c.id.length > 0 ? c.id : `${sentierId}-crit-${String(index + 1)}`;
   const { id: _id, sensibilite, zoneId, valideRecette, ...reste } = c;
   return Object.freeze({
     id,
-    sensibilite: typeof sensibilite === "string" ? sensibilite : "moyenne",
-    condition: reste["condition"] ?? reste,
-    zoneId: typeof zoneId === "string" ? zoneId : null,
-    isValideRecette: typeof valideRecette === "boolean" ? valideRecette : true,
+    sensibilite: typeof sensibilite === 'string' ? sensibilite : 'moyenne',
+    condition: reste['condition'] ?? reste,
+    zoneId: typeof zoneId === 'string' ? zoneId : null,
+    isValideRecette: typeof valideRecette === 'boolean' ? valideRecette : true,
   });
 }
 
@@ -137,9 +129,9 @@ function collecterAliasRefusesParCle(
   const refus = new Set<string>();
   for (const r of aliasRefuses) {
     const elementId =
-      typeof r.type === "string" && r.type.startsWith("alias:")
-        ? r.type.slice("alias:".length)
-        : "";
+      typeof r.type === 'string' && r.type.startsWith('alias:')
+        ? r.type.slice('alias:'.length)
+        : '';
     const cle = elementId.length > 0 ? `${elementId}::${r.id}` : `*::${r.id}`;
     refus.add(cle);
   }
@@ -158,33 +150,27 @@ export function construireLotPersistance(params: {
   readonly retraits: readonly RetraitReferentiel[];
   readonly maintenant: Date;
 }): LotImportReferentiel {
-  const aliasRefusesParCle = collecterAliasRefusesParCle(
-    params.controle.aliasRefuses,
-  );
+  const aliasRefusesParCle = collecterAliasRefusesParCle(params.controle.aliasRefuses);
 
   const sentiers: SentierAEcrire[] = params.controle.sentiersAdmis.map((s) =>
     Object.freeze({
       id: s.id,
       nom: s.nom ?? s.id,
-      cotationOfficielle: s.cotationOfficielle ?? "",
+      cotationOfficielle: s.cotationOfficielle ?? '',
       trace: versLigneZ(s.trace),
       longueurMetres: s.longueurMetres,
       denivelePositifM: s.denivelePositifM,
       deniveleNegatifM: s.deniveleNegatifM,
       majLe: params.maintenant,
       jonctionIds: Object.freeze([...(s.jonctionIds ?? [])].sort()),
-      criteresSecurite: Object.freeze(
-        s.criteres.map((c, idx) => versCritereStocke(c, idx, s.id)),
-      ),
+      criteresSecurite: Object.freeze(s.criteres.map((c, idx) => versCritereStocke(c, idx, s.id))),
       alias: aliasRetenus(s.id, s.aliasSource, s.aliases, aliasRefusesParCle),
     }),
   );
   const avecId = <T extends { readonly id?: string }>(
     liste: readonly T[],
   ): readonly (T & { readonly id: string })[] =>
-    liste.filter(
-      (e): e is T & { readonly id: string } => typeof e.id === "string",
-    );
+    liste.filter((e): e is T & { readonly id: string } => typeof e.id === 'string');
 
   return Object.freeze({
     sentiers: Object.freeze(sentiers),
@@ -223,18 +209,12 @@ export function construireLotPersistance(params: {
           nom: sp.nom ?? sp.id,
           position: versPointZ(sp.position),
           commune:
-            typeof communeBrute === "string" && communeBrute.trim().length > 0
+            typeof communeBrute === 'string' && communeBrute.trim().length > 0
               ? communeBrute.trim()
               : null,
-          secteurPluieZoneId:
-            sp.secteurPluieZoneId ?? sp.secteurPluieId ?? null,
+          secteurPluieZoneId: sp.secteurPluieZoneId ?? sp.secteurPluieId ?? null,
           majLe: params.maintenant,
-          alias: aliasRetenus(
-            sp.id,
-            sp.aliasSource,
-            sp.aliases,
-            aliasRefusesParCle,
-          ),
+          alias: aliasRetenus(sp.id, sp.aliasSource, sp.aliases, aliasRefusesParCle),
         });
       }),
     ),

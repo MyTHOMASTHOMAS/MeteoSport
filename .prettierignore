@@ -14,3 +14,17 @@ scripts/bundle-doc/
 scripts/puml-to-svg.js
 *.svg
 .local/
+tests/
+shared/tests/
+server/tests/
+web/tests/
+e2e/tests/
+.github/workflows/qualite.yml
+.prettierrc
+docker-compose.yml
+e2e/playwright.config.ts
+eslint.config.js
+scripts/validation/
+vitest.config.ts
+vitest.integration.config.ts
+web/vite.config.ts

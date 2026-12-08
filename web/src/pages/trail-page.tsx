@@ -4,27 +4,24 @@
  *
  * @packageDocumentation
  */
-import { AVERTISSEMENT_POINTS_EAU } from "@meteosport/shared/schemas/assessment.schema.js";
-import type {
-  AlerteAffichee,
-  PageSentier,
-} from "@meteosport/shared/types/referential.types.js";
-import type { JSX } from "react";
-import { Link, useInRouterContext, useParams } from "react-router-dom";
+import { AVERTISSEMENT_POINTS_EAU } from '@meteosport/shared/schemas/assessment.schema.js';
+import type { AlerteAffichee, PageSentier } from '@meteosport/shared/types/referential.types.js';
+import type { JSX } from 'react';
+import { Link, useInRouterContext, useParams } from 'react-router-dom';
 
-import { ActiveAlerts } from "../components/features/alerts/active-alerts.js";
-import { WaterPointsList } from "../components/features/calc/water-points-list.js";
-import { TrailMap } from "../components/features/trail/trail-map.js";
-import { AlertBanner } from "../components/ui/alert-banner.js";
-import { Badge, type BadgeTone } from "../components/ui/badge.js";
-import { Button } from "../components/ui/button.js";
-import { Card } from "../components/ui/card.js";
-import { Loader } from "../components/ui/loader.js";
-import { ROUTE_TRAIL_RECHERCHE } from "../constants/routes.constants.js";
-import { useTrailPage } from "../hooks/use-trail-page.hook.js";
-import { formaterDateDonnee } from "../utils/freshness-display.utils.js";
-import { versPointsEauCarte } from "../utils/trail-result.utils.js";
-import styles from "./pages.module.css";
+import { ActiveAlerts } from '../components/features/alerts/active-alerts.js';
+import { WaterPointsList } from '../components/features/calc/water-points-list.js';
+import { TrailMap } from '../components/features/trail/trail-map.js';
+import { AlertBanner } from '../components/ui/alert-banner.js';
+import { Badge, type BadgeTone } from '../components/ui/badge.js';
+import { Button } from '../components/ui/button.js';
+import { Card } from '../components/ui/card.js';
+import { Loader } from '../components/ui/loader.js';
+import { ROUTE_TRAIL_RECHERCHE } from '../constants/routes.constants.js';
+import { useTrailPage } from '../hooks/use-trail-page.hook.js';
+import { formaterDateDonnee } from '../utils/freshness-display.utils.js';
+import { versPointsEauCarte } from '../utils/trail-result.utils.js';
+import styles from './pages.module.css';
 
 /** Propriétés optionnelles de {@link TrailPage}. */
 export interface TrailPageProps {
@@ -37,59 +34,53 @@ export interface TrailPageProps {
 }
 
 function tonEtatSentier(etat: string): BadgeTone {
-  if (etat === "ouvert") {
-    return "success";
+  if (etat === 'ouvert') {
+    return 'success';
   }
-  if (etat === "ferme" || etat === "desactive") {
-    return "danger";
+  if (etat === 'ferme' || etat === 'desactive') {
+    return 'danger';
   }
-  return "warning";
+  return 'warning';
 }
 
 function libelleEtatSentier(etat: string): string {
-  if (etat === "ouvert") {
-    return "Ouvert";
+  if (etat === 'ouvert') {
+    return 'Ouvert';
   }
-  if (etat === "ferme") {
-    return "Fermé";
+  if (etat === 'ferme') {
+    return 'Fermé';
   }
-  if (etat === "desactive") {
-    return "Désactivé";
+  if (etat === 'desactive') {
+    return 'Désactivé';
   }
-  return "État inconnu";
+  return 'État inconnu';
 }
 
-function premierTexte(
-  obj: Readonly<Record<string, unknown>>,
-  cles: readonly string[],
-): string {
+function premierTexte(obj: Readonly<Record<string, unknown>>, cles: readonly string[]): string {
   for (const cle of cles) {
     const val = obj[cle];
-    if (typeof val === "string" && val.length > 0) {
+    if (typeof val === 'string' && val.length > 0) {
       return val;
     }
   }
-  return "";
+  return '';
 }
 
-function extraireAlertesSentier(
-  donnees: PageSentier,
-): readonly AlerteAffichee[] {
+function extraireAlertesSentier(donnees: PageSentier): readonly AlerteAffichee[] {
   const source = Array.isArray(donnees.alertes)
     ? donnees.alertes
-    : (donnees as unknown as { alertesEnCours?: readonly unknown[] })
-        .alertesEnCours;
+    : (donnees as unknown as { alertesEnCours?: readonly unknown[] }).alertesEnCours;
   if (!Array.isArray(source)) {
     return [];
   }
-  const clesTexte = ["contenu", "titre", "texte", "message", "libelle"];
+  const clesTexte = ['contenu', 'titre', 'texte', 'message', 'libelle'];
   return source.map((item, idx) => {
     const obj = item as Readonly<Record<string, unknown>>;
     return {
-      id: typeof obj.id === "string" ? obj.id : `alerte-${idx}`,
+      id: typeof obj.id === 'string' ? obj.id : `alerte-${idx}`,
       contenu: premierTexte(obj, clesTexte),
-      debut: typeof obj.debut === "string" ? obj.debut : "",
-      expireLe: typeof obj.expireLe === "string" ? obj.expireLe : null,
+      debut: typeof obj.debut === 'string' ? obj.debut : '',
+      expireLe: typeof obj.expireLe === 'string' ? obj.expireLe : null,
     };
   });
 }
@@ -98,11 +89,11 @@ function TrailPageContenu(props: { readonly sentierId?: string }): JSX.Element {
   const inRouter = useInRouterContext();
   const { etat, recharger } = useTrailPage(props.sentierId);
 
-  if (etat.statut === "chargement") {
+  if (etat.statut === 'chargement') {
     return <Loader label="Chargement de la fiche sentier..." />;
   }
 
-  if (etat.statut === "erreur") {
+  if (etat.statut === 'erreur') {
     return (
       <section className={styles.page} aria-label="Erreur fiche sentier">
         <AlertBanner tone="danger" title="Impossible de charger le sentier">
@@ -124,9 +115,7 @@ function TrailPageContenu(props: { readonly sentierId?: string }): JSX.Element {
   const donnees = etat.donnees;
   const alertes = extraireAlertesSentier(donnees);
   const pointsEau = Array.isArray(donnees.pointsEau) ? donnees.pointsEau : [];
-  const dateEtat = donnees.etat?.miseAJour
-    ? formaterDateDonnee(donnees.etat.miseAJour)
-    : null;
+  const dateEtat = donnees.etat?.miseAJour ? formaterDateDonnee(donnees.etat.miseAJour) : null;
 
   return (
     <section className={styles.page} aria-label={`Sentier ${donnees.nom}`}>
@@ -139,21 +128,17 @@ function TrailPageContenu(props: { readonly sentierId?: string }): JSX.Element {
             </Badge>
           ) : null}
         </div>
-        {dateEtat ? (
-          <p className={styles.pageSubtitle}>État mis à jour : {dateEtat}</p>
-        ) : null}
+        {dateEtat ? <p className={styles.pageSubtitle}>État mis à jour : {dateEtat}</p> : null}
       </header>
 
       <Card title="Caractéristiques du sentier">
         <div className={styles.stack}>
           <p className={styles.statusMessage}>
-            Cotation officielle :{" "}
-            <strong>{donnees.cotation ?? "Non renseignée"}</strong>
+            Cotation officielle : <strong>{donnees.cotation ?? 'Non renseignée'}</strong>
           </p>
           <p className={styles.statusMessage}>
-            Longueur : {(donnees.longueur / 1000).toFixed(2)} km · D+ :{" "}
-            {Math.round(donnees.denivelePositif)} m · D- :{" "}
-            {Math.round(donnees.deniveleNegatif)} m
+            Longueur : {(donnees.longueur / 1000).toFixed(2)} km · D+ :{' '}
+            {Math.round(donnees.denivelePositif)} m · D- : {Math.round(donnees.deniveleNegatif)} m
           </p>
         </div>
       </Card>
@@ -166,7 +151,7 @@ function TrailPageContenu(props: { readonly sentierId?: string }): JSX.Element {
             {
               ordre: 0,
               sentierId: donnees.id,
-              sens: "aller",
+              sens: 'aller',
               longueurM: donnees.longueur,
               denivelePositifM: donnees.denivelePositif,
               deniveleNegatifM: donnees.deniveleNegatif,
@@ -184,7 +169,7 @@ function TrailPageContenu(props: { readonly sentierId?: string }): JSX.Element {
                 rafalesKmh: null,
                 ensoleillement: null,
                 dateDonnee: null,
-                motifIndisponibilite: "hors_zone",
+                motifIndisponibilite: 'hors_zone',
               },
               trace: donnees.trace,
             },
@@ -199,10 +184,7 @@ function TrailPageContenu(props: { readonly sentierId?: string }): JSX.Element {
           points: pointsEau,
           dateSource: null,
           avertissement: AVERTISSEMENT_POINTS_EAU,
-          message:
-            pointsEau.length === 0
-              ? `Aucun point d'eau recensé sur ${donnees.nom}.`
-              : null,
+          message: pointsEau.length === 0 ? `Aucun point d'eau recensé sur ${donnees.nom}.` : null,
         }}
       />
 

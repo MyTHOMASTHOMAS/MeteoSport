@@ -13,11 +13,11 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { EMPRISE_REUNION } from "@meteosport/shared/constants/territory.constants.js";
-import { TYPES_ZONE } from "@meteosport/shared/constants/weather.constants.js";
-import { schemaMultiPolygone } from "@meteosport/shared/schemas/common.schema.js";
+import { EMPRISE_REUNION } from '@meteosport/shared/constants/territory.constants.js';
+import { TYPES_ZONE } from '@meteosport/shared/constants/weather.constants.js';
+import { schemaMultiPolygone } from '@meteosport/shared/schemas/common.schema.js';
 
 /** Longueur maximale d'un identifiant de zone (MPD `zone_id VARCHAR(50)`). */
 export const LONGUEUR_MAX_IDENTIFIANT_ZONE = 50;
@@ -30,7 +30,7 @@ const schemaAnneauxPolygone = schemaMultiPolygone.shape.coordinates.element;
 
 /** Polygone GeoJSON. */
 const schemaPolygone = z.object({
-  type: z.literal("Polygon"),
+  type: z.literal('Polygon'),
   coordinates: schemaAnneauxPolygone,
 });
 
@@ -41,9 +41,7 @@ const schemaPolygone = z.object({
  * @param anneaux - Anneaux du polygone.
  * @returns `true` si chaque position est dans l'emprise (bords inclus).
  */
-function isPolygoneDansEmprise(
-  anneaux: readonly (readonly (readonly number[])[])[],
-): boolean {
+function isPolygoneDansEmprise(anneaux: readonly (readonly (readonly number[])[])[]): boolean {
   return anneaux.every((anneau) =>
     anneau.every(([longitude, latitude]) => {
       if (longitude === undefined || latitude === undefined) {
@@ -61,18 +59,18 @@ function isPolygoneDansEmprise(
 
 /** Emprise d'une zone : polygone ou multipolygone situé à La Réunion. */
 const schemaEmpriseZone = z
-  .discriminatedUnion("type", [schemaPolygone, schemaMultiPolygone])
+  .discriminatedUnion('type', [schemaPolygone, schemaMultiPolygone])
   .refine(
     (geometrie) =>
-      geometrie.type === "Polygon"
+      geometrie.type === 'Polygon'
         ? isPolygoneDansEmprise(geometrie.coordinates)
         : geometrie.coordinates.every(isPolygoneDansEmprise),
-    { message: "Emprise de zone hors de La Réunion." },
+    { message: 'Emprise de zone hors de La Réunion.' },
   );
 
 /** Altitude limite facultative, en mètres (`null` : sans limite). */
 const schemaAltitudeLimite = z
-  .number({ invalid_type_error: "Altitude de zone invalide : nombre attendu." })
+  .number({ invalid_type_error: 'Altitude de zone invalide : nombre attendu.' })
   .finite()
   .nullable()
   .optional();
@@ -81,20 +79,20 @@ const schemaAltitudeLimite = z
 export const schemaProprietesZoneMeteo = z
   .object({
     identifiant: z
-      .string({ required_error: "Identifiant de zone manquant." })
+      .string({ required_error: 'Identifiant de zone manquant.' })
       .trim()
-      .min(1, { message: "Identifiant de zone vide." })
+      .min(1, { message: 'Identifiant de zone vide.' })
       .max(LONGUEUR_MAX_IDENTIFIANT_ZONE, {
-        message: "Identifiant de zone trop long.",
+        message: 'Identifiant de zone trop long.',
       }),
     nom: z
-      .string({ required_error: "Nom de zone manquant." })
+      .string({ required_error: 'Nom de zone manquant.' })
       .trim()
-      .min(1, { message: "Nom de zone vide." })
-      .max(LONGUEUR_MAX_NOM_ZONE, { message: "Nom de zone trop long." }),
+      .min(1, { message: 'Nom de zone vide.' })
+      .max(LONGUEUR_MAX_NOM_ZONE, { message: 'Nom de zone trop long.' }),
     type: z.enum(TYPES_ZONE, {
       errorMap: () => ({
-        message: `Type de zone invalide : ${TYPES_ZONE.join(", ")} attendu.`,
+        message: `Type de zone invalide : ${TYPES_ZONE.join(', ')} attendu.`,
       }),
     }),
     altitudeMin: schemaAltitudeLimite,
@@ -109,14 +107,14 @@ export const schemaProprietesZoneMeteo = z
       zone.altitudeMin < zone.altitudeMax,
     (zone) => ({
       message: `Zone « ${zone.identifiant} » : plage d'altitude vide ou inversée (altitude minimale >= altitude maximale).`,
-      path: ["altitudeMin"],
+      path: ['altitudeMin'],
     }),
   );
 
 /** Zone du découpage météo (`Feature` GeoJSON). */
 export const schemaZoneDecoupage = z
   .object({
-    type: z.literal("Feature"),
+    type: z.literal('Feature'),
     id: z.string().trim().min(1).optional(),
     properties: schemaProprietesZoneMeteo,
     geometry: schemaEmpriseZone,
@@ -125,7 +123,7 @@ export const schemaZoneDecoupage = z
     (zone) => zone.id === undefined || zone.id === zone.properties.identifiant,
     (zone) => ({
       message: `Zone « ${zone.properties.identifiant} » : l'identifiant GeoJSON diffère de properties.identifiant.`,
-      path: ["id"],
+      path: ['id'],
     }),
   );
 
@@ -135,9 +133,9 @@ export const schemaZoneDecoupage = z
  */
 export const schemaDecoupageMeteo = z
   .object({
-    type: z.literal("FeatureCollection"),
+    type: z.literal('FeatureCollection'),
     features: z.array(schemaZoneDecoupage).min(1, {
-      message: "Découpage météo vide : au moins une zone attendue.",
+      message: 'Découpage météo vide : au moins une zone attendue.',
     }),
   })
   .superRefine((decoupage, contexte) => {
@@ -147,7 +145,7 @@ export const schemaDecoupageMeteo = z
       if (vus.has(identifiant)) {
         contexte.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["features", index, "properties", "identifiant"],
+          path: ['features', index, 'properties', 'identifiant'],
           message: `Identifiant de zone dupliqué : « ${identifiant} ».`,
         });
       }

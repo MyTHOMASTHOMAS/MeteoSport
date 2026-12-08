@@ -18,13 +18,13 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
 import {
   schemaIdentifiantReferentiel,
   schemaLigneZ,
   schemaPositionReunion,
-} from "@meteosport/shared/schemas/common.schema.js";
+} from '@meteosport/shared/schemas/common.schema.js';
 
 /** Longueur maximale d'un nom (MPD `activite.nom`, `parcours_pilote.nom` : `VARCHAR(200)`). */
 export const LONGUEUR_MAX_NOM_IMPORT = 200;
@@ -43,34 +43,34 @@ export const LONGUEUR_MAX_ZONE_IMPORT = 50;
 
 /** Natures d'élément pouvant être retirées par un import (`ADR-007`). */
 export const TYPES_ELEMENT_RETIRABLE = [
-  "sentier",
-  "jonction",
-  "point_eau",
-  "spot",
-  "parcours",
+  'sentier',
+  'jonction',
+  'point_eau',
+  'spot',
+  'parcours',
 ] as const;
 
 /** Nom obligatoire d'un élément importé. */
 const schemaNomImport = z
-  .string({ required_error: "Nom manquant." })
+  .string({ required_error: 'Nom manquant.' })
   .trim()
-  .min(1, { message: "Nom vide." })
-  .max(LONGUEUR_MAX_NOM_IMPORT, { message: "Nom trop long." });
+  .min(1, { message: 'Nom vide.' })
+  .max(LONGUEUR_MAX_NOM_IMPORT, { message: 'Nom trop long.' });
 
 /** Alias attribué par une source (`SPEC-REF-04` AC-9), facultatif. */
 const schemaAliasImport = z
   .string()
   .trim()
-  .min(1, { message: "Alias de source vide." })
-  .max(LONGUEUR_MAX_ALIAS_IMPORT, { message: "Alias de source trop long." })
+  .min(1, { message: 'Alias de source vide.' })
+  .max(LONGUEUR_MAX_ALIAS_IMPORT, { message: 'Alias de source trop long.' })
   .optional();
 
 /** Référence à une zone du découpage météo, facultative. */
 const schemaReferenceZoneImport = z
   .string()
   .trim()
-  .min(1, { message: "Identifiant de zone vide." })
-  .max(LONGUEUR_MAX_ZONE_IMPORT, { message: "Identifiant de zone trop long." })
+  .min(1, { message: 'Identifiant de zone vide.' })
+  .max(LONGUEUR_MAX_ZONE_IMPORT, { message: 'Identifiant de zone trop long.' })
   .nullable()
   .default(null);
 
@@ -90,11 +90,11 @@ export const schemaImportSentier = z.object({
   id: schemaIdentifiantReferentiel,
   nom: schemaNomImport,
   cotationOfficielle: z
-    .string({ required_error: "Cotation officielle manquante." })
+    .string({ required_error: 'Cotation officielle manquante.' })
     .trim()
-    .min(1, { message: "Cotation officielle vide." })
+    .min(1, { message: 'Cotation officielle vide.' })
     .max(LONGUEUR_MAX_COTATION_IMPORT, {
-      message: "Cotation officielle trop longue.",
+      message: 'Cotation officielle trop longue.',
     }),
   jonctionDepartId: schemaIdentifiantReferentiel,
   jonctionArriveeId: schemaIdentifiantReferentiel,
@@ -102,7 +102,7 @@ export const schemaImportSentier = z.object({
   aliasSource: schemaAliasImport,
   criteresSecurite: z
     .array(z.record(z.unknown()), {
-      invalid_type_error: "Critères de sécurité : liste attendue.",
+      invalid_type_error: 'Critères de sécurité : liste attendue.',
     })
     .default([]),
 });
@@ -112,13 +112,7 @@ export const schemaImportSpot = z.object({
   id: schemaIdentifiantReferentiel,
   nom: schemaNomImport,
   position: schemaPositionReunion,
-  commune: z
-    .string()
-    .trim()
-    .min(1)
-    .max(LONGUEUR_MAX_COMMUNE_IMPORT)
-    .nullable()
-    .default(null),
+  commune: z.string().trim().min(1).max(LONGUEUR_MAX_COMMUNE_IMPORT).nullable().default(null),
   secteurPluieZoneId: schemaReferenceZoneImport,
   aliasSource: schemaAliasImport,
 });
@@ -131,7 +125,7 @@ const schemaDateSourceImport = z
   .union([z.string().date(), z.string().datetime({ offset: true })], {
     errorMap: () => ({
       message:
-        "Date de mise à jour de la source invalide : AAAA-MM-JJ ou date ISO 8601 avec fuseau attendue.",
+        'Date de mise à jour de la source invalide : AAAA-MM-JJ ou date ISO 8601 avec fuseau attendue.',
     }),
   })
   .nullable()
@@ -154,14 +148,14 @@ export const schemaImportParcoursPilote = z.object({
   nom: schemaNomImport,
   sentierIds: z
     .array(schemaIdentifiantReferentiel)
-    .min(1, { message: "Un parcours pilote compte au moins un sentier." }),
+    .min(1, { message: 'Un parcours pilote compte au moins un sentier.' }),
 });
 
 /** Retrait d'un élément du référentiel (`ADR-007`). */
 export const schemaImportRetrait = z.object({
   type: z.enum(TYPES_ELEMENT_RETIRABLE, {
     errorMap: () => ({
-      message: `Type d'élément retiré invalide : ${TYPES_ELEMENT_RETIRABLE.join(", ")} attendu.`,
+      message: `Type d'élément retiré invalide : ${TYPES_ELEMENT_RETIRABLE.join(', ')} attendu.`,
     }),
   }),
   id: schemaIdentifiantReferentiel,
@@ -213,6 +207,4 @@ export type ParcoursPiloteImporte = z.infer<typeof schemaImportParcoursPilote>;
 export type RetraitImporte = z.infer<typeof schemaImportRetrait>;
 
 /** Structure générale d'un fichier d'import validée. */
-export type FichierImportReferentiels = z.infer<
-  typeof schemaFichierImportReferentiels
->;
+export type FichierImportReferentiels = z.infer<typeof schemaFichierImportReferentiels>;

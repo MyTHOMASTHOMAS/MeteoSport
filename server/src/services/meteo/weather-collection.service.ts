@@ -8,34 +8,28 @@
  *
  * @packageDocumentation
  */
-import { jourReunion } from "@meteosport/shared/utils/datetime.utils.js";
+import { jourReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
-import { creerSourceQuotaRepository } from "../../libs/db/source-quota.repository.js";
-import { creerDepotCacheMeteo } from "../../libs/db/weather-cache.repository.js";
-import type { AppConfig } from "../../types/app-config.types.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import type {
-  SecteurCollecte,
-  SourceExterne,
-} from "../../types/weather-source.types.js";
+import { creerSourceQuotaRepository } from '../../libs/db/source-quota.repository.js';
+import { creerDepotCacheMeteo } from '../../libs/db/weather-cache.repository.js';
+import type { AppConfig } from '../../types/app-config.types.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import type { SecteurCollecte, SourceExterne } from '../../types/weather-source.types.js';
 
 import {
   creerServiceRegistreSources,
   type EntreeRegistreSource,
   type ServiceRegistreSources,
-} from "./source-registry.service.js";
-import {
-  finirPanneCollecte,
-  signalerPanneCollecte,
-} from "./weather-collection-outage.service.js";
+} from './source-registry.service.js';
+import { finirPanneCollecte, signalerPanneCollecte } from './weather-collection-outage.service.js';
 import {
   persisterReponseCollecte,
   resoudreMajLe,
   resoudreNatureDate,
-} from "./weather-collection-persist.service.js";
+} from './weather-collection-persist.service.js';
 import {
   aQuotaDisponible,
   estCollecteDue,
@@ -43,12 +37,12 @@ import {
   listerSecteurs,
   listerSourcesPartagees,
   resoudrePlafondQuotidien,
-} from "./weather-collection-quota.service.js";
+} from './weather-collection-quota.service.js';
 import {
   analyserEchecSource,
   collecterVigilancesGroupees,
   prochainMinuitReunionMs,
-} from "./weather-collection-vigilances.service.js";
+} from './weather-collection-vigilances.service.js';
 
 /** Dépendances injectées du service de collecte météo. */
 export interface DependancesCollecteMeteo {
@@ -82,10 +76,7 @@ export interface ServiceCollecteMeteo {
   readonly collecter: () => Promise<BilanCollecteMeteo>;
   readonly executer: () => Promise<BilanCollecteMeteo>;
   readonly collecterZone: (zoneId: string) => Promise<BilanCollecteMeteo>;
-  readonly collecterSource: (
-    sourceId: string,
-    secteurId: string,
-  ) => Promise<BilanCollecteMeteo>;
+  readonly collecterSource: (sourceId: string, secteurId: string) => Promise<BilanCollecteMeteo>;
 }
 
 /** Normalise le registre en `ServiceRegistreSources`. */
@@ -98,10 +89,7 @@ function normaliserRegistre(
 }
 
 /** Construit un `DepotMeteo` complet depuis `accesBdd` si absent. */
-function resoudreDepot(
-  accesBdd: AccesBdd,
-  depotOptionnel: DepotMeteo | undefined,
-): DepotMeteo {
+function resoudreDepot(accesBdd: AccesBdd, depotOptionnel: DepotMeteo | undefined): DepotMeteo {
   if (depotOptionnel !== undefined) {
     return depotOptionnel;
   }
@@ -120,8 +108,7 @@ function resoudreDepot(
 export function creerServiceCollecteMeteo(
   dependances: DependancesCollecteMeteo,
 ): ServiceCollecteMeteo {
-  const { horloge, accesBdd, configValidee, parametres, journaliseur } =
-    dependances;
+  const { horloge, accesBdd, configValidee, parametres, journaliseur } = dependances;
   const registre = normaliserRegistre(dependances.registreSources);
   const depot = resoudreDepot(accesBdd, dependances.depotMeteo);
   const suspensionsMs = new Map<string, number>();
@@ -142,9 +129,9 @@ export function creerServiceCollecteMeteo(
     entree: EntreeRegistreSource,
     secteur: SecteurCollecte,
     maintenant: Readonly<Date>,
-  ): Promise<"ok" | "ignore" | "echec"> => {
+  ): Promise<'ok' | 'ignore' | 'echec'> => {
     if (estSuspendue(entree.id, maintenant)) {
-      return "ignore";
+      return 'ignore';
     }
     const derniereMaj = await lireDerniereMajSecteur(
       accesBdd,
@@ -152,10 +139,8 @@ export function creerServiceCollecteMeteo(
       entree.id,
       secteur.id,
     );
-    if (
-      !estCollecteDue(derniereMaj, entree.frequenceMiseAJourHeures, maintenant)
-    ) {
-      return "ignore";
+    if (!estCollecteDue(derniereMaj, entree.frequenceMiseAJourHeures, maintenant)) {
+      return 'ignore';
     }
     const plafond = resoudrePlafondQuotidien(entree, configValidee, parametres);
     if (!(await aQuotaDisponible(entree, depot, plafond, maintenant))) {
@@ -167,9 +152,9 @@ export function creerServiceCollecteMeteo(
       });
       journaliseur?.warn(
         { sourceId: entree.id, secteurId: secteur.id },
-        "Collecte ignorée : quota quotidien atteint",
+        'Collecte ignorée : quota quotidien atteint',
       );
-      return "ignore";
+      return 'ignore';
     }
 
     await depot.incrementerCompteurAppels(entree.id, jourReunion(maintenant));
@@ -188,7 +173,7 @@ export function creerServiceCollecteMeteo(
         });
       }
       await finirPanneCollecte(depot, entree.id, secteur.id);
-      return "ok";
+      return 'ok';
     } catch (erreur) {
       const echec = analyserEchecSource(erreur);
       await signalerPanneCollecte({
@@ -202,17 +187,16 @@ export function creerServiceCollecteMeteo(
         isQuotaRefuse: echec.isQuotaRefuse,
       });
       if (echec.isQuotaRefuse) {
-        const jusquaMs =
-          echec.heureRepriseMs ?? prochainMinuitReunionMs(maintenant);
+        const jusquaMs = echec.heureRepriseMs ?? prochainMinuitReunionMs(maintenant);
         for (const idSource of listerSourcesPartagees(entree)) {
           suspensionsMs.set(idSource, jusquaMs);
         }
       }
       journaliseur?.warn(
         { sourceId: entree.id, secteurId: secteur.id, erreur: echec.message },
-        "Échec de collecte sur un secteur",
+        'Échec de collecte sur un secteur',
       );
-      return "echec";
+      return 'echec';
     }
   };
 
@@ -222,9 +206,7 @@ export function creerServiceCollecteMeteo(
     secteurFiltreId?: string,
   ): readonly SecteurCollecte[] => {
     const filtres =
-      secteurFiltreId !== undefined
-        ? tous.filter((s) => s.id === secteurFiltreId)
-        : tous;
+      secteurFiltreId !== undefined ? tous.filter((s) => s.id === secteurFiltreId) : tous;
     if (filtres.length > 0 || secteurFiltreId === undefined) {
       return filtres;
     }
@@ -250,14 +232,10 @@ export function creerServiceCollecteMeteo(
     let echecs = 0;
 
     for (const entree of entrees) {
-      const tous = await listerSecteurs(
-        accesBdd,
-        entree.typeDonnee,
-        configValidee,
-      );
+      const tous = await listerSecteurs(accesBdd, entree.typeDonnee, configValidee);
       const cibles = resoudreCibles(entree, tous, secteurFiltreId);
       if (
-        entree.typeDonnee === "vigilances" &&
+        entree.typeDonnee === 'vigilances' &&
         secteurFiltreId === undefined &&
         !estSuspendue(entree.id, maintenant)
       ) {
@@ -281,26 +259,22 @@ export function creerServiceCollecteMeteo(
       }
       for (const secteur of cibles) {
         const issue = await collecterUnSecteur(entree, secteur, maintenant);
-        ignores += issue === "ignore" ? 1 : 0;
-        appelsEffectues += issue === "ignore" ? 0 : 1;
-        misesAJour += issue === "ok" ? 1 : 0;
-        echecs += issue === "echec" ? 1 : 0;
+        ignores += issue === 'ignore' ? 1 : 0;
+        appelsEffectues += issue === 'ignore' ? 0 : 1;
+        misesAJour += issue === 'ok' ? 1 : 0;
+        echecs += issue === 'echec' ? 1 : 0;
       }
     }
     return Object.freeze({ appelsEffectues, misesAJour, ignores, echecs });
   };
 
-  const collecterMaintenant = (): Promise<BilanCollecteMeteo> =>
-    executerSur(registre.lister());
+  const collecterMaintenant = (): Promise<BilanCollecteMeteo> => executerSur(registre.lister());
   const collecterZone = (zoneId: string): Promise<BilanCollecteMeteo> =>
     executerSur(
-      registre.lister().filter((e) => e.secteurType === "zone"),
+      registre.lister().filter((e) => e.secteurType === 'zone'),
       zoneId,
     );
-  const collecterSource = (
-    sourceId: string,
-    secteurId: string,
-  ): Promise<BilanCollecteMeteo> => {
+  const collecterSource = (sourceId: string, secteurId: string): Promise<BilanCollecteMeteo> => {
     const entree = registre.trouver(sourceId);
     return executerSur(entree !== undefined ? [entree] : [], secteurId);
   };

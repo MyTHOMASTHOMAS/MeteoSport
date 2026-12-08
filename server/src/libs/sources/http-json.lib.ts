@@ -7,11 +7,8 @@
  *
  * @packageDocumentation
  */
-import type { Horloge } from "../../types/clock.types.js";
-import type {
-  CodeEchecSource,
-  EchecSource,
-} from "../../types/weather-source.types.js";
+import type { Horloge } from '../../types/clock.types.js';
+import type { CodeEchecSource, EchecSource } from '../../types/weather-source.types.js';
 
 /** Options du client HTTP JSON. */
 export interface OptionsHttpJson {
@@ -48,7 +45,7 @@ export interface ClientHttpJson {
  */
 export class ErreurCollecteSource extends Error implements EchecSource {
   /** Nom de la classe. */
-  override readonly name = "ErreurCollecteSource";
+  override readonly name = 'ErreurCollecteSource';
 
   /** Issue d'échec. */
   readonly code: CodeEchecSource;
@@ -79,10 +76,7 @@ export class ErreurCollecteSource extends Error implements EchecSource {
  * @returns `true` si l'appel a été annulé.
  */
 function isAbandon(cause: unknown): boolean {
-  return (
-    cause instanceof Error &&
-    (cause.name === "AbortError" || cause.name === "TimeoutError")
-  );
+  return cause instanceof Error && (cause.name === 'AbortError' || cause.name === 'TimeoutError');
 }
 
 /**
@@ -113,11 +107,8 @@ function echecSource(
  * @param horloge - Horloge pour une durée relative.
  * @returns Instant ISO, ou `undefined` si illisible.
  */
-function interpreterRetryAfter(
-  brut: string | null,
-  horloge: Horloge,
-): string | undefined {
-  if (brut === null || brut.trim() === "") {
+function interpreterRetryAfter(brut: string | null, horloge: Horloge): string | undefined {
+  if (brut === null || brut.trim() === '') {
     return undefined;
   }
   const texte = brut.trim();
@@ -126,9 +117,7 @@ function interpreterRetryAfter(
     if (!Number.isFinite(secondes) || secondes < 0) {
       return undefined;
     }
-    return new Date(
-      horloge.maintenant().getTime() + secondes * 1_000,
-    ).toISOString();
+    return new Date(horloge.maintenant().getTime() + secondes * 1_000).toISOString();
   }
   const dateHttp = new Date(texte);
   if (Number.isNaN(dateHttp.getTime())) {
@@ -155,16 +144,12 @@ function erreurStatutHttp(
   if (statut === 429) {
     return echecSource(
       sourceId,
-      "quota_refuse",
-      "Quota de la source refusé.",
+      'quota_refuse',
+      'Quota de la source refusé.',
       interpreterRetryAfter(retryAfter, horloge),
     );
   }
-  return echecSource(
-    sourceId,
-    "source_en_erreur",
-    "La source a répondu par une erreur HTTP.",
-  );
+  return echecSource(sourceId, 'source_en_erreur', 'La source a répondu par une erreur HTTP.');
 }
 
 /**
@@ -175,28 +160,17 @@ function erreurStatutHttp(
  * @returns Le JSON parsé.
  * @throws {ErreurCollecteSource} Si le corps n'est pas un JSON lisible.
  */
-async function lireJsonOk(
-  reponse: Response,
-  sourceId: string,
-): Promise<unknown> {
+async function lireJsonOk(reponse: Response, sourceId: string): Promise<unknown> {
   let texte: string;
   try {
     texte = await reponse.text();
   } catch {
-    throw echecSource(
-      sourceId,
-      "reponse_illisible",
-      "Réponse de la source illisible.",
-    );
+    throw echecSource(sourceId, 'reponse_illisible', 'Réponse de la source illisible.');
   }
   try {
     return JSON.parse(texte) as unknown;
   } catch {
-    throw echecSource(
-      sourceId,
-      "reponse_illisible",
-      "Réponse de la source illisible.",
-    );
+    throw echecSource(sourceId, 'reponse_illisible', 'Réponse de la source illisible.');
   }
 }
 
@@ -225,30 +199,26 @@ async function executerGetJson(
     let reponse: Response;
     try {
       reponse = await fetch(url, {
-        method: "GET",
-        headers: { accept: "application/json", ...options.headers },
+        method: 'GET',
+        headers: { accept: 'application/json', ...options.headers },
         signal: controleur.signal,
       });
     } catch (cause) {
       if (isAbandon(cause)) {
         throw echecSource(
           options.sourceId,
-          "delai_depasse",
+          'delai_depasse',
           "Délai d'attente de la source dépassé.",
         );
       }
-      throw echecSource(
-        options.sourceId,
-        "source_en_erreur",
-        "Connexion à la source interrompue.",
-      );
+      throw echecSource(options.sourceId, 'source_en_erreur', 'Connexion à la source interrompue.');
     }
 
     if (!reponse.ok) {
       throw erreurStatutHttp(
         reponse.status,
         options.sourceId,
-        reponse.headers.get("Retry-After"),
+        reponse.headers.get('Retry-After'),
         horloge,
       );
     }
@@ -269,7 +239,7 @@ async function executerGetJson(
 export function creerHttpJson(options: OptionsHttpJson): ClientHttpJson {
   if (!Number.isFinite(options.delaiMaxMs) || options.delaiMaxMs <= 0) {
     throw new RangeError(
-      "Délai HTTP invalide : nombre de millisecondes strictement positif attendu.",
+      'Délai HTTP invalide : nombre de millisecondes strictement positif attendu.',
     );
   }
 

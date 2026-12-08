@@ -5,13 +5,13 @@
  *
  * @packageDocumentation
  */
-import { type JSX, useId, useState } from "react";
+import { type JSX, useId, useState } from 'react';
 
-import { useAccountData } from "../../../hooks/use-account-data.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { Modal } from "../../ui/modal.js";
-import styles from "./profile-features.module.css";
+import { useAccountData } from '../../../hooks/use-account-data.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { Modal } from '../../ui/modal.js';
+import styles from './profile-features.module.css';
 
 /** Propriétés du composant {@link AccountDataActions}. */
 export interface AccountDataActionsProps {
@@ -25,9 +25,7 @@ export interface AccountDataActionsProps {
  * @param props Propriétés des actions de compte.
  * @returns Élément d'actions de compte JSX.
  */
-export function AccountDataActions(
-  props: AccountDataActionsProps = {},
-): JSX.Element {
+export function AccountDataActions(props: AccountDataActionsProps = {}): JSX.Element {
   const passwordId = useId();
   const {
     isExportEnCours,
@@ -39,12 +37,12 @@ export function AccountDataActions(
   } = useAccountData();
 
   const [isModalOuverte, setIsModalOuverte] = useState(false);
-  const [motDePasse, setMotDePasse] = useState("");
+  const [motDePasse, setMotDePasse] = useState('');
   const [isMotDePasseVisible, setIsMotDePasseVisible] = useState(false);
 
   function fermerConfirmation(): void {
     setIsModalOuverte(false);
-    setMotDePasse("");
+    setMotDePasse('');
     setIsMotDePasseVisible(false);
     reinitialiserMessages();
   }
@@ -104,8 +102,8 @@ export function AccountDataActions(
         }
       >
         <p>
-          Cette action est irréversible et supprime définitivement votre compte
-          et vos données. Saisissez votre mot de passe pour confirmer.
+          Cette action est irréversible et supprime définitivement votre compte et vos données.
+          Saisissez votre mot de passe pour confirmer.
         </p>
         <div className={styles.passwordField}>
           <label className={styles.label} htmlFor={passwordId}>
@@ -115,7 +113,7 @@ export function AccountDataActions(
             <input
               id={passwordId}
               name="motDePasseSuppression"
-              type={isMotDePasseVisible ? "text" : "password"}
+              type={isMotDePasseVisible ? 'text' : 'password'}
               className={styles.passwordInput}
               value={motDePasse}
               autoComplete="current-password"
@@ -124,12 +122,10 @@ export function AccountDataActions(
             <button
               type="button"
               className={styles.toggleButton}
-              aria-label={
-                isMotDePasseVisible ? "Masquer la saisie" : "Afficher la saisie"
-              }
+              aria-label={isMotDePasseVisible ? 'Masquer la saisie' : 'Afficher la saisie'}
               onClick={() => setIsMotDePasseVisible((prev) => !prev)}
             >
-              {isMotDePasseVisible ? "Masquer" : "👁"}
+              {isMotDePasseVisible ? 'Masquer' : '👁'}
             </button>
           </div>
         </div>

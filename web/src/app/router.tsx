@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import { createBrowserRouter, type RouteObject } from "react-router-dom";
+import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 
 import {
   ROUTE_ACCUEIL,
@@ -24,29 +24,29 @@ import {
   ROUTE_TRAIL_CONSEILLE,
   ROUTE_TRAIL_RECHERCHE,
   ROUTE_TRAIL_RESULTAT,
-} from "../constants/routes.constants.js";
-import { AdminGuardLayout } from "../layouts/admin-guard-layout.js";
-import { AuthGuardLayout } from "../layouts/auth-guard-layout.js";
-import { MainLayout } from "../layouts/main-layout.js";
-import { PublicLayout } from "../layouts/public-layout.js";
-import { AdminAlertsPage } from "../pages/admin-alerts-page.js";
-import { AdminParametersPage } from "../pages/admin-parameters-page.js";
-import { AdminTrailStatusPage } from "../pages/admin-trail-status-page.js";
-import { AdvisedRoutePage } from "../pages/advised-route-page.js";
-import { ComparatorPage } from "../pages/comparator-page.js";
-import { FishingPage } from "../pages/fishing-page.js";
-import { HomePage } from "../pages/home-page.js";
-import { LegalPage } from "../pages/legal-page.js";
-import { LoginPage } from "../pages/login-page.js";
-import { NotFoundPage } from "../pages/not-found-page.js";
-import { PasswordResetPage } from "../pages/password-reset-page.js";
-import { PasswordResetRequestPage } from "../pages/password-reset-request-page.js";
-import { ProfilePage } from "../pages/profile-page.js";
-import { RegistrationPage } from "../pages/registration-page.js";
-import { SpotPage } from "../pages/spot-page.js";
-import { TrailPage } from "../pages/trail-page.js";
-import { TrailResultPage } from "../pages/trail-result-page.js";
-import { TrailSearchPage } from "../pages/trail-search-page.js";
+} from '../constants/routes.constants.js';
+import { AdminGuardLayout } from '../layouts/admin-guard-layout.js';
+import { AuthGuardLayout } from '../layouts/auth-guard-layout.js';
+import { MainLayout } from '../layouts/main-layout.js';
+import { PublicLayout } from '../layouts/public-layout.js';
+import { AdminAlertsPage } from '../pages/admin-alerts-page.js';
+import { AdminParametersPage } from '../pages/admin-parameters-page.js';
+import { AdminTrailStatusPage } from '../pages/admin-trail-status-page.js';
+import { AdvisedRoutePage } from '../pages/advised-route-page.js';
+import { ComparatorPage } from '../pages/comparator-page.js';
+import { FishingPage } from '../pages/fishing-page.js';
+import { HomePage } from '../pages/home-page.js';
+import { LegalPage } from '../pages/legal-page.js';
+import { LoginPage } from '../pages/login-page.js';
+import { NotFoundPage } from '../pages/not-found-page.js';
+import { PasswordResetPage } from '../pages/password-reset-page.js';
+import { PasswordResetRequestPage } from '../pages/password-reset-request-page.js';
+import { ProfilePage } from '../pages/profile-page.js';
+import { RegistrationPage } from '../pages/registration-page.js';
+import { SpotPage } from '../pages/spot-page.js';
+import { TrailPage } from '../pages/trail-page.js';
+import { TrailResultPage } from '../pages/trail-result-page.js';
+import { TrailSearchPage } from '../pages/trail-search-page.js';
 
 /**
  * Construit la table des routes de l'application avec les gabarits publics,
@@ -104,7 +104,7 @@ export function construireRoutesApplication(): RouteObject[] {
     },
     {
       element: <PublicLayout />,
-      children: [{ path: "*", element: <NotFoundPage /> }],
+      children: [{ path: '*', element: <NotFoundPage /> }],
     },
   ];
 }

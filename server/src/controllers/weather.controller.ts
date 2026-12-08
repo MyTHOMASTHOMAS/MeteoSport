@@ -6,25 +6,25 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { schemaParametresZone } from "@meteosport/shared/schemas/weather.schema.js";
+import { schemaParametresZone } from '@meteosport/shared/schemas/weather.schema.js';
 
-import type { ServiceLectureMeteo } from "../services/meteo/weather-read.service.js";
-import type { DecoupageMeteo } from "../types/app-config.types.js";
+import type { ServiceLectureMeteo } from '../services/meteo/weather-read.service.js';
+import type { DecoupageMeteo } from '../types/app-config.types.js';
 import {
   ErreurIntrouvable,
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
-} from "../utils/app-error.utils.js";
+} from '../utils/app-error.utils.js';
 
 /** Message renvoyé lorsque l'identifiant de zone est absent du découpage. */
-const MESSAGE_ZONE_INTROUVABLE = "Zone météo introuvable.";
+const MESSAGE_ZONE_INTROUVABLE = 'Zone météo introuvable.';
 
 /** Dépendances injectées du contrôleur météo. */
 export interface DependancesControleurMeteo {
   /** Service de lecture du cache météo avec évaluation de fraîcheur. */
-  readonly serviceLectureMeteo: Pick<ServiceLectureMeteo, "lirePrevisionsZone">;
+  readonly serviceLectureMeteo: Pick<ServiceLectureMeteo, 'lirePrevisionsZone'>;
   /** Découpage météo courant permettant de rejeter en `404` les zones inconnues. */
   readonly decoupageMeteo?: DecoupageMeteo;
 }
@@ -77,9 +77,7 @@ function envelopperAsync(
  * @param dependances - Service de lecture météo et découpage éventuel.
  * @returns Les gestionnaires Express du contrôleur météo.
  */
-export function creerControleurMeteo(
-  dependances: DependancesControleurMeteo,
-): ControleurMeteo {
+export function creerControleurMeteo(dependances: DependancesControleurMeteo): ControleurMeteo {
   const { serviceLectureMeteo, decoupageMeteo } = dependances;
   const zonesConnues = indexerZonesConnues(decoupageMeteo);
 

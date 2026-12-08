@@ -3,17 +3,14 @@
  *
  * @packageDocumentation
  */
-import type {
-  AlerteAdmin,
-  DemandeAlerte,
-} from "@meteosport/shared/types/admin.types.js";
-import { type JSX, useEffect, useState } from "react";
+import type { AlerteAdmin, DemandeAlerte } from '@meteosport/shared/types/admin.types.js';
+import { type JSX, useEffect, useState } from 'react';
 
-import { AdminAlertForm } from "../components/features/admin/admin-alert-form.js";
-import { AdminAlertList } from "../components/features/admin/admin-alert-list.js";
-import { AlertBanner } from "../components/ui/alert-banner.js";
-import { useAdminAlerts } from "../hooks/use-admin-alerts.hook.js";
-import styles from "./pages.module.css";
+import { AdminAlertForm } from '../components/features/admin/admin-alert-form.js';
+import { AdminAlertList } from '../components/features/admin/admin-alert-list.js';
+import { AlertBanner } from '../components/ui/alert-banner.js';
+import { useAdminAlerts } from '../hooks/use-admin-alerts.hook.js';
+import styles from './pages.module.css';
 
 /**
  * Page d'administration pour créer, modifier et retirer des alertes.
@@ -32,21 +29,14 @@ export function AdminAlertsPage(): JSX.Element {
     retirerAlerte,
   } = useAdminAlerts();
 
-  const [alerteEnEdition, setAlerteEnEdition] = useState<AlerteAdmin | null>(
-    null,
-  );
+  const [alerteEnEdition, setAlerteEnEdition] = useState<AlerteAdmin | null>(null);
 
   useEffect(() => {
     void chargerAlertes();
   }, [chargerAlertes]);
 
-  async function handleSoumettre(
-    corps: DemandeAlerte,
-    alerteId?: string,
-  ): Promise<void> {
-    const resultat = alerteId
-      ? await modifierAlerte(alerteId, corps)
-      : await creerAlerte(corps);
+  async function handleSoumettre(corps: DemandeAlerte, alerteId?: string): Promise<void> {
+    const resultat = alerteId ? await modifierAlerte(alerteId, corps) : await creerAlerte(corps);
     if (resultat.ok) {
       setAlerteEnEdition(null);
     }

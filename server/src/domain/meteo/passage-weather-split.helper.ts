@@ -6,10 +6,7 @@
  *
  * @packageDocumentation
  */
-import {
-  instantReunion,
-  versFuseauReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
+import { instantReunion, versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
 /** Plage temporelle d'une partie de passage (créneau commencé). */
 export interface PlageCreneauPassage {
@@ -31,7 +28,7 @@ const MS_PAR_HEURE = 3_600_000;
  * @returns Chaîne `00`…`99`.
  */
 function pad2(valeur: number): string {
-  return String(valeur).padStart(2, "0");
+  return String(valeur).padStart(2, '0');
 }
 
 /**
@@ -59,12 +56,10 @@ export function decouperPassageParCreneaux(
   finMs: number,
 ): readonly PlageCreneauPassage[] {
   if (!(Number.isFinite(debutMs) && Number.isFinite(finMs))) {
-    throw new RangeError("bornes de passage : timestamps finis attendus");
+    throw new RangeError('bornes de passage : timestamps finis attendus');
   }
   if (finMs <= debutMs) {
-    throw new RangeError(
-      "heurePassageFin doit être strictement après le début",
-    );
+    throw new RangeError('heurePassageFin doit être strictement après le début');
   }
   const plages: PlageCreneauPassage[] = [];
   let curseur = debutMs;
@@ -97,11 +92,7 @@ export function repartirLongueurs(
   plages: readonly PlageCreneauPassage[],
   longueurKm: number | undefined,
 ): readonly number[] | undefined {
-  if (
-    typeof longueurKm !== "number" ||
-    !Number.isFinite(longueurKm) ||
-    plages.length === 0
-  ) {
+  if (typeof longueurKm !== 'number' || !Number.isFinite(longueurKm) || plages.length === 0) {
     return undefined;
   }
   const durees = plages.map((p) => p.finMs - p.debutMs);

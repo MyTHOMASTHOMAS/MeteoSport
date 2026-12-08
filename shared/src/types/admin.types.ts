@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaAlerteAdmin,
@@ -17,7 +17,7 @@ import type {
   schemaListeAlertesAdmin,
   schemaListeParametres,
   schemaParametre,
-} from "../schemas/admin.schema.js";
+} from '../schemas/admin.schema.js';
 
 /** Demande de forçage de l'état d'un sentier. */
 export type DemandeForcage = z.infer<typeof schemaDemandeForcage>;
@@ -44,6 +44,4 @@ export type Parametre = z.infer<typeof schemaParametre>;
 export type ListeParametres = z.infer<typeof schemaListeParametres>;
 
 /** Demande de modification motivée d'un paramètre. */
-export type DemandeModificationParametre = z.infer<
-  typeof schemaDemandeModificationParametre
->;
+export type DemandeModificationParametre = z.infer<typeof schemaDemandeModificationParametre>;

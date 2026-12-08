@@ -9,19 +9,19 @@
  *
  * @packageDocumentation
  */
-import { CLE_CONSERVATION_PLUIES_H } from "../../domain/meteo/index.js";
+import { CLE_CONSERVATION_PLUIES_H } from '../../domain/meteo/index.js';
 import type {
   CritereImportBrut,
   DetailRefusImport,
   ResultatControleImport,
   SentierImportBrut,
-} from "../../domain/referential/index.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { LecteurDonneesDemarrage } from "../../types/file-store.types.js";
+} from '../../domain/referential/index.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { LecteurDonneesDemarrage } from '../../types/file-store.types.js';
 import type {
   RetraitReferentiel,
   TypeElementReferentiel,
-} from "../../types/referential-repository.types.js";
+} from '../../types/referential-repository.types.js';
 
 /** Durée de conservation des pluies par défaut en heures (3 jours = 72 h, `P-21`). */
 const CONSERVATION_PLUIES_HEURES_DEFAUT = 72;
@@ -59,10 +59,7 @@ export interface CompteRenduImport {
  * @param motif - Motif lisible du refus.
  * @returns Compte rendu refusé.
  */
-export function compteRenduRefusGlobal(
-  id: string,
-  motif: string,
-): CompteRenduImport {
+export function compteRenduRefusGlobal(id: string, motif: string): CompteRenduImport {
   const details = Object.freeze([Object.freeze({ id, motif })]);
   return Object.freeze({
     ok: false,
@@ -89,23 +86,18 @@ export function compteRenduRefusGlobal(
 export async function lireLotDepuisSource(
   source: unknown,
   lecteur: LecteurDonneesDemarrage | undefined,
-): Promise<
-  { readonly brut: unknown } | { readonly erreur: CompteRenduImport }
-> {
-  if (typeof source !== "string") {
+): Promise<{ readonly brut: unknown } | { readonly erreur: CompteRenduImport }> {
+  if (typeof source !== 'string') {
     return { brut: source };
   }
   if (lecteur === undefined) {
     return {
-      erreur: compteRenduRefusGlobal(
-        source,
-        "Lecteur de fichiers indisponible.",
-      ),
+      erreur: compteRenduRefusGlobal(source, 'Lecteur de fichiers indisponible.'),
     };
   }
   try {
     const texte = await lecteur.lireFichierTexte(source);
-    if (texte.trim() === "") {
+    if (texte.trim() === '') {
       return {
         erreur: compteRenduRefusGlobal(source, "Fichier d'import vide."),
       };
@@ -113,12 +105,9 @@ export async function lireLotDepuisSource(
     return { brut: JSON.parse(texte) as unknown };
   } catch (err) {
     // Le motif nomme le refus en entier (`CASE-REF-18`), détail technique en suffixe.
-    const detail = err instanceof Error ? ` : ${err.message}` : "";
+    const detail = err instanceof Error ? ` : ${err.message}` : '';
     return {
-      erreur: compteRenduRefusGlobal(
-        source,
-        `Fichier d'import illisible${detail}`,
-      ),
+      erreur: compteRenduRefusGlobal(source, `Fichier d'import illisible${detail}`),
     };
   }
 }
@@ -146,9 +135,7 @@ export async function resoudreConservationHeures(
       [CLE_CONSERVATION_PLUIES_H],
     );
     const val = Number(r.rows[0]?.valeur);
-    return Number.isFinite(val) && val > 0
-      ? val
-      : CONSERVATION_PLUIES_HEURES_DEFAUT;
+    return Number.isFinite(val) && val > 0 ? val : CONSERVATION_PLUIES_HEURES_DEFAUT;
   } catch {
     return CONSERVATION_PLUIES_HEURES_DEFAUT;
   }
@@ -167,20 +154,20 @@ function verifierCritereConservation(
   sentierId: string | undefined,
   conservationHeures: number,
 ): DetailRefusImport | null {
-  const periode = Number(critere["periodeHeures"]);
+  const periode = Number(critere['periodeHeures']);
   if (!Number.isFinite(periode) || periode <= conservationHeures) {
     return null;
   }
   const idCrit =
-    typeof critere.id === "string"
+    typeof critere.id === 'string'
       ? critere.id
-      : typeof critere["identifiant"] === "string"
-        ? critere["identifiant"]
-        : (sentierId ?? "critere");
+      : typeof critere['identifiant'] === 'string'
+        ? critere['identifiant']
+        : (sentierId ?? 'critere');
   return Object.freeze({
     id: idCrit,
     motif: `Période du critère (${String(periode)} h) supérieure à la conservation des pluies (${String(conservationHeures)} h).`,
-    type: "critere",
+    type: 'critere',
   });
 }
 
@@ -197,8 +184,7 @@ export function filtrerCriteresConservation(
 ): readonly DetailRefusImport[] {
   const refus: DetailRefusImport[] = [];
   for (const s of sentiers) {
-    const liste: readonly CritereImportBrut[] =
-      s.criteresSecurite ?? s.criteres ?? [];
+    const liste: readonly CritereImportBrut[] = s.criteresSecurite ?? s.criteres ?? [];
     for (const c of liste) {
       const detail = verifierCritereConservation(c, s.id, conservationHeures);
       if (detail !== null) {
@@ -215,20 +201,18 @@ export function filtrerCriteresConservation(
  * @param bruts - Liste brute des retraits.
  * @returns Liste figée des retraits typés.
  */
-export function extraireRetraits(
-  bruts: readonly unknown[],
-): readonly RetraitReferentiel[] {
+export function extraireRetraits(bruts: readonly unknown[]): readonly RetraitReferentiel[] {
   const result: RetraitReferentiel[] = [];
   for (const item of bruts) {
-    if (item === null || typeof item !== "object") {
+    if (item === null || typeof item !== 'object') {
       continue;
     }
     const rec = item as Readonly<Record<string, unknown>>;
-    if (typeof rec["type"] === "string" && typeof rec["id"] === "string") {
+    if (typeof rec['type'] === 'string' && typeof rec['id'] === 'string') {
       result.push(
         Object.freeze({
-          type: rec["type"] as TypeElementReferentiel,
-          id: rec["id"],
+          type: rec['type'] as TypeElementReferentiel,
+          id: rec['id'],
         }),
       );
     }
@@ -252,15 +236,12 @@ export function filtrerSentiersParEchelle(
   }
   const refusCotation: DetailRefusImport[] = [];
   const sentiersFiltres = controle.sentiersAdmis.filter((s) => {
-    if (
-      s.cotationOfficielle !== undefined &&
-      !echelle.includes(s.cotationOfficielle)
-    ) {
+    if (s.cotationOfficielle !== undefined && !echelle.includes(s.cotationOfficielle)) {
       refusCotation.push(
         Object.freeze({
           id: s.id,
           motif: `cotation officielle inconnue : ${s.cotationOfficielle}`,
-          type: "sentier",
+          type: 'sentier',
         }),
       );
       return false;
@@ -295,7 +276,7 @@ export function collecterIdsFichier(
   const ids = new Set<string>();
   for (const liste of groupes) {
     for (const item of liste) {
-      if (typeof item.id === "string") {
+      if (typeof item.id === 'string') {
         ids.add(item.id);
       }
     }

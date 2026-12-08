@@ -7,8 +7,7 @@
  */
 
 /** Niveaux de journalisation reconnus, du plus grave au plus détaillé. */
-export type NiveauJournal =
-  "fatal" | "error" | "warn" | "info" | "debug" | "trace";
+export type NiveauJournal = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace';
 
 /** Champs structurés d'une entrée de journal (jamais de secret en clair). */
 export type ChampsJournal = Readonly<Record<string, unknown>>;

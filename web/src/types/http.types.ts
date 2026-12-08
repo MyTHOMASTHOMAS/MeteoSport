@@ -10,23 +10,23 @@
 export type EchecHttp =
   | {
       readonly ok: false;
-      readonly type: "refus";
+      readonly type: 'refus';
       readonly statut: number;
       readonly message: string;
     }
   | {
       readonly ok: false;
-      readonly type: "session_absente";
+      readonly type: 'session_absente';
       readonly statut: 401;
       readonly message: string;
     }
   | {
       readonly ok: false;
-      readonly type: "hors_connexion";
+      readonly type: 'hors_connexion';
     }
   | {
       readonly ok: false;
-      readonly type: "service_indisponible";
+      readonly type: 'service_indisponible';
       readonly statut: number | null;
       readonly message: string;
     };

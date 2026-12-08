@@ -11,7 +11,7 @@ import {
   lireCriteresSentier,
   motifCriteresHorsPanel,
   motifZoneCritereAbsente,
-} from "./import-check-coherence.helper.js";
+} from './import-check-coherence.helper.js';
 import {
   calculerMetriquesTrace,
   distanceAuTrace,
@@ -20,7 +20,7 @@ import {
   motifTraceHorsEmprise,
   normaliserPosition,
   type PositionNormalisee,
-} from "./import-check-geometry.helper.js";
+} from './import-check-geometry.helper.js';
 import {
   MOTIF_COTATION_MANQUANTE,
   type CritereImportBrut,
@@ -30,7 +30,7 @@ import {
   type SentierAdmisImport,
   type SentierImportBrut,
   type SpotImportBrut,
-} from "./import-check.types.js";
+} from './import-check.types.js';
 
 /** Résultat d'un contrôle unitaire (refus global ou admission). */
 export type ResultatElement<T> =
@@ -57,11 +57,7 @@ function filtrerCriteresZones(
   const retenus: CritereImportBrut[] = [];
   const refuses: DetailRefusImport[] = [];
   for (const critere of criteres) {
-    const zoneAbsente = motifZoneCritereAbsente(
-      critere,
-      sentierId,
-      zonesActives,
-    );
+    const zoneAbsente = motifZoneCritereAbsente(critere, sentierId, zonesActives);
     if (zoneAbsente !== null) {
       refuses.push(zoneAbsente);
       continue;
@@ -84,36 +80,31 @@ function filtrerCriteresZones(
 function controlerChampsCompletsSentier(
   sentier: Readonly<SentierImportBrut>,
   id: string,
-):
-  | { readonly refus: DetailRefusImport }
-  | { readonly metriques: MetriquesTrace } {
-  if (typeof sentier.nom !== "string" || sentier.nom.trim() === "") {
+): { readonly refus: DetailRefusImport } | { readonly metriques: MetriquesTrace } {
+  if (typeof sentier.nom !== 'string' || sentier.nom.trim() === '') {
     return {
-      refus: Object.freeze({ id, motif: "nom manquant", type: "sentier" }),
+      refus: Object.freeze({ id, motif: 'nom manquant', type: 'sentier' }),
     };
   }
-  if (
-    typeof sentier.cotationOfficielle !== "string" ||
-    sentier.cotationOfficielle.trim() === ""
-  ) {
+  if (typeof sentier.cotationOfficielle !== 'string' || sentier.cotationOfficielle.trim() === '') {
     return {
       refus: Object.freeze({
         id,
         motif: MOTIF_COTATION_MANQUANTE,
-        type: "sentier",
+        type: 'sentier',
       }),
     };
   }
   const trace = sentier.trace;
   const motifAlt = motifAltitudeManquante(trace);
   if (motifAlt !== null) {
-    return { refus: Object.freeze({ id, motif: motifAlt, type: "sentier" }) };
+    return { refus: Object.freeze({ id, motif: motifAlt, type: 'sentier' }) };
   }
   const traceComplet = trace as NonNullable<typeof trace>;
   const motifEmprise = motifTraceHorsEmprise(traceComplet);
   if (motifEmprise !== null) {
     return {
-      refus: Object.freeze({ id, motif: motifEmprise, type: "sentier" }),
+      refus: Object.freeze({ id, motif: motifEmprise, type: 'sentier' }),
     };
   }
   return { metriques: calculerMetriquesTrace(traceComplet) };
@@ -133,12 +124,12 @@ export function controlerUnSentier(
   zonesActives: readonly string[] | undefined,
 ): ResultatElement<SentierAdmisImport> {
   const id = sentier.id;
-  if (typeof id !== "string" || id.length === 0) {
+  if (typeof id !== 'string' || id.length === 0) {
     return {
       refus: Object.freeze({
-        id: "sentier",
-        motif: "identifiant manquant",
-        type: "sentier",
+        id: 'sentier',
+        motif: 'identifiant manquant',
+        type: 'sentier',
       }),
     };
   }
@@ -146,11 +137,7 @@ export function controlerUnSentier(
   if (horsPanel !== null) {
     return { refus: horsPanel };
   }
-  const filtrage = filtrerCriteresZones(
-    lireCriteresSentier(sentier),
-    id,
-    zonesActives,
-  );
+  const filtrage = filtrerCriteresZones(lireCriteresSentier(sentier), id, zonesActives);
   const controleComplet =
     sentier.trace !== undefined ||
     sentier.cotationOfficielle !== undefined ||
@@ -162,7 +149,7 @@ export function controlerUnSentier(
   });
   if (controleComplet) {
     const res = controlerChampsCompletsSentier(sentier, id);
-    if ("refus" in res) {
+    if ('refus' in res) {
       return { refus: res.refus };
     }
     metriques = res.metriques;
@@ -176,9 +163,7 @@ export function controlerUnSentier(
       denivelePositifM: metriques.denivelePositifM,
       deniveleNegatifM: metriques.deniveleNegatifM,
       estPanelPilote: estPanel,
-      criteres: estPanel
-        ? filtrage.retenus
-        : Object.freeze([] as CritereImportBrut[]),
+      criteres: estPanel ? filtrage.retenus : Object.freeze([] as CritereImportBrut[]),
     }),
     detailsRefus: filtrage.refuses,
   };
@@ -190,22 +175,20 @@ export function controlerUnSentier(
  * @param spot - Spot candidat.
  * @returns Refus ou spot admis.
  */
-export function controlerUnSpot(
-  spot: Readonly<SpotImportBrut>,
-): ResultatElement<SpotImportBrut> {
+export function controlerUnSpot(spot: Readonly<SpotImportBrut>): ResultatElement<SpotImportBrut> {
   const id = spot.id;
-  if (typeof id !== "string" || id.length === 0) {
+  if (typeof id !== 'string' || id.length === 0) {
     return {
       refus: Object.freeze({
-        id: "spot",
-        motif: "identifiant manquant",
-        type: "spot",
+        id: 'spot',
+        motif: 'identifiant manquant',
+        type: 'spot',
       }),
     };
   }
-  if (typeof spot.nom !== "string" || spot.nom.trim() === "") {
+  if (typeof spot.nom !== 'string' || spot.nom.trim() === '') {
     return {
-      refus: Object.freeze({ id, motif: "nom manquant", type: "spot" }),
+      refus: Object.freeze({ id, motif: 'nom manquant', type: 'spot' }),
     };
   }
   const position = normaliserPosition(spot.position);
@@ -213,14 +196,14 @@ export function controlerUnSpot(
     return {
       refus: Object.freeze({
         id,
-        motif: "position manquante",
-        type: "spot",
+        motif: 'position manquante',
+        type: 'spot',
       }),
     };
   }
   const hors = motifHorsEmprise(position);
   if (hors !== null) {
-    return { refus: Object.freeze({ id, motif: hors, type: "spot" }) };
+    return { refus: Object.freeze({ id, motif: hors, type: 'spot' }) };
   }
   return { admis: spot };
 }
@@ -239,10 +222,7 @@ function verifierRattachementsPointEau(
   position: Readonly<PositionNormalisee>,
   sentierIds: readonly string[],
   options: {
-    readonly tracesParSentier: ReadonlyMap<
-      string,
-      NonNullable<SentierImportBrut["trace"]>
-    >;
+    readonly tracesParSentier: ReadonlyMap<string, NonNullable<SentierImportBrut['trace']>>;
     readonly distanceMax: number | undefined;
   },
 ): DetailRefusImport | null {
@@ -251,8 +231,8 @@ function verifierRattachementsPointEau(
     if (trace === undefined) {
       return Object.freeze({
         id,
-        motif: "sentier de rattachement introuvable",
-        type: "point_eau",
+        motif: 'sentier de rattachement introuvable',
+        type: 'point_eau',
       });
     }
     if (options.distanceMax === undefined) {
@@ -262,8 +242,8 @@ function verifierRattachementsPointEau(
     if (distance === null || distance > options.distanceMax) {
       return Object.freeze({
         id,
-        motif: "distance maximale dépassée",
-        type: "point_eau",
+        motif: 'distance maximale dépassée',
+        type: 'point_eau',
       });
     }
   }
@@ -280,19 +260,16 @@ function verifierRattachementsPointEau(
  */
 export function controlerUnPointEau(
   point: Readonly<PointEauImportBrut>,
-  tracesParSentier: ReadonlyMap<
-    string,
-    NonNullable<SentierImportBrut["trace"]>
-  >,
+  tracesParSentier: ReadonlyMap<string, NonNullable<SentierImportBrut['trace']>>,
   distanceMax: number | undefined,
 ): ResultatElement<PointEauImportBrut> {
   const id = point.id;
-  if (typeof id !== "string" || id.length === 0) {
+  if (typeof id !== 'string' || id.length === 0) {
     return {
       refus: Object.freeze({
-        id: "point_eau",
-        motif: "identifiant manquant",
-        type: "point_eau",
+        id: 'point_eau',
+        motif: 'identifiant manquant',
+        type: 'point_eau',
       }),
     };
   }
@@ -301,31 +278,29 @@ export function controlerUnPointEau(
     return {
       refus: Object.freeze({
         id,
-        motif: "position manquante",
-        type: "point_eau",
+        motif: 'position manquante',
+        type: 'point_eau',
       }),
     };
   }
   const hors = motifHorsEmprise(position);
   if (hors !== null) {
-    return { refus: Object.freeze({ id, motif: hors, type: "point_eau" }) };
+    return { refus: Object.freeze({ id, motif: hors, type: 'point_eau' }) };
   }
   const sentierIds = point.sentierIds ?? [];
   if (sentierIds.length === 0) {
     return {
       refus: Object.freeze({
         id,
-        motif: "sentier manquant",
-        type: "point_eau",
+        motif: 'sentier manquant',
+        type: 'point_eau',
       }),
     };
   }
-  const refusRattachement = verifierRattachementsPointEau(
-    id,
-    position,
-    sentierIds,
-    { tracesParSentier, distanceMax },
-  );
+  const refusRattachement = verifierRattachementsPointEau(id, position, sentierIds, {
+    tracesParSentier,
+    distanceMax,
+  });
   if (refusRattachement !== null) {
     return { refus: refusRattachement };
   }

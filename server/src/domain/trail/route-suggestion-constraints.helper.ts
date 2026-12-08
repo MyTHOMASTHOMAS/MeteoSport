@@ -10,9 +10,9 @@ import {
   CONTRAINTE_DENIVELE_ACCEPTE,
   CONTRAINTE_DIFFICULTE_MAXIMALE,
   type ContrainteBloquante,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
-import type { EntreeSuggestionTrace } from "./trail-graph.types.js";
+import type { EntreeSuggestionTrace } from './trail-graph.types.js';
 
 /** Fonction d'exploration injectée pour tester la faisabilité sous filtres. */
 export type TestFaisabilitePlage = (params: {
@@ -104,11 +104,9 @@ export function determinerContraintesSuggestion(params: {
   const deniv = entree.deniveleAccepteM ?? null;
   const diff = entree.difficulteMaximale ?? null;
   const okSansDeniv =
-    deniv !== null &&
-    existeDansPlage({ deniveleAccepteM: null, difficulteMaximale: diff });
+    deniv !== null && existeDansPlage({ deniveleAccepteM: null, difficulteMaximale: diff });
   const okSansDiff =
-    diff !== null &&
-    existeDansPlage({ deniveleAccepteM: deniv, difficulteMaximale: null });
+    diff !== null && existeDansPlage({ deniveleAccepteM: deniv, difficulteMaximale: null });
   const okSansFiltres =
     (deniv !== null || diff !== null) &&
     existeDansPlage({ deniveleAccepteM: null, difficulteMaximale: null });

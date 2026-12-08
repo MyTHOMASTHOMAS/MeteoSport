@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-import { create } from "xmlbuilder2";
+import { create } from 'xmlbuilder2';
 
 import type {
   DocumentGpx,
@@ -15,16 +15,16 @@ import type {
   PointGpx,
   PointPassageGpx,
   TraceGpx,
-} from "../../types/gpx-tools.types.js";
+} from '../../types/gpx-tools.types.js';
 
 /** Nœud de construction `xmlbuilder2` (type non exporté par la racine du paquet). */
 type XMLBuilder = ReturnType<typeof create>;
 
 /** Espace de noms GPX 1.1 (Topografix). */
-export const ESPACE_NOMS_GPX_1_1 = "http://www.topografix.com/GPX/1/1";
+export const ESPACE_NOMS_GPX_1_1 = 'http://www.topografix.com/GPX/1/1';
 
 /** Version GPX déclarée. */
-export const VERSION_GPX = "1.1";
+export const VERSION_GPX = '1.1';
 
 /**
  * Ajoute un élément texte s'il est non nul et non vide.
@@ -33,12 +33,8 @@ export const VERSION_GPX = "1.1";
  * @param nom - Nom de l'élément.
  * @param valeur - Texte ou `null` / vide à omettre.
  */
-function ajouterTexteOptionnel(
-  parent: XMLBuilder,
-  nom: string,
-  valeur: string | null,
-): void {
-  if (valeur === null || valeur === "") {
+function ajouterTexteOptionnel(parent: XMLBuilder, nom: string, valeur: string | null): void {
+  if (valeur === null || valeur === '') {
     return;
   }
   parent.ele(nom).txt(valeur).up();
@@ -50,14 +46,11 @@ function ajouterTexteOptionnel(
  * @param racine - Élément `gpx`.
  * @param metadonnees - Métadonnées du document.
  */
-function ecrireMetadonnees(
-  racine: XMLBuilder,
-  metadonnees: MetadonneesGpx,
-): void {
-  const metadata = racine.ele("metadata");
-  metadata.ele("name").txt(metadonnees.nom).up();
-  ajouterTexteOptionnel(metadata, "desc", metadonnees.description);
-  metadata.ele("time").txt(metadonnees.date.toISOString()).up();
+function ecrireMetadonnees(racine: XMLBuilder, metadonnees: MetadonneesGpx): void {
+  const metadata = racine.ele('metadata');
+  metadata.ele('name').txt(metadonnees.nom).up();
+  ajouterTexteOptionnel(metadata, 'desc', metadonnees.description);
+  metadata.ele('time').txt(metadonnees.date.toISOString()).up();
   metadata.up();
 }
 
@@ -71,7 +64,7 @@ function ecrireAltitude(noeud: XMLBuilder, point: PointGpx): void {
   if (point.altitude === null) {
     return;
   }
-  noeud.ele("ele").txt(String(point.altitude)).up();
+  noeud.ele('ele').txt(String(point.altitude)).up();
 }
 
 /**
@@ -81,14 +74,14 @@ function ecrireAltitude(noeud: XMLBuilder, point: PointGpx): void {
  * @param point - Point de passage.
  */
 function ecrirePointPassage(racine: XMLBuilder, point: PointPassageGpx): void {
-  const wpt = racine.ele("wpt", {
+  const wpt = racine.ele('wpt', {
     lat: String(point.latitude),
     lon: String(point.longitude),
   });
   ecrireAltitude(wpt, point);
-  wpt.ele("name").txt(point.nom).up();
-  ajouterTexteOptionnel(wpt, "desc", point.description);
-  ajouterTexteOptionnel(wpt, "sym", point.symbole);
+  wpt.ele('name').txt(point.nom).up();
+  ajouterTexteOptionnel(wpt, 'desc', point.description);
+  ajouterTexteOptionnel(wpt, 'sym', point.symbole);
   wpt.up();
 }
 
@@ -99,13 +92,13 @@ function ecrirePointPassage(racine: XMLBuilder, point: PointPassageGpx): void {
  * @param trace - Trace à sérialiser.
  */
 function ecrireTrace(racine: XMLBuilder, trace: TraceGpx): void {
-  const trk = racine.ele("trk");
-  trk.ele("name").txt(trace.nom).up();
-  ajouterTexteOptionnel(trk, "desc", trace.description);
+  const trk = racine.ele('trk');
+  trk.ele('name').txt(trace.nom).up();
+  ajouterTexteOptionnel(trk, 'desc', trace.description);
   for (const segment of trace.segments) {
-    const trkseg = trk.ele("trkseg");
+    const trkseg = trk.ele('trkseg');
     for (const point of segment) {
-      const trkpt = trkseg.ele("trkpt", {
+      const trkpt = trkseg.ele('trkpt', {
         lat: String(point.latitude),
         lon: String(point.longitude),
       });
@@ -124,7 +117,7 @@ function ecrireTrace(racine: XMLBuilder, trace: TraceGpx): void {
  * @returns Le document XML (prologue UTF-8, espace de noms GPX 1.1).
  */
 export function ecrireDocumentGpx(document: DocumentGpx): string {
-  const racine = create({ version: "1.0", encoding: "UTF-8" }).ele("gpx", {
+  const racine = create({ version: '1.0', encoding: 'UTF-8' }).ele('gpx', {
     version: VERSION_GPX,
     creator: document.createur,
     xmlns: ESPACE_NOMS_GPX_1_1,

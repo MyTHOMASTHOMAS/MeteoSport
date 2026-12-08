@@ -6,11 +6,11 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import type { ServiceCompteSession } from "../services/auth/session-account.service.js";
-import type { ContexteRequete } from "../types/http.types.js";
-import type { Journaliseur } from "../types/logger.types.js";
+import type { ServiceCompteSession } from '../services/auth/session-account.service.js';
+import type { ContexteRequete } from '../types/http.types.js';
+import type { Journaliseur } from '../types/logger.types.js';
 
 /** Contexte anonyme figé utilisé lorsqu'aucune session valide n'est active. */
 const CONTEXTE_ANONYME: ContexteRequete = Object.freeze({ compte: null });
@@ -21,7 +21,7 @@ const contextesParRequete = new WeakMap<Request, ContexteRequete>();
 /** Dépendances injectées du middleware de relecture du compte courant. */
 export interface DependancesMiddlewareCompteCourant {
   /** Service de relecture du compte et de ses rôles courants. */
-  readonly serviceCompteSession: Pick<ServiceCompteSession, "relireCompte">;
+  readonly serviceCompteSession: Pick<ServiceCompteSession, 'relireCompte'>;
   /** Journaliseur structuré optionnel. */
   readonly journaliseur?: Journaliseur;
 }
@@ -44,11 +44,11 @@ export function lireContexteRequete(req: Request): ContexteRequete {
  */
 function extraireCompteIdSession(req: Request): string | null {
   const sessionObjet: unknown = req.session;
-  if (sessionObjet === null || typeof sessionObjet !== "object") {
+  if (sessionObjet === null || typeof sessionObjet !== 'object') {
     return null;
   }
-  const valeur: unknown = Reflect.get(sessionObjet, "compteId");
-  return typeof valeur === "string" && valeur.length > 0 ? valeur : null;
+  const valeur: unknown = Reflect.get(sessionObjet, 'compteId');
+  return typeof valeur === 'string' && valeur.length > 0 ? valeur : null;
 }
 
 /**
@@ -57,18 +57,15 @@ function extraireCompteIdSession(req: Request): string | null {
  * @param req - Requête Express portant la session invalide.
  * @param journaliseur - Journaliseur optionnel pour tracer un échec de purge.
  */
-function detruireSessionInvalide(
-  req: Request,
-  journaliseur?: Journaliseur,
-): Promise<void> {
+function detruireSessionInvalide(req: Request, journaliseur?: Journaliseur): Promise<void> {
   return new Promise((resolve) => {
     const sessionObjet: unknown = req.session;
-    if (sessionObjet === null || typeof sessionObjet !== "object") {
+    if (sessionObjet === null || typeof sessionObjet !== 'object') {
       resolve();
       return;
     }
-    const methodeDestroy: unknown = Reflect.get(sessionObjet, "destroy");
-    if (typeof methodeDestroy !== "function") {
+    const methodeDestroy: unknown = Reflect.get(sessionObjet, 'destroy');
+    if (typeof methodeDestroy !== 'function') {
       resolve();
       return;
     }
@@ -79,11 +76,11 @@ function detruireSessionInvalide(
             erreur:
               erreur instanceof Error
                 ? erreur.message
-                : typeof erreur === "string"
+                : typeof erreur === 'string'
                   ? erreur
-                  : "Erreur inconnue lors de la destruction de session.",
+                  : 'Erreur inconnue lors de la destruction de session.',
           },
-          "Impossible de détruire une session invalide.",
+          'Impossible de détruire une session invalide.',
         );
       }
       resolve();

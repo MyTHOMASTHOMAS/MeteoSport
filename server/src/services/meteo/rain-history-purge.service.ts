@@ -6,13 +6,13 @@
  *
  * @packageDocumentation
  */
-import { CLE_CONSERVATION_PLUIES_H } from "../../domain/meteo/index.js";
-import { creerDepotCacheMeteo } from "../../libs/db/weather-cache.repository.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import { creerServiceParametres } from "../config/parameters.service.js";
+import { CLE_CONSERVATION_PLUIES_H } from '../../domain/meteo/index.js';
+import { creerDepotCacheMeteo } from '../../libs/db/weather-cache.repository.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import { creerServiceParametres } from '../config/parameters.service.js';
 
 /** Nombre de millisecondes dans une heure. */
 const MS_PAR_HEURE = 3_600_000;
@@ -31,7 +31,7 @@ export interface DependancesPurgeHistoriquePluies {
   /** Accès BDD (requis si `depotMeteo` ou `parametres` est absent). */
   readonly accesBdd?: AccesBdd;
   /** Dépôt météo optionnel (créé depuis `accesBdd` si absent). */
-  readonly depotMeteo?: Pick<DepotMeteo, "purgerHistoriquePluies">;
+  readonly depotMeteo?: Pick<DepotMeteo, 'purgerHistoriquePluies'>;
   /** Service ou snapshot des paramètres métier. */
   readonly parametres?: SourceParametresPurge;
   /** Surcharge explicite de la durée de conservation en heures. */
@@ -68,12 +68,9 @@ export interface ServicePurgeHistoriquePluies {
  * @param cle - Clé recherchée.
  * @returns Le nombre si valide, sinon `null`.
  */
-function lireNombrePositif(
-  source: Readonly<Record<string, unknown>>,
-  cle: string,
-): number | null {
+function lireNombrePositif(source: Readonly<Record<string, unknown>>, cle: string): number | null {
   const valeur = source[cle];
-  if (typeof valeur === "number" && Number.isFinite(valeur) && valeur > 0) {
+  if (typeof valeur === 'number' && Number.isFinite(valeur) && valeur > 0) {
     return valeur;
   }
   return null;
@@ -96,14 +93,10 @@ async function resoudreConservationHeures(
   let jeu: Readonly<Record<string, unknown>> | null = null;
   if (parametres !== undefined) {
     const candidat = parametres as {
-      readonly lireJeuCourant?: () => Promise<
-        Readonly<Record<string, unknown>>
-      >;
+      readonly lireJeuCourant?: () => Promise<Readonly<Record<string, unknown>>>;
     };
     jeu =
-      typeof candidat.lireJeuCourant === "function"
-        ? await candidat.lireJeuCourant()
-        : parametres;
+      typeof candidat.lireJeuCourant === 'function' ? await candidat.lireJeuCourant() : parametres;
   } else if (accesBdd !== undefined) {
     const svc = creerServiceParametres({ accesBdd, horloge });
     jeu = await svc.lireJeuCourant();
@@ -115,9 +108,7 @@ async function resoudreConservationHeures(
       return heures;
     }
   }
-  throw new Error(
-    "Durée de conservation de l'historique des pluies absente ou invalide.",
-  );
+  throw new Error("Durée de conservation de l'historique des pluies absente ou invalide.");
 }
 
 /**
@@ -130,25 +121,17 @@ async function resoudreConservationHeures(
 export function creerServicePurgeHistoriquePluies(
   dependances: DependancesPurgeHistoriquePluies,
 ): ServicePurgeHistoriquePluies {
-  const {
-    horloge,
-    accesBdd,
-    parametres,
-    dureeConservationHeures,
-    journaliseur,
-  } = dependances;
+  const { horloge, accesBdd, parametres, dureeConservationHeures, journaliseur } = dependances;
   const depot =
     dependances.depotMeteo ??
     (accesBdd !== undefined ? creerDepotCacheMeteo({ accesBdd }) : undefined);
   if (depot === undefined) {
-    throw new Error(
-      "creerServicePurgeHistoriquePluies : depotMeteo ou accesBdd requis.",
-    );
+    throw new Error('creerServicePurgeHistoriquePluies : depotMeteo ou accesBdd requis.');
   }
 
   const executer = async (): Promise<ResultatPurgeHistoriquePluies> => {
     const heures =
-      typeof dureeConservationHeures === "number" &&
+      typeof dureeConservationHeures === 'number' &&
       Number.isFinite(dureeConservationHeures) &&
       dureeConservationHeures > 0
         ? dureeConservationHeures
@@ -156,9 +139,7 @@ export function creerServicePurgeHistoriquePluies(
     const maintenant = horloge.maintenant();
     // Une heure n'est supprimée qu'une fois sa fin (créneau + 1 h) sortie de
     // la durée de conservation : créneau + 1 h < maintenant − durée.
-    const avant = new Date(
-      maintenant.getTime() - heures * MS_PAR_HEURE - MS_PAR_HEURE,
-    );
+    const avant = new Date(maintenant.getTime() - heures * MS_PAR_HEURE - MS_PAR_HEURE);
     const supprimees = await depot.purgerHistoriquePluies(avant);
     journaliseur?.info(
       { supprimees, avant: avant.toISOString(), conservationHeures: heures },

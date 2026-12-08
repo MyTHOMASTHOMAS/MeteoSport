@@ -6,8 +6,8 @@
  *
  * @packageDocumentation
  */
-import { comparerChaines } from "../../utils/stable-order.utils.js";
-import { decouperSentierEnAretes } from "./graph-builder-segments.helper.js";
+import { comparerChaines } from '../../utils/stable-order.utils.js';
+import { decouperSentierEnAretes } from './graph-builder-segments.helper.js';
 import type {
   AreteGraphe,
   EntreeConstructionGraphe,
@@ -17,7 +17,7 @@ import type {
   Point3d,
   SentierReferentiel,
   TraverseeArete,
-} from "./trail-graph.types.js";
+} from './trail-graph.types.js';
 
 /** Variante d'entrée « nœuds » (référentiel importé : coordonnées GeoJSON). */
 interface SentierFormeNoeuds {
@@ -61,9 +61,7 @@ function normaliserPoint(point: unknown): Point3d {
  * @param entree - Entrée brute.
  * @returns Entrée canonique.
  */
-function normaliserEntree(
-  entree: Readonly<EntreeConstructionGraphe>,
-): EntreeConstructionGraphe {
+function normaliserEntree(entree: Readonly<EntreeConstructionGraphe>): EntreeConstructionGraphe {
   const sentiers = (entree.sentiers ?? []).map((s) => {
     const n = s as SentierReferentiel & SentierFormeNoeuds;
     return Object.freeze({
@@ -86,10 +84,8 @@ function normaliserEntree(
     });
   });
   // Ordre canonique par identifiant : le graphe ne dépend pas de l'ordre reçu.
-  const parId = (
-    a: { readonly id?: string },
-    b: { readonly id?: string },
-  ): number => comparerChaines(a.id ?? "", b.id ?? "");
+  const parId = (a: { readonly id?: string }, b: { readonly id?: string }): number =>
+    comparerChaines(a.id ?? '', b.id ?? '');
   return {
     sentiers: [...sentiers].sort(parId),
     jonctions: [...jonctions].sort(parId),
@@ -111,10 +107,7 @@ function ajouterExtremiteSiAbsente(
   if (noeuds.has(id) || point === undefined) {
     return;
   }
-  noeuds.set(
-    id,
-    Object.freeze({ id, lon: point.lon, lat: point.lat, alt: point.alt }),
-  );
+  noeuds.set(id, Object.freeze({ id, lon: point.lon, lat: point.lat, alt: point.alt }));
 }
 
 /**
@@ -136,11 +129,7 @@ function indexerNoeuds(entree: Readonly<EntreeConstructionGraphe>): {
   }
   for (const s of entree.sentiers) {
     ajouterExtremiteSiAbsente(noeuds, s.jonctionDepartId, s.geometrie[0]);
-    ajouterExtremiteSiAbsente(
-      noeuds,
-      s.jonctionArriveeId,
-      s.geometrie[s.geometrie.length - 1],
-    );
+    ajouterExtremiteSiAbsente(noeuds, s.jonctionArriveeId, s.geometrie[s.geometrie.length - 1]);
   }
   return { noeuds, jonctions };
 }
@@ -170,9 +159,7 @@ function ajouterTraversee(
  * @param entree - Sentiers et jonctions déclarées du référentiel.
  * @returns Graphe immuable prêt pour le routage.
  */
-export function construireGraphe(
-  entreeBrute: Readonly<EntreeConstructionGraphe>,
-): GrapheSentiers {
+export function construireGraphe(entreeBrute: Readonly<EntreeConstructionGraphe>): GrapheSentiers {
   const entree = normaliserEntree(entreeBrute);
   const { noeuds, jonctions } = indexerNoeuds(entree);
   const aretes: AreteGraphe[] = [];

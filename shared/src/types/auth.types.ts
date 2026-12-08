@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   creerSchemaChangementMotDePasse,
@@ -19,7 +19,7 @@ import type {
   schemaReponseConnexion,
   schemaSessionAbsente,
   schemaSessionOuverte,
-} from "../schemas/auth.schema.js";
+} from '../schemas/auth.schema.js';
 
 /** Identifiant du compte (adresse électronique). */
 export type IdentifiantCompte = z.infer<typeof schemaIdentifiantCompte>;
@@ -28,17 +28,13 @@ export type IdentifiantCompte = z.infer<typeof schemaIdentifiantCompte>;
 export type ReglesMotDePasse = z.infer<typeof schemaReglesMotDePasse>;
 
 /** Demande d'inscription validée. */
-export type DemandeInscription = z.infer<
-  ReturnType<typeof creerSchemaInscription>
->;
+export type DemandeInscription = z.infer<ReturnType<typeof creerSchemaInscription>>;
 
 /** Demande de connexion validée. */
 export type DemandeConnexion = z.infer<typeof schemaConnexion>;
 
 /** Demande d'un lien de réinitialisation. */
-export type DemandeReinitialisation = z.infer<
-  typeof schemaDemandeReinitialisation
->;
+export type DemandeReinitialisation = z.infer<typeof schemaDemandeReinitialisation>;
 
 /** Confirmation d'une réinitialisation par jeton. */
 export type ConfirmationReinitialisation = z.infer<
@@ -51,9 +47,7 @@ export type DemandeChangementMotDePasse = z.infer<
 >;
 
 /** Confirmation de la suppression du compte. */
-export type ConfirmationSuppression = z.infer<
-  typeof schemaConfirmationSuppression
->;
+export type ConfirmationSuppression = z.infer<typeof schemaConfirmationSuppression>;
 
 /** Session absente. */
 export type SessionAbsente = z.infer<typeof schemaSessionAbsente>;

@@ -4,17 +4,17 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
+import type { JSX } from 'react';
 
 import {
   LABEL_HORS_CONNEXION,
   LABEL_RECONNECTER,
   LABEL_REESSAYER,
   MESSAGE_HORS_CONNEXION,
-} from "../../../constants/labels.constants.js";
-import { useConnectivity } from "../../../hooks/use-connectivity.hook.js";
-import { Button } from "../../ui/button.js";
-import styles from "./app-shell.module.css";
+} from '../../../constants/labels.constants.js';
+import { useConnectivity } from '../../../hooks/use-connectivity.hook.js';
+import { Button } from '../../ui/button.js';
+import styles from './app-shell.module.css';
 
 /** Propriétés du composant {@link OfflineScreen}. */
 export interface OfflineScreenProps {

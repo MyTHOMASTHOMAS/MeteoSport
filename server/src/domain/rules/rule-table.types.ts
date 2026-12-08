@@ -7,17 +7,16 @@
  *
  * @packageDocumentation
  */
-import type { IssueRegle as CodeIssueRegle } from "@meteosport/shared/constants/verdict.constants.js";
+import type { IssueRegle as CodeIssueRegle } from '@meteosport/shared/constants/verdict.constants.js';
 
 /** Opérateurs de comparaison admis sur une ligne de règle. */
-export type OperateurComparaisonRegle = ">=" | ">" | "<=" | "<" | "==";
+export type OperateurComparaisonRegle = '>=' | '>' | '<=' | '<' | '==';
 
 /**
  * Agrégations admises : valeur à l'heure de passage (`R-03`), cumul sur la
  * fenêtre paramétrée (`R-10`), cumul sur une période propre au critère.
  */
-export type AgregationRegle =
-  "valeur_a_heure_passage" | "cumul_fenetre" | "cumul_periode";
+export type AgregationRegle = 'valeur_a_heure_passage' | 'cumul_fenetre' | 'cumul_periode';
 
 /** Code d'issue d'une règle (déclenchée / non déclenchée / non évaluable). */
 export type CodeIssueEvaluation = CodeIssueRegle;
@@ -68,7 +67,7 @@ export interface ConditionRegle {
   /** Critère validé à la recette (`REQ-023`). */
   readonly valideALaRecette?: boolean;
   /** Statut de validation à la recette. */
-  readonly statutValidationRecette?: "valide" | "non_valide";
+  readonly statutValidationRecette?: 'valide' | 'non_valide';
   /** Date de validation à la recette (`AAAA-MM-JJ`). */
   readonly dateValidationRecette?: string;
   /** Résultat associé (grille verdict : `NiveauVerdict` ; équipement). */
@@ -78,8 +77,7 @@ export interface ConditionRegle {
 }
 
 /** Période exprimée soit en objet, soit tolérée pour les entrées souples. */
-export type PeriodeRegleOuDuree =
-  PeriodeCritere | Readonly<Record<string, unknown>>;
+export type PeriodeRegleOuDuree = PeriodeCritere | Readonly<Record<string, unknown>>;
 
 /** Ligne générique d'une table de règles. */
 export type LigneRegle = ConditionRegle;
@@ -112,13 +110,7 @@ export interface TableRegles extends EnTeteTableRegles {
  */
 export interface ObservationsRegle {
   readonly [cle: string]:
-    | number
-    | string
-    | boolean
-    | null
-    | ObservationsRegle
-    | readonly unknown[]
-    | undefined;
+    number | string | boolean | null | ObservationsRegle | readonly unknown[] | undefined;
 }
 
 /** Contexte d'évaluation passé à l'évaluateur commun. */

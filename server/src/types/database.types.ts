@@ -34,9 +34,7 @@ export interface ExecuteurRequetes {
  * Travail exécuté dans une transaction : toutes ses requêtes passent par
  * l'exécuteur reçu ; une exception annule la transaction.
  */
-export type TravailTransactionnel<T> = (
-  executeur: ExecuteurRequetes,
-) => Promise<T>;
+export type TravailTransactionnel<T> = (executeur: ExecuteurRequetes) => Promise<T>;
 
 /** Accès complet à la base : requêtes, transaction et fermeture du pool. */
 export interface AccesBdd extends ExecuteurRequetes {

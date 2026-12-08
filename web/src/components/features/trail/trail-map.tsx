@@ -5,33 +5,24 @@
  *
  * @packageDocumentation
  */
-import type { PointZ } from "@meteosport/shared/types/common.types.js";
-import type {
-  Trajet,
-  Troncon,
-} from "@meteosport/shared/types/itinerary.types.js";
-import { type JSX, useEffect, useState } from "react";
-import {
-  MapContainer,
-  Marker,
-  Polyline,
-  Popup,
-  TileLayer,
-} from "react-leaflet";
+import type { PointZ } from '@meteosport/shared/types/common.types.js';
+import type { Trajet, Troncon } from '@meteosport/shared/types/itinerary.types.js';
+import { type JSX, useEffect, useState } from 'react';
+import { MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet';
 
 import {
   initialiserIconesLeaflet,
   obtenirOptionsTuiles,
-} from "../../../libs/map/leaflet-setup.lib.js";
-import { obtenirConfigWeb } from "../../../services/config.service.js";
-import type { FondCarte, PositionCarte } from "../../../types/map.types.js";
+} from '../../../libs/map/leaflet-setup.lib.js';
+import { obtenirConfigWeb } from '../../../services/config.service.js';
+import type { FondCarte, PositionCarte } from '../../../types/map.types.js';
 import {
   calculerEmprisePositions,
   ligneZVersPositionsCarte,
   pointZVersPositionCarte,
-} from "../../../utils/geojson-map.utils.js";
-import { Button } from "../../ui/button.js";
-import styles from "./trail-features.module.css";
+} from '../../../utils/geojson-map.utils.js';
+import { Button } from '../../ui/button.js';
+import styles from './trail-features.module.css';
 
 /** Point d'eau affichable sur la carte trail. */
 export interface PointEauCarte {
@@ -55,24 +46,16 @@ export interface TrailMapProps {
   readonly hauteurPx?: number;
 }
 
-const CENTRE_REUNION: PositionCarte = Object.freeze([
-  -21.1151, 55.5364,
-] as const);
+const CENTRE_REUNION: PositionCarte = Object.freeze([-21.1151, 55.5364] as const);
 const ZOOM_DEFAUT = 11;
 const HAUTEUR_CARTE_DEFAUT = 320;
 
-function extrairePolylignes(
-  troncons: readonly Troncon[],
-): readonly (readonly PositionCarte[])[] {
+function extrairePolylignes(troncons: readonly Troncon[]): readonly (readonly PositionCarte[])[] {
   return troncons
     .map((troncon) =>
       ligneZVersPositionsCarte({
-        type: "LineString",
-        coordinates: troncon.trace.coordinates.map((coord) => [
-          coord[0],
-          coord[1],
-          coord[2] ?? 0,
-        ]),
+        type: 'LineString',
+        coordinates: troncon.trace.coordinates.map((coord) => [coord[0], coord[1], coord[2] ?? 0]),
       }),
     )
     .filter((positions) => positions.length >= 2);
@@ -108,7 +91,7 @@ function calculerCentreCarte(
  * @returns Élément carte JSX.
  */
 export function TrailMap(props: TrailMapProps): JSX.Element {
-  const [fond, setFond] = useState<FondCarte>(props.fondInitial ?? "ign");
+  const [fond, setFond] = useState<FondCarte>(props.fondInitial ?? 'ign');
 
   useEffect(() => {
     initialiserIconesLeaflet();
@@ -123,24 +106,24 @@ export function TrailMap(props: TrailMapProps): JSX.Element {
   const hauteur = props.hauteurPx ?? HAUTEUR_CARTE_DEFAUT;
 
   function basculerFond(): void {
-    setFond((precedent) => (precedent === "ign" ? "osm" : "ign"));
+    setFond((precedent) => (precedent === 'ign' ? 'osm' : 'ign'));
   }
 
   return (
     <section aria-label="Carte de l'itinéraire">
       <div className={styles.mapControls}>
         <span className={styles.metaText}>
-          Fond : {fond === "ign" ? "Plan IGN v2" : "OpenStreetMap"}
+          Fond : {fond === 'ign' ? 'Plan IGN v2' : 'OpenStreetMap'}
         </span>
         <Button type="button" variant="secondary" onClick={basculerFond}>
-          Passer au fond {fond === "ign" ? "OSM" : "IGN"}
+          Passer au fond {fond === 'ign' ? 'OSM' : 'IGN'}
         </Button>
       </div>
       <div className={styles.mapWrapper} style={{ height: `${hauteur}px` }}>
         <MapContainer
           center={[centre[0], centre[1]]}
           zoom={ZOOM_DEFAUT}
-          style={{ height: "100%", width: "100%" }}
+          style={{ height: '100%', width: '100%' }}
           scrollWheelZoom={false}
         >
           <TileLayer
@@ -153,7 +136,7 @@ export function TrailMap(props: TrailMapProps): JSX.Element {
             <Polyline
               key={`troncon-${index}`}
               positions={positions.map((pos) => [pos[0], pos[1]])}
-              pathOptions={{ color: "#0369a1", weight: 4 }}
+              pathOptions={{ color: '#0369a1', weight: 4 }}
             />
           ))}
           {pointsEau.map((point) => {
@@ -162,7 +145,7 @@ export function TrailMap(props: TrailMapProps): JSX.Element {
               <Marker key={point.id} position={[pos[0], pos[1]]}>
                 <Popup>
                   <strong>{point.nom}</strong>
-                  {point.fiable === false ? " (fiabilité non garantie)" : ""}
+                  {point.fiable === false ? ' (fiabilité non garantie)' : ''}
                 </Popup>
               </Marker>
             );

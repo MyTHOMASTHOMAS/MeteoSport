@@ -29,10 +29,7 @@ export function comparerChaines(a: string, b: string): number {
  * @param cle - Extraction de la clé de tri.
  * @returns Une nouvelle liste triée, figée.
  */
-export function trierParCle<T>(
-  elements: readonly T[],
-  cle: (element: T) => string,
-): readonly T[] {
+export function trierParCle<T>(elements: readonly T[], cle: (element: T) => string): readonly T[] {
   const copie = [...elements];
   copie.sort((a, b) => comparerChaines(cle(a), cle(b)));
   return Object.freeze(copie);
@@ -56,8 +53,6 @@ export function trierParIdentifiant<T extends { readonly id: string }>(
  * @param valeurs - Chaînes à ordonner.
  * @returns Les valeurs distinctes en ordre croissant, figées.
  */
-export function ordonnerChainesUniques(
-  valeurs: readonly string[],
-): readonly string[] {
+export function ordonnerChainesUniques(valeurs: readonly string[]): readonly string[] {
   return trierParCle([...new Set(valeurs)], (valeur) => valeur);
 }

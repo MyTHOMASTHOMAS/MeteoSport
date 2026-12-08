@@ -9,15 +9,15 @@
  *
  * @packageDocumentation
  */
-import type { EtatSentierSignalable } from "@meteosport/shared/constants/trail.constants.js";
+import type { EtatSentierSignalable } from '@meteosport/shared/constants/trail.constants.js';
 import type {
   NatureDate,
   TypeDonneeMeteo,
   TypeZone,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { MultiPolygone } from "@meteosport/shared/types/common.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { MultiPolygone } from '@meteosport/shared/types/common.types.js';
 
-import type { TypeDonneeSource } from "./weather-source.types.js";
+import type { TypeDonneeSource } from './weather-source.types.js';
 
 /** Période de lecture `[depuis ; jusqua[` ; une borne absente n'est pas appliquée. */
 export interface PeriodeLecture {
@@ -148,13 +148,9 @@ export interface InfoSansCorrespondance {
 /** Dépôt météo, implémenté par `libs/db/weather-cache.repository.ts` et `source-quota.repository.ts`. */
 export interface DepotMeteo {
   /** Remplace en une transaction la copie des zones météo. */
-  readonly remplacerZonesMeteo: (
-    zones: readonly ZoneMeteoStockee[],
-  ) => Promise<void>;
+  readonly remplacerZonesMeteo: (zones: readonly ZoneMeteoStockee[]) => Promise<void>;
   /** Insère ou met à jour des prévisions (clé zone × créneau × grandeur). */
-  readonly enregistrerPrevisions: (
-    previsions: readonly PrevisionHoraireStockee[],
-  ) => Promise<void>;
+  readonly enregistrerPrevisions: (previsions: readonly PrevisionHoraireStockee[]) => Promise<void>;
   /** Lit les prévisions d'une zone, triées par créneau puis grandeur. */
   readonly lirePrevisions: (
     zoneId: string,
@@ -167,30 +163,20 @@ export interface DepotMeteo {
     vigilances: readonly VigilanceStockee[],
   ) => Promise<void>;
   /** Lit les vigilances d'une zone, triées par début. */
-  readonly lireVigilances: (
-    zoneId: string,
-  ) => Promise<readonly VigilanceStockee[]>;
+  readonly lireVigilances: (zoneId: string) => Promise<readonly VigilanceStockee[]>;
   /** Insère ou met à jour des créneaux marins (clé spot × créneau). */
-  readonly enregistrerDonneesMarines: (
-    creneaux: readonly CreneauMarinStocke[],
-  ) => Promise<void>;
+  readonly enregistrerDonneesMarines: (creneaux: readonly CreneauMarinStocke[]) => Promise<void>;
   /** Lit les créneaux marins d'un spot, triés par créneau. */
   readonly lireDonneesMarines: (
     spotId: string,
     periode?: PeriodeLecture,
   ) => Promise<readonly CreneauMarinStocke[]>;
   /** Insère ou remplace le dernier état reçu (clé sentier × source). */
-  readonly enregistrerEtatSentier: (
-    etat: EtatSentierRecuStocke,
-  ) => Promise<void>;
+  readonly enregistrerEtatSentier: (etat: EtatSentierRecuStocke) => Promise<void>;
   /** Lit les derniers états reçus d'un sentier, toutes sources. */
-  readonly lireEtatsSentier: (
-    sentierId: string,
-  ) => Promise<readonly EtatSentierRecuStocke[]>;
+  readonly lireEtatsSentier: (sentierId: string) => Promise<readonly EtatSentierRecuStocke[]>;
   /** Insère ou met à jour des relevés de pluie (clé zone × heure). */
-  readonly enregistrerRelevesPluie: (
-    releves: readonly RelevePluieStocke[],
-  ) => Promise<void>;
+  readonly enregistrerRelevesPluie: (releves: readonly RelevePluieStocke[]) => Promise<void>;
   /** Lit l'historique des pluies d'une zone, trié par créneau. */
   readonly lireHistoriquePluies: (
     zoneId: string,
@@ -199,19 +185,11 @@ export interface DepotMeteo {
   /** Supprime les relevés antérieurs à la date ; renvoie le nombre supprimé. */
   readonly purgerHistoriquePluies: (avant: Date) => Promise<number>;
   /** Lit le compteur d'appels d'une source pour un jour (`AAAA-MM-JJ`), 0 si absent. */
-  readonly lireCompteurAppels: (
-    source: string,
-    jour: string,
-  ) => Promise<number>;
+  readonly lireCompteurAppels: (source: string, jour: string) => Promise<number>;
   /** Incrémente atomiquement le compteur d'appels ; renvoie la nouvelle valeur. */
-  readonly incrementerCompteurAppels: (
-    source: string,
-    jour: string,
-  ) => Promise<number>;
+  readonly incrementerCompteurAppels: (source: string, jour: string) => Promise<number>;
   /** Consigne une information reçue sans élément connu. */
-  readonly consignerInfoSansCorrespondance: (
-    info: InfoSansCorrespondance,
-  ) => Promise<void>;
+  readonly consignerInfoSansCorrespondance: (info: InfoSansCorrespondance) => Promise<void>;
   /**
    * Enregistre les points d'eau reçus d'une source pour un sentier, avec la
    * date de la source, et les rattache à ce sentier (`SPEC-REF-03` AC-4).
@@ -228,10 +206,7 @@ export interface DepotMeteo {
   /** Termine la panne ou le blocage d'une source pour un élément (premier essai réussi). */
   readonly finirPanne?: (source: string, secteurId: string) => Promise<void>;
   /** Indique si une source de ce type est en panne pour l'élément. */
-  readonly estEnPanne?: (
-    typeDonnee: TypeDonneeSource,
-    secteurId: string,
-  ) => Promise<boolean>;
+  readonly estEnPanne?: (typeDonnee: TypeDonneeSource, secteurId: string) => Promise<boolean>;
   /** Indique si une source de ce type est bloquée par plafond de quota pour l'élément. */
   readonly estPlafondAtteint?: (
     typeDonnee: TypeDonneeSource,

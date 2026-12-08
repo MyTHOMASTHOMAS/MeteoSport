@@ -6,23 +6,23 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import type { ServiceConsentement } from "../services/auth/consent.service.js";
-import type { ServiceProfil } from "../services/auth/profile.service.js";
-import { ErreurNonAuthentifie } from "../utils/app-error.utils.js";
+import type { ServiceConsentement } from '../services/auth/consent.service.js';
+import type { ServiceProfil } from '../services/auth/profile.service.js';
+import { ErreurNonAuthentifie } from '../utils/app-error.utils.js';
 
 /** Dépendances injectées du contrôleur de profil personnel. */
 export interface DependancesControleurProfilMoi {
   /** Service du profil facultatif et du classement des sports. */
   readonly serviceProfil: Pick<
     ServiceProfil,
-    "lireProfil" | "modifierProfil" | "modifierClassementSports"
+    'lireProfil' | 'modifierProfil' | 'modifierClassementSports'
   >;
   /** Service de gestion du consentement. */
   readonly serviceConsentement: Pick<
     ServiceConsentement,
-    "lireConsentement" | "accorderConsentement" | "retirerConsentement"
+    'lireConsentement' | 'accorderConsentement' | 'retirerConsentement'
   >;
 }
 
@@ -51,9 +51,9 @@ export interface ControleurProfilMoi {
  */
 function exigerCompteIdSession(req: Request): string {
   const sessionObjet: unknown = req.session;
-  if (sessionObjet !== null && typeof sessionObjet === "object") {
-    const valeur: unknown = Reflect.get(sessionObjet, "compteId");
-    if (typeof valeur === "string" && valeur.length > 0) {
+  if (sessionObjet !== null && typeof sessionObjet === 'object') {
+    const valeur: unknown = Reflect.get(sessionObjet, 'compteId');
+    if (typeof valeur === 'string' && valeur.length > 0) {
       return valeur;
     }
   }
@@ -94,10 +94,7 @@ export function creerControleurProfilMoi(
 
   const modifierProfil = envelopperAsync(async (req, res) => {
     const compteId = exigerCompteIdSession(req);
-    const profil = await serviceProfil.modifierProfil(
-      compteId,
-      req.body as unknown,
-    );
+    const profil = await serviceProfil.modifierProfil(compteId, req.body as unknown);
     res.status(200).json(profil);
   });
 
@@ -127,8 +124,7 @@ export function creerControleurProfilMoi(
 
   const retirerConsentement = envelopperAsync(async (req, res) => {
     const compteId = exigerCompteIdSession(req);
-    const consentement =
-      await serviceConsentement.retirerConsentement(compteId);
+    const consentement = await serviceConsentement.retirerConsentement(compteId);
     res.status(200).json(consentement);
   });
 

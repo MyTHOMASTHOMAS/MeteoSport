@@ -4,16 +4,16 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
+import type { JSX } from 'react';
 
 import {
   LABEL_REESSAYER,
   LABEL_SERVICE_INDISPONIBLE,
   MESSAGE_SERVICE_INDISPONIBLE,
-} from "../../../constants/labels.constants.js";
-import { useConnectivity } from "../../../hooks/use-connectivity.hook.js";
-import { Button } from "../../ui/button.js";
-import styles from "./app-shell.module.css";
+} from '../../../constants/labels.constants.js';
+import { useConnectivity } from '../../../hooks/use-connectivity.hook.js';
+import { Button } from '../../ui/button.js';
+import styles from './app-shell.module.css';
 
 /** Propriétés du composant {@link ServiceUnavailableScreen}. */
 export interface ServiceUnavailableScreenProps {
@@ -29,9 +29,7 @@ export interface ServiceUnavailableScreenProps {
  * @param props Propriétés de l'écran d'indisponibilité serveur.
  * @returns Élément écran service indisponible JSX.
  */
-export function ServiceUnavailableScreen(
-  props: ServiceUnavailableScreenProps = {},
-): JSX.Element {
+export function ServiceUnavailableScreen(props: ServiceUnavailableScreenProps = {}): JSX.Element {
   const { isVerificationEnCours, reessayer } = useConnectivity();
   const enCours = props.isRetrying ?? isVerificationEnCours;
 

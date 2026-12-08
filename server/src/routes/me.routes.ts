@@ -13,24 +13,24 @@ import {
   API_MOI_MOT_DE_PASSE,
   API_MOI_PROFIL,
   API_MOI_SUPPRESSION,
-} from "@meteosport/shared/constants/api-paths.constants.js";
-import { NIVEAU_ACCES_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
+import { NIVEAU_ACCES_UTILISATEUR } from '@meteosport/shared/constants/role.constants.js';
 import {
   creerSchemaChangementMotDePasse,
   schemaConfirmationSuppression,
-} from "@meteosport/shared/schemas/auth.schema.js";
+} from '@meteosport/shared/schemas/auth.schema.js';
 import {
   creerSchemaMiseAJourProfil,
   schemaDemandeClassement,
   schemaDemandeConsentement,
-} from "@meteosport/shared/schemas/profile.schema.js";
-import type { ReglesMotDePasse } from "@meteosport/shared/types/auth.types.js";
-import type { PlagesPlausibles } from "@meteosport/shared/types/profile.types.js";
+} from '@meteosport/shared/schemas/profile.schema.js';
+import type { ReglesMotDePasse } from '@meteosport/shared/types/auth.types.js';
+import type { PlagesPlausibles } from '@meteosport/shared/types/profile.types.js';
 
-import type { ControleurCompteMoi } from "../controllers/me-account.controller.js";
-import type { ControleurProfilMoi } from "../controllers/me-profile.controller.js";
-import { creerMiddlewareValidation } from "../middlewares/request-validation.middleware.js";
-import type { DefinitionRoute } from "../types/http.types.js";
+import type { ControleurCompteMoi } from '../controllers/me-account.controller.js';
+import type { ControleurProfilMoi } from '../controllers/me-profile.controller.js';
+import { creerMiddlewareValidation } from '../middlewares/request-validation.middleware.js';
+import type { DefinitionRoute } from '../types/http.types.js';
 
 /** Dépendances injectées pour construire les routes `/api/moi/…`. */
 export interface DependancesRoutesMoi {
@@ -51,15 +51,9 @@ export interface DependancesRoutesMoi {
  * @param dependances - Contrôleurs personnels et paramètres de validation éventuels.
  * @returns Liste figée des définitions de routes.
  */
-export function creerRoutesMoi(
-  dependances: DependancesRoutesMoi,
-): readonly DefinitionRoute[] {
-  const {
-    controleurProfilMoi,
-    controleurCompteMoi,
-    plagesPlausibles,
-    reglesMotDePasse,
-  } = dependances;
+export function creerRoutesMoi(dependances: DependancesRoutesMoi): readonly DefinitionRoute[] {
+  const { controleurProfilMoi, controleurCompteMoi, plagesPlausibles, reglesMotDePasse } =
+    dependances;
 
   const gestionnairesModifProfil =
     plagesPlausibles !== undefined
@@ -83,26 +77,26 @@ export function creerRoutesMoi(
 
   return Object.freeze([
     Object.freeze({
-      methode: "GET",
+      methode: 'GET',
       chemin: API_MOI_PROFIL,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Lecture du profil facultatif et des défauts appliqués.",
+      description: 'Lecture du profil facultatif et des défauts appliqués.',
       hasDonneesPersonnelles: true,
       gestionnaires: Object.freeze([controleurProfilMoi.lireProfil]),
     }),
     Object.freeze({
-      methode: "PUT",
+      methode: 'PUT',
       chemin: API_MOI_PROFIL,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Mise à jour des données de forme physique du compte.",
+      description: 'Mise à jour des données de forme physique du compte.',
       hasDonneesPersonnelles: true,
       gestionnaires: Object.freeze(gestionnairesModifProfil),
     }),
     Object.freeze({
-      methode: "PUT",
+      methode: 'PUT',
       chemin: API_MOI_CLASSEMENT,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Modification du classement des sports favoris.",
+      description: 'Modification du classement des sports favoris.',
       hasDonneesPersonnelles: true,
       gestionnaires: Object.freeze([
         creerMiddlewareValidation({ corps: schemaDemandeClassement }),
@@ -110,7 +104,7 @@ export function creerRoutesMoi(
       ]),
     }),
     Object.freeze({
-      methode: "GET",
+      methode: 'GET',
       chemin: API_MOI_CONSENTEMENT,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
       description: "Lecture de l'état et de l'historique du consentement.",
@@ -118,10 +112,10 @@ export function creerRoutesMoi(
       gestionnaires: Object.freeze([controleurProfilMoi.lireConsentement]),
     }),
     Object.freeze({
-      methode: "PUT",
+      methode: 'PUT',
       chemin: API_MOI_CONSENTEMENT,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Octroi explicite du consentement aux données de forme.",
+      description: 'Octroi explicite du consentement aux données de forme.',
       hasDonneesPersonnelles: true,
       gestionnaires: Object.freeze([
         creerMiddlewareValidation({ corps: schemaDemandeConsentement }),
@@ -129,27 +123,26 @@ export function creerRoutesMoi(
       ]),
     }),
     Object.freeze({
-      methode: "DELETE",
+      methode: 'DELETE',
       chemin: API_MOI_CONSENTEMENT,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description:
-        "Retrait du consentement et effacement des données de forme.",
+      description: 'Retrait du consentement et effacement des données de forme.',
       hasDonneesPersonnelles: true,
       gestionnaires: Object.freeze([controleurProfilMoi.retirerConsentement]),
     }),
     Object.freeze({
-      methode: "GET",
+      methode: 'GET',
       chemin: API_MOI_EXPORT,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Export JSON téléchargeable des données personnelles.",
+      description: 'Export JSON téléchargeable des données personnelles.',
       hasDonneesPersonnelles: true,
       gestionnaires: Object.freeze([controleurCompteMoi.exporterCompte]),
     }),
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_MOI_SUPPRESSION,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Suppression définitive du compte après confirmation.",
+      description: 'Suppression définitive du compte après confirmation.',
       hasDonneesPersonnelles: true,
       gestionnaires: Object.freeze([
         creerMiddlewareValidation({ corps: schemaConfirmationSuppression }),
@@ -157,10 +150,10 @@ export function creerRoutesMoi(
       ]),
     }),
     Object.freeze({
-      methode: "PUT",
+      methode: 'PUT',
       chemin: API_MOI_MOT_DE_PASSE,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Changement du mot de passe en session.",
+      description: 'Changement du mot de passe en session.',
       hasDonneesPersonnelles: true,
       gestionnaires: Object.freeze(gestionnairesChangementMdp),
     }),

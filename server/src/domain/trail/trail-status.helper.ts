@@ -10,9 +10,9 @@
 import {
   ETAT_SENTIER_FERME,
   ETAT_SENTIER_OUVERT,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
-import { forcageEnVigueur } from "../admin/index.js";
+import { forcageEnVigueur } from '../admin/index.js';
 import type {
   AlerteSentierEntree,
   EntreeEtatSentier,
@@ -21,7 +21,7 @@ import type {
   InformationEtatSource,
   IssueCritereEntree,
   IssuesCollectees,
-} from "./trail-status.types.js";
+} from './trail-status.types.js';
 
 /**
  * Normalise une date en chaîne ISO-8601 UTC.
@@ -29,10 +29,8 @@ import type {
  * @param valeur - Date brute.
  * @returns Chaîne ISO ou `null`.
  */
-export function normaliserDateIso(
-  valeur: string | Date | null | undefined,
-): string | null {
-  if (valeur === undefined || valeur === null || valeur === "") return null;
+export function normaliserDateIso(valeur: string | Date | null | undefined): string | null {
+  if (valeur === undefined || valeur === null || valeur === '') return null;
   const date = valeur instanceof Date ? valeur : new Date(String(valeur));
   return Number.isNaN(date.getTime()) ? String(valeur) : date.toISOString();
 }
@@ -43,24 +41,15 @@ export function normaliserDateIso(
  * @param valeur - Date brute.
  * @returns Timestamp en millisecondes ou `null`.
  */
-export function timestampMs(
-  valeur: string | Date | null | undefined,
-): number | null {
-  if (valeur === undefined || valeur === null || valeur === "") return null;
+export function timestampMs(valeur: string | Date | null | undefined): number | null {
+  if (valeur === undefined || valeur === null || valeur === '') return null;
   const date = valeur instanceof Date ? valeur : new Date(String(valeur));
   const ms = date.getTime();
   return Number.isNaN(ms) ? null : ms;
 }
 
 function dateDeInfo(info: InformationEtatSource): string | Date | null {
-  return (
-    info.dateInfoEtat ??
-    info.date ??
-    info.majLe ??
-    info.recuLe ??
-    info.horodatage ??
-    null
-  );
+  return info.dateInfoEtat ?? info.date ?? info.majLe ?? info.recuLe ?? info.horodatage ?? null;
 }
 
 /** @complexityExemption Contrôle multi-critères de fraîcheur et disponibilité d'une source d'état */
@@ -70,11 +59,7 @@ function estInfoAJour(
   ageMaxHeures: number | undefined,
 ): boolean {
   if (info.aJour === false || info.perime === true) return false;
-  if (
-    info.sourceDisponible === false ||
-    info.disponible === false ||
-    info.enPanne === true
-  ) {
+  if (info.sourceDisponible === false || info.disponible === false || info.enPanne === true) {
     return false;
   }
   const infoMs = timestampMs(dateDeInfo(info));
@@ -89,7 +74,7 @@ function fusionnerParSource(
 ): readonly InformationEtatSource[] {
   const parSource = new Map<string, InformationEtatSource>();
   for (const info of infos) {
-    const cle = info.sourceId ?? info.source ?? "__default__";
+    const cle = info.sourceId ?? info.source ?? '__default__';
     const existante = parSource.get(cle);
     if (!existante) {
       parSource.set(cle, info);
@@ -107,7 +92,7 @@ function resoudreForcageActif(
   instantDate: Date | null,
 ): EtatSourceResolu | null {
   const brut = entree.forcageEnVigueur ?? entree.forcage ?? null;
-  if (brut === null || typeof brut !== "object") return null;
+  if (brut === null || typeof brut !== 'object') return null;
   const candidat = brut as ForcageEtatEntree;
 
   const aBornes =
@@ -122,13 +107,10 @@ function resoudreForcageActif(
   if (!actif) return null;
 
   const etatBrut = actif.etat ?? actif.etatForce;
-  const etat =
-    etatBrut === ETAT_SENTIER_FERME ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT;
+  const etat = etatBrut === ETAT_SENTIER_FERME ? ETAT_SENTIER_FERME : ETAT_SENTIER_OUVERT;
   return {
     etatEffectif: etat,
-    dateEffectif: normaliserDateIso(
-      actif.date ?? actif.poseLe ?? actif.creeLe ?? null,
-    ),
+    dateEffectif: normaliserDateIso(actif.date ?? actif.poseLe ?? actif.creeLe ?? null),
     viaForcage: true,
     disponibleParDefaut: false,
     sourceIndisponible: false,
@@ -152,11 +134,9 @@ export function resoudreEtatSource(
   if (viaForcage) return viaForcage;
 
   const brutesRaw =
-    entree.informationsEtat ??
-    (entree.informationEtat ? [entree.informationEtat] : []);
+    entree.informationsEtat ?? (entree.informationEtat ? [entree.informationEtat] : []);
   const brutes = brutesRaw.filter(
-    (item): item is InformationEtatSource =>
-      item !== null && typeof item === "object",
+    (item): item is InformationEtatSource => item !== null && typeof item === 'object',
   );
   const infos = fusionnerParSource(brutes);
   const enPanne =
@@ -221,15 +201,11 @@ export function resoudreEtatSource(
   }
 
   const plusRecente = [...aJour].sort(
-    (a, b) =>
-      (timestampMs(dateDeInfo(b)) ?? -Infinity) -
-      (timestampMs(dateDeInfo(a)) ?? -Infinity),
+    (a, b) => (timestampMs(dateDeInfo(b)) ?? -Infinity) - (timestampMs(dateDeInfo(a)) ?? -Infinity),
   )[0];
   return {
     etatEffectif: ETAT_SENTIER_OUVERT,
-    dateEffectif: normaliserDateIso(
-      plusRecente ? dateDeInfo(plusRecente) : null,
-    ),
+    dateEffectif: normaliserDateIso(plusRecente ? dateDeInfo(plusRecente) : null),
     viaForcage: false,
     disponibleParDefaut: false,
     sourceIndisponible: false,
@@ -239,7 +215,7 @@ export function resoudreEtatSource(
 
 function extraireListeIssues(brut: unknown): readonly IssueCritereEntree[] {
   if (Array.isArray(brut)) return brut as readonly IssueCritereEntree[];
-  if (brut !== null && typeof brut === "object") {
+  if (brut !== null && typeof brut === 'object') {
     const obj = brut as {
       readonly issues?: readonly IssueCritereEntree[];
       readonly lignes?: readonly IssueCritereEntree[];
@@ -271,16 +247,13 @@ export function collecterIssuesRegles(
     if (c.id) libelleParId.set(c.id, c.sensibilite ?? c.id);
   }
 
-  const avecSens = (
-    liste: readonly IssueCritereEntree[],
-    sens: string,
-  ): IssueCritereEntree[] =>
+  const avecSens = (liste: readonly IssueCritereEntree[], sens: string): IssueCritereEntree[] =>
     liste.map((i) => ({ ...i, sens: i.sens ?? i.sensPassage ?? sens }));
   const brutes: IssueCritereEntree[] = [
     ...(entree.issuesCriteres ?? []),
     ...extraireListeIssues(entree.evaluationRegles),
-    ...avecSens(extraireListeIssues(entree.evaluationReglesAller), "aller"),
-    ...avecSens(extraireListeIssues(entree.evaluationReglesRetour), "retour"),
+    ...avecSens(extraireListeIssues(entree.evaluationReglesAller), 'aller'),
+    ...avecSens(extraireListeIssues(entree.evaluationReglesRetour), 'retour'),
   ];
 
   const declenchees: {
@@ -289,19 +262,16 @@ export function collecterIssuesRegles(
     sens: string | null;
     date: string | null;
   }[] = [];
-  const nonEvaluables: { id: string; libelle: string; sens: string | null }[] =
-    [];
+  const nonEvaluables: { id: string; libelle: string; sens: string | null }[] = [];
   const datesSet = new Set<string>();
   const idsDeclenches = new Set<string>();
 
   for (const item of brutes) {
-    const id = item.critereId ?? item.id ?? item.ligneId ?? "";
-    const issue = String(item.issue ?? item.resultat ?? item.statut ?? "");
+    const id = item.critereId ?? item.id ?? item.ligneId ?? '';
+    const issue = String(item.issue ?? item.resultat ?? item.statut ?? '');
     const libelle = item.sensibilite ?? libelleParId.get(id) ?? id;
-    const date = normaliserDateIso(
-      item.dateDonnee ?? item.dateUtilisee ?? null,
-    );
-    if (issue === "declenchee") {
+    const date = normaliserDateIso(item.dateDonnee ?? item.dateUtilisee ?? null);
+    if (issue === 'declenchee') {
       if (id) idsDeclenches.add(id);
       if (date) datesSet.add(date);
       declenchees.push({
@@ -310,7 +280,7 @@ export function collecterIssuesRegles(
         sens: item.sens ?? item.sensPassage ?? null,
         date,
       });
-    } else if (issue === "non_evaluable") {
+    } else if (issue === 'non_evaluable') {
       nonEvaluables.push({
         id,
         libelle,

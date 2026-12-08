@@ -11,26 +11,26 @@ import {
   ISSUE_REGLE_DECLENCHEE,
   ISSUE_REGLE_NON_DECLENCHEE,
   ISSUE_REGLE_NON_EVALUABLE,
-} from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
 
 import {
   comparerSeuil,
   estDonneePerimee,
   type LectureCreneauxPassage,
   zoneEffective,
-} from "./rule-observation.helper.js";
+} from './rule-observation.helper.js';
 import type {
   CodeIssueEvaluation,
   ConditionRegle,
   ContexteEvaluationRegles,
   IssueRegle,
-} from "./rule-table.types.js";
+} from './rule-table.types.js';
 
 /** Motif : donnée observée périmée. */
-export const MOTIF_DONNEE_PERIMEE = "donnee_perimee";
+export const MOTIF_DONNEE_PERIMEE = 'donnee_perimee';
 
 /** Motif : créneau de prévision du passage indisponible. */
-const MOTIF_DONNEE_MANQUANTE_CRENEAU = "donnee_manquante";
+const MOTIF_DONNEE_MANQUANTE_CRENEAU = 'donnee_manquante';
 
 /**
  * Construit une issue figée.
@@ -87,14 +87,11 @@ export function creerIssue(
  * @param index - Rang dans la liste source.
  * @returns L'identifiant.
  */
-export function idCondition(
-  condition: Readonly<ConditionRegle>,
-  index: number,
-): string {
-  if (typeof condition.id === "string" && condition.id.length > 0) {
+export function idCondition(condition: Readonly<ConditionRegle>, index: number): string {
+  if (typeof condition.id === 'string' && condition.id.length > 0) {
     return condition.id;
   }
-  return `${condition.donnee ?? "ligne"}-${index}`;
+  return `${condition.donnee ?? 'ligne'}-${index}`;
 }
 
 /**
@@ -164,7 +161,7 @@ export interface ConclusionSeuil {
     libelle?: string;
   }>;
   readonly valeur: number;
-  readonly operateur: NonNullable<ConditionRegle["operateur"]>;
+  readonly operateur: NonNullable<ConditionRegle['operateur']>;
   readonly seuil: number;
   readonly dateMesure: number | undefined;
   readonly contexte: Readonly<ContexteEvaluationRegles>;
@@ -177,11 +174,8 @@ export interface ConclusionSeuil {
  * @param entree - Mesure, seuil, fraîcheur et base d'issue.
  * @returns L'issue figée.
  */
-export function conclureParSeuil(
-  entree: Readonly<ConclusionSeuil>,
-): IssueRegle {
-  const { base, valeur, operateur, seuil, dateMesure, contexte, donnee } =
-    entree;
+export function conclureParSeuil(entree: Readonly<ConclusionSeuil>): IssueRegle {
+  const { base, valeur, operateur, seuil, dateMesure, contexte, donnee } = entree;
   if (estDonneePerimee(dateMesure, contexte, donnee)) {
     return creerIssue(base, ISSUE_REGLE_NON_EVALUABLE, {
       motif: MOTIF_DONNEE_PERIMEE,
@@ -190,18 +184,11 @@ export function conclureParSeuil(
     });
   }
   const declenchee = comparerSeuil(valeur, operateur, seuil);
-  return creerIssue(
-    base,
-    declenchee ? ISSUE_REGLE_DECLENCHEE : ISSUE_REGLE_NON_DECLENCHEE,
-    {
-      valeurObservee: valeur,
-      seuil,
-      dateDonnee:
-        dateMesure === undefined
-          ? undefined
-          : new Date(dateMesure).toISOString(),
-    },
-  );
+  return creerIssue(base, declenchee ? ISSUE_REGLE_DECLENCHEE : ISSUE_REGLE_NON_DECLENCHEE, {
+    valeurObservee: valeur,
+    seuil,
+    dateDonnee: dateMesure === undefined ? undefined : new Date(dateMesure).toISOString(),
+  });
 }
 
 /**
@@ -217,17 +204,15 @@ export function conclureParSeuil(
  * @returns L'issue figée.
  */
 export function conclureParCreneaux(
-  base: ConclusionSeuil["base"],
+  base: ConclusionSeuil['base'],
   condition: Readonly<ConditionRegle>,
   lecture: Readonly<LectureCreneauxPassage>,
   contexte: Readonly<ContexteEvaluationRegles>,
 ): IssueRegle {
-  const operateur = condition.operateur as ConclusionSeuil["operateur"];
+  const operateur = condition.operateur as ConclusionSeuil['operateur'];
   const seuil = condition.seuil as number;
   const donnee = condition.donnee as string;
-  const depasse = lecture.valeurs.filter((v) =>
-    comparerSeuil(v, operateur, seuil),
-  );
+  const depasse = lecture.valeurs.filter((v) => comparerSeuil(v, operateur, seuil));
   if (depasse.length > 0) {
     return conclureParSeuil({
       base,

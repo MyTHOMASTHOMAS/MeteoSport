@@ -12,8 +12,8 @@ import type {
   ResultatVerdict,
   TablesReglesCalcul,
   TrajetCalcul,
-} from "../../domain/calc/index.js";
-import type { PassageMeteoEvalue } from "./itinerary-assessment-passage.service.js";
+} from '../../domain/calc/index.js';
+import type { PassageMeteoEvalue } from './itinerary-assessment-passage.service.js';
 
 /** Entrée d'enrichissement d'un trajet déjà résolu en passages. */
 export interface EntreeEnrichissementEvaluation {
@@ -30,31 +30,28 @@ export interface SortieEnrichissementEvaluation {
   readonly tablesRegles: Readonly<TablesReglesCalcul>;
 }
 
-function fraicheurPassage(
-  p: PassageMeteoEvalue,
-): "courante" | "perimee" | "indisponible" {
-  if (p.disponible) return "courante";
-  return p.motif === "perimee" ? "perimee" : "indisponible";
+function fraicheurPassage(p: PassageMeteoEvalue): 'courante' | 'perimee' | 'indisponible' {
+  if (p.disponible) return 'courante';
+  return p.motif === 'perimee' ? 'perimee' : 'indisponible';
 }
 
 function construirePassagesTrajet(
-  troncons: readonly TrajetCalcul["troncons"][number][],
+  troncons: readonly TrajetCalcul['troncons'][number][],
   passages: readonly PassageMeteoEvalue[],
 ) {
   const parId = new Map(troncons.map((t) => [t.identifiant, t]));
   const nomsZones = new Map<string, string>();
   for (const t of troncons) {
     const ext = t as Readonly<{ readonly nomZone?: string }>;
-    if (typeof t.zoneId === "string" && typeof ext.nomZone === "string") {
+    if (typeof t.zoneId === 'string' && typeof ext.nomZone === 'string') {
       nomsZones.set(t.zoneId, ext.nomZone);
     }
   }
   return Object.freeze(
     passages.map((p) => {
-      const troncon = parId.get(p.tronconId ?? "");
+      const troncon = parId.get(p.tronconId ?? '');
       const extTroncon = troncon as
-        | Readonly<{ readonly nomSentier?: string; readonly nomZone?: string }>
-        | undefined;
+        Readonly<{ readonly nomSentier?: string; readonly nomZone?: string }> | undefined;
       const fraicheur = fraicheurPassage(p);
       return Object.freeze({
         identifiant: p.tronconId,
@@ -84,14 +81,14 @@ function construirePassagesTrajet(
 }
 
 function enrichirTroncons(
-  troncons: readonly TrajetCalcul["troncons"][number][],
+  troncons: readonly TrajetCalcul['troncons'][number][],
   tempsParcours: Readonly<ResultatTempsParcours> | null,
   passages: readonly PassageMeteoEvalue[],
 ) {
   const tempsParIdx = tempsParcours?.tempsParTroncon ?? [];
   return Object.freeze(
     troncons.map((t, index) => {
-      const ext = t as TrajetCalcul["troncons"][number] & {
+      const ext = t as TrajetCalcul['troncons'][number] & {
         readonly dureeHeures?: number;
         readonly zone?: string;
         readonly nomZone?: string;
@@ -102,20 +99,15 @@ function enrichirTroncons(
       const tp = tempsParIdx[index];
       const tempsMin = tp?.tempsMinutes;
       const dureeHeures =
-        typeof tempsMin === "number" && Number.isFinite(tempsMin)
-          ? tempsMin / 60
-          : ext.dureeHeures;
+        typeof tempsMin === 'number' && Number.isFinite(tempsMin) ? tempsMin / 60 : ext.dureeHeures;
       const passage = passages.find((p) => p.tronconId === t.identifiant);
       return Object.freeze({
         ...t,
         dureeHeures: ext.dureeHeures ?? dureeHeures,
         zone: ext.zone ?? t.zoneId ?? passage?.zoneId ?? undefined,
         nomZone: ext.nomZone,
-        temperaturePrevueC:
-          ext.temperaturePrevueC ?? passage?.temperatureC ?? null,
-        etatFraicheur:
-          ext.etatFraicheur ??
-          (passage ? fraicheurPassage(passage) : "indisponible"),
+        temperaturePrevueC: ext.temperaturePrevueC ?? passage?.temperatureC ?? null,
+        etatFraicheur: ext.etatFraicheur ?? (passage ? fraicheurPassage(passage) : 'indisponible'),
       });
     }),
   );
@@ -126,9 +118,9 @@ function appliquerSeuilVestePluie(
   parametres: Readonly<ParametresCalcul>,
 ): Readonly<TablesReglesCalcul> {
   const seuilBrut = (parametres as Readonly<Record<string, unknown>>)[
-    "equipement.veste_pluie.seuil_pluie_mmh"
+    'equipement.veste_pluie.seuil_pluie_mmh'
   ];
-  if (typeof seuilBrut !== "number" || !Number.isFinite(seuilBrut)) {
+  if (typeof seuilBrut !== 'number' || !Number.isFinite(seuilBrut)) {
     return tablesRegles;
   }
   const equipement = tablesRegles.equipement as
@@ -141,13 +133,11 @@ function appliquerSeuilVestePluie(
   if (!equipement || !lignesBrutes || !Array.isArray(lignesBrutes)) {
     return tablesRegles;
   }
-  const lignesTypees: readonly Readonly<Record<string, unknown>>[] =
-    lignesBrutes;
+  const lignesTypees: readonly Readonly<Record<string, unknown>>[] = lignesBrutes;
   const lignes = lignesTypees.map((ligne) => {
-    const donnee =
-      typeof ligne.donnee === "string" ? ligne.donnee.toLowerCase() : "";
-    return donnee === "pluie" || donnee === "pluiemmh"
-      ? Object.freeze({ ...ligne, operateur: ">", seuil: seuilBrut })
+    const donnee = typeof ligne.donnee === 'string' ? ligne.donnee.toLowerCase() : '';
+    return donnee === 'pluie' || donnee === 'pluiemmh'
+      ? Object.freeze({ ...ligne, operateur: '>', seuil: seuilBrut })
       : ligne;
   });
   return Object.freeze({
@@ -166,10 +156,7 @@ function appliquerSeuilVestePluie(
 export function enrichirTrajetEvaluation(
   entree: Readonly<EntreeEnrichissementEvaluation>,
 ): SortieEnrichissementEvaluation {
-  const tablesRegles = appliquerSeuilVestePluie(
-    entree.tablesRegles,
-    entree.parametres,
-  );
+  const tablesRegles = appliquerSeuilVestePluie(entree.tablesRegles, entree.parametres);
   if (!entree.trajet) {
     return { trajet: undefined, tablesRegles };
   }
@@ -183,11 +170,7 @@ export function enrichirTrajetEvaluation(
     passagesExistants && passagesExistants.length > 0
       ? passagesExistants
       : construirePassagesTrajet(tronconsExistants, entree.passages);
-  const troncons = enrichirTroncons(
-    tronconsExistants,
-    entree.tempsParcours,
-    entree.passages,
-  );
+  const troncons = enrichirTroncons(tronconsExistants, entree.tempsParcours, entree.passages);
   return {
     trajet: Object.freeze({
       ...entree.trajet,
@@ -198,19 +181,17 @@ export function enrichirTrajetEvaluation(
   };
 }
 
-function indexerNomsTroncons(
-  troncons: readonly Readonly<Record<string, unknown>>[],
-): {
+function indexerNomsTroncons(troncons: readonly Readonly<Record<string, unknown>>[]): {
   readonly nomsZones: ReadonlyMap<string, string>;
   readonly nomsSentiers: ReadonlyMap<string, string>;
 } {
   const nomsZones = new Map<string, string>();
   const nomsSentiers = new Map<string, string>();
   for (const t of troncons) {
-    if (typeof t.zoneId === "string" && typeof t.nomZone === "string") {
+    if (typeof t.zoneId === 'string' && typeof t.nomZone === 'string') {
       nomsZones.set(t.zoneId, t.nomZone);
     }
-    if (typeof t.sentierId === "string" && typeof t.nomSentier === "string") {
+    if (typeof t.sentierId === 'string' && typeof t.nomSentier === 'string') {
       nomsSentiers.set(t.sentierId, t.nomSentier);
     }
   }
@@ -235,10 +216,10 @@ export function enrichirNomsVerdict(
   const enrichir = (liste: readonly Record<string, unknown>[]) =>
     liste.map((c) => ({
       ...c,
-      ...(typeof c.zone === "string" && nomsZones.has(c.zone)
+      ...(typeof c.zone === 'string' && nomsZones.has(c.zone)
         ? { nomZone: nomsZones.get(c.zone) }
         : {}),
-      ...(typeof c.sentier === "string" && nomsSentiers.has(c.sentier)
+      ...(typeof c.sentier === 'string' && nomsSentiers.has(c.sentier)
         ? { nomSentier: nomsSentiers.get(c.sentier) }
         : {}),
     }));
@@ -246,8 +227,7 @@ export function enrichirNomsVerdict(
   const nonEval = enrichir(verdict.criteresNonEvaluables ?? []);
   return Object.freeze({
     ...verdict,
-    criteres: criteres as unknown as ResultatVerdict["criteres"],
-    criteresNonEvaluables:
-      nonEval as unknown as ResultatVerdict["criteresNonEvaluables"],
+    criteres: criteres as unknown as ResultatVerdict['criteres'],
+    criteresNonEvaluables: nonEval as unknown as ResultatVerdict['criteresNonEvaluables'],
   });
 }

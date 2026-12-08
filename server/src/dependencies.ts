@@ -10,53 +10,50 @@
  *
  * @packageDocumentation
  */
-import { PARAMETRES_ARGON2ID, TAILLE_JETON_OCTETS } from "./config/index.js";
-import { creerHorlogeSysteme } from "./libs/clock/system-clock.lib.js";
+import { PARAMETRES_ARGON2ID, TAILLE_JETON_OCTETS } from './config/index.js';
+import { creerHorlogeSysteme } from './libs/clock/system-clock.lib.js';
 import {
   creerHacheurMotDePasse,
   type HacheurMotDePasseComplet,
-} from "./libs/crypto/argon2-hasher.lib.js";
-import { creerAccesBdd } from "./libs/db/pg-pool.lib.js";
-import {
-  creerMagasinSessions,
-  type MagasinSessions,
-} from "./libs/db/session-store.lib.js";
-import { creerLecteurEnvironnement } from "./libs/env/env-reader.lib.js";
-import { creerLecteurFichiersDonnees } from "./libs/fs/data-file-reader.lib.js";
-import { creerEcrivainRapports } from "./libs/fs/report-writer.lib.js";
-import { creerEcrivainXmlGpx } from "./libs/gpx/gpx-xml-writer.lib.js";
-import { creerValidateurXsdGpx } from "./libs/gpx/gpx-xsd-validator.lib.js";
-import { creerClientIaLocale } from "./libs/ai/local-ai-client.lib.js";
-import { creerJournaliseurStructure } from "./libs/logging/structured-logger.lib.js";
-import { creerTransportSmtp } from "./libs/mail/smtp-mailer.lib.js";
-import { creerPlanificateurIntervalle } from "./libs/scheduler/interval-scheduler.lib.js";
-import { creerHttpJson } from "./libs/sources/http-json.lib.js";
-import { creerMeteoFranceVigilanceProvider } from "./libs/sources/meteo-france-vigilance.provider.js";
-import { creerOpenMeteoForecastProvider } from "./libs/sources/open-meteo-forecast.provider.js";
-import { creerOpenMeteoMarineProvider } from "./libs/sources/open-meteo-marine.provider.js";
-import { creerServiceRegistreSources } from "./services/meteo/source-registry.service.js";
-import { creerServiceCollecteMeteo } from "./services/meteo/weather-collection.service.js";
-import { creerServicePurgeHistoriquePluies } from "./services/meteo/rain-history-purge.service.js";
-import type { AppConfig } from "./types/app-config.types.js";
-import type { Horloge } from "./types/clock.types.js";
-import type { AccesBdd } from "./types/database.types.js";
-import type { ClientIaLocale } from "./types/explanation-ai.types.js";
-import type { LecteurDonneesDemarrage } from "./types/file-store.types.js";
-import type { EcrivainXmlGpx } from "./types/gpx-tools.types.js";
-import type { Journaliseur } from "./types/logger.types.js";
-import type { TransportCourriel } from "./types/mailer.types.js";
-import type { Planificateur } from "./types/scheduler.types.js";
-import type { SourceExterne } from "./types/weather-source.types.js";
-import { creerApplication, type DependancesApplication } from "./app.js";
+} from './libs/crypto/argon2-hasher.lib.js';
+import { creerAccesBdd } from './libs/db/pg-pool.lib.js';
+import { creerMagasinSessions, type MagasinSessions } from './libs/db/session-store.lib.js';
+import { creerLecteurEnvironnement } from './libs/env/env-reader.lib.js';
+import { creerLecteurFichiersDonnees } from './libs/fs/data-file-reader.lib.js';
+import { creerEcrivainRapports } from './libs/fs/report-writer.lib.js';
+import { creerEcrivainXmlGpx } from './libs/gpx/gpx-xml-writer.lib.js';
+import { creerValidateurXsdGpx } from './libs/gpx/gpx-xsd-validator.lib.js';
+import { creerClientIaLocale } from './libs/ai/local-ai-client.lib.js';
+import { creerJournaliseurStructure } from './libs/logging/structured-logger.lib.js';
+import { creerTransportSmtp } from './libs/mail/smtp-mailer.lib.js';
+import { creerPlanificateurIntervalle } from './libs/scheduler/interval-scheduler.lib.js';
+import { creerHttpJson } from './libs/sources/http-json.lib.js';
+import { creerMeteoFranceVigilanceProvider } from './libs/sources/meteo-france-vigilance.provider.js';
+import { creerOpenMeteoForecastProvider } from './libs/sources/open-meteo-forecast.provider.js';
+import { creerOpenMeteoMarineProvider } from './libs/sources/open-meteo-marine.provider.js';
+import { creerServiceRegistreSources } from './services/meteo/source-registry.service.js';
+import { creerServiceCollecteMeteo } from './services/meteo/weather-collection.service.js';
+import { creerServicePurgeHistoriquePluies } from './services/meteo/rain-history-purge.service.js';
+import type { AppConfig } from './types/app-config.types.js';
+import type { Horloge } from './types/clock.types.js';
+import type { AccesBdd } from './types/database.types.js';
+import type { ClientIaLocale } from './types/explanation-ai.types.js';
+import type { LecteurDonneesDemarrage } from './types/file-store.types.js';
+import type { EcrivainXmlGpx } from './types/gpx-tools.types.js';
+import type { Journaliseur } from './types/logger.types.js';
+import type { TransportCourriel } from './types/mailer.types.js';
+import type { Planificateur } from './types/scheduler.types.js';
+import type { SourceExterne } from './types/weather-source.types.js';
+import { creerApplication, type DependancesApplication } from './app.js';
 
-const URL_OPEN_METEO_FORECAST = "https://api.open-meteo.com";
-const URL_OPEN_METEO_MARINE = "https://marine-api.open-meteo.com";
-const URL_METEO_FRANCE_VIGILANCE = "https://public-api.meteofrance.fr";
+const URL_OPEN_METEO_FORECAST = 'https://api.open-meteo.com';
+const URL_OPEN_METEO_MARINE = 'https://marine-api.open-meteo.com';
+const URL_METEO_FRANCE_VIGILANCE = 'https://public-api.meteofrance.fr';
 const DELAI_HTTP_SOURCES_MS = 10_000;
 const INTERVALLE_COLLECTE_METEO_MS = 15 * 60 * 1000;
 const INTERVALLE_PURGE_PLUIES_MS = 6 * 60 * 60 * 1000;
-const TACHE_COLLECTE_METEO = "collecte-meteo";
-const TACHE_PURGE_PLUIES = "purge-pluies";
+const TACHE_COLLECTE_METEO = 'collecte-meteo';
+const TACHE_PURGE_PLUIES = 'purge-pluies';
 
 /** Dépendances complètes de production, incluant le cycle de vie serveur. */
 export interface DependancesProduction extends DependancesApplication {
@@ -104,10 +101,8 @@ export function creerLecteurDonneesDemarrage(): LecteurDonneesDemarrage {
   const ecrivainRapports = creerEcrivainRapports();
   return Object.freeze({
     lireEnvironnementBrut: () => lecteurEnv.lireEnvironnementBrut(),
-    lireFichierTexte: (chemin: string) =>
-      lecteurFichiers.lireFichierTexte(chemin),
-    lireFichierJson: (chemin: string) =>
-      lecteurFichiers.lireFichierJson(chemin),
+    lireFichierTexte: (chemin: string) => lecteurFichiers.lireFichierTexte(chemin),
+    lireFichierJson: (chemin: string) => lecteurFichiers.lireFichierJson(chemin),
     ecrireRapport: (
       chemin: string,
       contenu: Parameters<typeof ecrivainRapports.ecrireRapport>[1],
@@ -204,7 +199,7 @@ export function creerDependancesProduction(
 }
 
 function programmerTachesPeriodiques(
-  dependances: OptionsDemarrageServeur["dependances"],
+  dependances: OptionsDemarrageServeur['dependances'],
   planificateur: Planificateur,
   shouldExecuterAuDemarrage: boolean,
 ): void {
@@ -241,14 +236,12 @@ function programmerTachesPeriodiques(
 }
 
 function formaterAdresseServeur(
-  adresseBrute:
-    { readonly address: string; readonly port: number } | string | null,
+  adresseBrute: { readonly address: string; readonly port: number } | string | null,
   hote: string,
   port: number,
 ): string {
-  if (adresseBrute !== null && typeof adresseBrute === "object") {
-    const adr =
-      adresseBrute.address === "::" ? "127.0.0.1" : adresseBrute.address;
+  if (adresseBrute !== null && typeof adresseBrute === 'object') {
+    const adr = adresseBrute.address === '::' ? '127.0.0.1' : adresseBrute.address;
     return `http://${adr}:${String(adresseBrute.port)}`;
   }
   return `http://${hote}:${String(port)}`;
@@ -261,18 +254,15 @@ function formaterAdresseServeur(
  * @param options - Dépendances, port et hôte d'écoute.
  * @returns L'adresse d'écoute et la promesse résolue après arrêt complet.
  */
-export async function demarrerServeur(
-  options: OptionsDemarrageServeur,
-): Promise<ServeurDemarre> {
+export async function demarrerServeur(options: OptionsDemarrageServeur): Promise<ServeurDemarre> {
   const { dependances, port, hote } = options;
   const application = creerApplication(dependances);
-  const planificateur =
-    dependances.planificateur ?? creerPlanificateurIntervalle();
+  const planificateur = dependances.planificateur ?? creerPlanificateurIntervalle();
 
   const serveurHttp = await new Promise<ReturnType<typeof application.listen>>(
     (resolve, reject) => {
       const srv = application.listen(port, hote, () => resolve(srv));
-      srv.once("error", reject);
+      srv.once('error', reject);
     },
   );
 
@@ -293,8 +283,8 @@ export async function demarrerServeur(
       return promesseArret;
     }
     promesseArret = (async () => {
-      process.off("SIGINT", surSignal);
-      process.off("SIGTERM", surSignal);
+      process.off('SIGINT', surSignal);
+      process.off('SIGTERM', surSignal);
 
       await new Promise<void>((resolve) => {
         serveurHttp.close(() => resolve());
@@ -305,7 +295,7 @@ export async function demarrerServeur(
       planificateur.arreterTout();
 
       const magasin = dependances.magasinSessions;
-      if (magasin !== undefined && typeof magasin.close === "function") {
+      if (magasin !== undefined && typeof magasin.close === 'function') {
         await magasin.close();
       }
 
@@ -319,8 +309,8 @@ export async function demarrerServeur(
     void arreter();
   };
 
-  process.on("SIGINT", surSignal);
-  process.on("SIGTERM", surSignal);
+  process.on('SIGINT', surSignal);
+  process.on('SIGTERM', surSignal);
 
   const adresse = formaterAdresseServeur(serveurHttp.address(), hote, port);
 

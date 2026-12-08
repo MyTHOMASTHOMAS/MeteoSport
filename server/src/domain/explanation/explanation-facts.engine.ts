@@ -9,18 +9,14 @@ import {
   VERDICT_A_RISQUE,
   VERDICT_DEFAVORABLE,
   VERDICT_FAVORABLE,
-} from "@meteosport/shared/constants/verdict.constants.js";
-import type {
-  AlertePrioritaireVerdict,
-  CritereVerdict,
-  ResultatVerdict,
-} from "../calc/index.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
+import type { AlertePrioritaireVerdict, CritereVerdict, ResultatVerdict } from '../calc/index.js';
 import type {
   CritereFaits,
   EntreeConstructionFaits,
   FaitsExplication,
   VigilanceFaits,
-} from "./explanation-facts.types.js";
+} from './explanation-facts.types.js';
 
 export type {
   ClePersonnelleInterdite,
@@ -30,7 +26,7 @@ export type {
   FaitsExplication,
   SentierEviteFaits,
   VigilanceFaits,
-} from "./explanation-facts.types.js";
+} from './explanation-facts.types.js';
 
 /**
  * Convertit un code de verdict technique en libellé français d'explication
@@ -40,14 +36,14 @@ export type {
  * @returns Libellé affichable dans le texte type.
  */
 export function libelleVerdictFrancais(code: string): string {
-  if (code === VERDICT_A_RISQUE || code === "à risque") {
-    return "à risque";
+  if (code === VERDICT_A_RISQUE || code === 'à risque') {
+    return 'à risque';
   }
-  if (code === VERDICT_DEFAVORABLE || code === "défavorable") {
-    return "défavorable";
+  if (code === VERDICT_DEFAVORABLE || code === 'défavorable') {
+    return 'défavorable';
   }
-  if (code === VERDICT_FAVORABLE || code === "favorable") {
-    return "favorable";
+  if (code === VERDICT_FAVORABLE || code === 'favorable') {
+    return 'favorable';
   }
   return String(code);
 }
@@ -60,11 +56,9 @@ export function libelleVerdictFrancais(code: string): string {
  * @returns Faits typés prêts pour `rediger` / `controler` / l'IA.
  * @throws {RangeError} Si `entree` n'est pas un objet.
  */
-export function construireFaits(
-  entree: Readonly<EntreeConstructionFaits>,
-): FaitsExplication {
-  if (entree === null || typeof entree !== "object") {
-    throw new RangeError("entree : objet attendu");
+export function construireFaits(entree: Readonly<EntreeConstructionFaits>): FaitsExplication {
+  if (entree === null || typeof entree !== 'object') {
+    throw new RangeError('entree : objet attendu');
   }
   const faits: Record<string, unknown> = {};
   const verdictSrc = entree.verdict;
@@ -85,23 +79,23 @@ function projeterItineraireAuxFaits(
   faits: Record<string, unknown>,
   entree: Readonly<EntreeConstructionFaits>,
 ): void {
-  copierSiDefini(faits, "sentiersEvites", entree.sentiersEvites);
+  copierSiDefini(faits, 'sentiersEvites', entree.sentiersEvites);
   if (entree.conseille !== undefined) {
-    faits["conseille"] = entree.conseille;
-  } else if (typeof entree.motifAbsence === "string") {
+    faits['conseille'] = entree.conseille;
+  } else if (typeof entree.motifAbsence === 'string') {
     // Cas limite 4 : motif d'absence sans trajet ⇒ `conseille: null`.
-    faits["conseille"] = null;
+    faits['conseille'] = null;
   }
-  copierSiChaine(faits, "motifAbsence", entree.motifAbsence);
-  copierSiChaine(faits, "secteurDemande", entree.secteurDemande);
+  copierSiChaine(faits, 'motifAbsence', entree.motifAbsence);
+  copierSiChaine(faits, 'secteurDemande', entree.secteurDemande);
   if (entree.modeSuggestion === true) {
-    faits["modeSuggestion"] = true;
+    faits['modeSuggestion'] = true;
   }
-  copierSiDefini(faits, "fourchetteDemandeeKm", entree.fourchetteDemandeeKm);
-  copierSiNombre(faits, "distanceConseilleeKm", entree.distanceConseilleeKm);
-  copierSiDefini(faits, "fourchetteDemandeeMin", entree.fourchetteDemandeeMin);
-  copierSiNombre(faits, "dureeConseilleeMin", entree.dureeConseilleeMin);
-  copierSiNombre(faits, "eauLitres", entree.eauLitres);
+  copierSiDefini(faits, 'fourchetteDemandeeKm', entree.fourchetteDemandeeKm);
+  copierSiNombre(faits, 'distanceConseilleeKm', entree.distanceConseilleeKm);
+  copierSiDefini(faits, 'fourchetteDemandeeMin', entree.fourchetteDemandeeMin);
+  copierSiNombre(faits, 'dureeConseilleeMin', entree.dureeConseilleeMin);
+  copierSiNombre(faits, 'eauLitres', entree.eauLitres);
 }
 
 /**
@@ -109,11 +103,7 @@ function projeterItineraireAuxFaits(
  * @param cle - Clé cible.
  * @param valeur - Valeur optionnelle.
  */
-function copierSiDefini(
-  faits: Record<string, unknown>,
-  cle: string,
-  valeur: unknown,
-): void {
+function copierSiDefini(faits: Record<string, unknown>, cle: string, valeur: unknown): void {
   if (valeur !== undefined) {
     faits[cle] = valeur;
   }
@@ -129,7 +119,7 @@ function copierSiChaine(
   cle: string,
   valeur: string | undefined,
 ): void {
-  if (typeof valeur === "string") {
+  if (typeof valeur === 'string') {
     faits[cle] = valeur;
   }
 }
@@ -144,7 +134,7 @@ function copierSiNombre(
   cle: string,
   valeur: number | undefined,
 ): void {
-  if (typeof valeur === "number") {
+  if (typeof valeur === 'number') {
     faits[cle] = valeur;
   }
 }
@@ -159,40 +149,32 @@ function appliquerVerdictAuxFaits(
   faits: Record<string, unknown>,
   verdict: Readonly<ResultatVerdict>,
 ): void {
-  const code =
-    verdict.verdict ??
-    verdict.valeur ??
-    verdict.niveau ??
-    verdict.verdictGlobal;
-  if (typeof code === "string") {
-    faits["verdict"] = libelleVerdictFrancais(code);
+  const code = verdict.verdict ?? verdict.valeur ?? verdict.niveau ?? verdict.verdictGlobal;
+  if (typeof code === 'string') {
+    faits['verdict'] = libelleVerdictFrancais(code);
   }
-  const incomplet =
-    verdict.verdictIncomplet === true || verdict.incomplet === true;
+  const incomplet = verdict.verdictIncomplet === true || verdict.incomplet === true;
   if (incomplet) {
-    faits["incomplet"] = true;
+    faits['incomplet'] = true;
   }
   const vigilances = projeterVigilances(verdict);
   if (vigilances.length > 0) {
-    faits["vigilances"] = vigilances;
+    faits['vigilances'] = vigilances;
   }
   const criteres = projeterCriteres(verdict.criteres ?? []);
   if (criteres.length > 0) {
-    faits["criteres"] = criteres;
+    faits['criteres'] = criteres;
   }
   const manquantes = listerDonneesManquantes(verdict);
   if (manquantes.length > 0) {
-    faits["donneesManquantes"] = manquantes;
+    faits['donneesManquantes'] = manquantes;
   }
   const nonPilotes = verdict.sentiersNonCalibres ?? [];
   if (nonPilotes.length > 0) {
-    faits["sentiersNonPilotes"] = nonPilotes;
-    faits["mentionNonCalibre"] = true;
-  } else if (
-    typeof verdict.mentionIndicatif === "string" &&
-    verdict.mentionIndicatif.length > 0
-  ) {
-    faits["mentionNonCalibre"] = true;
+    faits['sentiersNonPilotes'] = nonPilotes;
+    faits['mentionNonCalibre'] = true;
+  } else if (typeof verdict.mentionIndicatif === 'string' && verdict.mentionIndicatif.length > 0) {
+    faits['mentionNonCalibre'] = true;
   }
 }
 
@@ -200,9 +182,7 @@ function appliquerVerdictAuxFaits(
  * @param verdict - Résultat verdict.
  * @returns Vigilances projetées.
  */
-function projeterVigilances(
-  verdict: Readonly<ResultatVerdict>,
-): readonly VigilanceFaits[] {
+function projeterVigilances(verdict: Readonly<ResultatVerdict>): readonly VigilanceFaits[] {
   const sources =
     verdict.alertesPrioritaires ??
     verdict.alertes ??
@@ -221,44 +201,40 @@ function projeterVigilances(
  * @param alerte - Alerte prioritaire.
  * @returns Vigilance ou `null` si incomplète.
  */
-function vigilanceDepuisAlerte(
-  alerte: Readonly<AlertePrioritaireVerdict>,
-): VigilanceFaits | null {
+function vigilanceDepuisAlerte(alerte: Readonly<AlertePrioritaireVerdict>): VigilanceFaits | null {
   const commune = alerte.commune;
   const niveau = alerte.niveau;
-  if (typeof commune !== "string" || typeof niveau !== "string") {
+  if (typeof commune !== 'string' || typeof niveau !== 'string') {
     return null;
   }
   return { commune, niveau };
 }
 
 function premierTexte(a: unknown, b?: unknown): string | undefined {
-  if (typeof a === "string") return a;
-  return typeof b === "string" ? b : undefined;
+  if (typeof a === 'string') return a;
+  return typeof b === 'string' ? b : undefined;
 }
 
 /**
  * @param criteres - Critères du verdict.
  * @returns Critères faits (libellé + localisation).
  */
-function projeterCriteres(
-  criteres: readonly CritereVerdict[],
-): readonly CritereFaits[] {
+function projeterCriteres(criteres: readonly CritereVerdict[]): readonly CritereFaits[] {
   const sorties: CritereFaits[] = [];
   for (const c of criteres) {
     const nom = c.libelle;
-    if (typeof nom !== "string" || nom.length === 0) {
+    if (typeof nom !== 'string' || nom.length === 0) {
       continue;
     }
     const item: Record<string, string> = { nom };
-    copierSiChaine(item, "zone", premierTexte(c["nomZone"], c.zone));
-    copierSiChaine(item, "heure", premierTexte(c.heure, c.heurePassage));
-    copierSiChaine(item, "passage", premierTexte(c.passage, c.sens));
+    copierSiChaine(item, 'zone', premierTexte(c['nomZone'], c.zone));
+    copierSiChaine(item, 'heure', premierTexte(c.heure, c.heurePassage));
+    copierSiChaine(item, 'passage', premierTexte(c.passage, c.sens));
     if (c.valeurObservee !== undefined) {
-      item["valeur"] = String(c.valeurObservee);
+      item['valeur'] = String(c.valeurObservee);
     }
-    copierSiChaine(item, "sentier", premierTexte(c["nomSentier"], c.sentier));
-    copierSiChaine(item, "commune", premierTexte(c.commune));
+    copierSiChaine(item, 'sentier', premierTexte(c['nomSentier'], c.sentier));
+    copierSiChaine(item, 'commune', premierTexte(c.commune));
     sorties.push(item as unknown as CritereFaits);
   }
   return sorties;
@@ -268,22 +244,20 @@ function projeterCriteres(
  * @param verdict - Résultat verdict.
  * @returns Libellés de données manquantes.
  */
-function listerDonneesManquantes(
-  verdict: Readonly<ResultatVerdict>,
-): readonly string[] {
+function listerDonneesManquantes(verdict: Readonly<ResultatVerdict>): readonly string[] {
   const nonEval = verdict.criteresNonEvaluables ?? [];
   const sorties: string[] = [];
   for (const c of nonEval) {
-    if (typeof c.donnee === "string" && c.donnee.length > 0) {
+    if (typeof c.donnee === 'string' && c.donnee.length > 0) {
       sorties.push(c.donnee);
       continue;
     }
-    const nomZone = typeof c["nomZone"] === "string" ? c["nomZone"] : c.zone;
-    if (typeof nomZone === "string") {
+    const nomZone = typeof c['nomZone'] === 'string' ? c['nomZone'] : c.zone;
+    if (typeof nomZone === 'string') {
       sorties.push(`prévision ${nomZone}`);
       continue;
     }
-    if (typeof c.libelle === "string") {
+    if (typeof c.libelle === 'string') {
       sorties.push(c.libelle);
     }
   }

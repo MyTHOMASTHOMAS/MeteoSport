@@ -8,21 +8,18 @@
  *
  * @packageDocumentation
  */
-import { schemaDemandeForcage } from "@meteosport/shared/schemas/admin.schema.js";
-import { schemaUuid } from "@meteosport/shared/schemas/common.schema.js";
-import type {
-  DemandeForcage,
-  Forcage,
-} from "@meteosport/shared/types/admin.types.js";
+import { schemaDemandeForcage } from '@meteosport/shared/schemas/admin.schema.js';
+import { schemaUuid } from '@meteosport/shared/schemas/common.schema.js';
+import type { DemandeForcage, Forcage } from '@meteosport/shared/types/admin.types.js';
 
-import { forcageEnVigueur } from "../../domain/admin/index.js";
-import type { ForcageStocke } from "../../types/admin-repository.types.js";
-import type { DepotReferentiel } from "../../types/referential-repository.types.js";
+import { forcageEnVigueur } from '../../domain/admin/index.js';
+import type { ForcageStocke } from '../../types/admin-repository.types.js';
+import type { DepotReferentiel } from '../../types/referential-repository.types.js';
 import {
   ErreurIntrouvable,
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
-} from "../../utils/app-error.utils.js";
+} from '../../utils/app-error.utils.js';
 
 /**
  * Valide un UUID et lève `ErreurRequeteInvalide` en cas d'échec.
@@ -65,12 +62,12 @@ export function validerDemandeForcage(demande: unknown): DemandeForcage {
  * @throws {ErreurIntrouvable} Si le sentier n'existe pas (`404`).
  */
 export async function verifierSentierExiste(
-  depotReferentiel: Pick<DepotReferentiel, "lireSentier">,
+  depotReferentiel: Pick<DepotReferentiel, 'lireSentier'>,
   sentierId: string,
 ): Promise<void> {
   const sentier = await depotReferentiel.lireSentier(sentierId);
   if (sentier === null) {
-    throw new ErreurIntrouvable("Le sentier demandé est introuvable.");
+    throw new ErreurIntrouvable('Le sentier demandé est introuvable.');
   }
 }
 

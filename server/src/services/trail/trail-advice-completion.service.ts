@@ -10,17 +10,14 @@
 import {
   ETAT_SENTIER_DESACTIVE,
   ETAT_SENTIER_FERME,
-} from "@meteosport/shared/constants/trail.constants.js";
-import type {
-  Itineraire,
-  Trajet,
-} from "@meteosport/shared/types/itinerary.types.js";
-import type { CriteresRecherche } from "@meteosport/shared/types/trail-search.types.js";
+} from '@meteosport/shared/constants/trail.constants.js';
+import type { Itineraire, Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type { CriteresRecherche } from '@meteosport/shared/types/trail-search.types.js';
 
 import {
   creerServiceTrajetConseille,
   type DependancesServiceTrajetConseille,
-} from "./advised-route.service.js";
+} from './advised-route.service.js';
 
 /** Complète un itinéraire de son trajet conseillé (ou du message d'absence). */
 export type CompleteurConseil = (
@@ -38,9 +35,7 @@ export type CompleteurConseil = (
  */
 function emprunteSentierDesactive(trajet: Trajet): boolean {
   return trajet.sentiers.some(
-    (s) =>
-      s.etat.etat === ETAT_SENTIER_FERME ||
-      s.etat.etat === ETAT_SENTIER_DESACTIVE,
+    (s) => s.etat.etat === ETAT_SENTIER_FERME || s.etat.etat === ETAT_SENTIER_DESACTIVE,
   );
 }
 

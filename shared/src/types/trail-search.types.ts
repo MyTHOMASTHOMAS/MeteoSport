@@ -5,7 +5,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaCriteresRecherche,
@@ -14,7 +14,7 @@ import type {
   schemaDemandeTrajetConseille,
   schemaFiltresTrajetConseille,
   schemaPointRecherche,
-} from "../schemas/trail-search.schema.js";
+} from '../schemas/trail-search.schema.js';
 
 /** Point de départ ou d'arrivée normalisé. */
 export type PointRecherche = z.infer<typeof schemaPointRecherche>;
@@ -32,7 +32,7 @@ export type DemandeSuggestionSaisie = z.input<typeof schemaDemandeSuggestion>;
 export type DemandeSuggestion = z.output<typeof schemaDemandeSuggestion>;
 
 /** Critère propre au mode de suggestion (plage de distance ou niveau). */
-export type CritereSuggestion = DemandeSuggestion["critere"];
+export type CritereSuggestion = DemandeSuggestion['critere'];
 
 /** Demande d'ajustement telle que saisie. */
 export type DemandeAjustementSaisie = z.input<typeof schemaDemandeAjustement>;
@@ -41,11 +41,7 @@ export type DemandeAjustementSaisie = z.input<typeof schemaDemandeAjustement>;
 export type DemandeAjustement = z.output<typeof schemaDemandeAjustement>;
 
 /** Filtres du trajet conseillé. */
-export type FiltresTrajetConseille = z.infer<
-  typeof schemaFiltresTrajetConseille
->;
+export type FiltresTrajetConseille = z.infer<typeof schemaFiltresTrajetConseille>;
 
 /** Demande du trajet conseillé normalisée. */
-export type DemandeTrajetConseille = z.output<
-  typeof schemaDemandeTrajetConseille
->;
+export type DemandeTrajetConseille = z.output<typeof schemaDemandeTrajetConseille>;

@@ -4,19 +4,19 @@
  *
  * @packageDocumentation
  */
-import { EMPRISE_REUNION } from "@meteosport/shared/constants/territory.constants.js";
-import type { DemandeComparateur } from "@meteosport/shared/types/comparator.types.js";
-import { jourReunion } from "@meteosport/shared/utils/datetime.utils.js";
-import { type FormEvent, type JSX, useState } from "react";
+import { EMPRISE_REUNION } from '@meteosport/shared/constants/territory.constants.js';
+import type { DemandeComparateur } from '@meteosport/shared/types/comparator.types.js';
+import { jourReunion } from '@meteosport/shared/utils/datetime.utils.js';
+import { type FormEvent, type JSX, useState } from 'react';
 
-import { ComparatorResult } from "../components/features/comp/comparator-result.js";
-import { AlertBanner } from "../components/ui/alert-banner.js";
-import { Button } from "../components/ui/button.js";
-import { Card } from "../components/ui/card.js";
-import { Loader } from "../components/ui/loader.js";
-import { TextField } from "../components/ui/text-field.js";
-import { useComparator } from "../hooks/use-comparator.hook.js";
-import styles from "./pages.module.css";
+import { ComparatorResult } from '../components/features/comp/comparator-result.js';
+import { AlertBanner } from '../components/ui/alert-banner.js';
+import { Button } from '../components/ui/button.js';
+import { Card } from '../components/ui/card.js';
+import { Loader } from '../components/ui/loader.js';
+import { TextField } from '../components/ui/text-field.js';
+import { useComparator } from '../hooks/use-comparator.hook.js';
+import styles from './pages.module.css';
 
 interface ErreursFormulaireComparateur {
   readonly latitude?: string;
@@ -39,29 +39,21 @@ function validerFormulaire(
   readonly demande: DemandeComparateur | null;
 } {
   const erreurs: Record<string, string> = {};
-  const lat = Number(latitudeBrute.replace(",", "."));
-  const lon = Number(longitudeBrute.replace(",", "."));
+  const lat = Number(latitudeBrute.replace(',', '.'));
+  const lon = Number(longitudeBrute.replace(',', '.'));
   const duree = Number(dureeBrute);
 
-  if (
-    !Number.isFinite(lat) ||
-    lat < EMPRISE_REUNION.sud ||
-    lat > EMPRISE_REUNION.nord
-  ) {
-    erreurs.latitude = "Latitude hors de La Réunion.";
+  if (!Number.isFinite(lat) || lat < EMPRISE_REUNION.sud || lat > EMPRISE_REUNION.nord) {
+    erreurs.latitude = 'Latitude hors de La Réunion.';
   }
-  if (
-    !Number.isFinite(lon) ||
-    lon < EMPRISE_REUNION.ouest ||
-    lon > EMPRISE_REUNION.est
-  ) {
-    erreurs.longitude = "Longitude hors de La Réunion.";
+  if (!Number.isFinite(lon) || lon < EMPRISE_REUNION.ouest || lon > EMPRISE_REUNION.est) {
+    erreurs.longitude = 'Longitude hors de La Réunion.';
   }
   if (!Number.isInteger(duree) || duree <= 0 || duree > DUREE_MAX_MINUTES) {
-    erreurs.dureeMinutes = "Durée entière entre 1 et 1440 minutes.";
+    erreurs.dureeMinutes = 'Durée entière entre 1 et 1440 minutes.';
   }
 
-  const heurePropre = heureBrute.trim().replace("h", ":");
+  const heurePropre = heureBrute.trim().replace('h', ':');
   let heureDebut: string | null = null;
   if (heurePropre.length > 0) {
     const match = MOTIF_HEURE.exec(heurePropre);
@@ -97,22 +89,17 @@ function validerFormulaire(
  */
 export function ComparatorPage(): JSX.Element {
   const { resultat, isChargement, erreur, comparer } = useComparator();
-  const [latitude, setLatitude] = useState("-21.1151");
-  const [longitude, setLongitude] = useState("55.5364");
-  const [dureeMinutes, setDureeMinutes] = useState("120");
-  const [heureDebut, setHeureDebut] = useState("");
+  const [latitude, setLatitude] = useState('-21.1151');
+  const [longitude, setLongitude] = useState('55.5364');
+  const [dureeMinutes, setDureeMinutes] = useState('120');
+  const [heureDebut, setHeureDebut] = useState('');
   const [erreurs, setErreurs] = useState<ErreursFormulaireComparateur>({});
 
   const jourCourant = jourReunion(new Date());
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const validation = validerFormulaire(
-      latitude,
-      longitude,
-      dureeMinutes,
-      heureDebut,
-    );
+    const validation = validerFormulaire(latitude, longitude, dureeMinutes, heureDebut);
     setErreurs(validation.erreurs);
     if (!validation.demande) {
       return;
@@ -125,8 +112,7 @@ export function ComparatorPage(): JSX.Element {
       <header className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Comparateur Trail / Pêche</h1>
         <p className={styles.pageSubtitle}>
-          Comparez les conditions du {jourCourant} pour choisir l&apos;activité
-          la plus favorable.
+          Comparez les conditions du {jourCourant} pour choisir l&apos;activité la plus favorable.
         </p>
       </header>
 

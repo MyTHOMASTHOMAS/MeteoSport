@@ -4,11 +4,11 @@
  *
  * @packageDocumentation
  */
-import type { AlerteAffichee } from "@meteosport/shared/types/referential.types.js";
-import type { JSX } from "react";
+import type { AlerteAffichee } from '@meteosport/shared/types/referential.types.js';
+import type { JSX } from 'react';
 
-import { AlertBanner } from "../../ui/alert-banner.js";
-import styles from "./alerts-features.module.css";
+import { AlertBanner } from '../../ui/alert-banner.js';
+import styles from './alerts-features.module.css';
 
 /** Propriétés du composant {@link ActiveAlerts}. */
 export interface ActiveAlertsProps {
@@ -30,18 +30,15 @@ export function ActiveAlerts(props: ActiveAlertsProps): JSX.Element | null {
   }
 
   return (
-    <section aria-label={props.titre ?? "Alertes en cours"}>
+    <section aria-label={props.titre ?? 'Alertes en cours'}>
       <ul className={styles.list}>
         {props.alertes.map((alerte) => (
           <li key={alerte.id}>
-            <AlertBanner
-              tone="warning"
-              title={props.titre ?? "Alerte en cours"}
-            >
+            <AlertBanner tone="warning" title={props.titre ?? 'Alerte en cours'}>
               <p>{alerte.contenu}</p>
               <p className={styles.alertDate}>
                 Début : {alerte.debut}
-                {alerte.expireLe ? ` · Fin prévue : ${alerte.expireLe}` : ""}
+                {alerte.expireLe ? ` · Fin prévue : ${alerte.expireLe}` : ''}
               </p>
             </AlertBanner>
           </li>

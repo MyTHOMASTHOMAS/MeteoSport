@@ -13,16 +13,16 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
 import {
   VERDICT_A_RISQUE,
   VERDICT_DEFAVORABLE,
-} from "@meteosport/shared/constants/verdict.constants.js";
-import { NIVEAUX_VIGILANCE } from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
+import { NIVEAUX_VIGILANCE } from '@meteosport/shared/constants/weather.constants.js';
 
 /** Opérateurs de comparaison admis dans une ligne de règle. */
-export const OPERATEURS_COMPARAISON = [">=", ">", "<=", "<", "=="] as const;
+export const OPERATEURS_COMPARAISON = ['>=', '>', '<=', '<', '=='] as const;
 
 /** Opérateur de comparaison. */
 export type OperateurComparaison = (typeof OPERATEURS_COMPARAISON)[number];
@@ -33,32 +33,28 @@ export type OperateurComparaison = (typeof OPERATEURS_COMPARAISON)[number];
  * propre au critère (`SPEC-REF-05`).
  */
 export const AGREGATIONS_REGLE = [
-  "valeur_a_heure_passage",
-  "cumul_fenetre",
-  "cumul_periode",
+  'valeur_a_heure_passage',
+  'cumul_fenetre',
+  'cumul_periode',
 ] as const;
 
 /** Agrégation d'une ligne de règle. */
 export type AgregationRegle = (typeof AGREGATIONS_REGLE)[number];
 
 /** Résultats possibles d'une ligne de la grille du verdict (`R-19`). */
-export const RESULTATS_LIGNE_VERDICT = [
-  VERDICT_DEFAVORABLE,
-  VERDICT_A_RISQUE,
-] as const;
+export const RESULTATS_LIGNE_VERDICT = [VERDICT_DEFAVORABLE, VERDICT_A_RISQUE] as const;
 
 /** Sévérités d'une ligne de la grille du verdict. */
-export const SEVERITES_LIGNE_VERDICT = ["inconfort", "danger"] as const;
+export const SEVERITES_LIGNE_VERDICT = ['inconfort', 'danger'] as const;
 
 /**
  * Statuts de validation à la recette d'un critère de sécurité (`REQ-023`) :
  * un critère non validé n'est pas activé en service (`SPEC-REF-05` AC-6).
  */
-export const STATUTS_VALIDATION_RECETTE = ["valide", "non_valide"] as const;
+export const STATUTS_VALIDATION_RECETTE = ['valide', 'non_valide'] as const;
 
 /** Statut de validation à la recette. */
-export type StatutValidationRecette =
-  (typeof STATUTS_VALIDATION_RECETTE)[number];
+export type StatutValidationRecette = (typeof STATUTS_VALIDATION_RECETTE)[number];
 
 /** Longueur maximale d'une sensibilité (MPD `critere_securite.sensibilite VARCHAR(100)`). */
 export const LONGUEUR_MAX_SENSIBILITE = 100;
@@ -70,9 +66,7 @@ const LONGUEUR_MAX_ZONE = 50;
 const schemaTexteRenseigne = z.string().trim().min(1);
 
 /** Date calendaire `AAAA-MM-JJ`. */
-const schemaDateCalendaire = z
-  .string()
-  .date("Date invalide : format AAAA-MM-JJ attendu.");
+const schemaDateCalendaire = z.string().date('Date invalide : format AAAA-MM-JJ attendu.');
 
 /** En-tête commun à toute table de règles (`ADR-008` point 5, `R-05`). */
 export const schemaEnTeteTableRegles = z.object({
@@ -195,12 +189,10 @@ function motifsCondition(critere: FormeCritereControle): string[] {
     (champ) => champ !== undefined,
   ).length;
   if (presents > 0 && presents < 3) {
-    motifs.push(
-      "condition incomplète (donnée, opérateur et seuil vont ensemble)",
-    );
+    motifs.push('condition incomplète (donnée, opérateur et seuil vont ensemble)');
   }
-  if (critere.agregation === "cumul_periode" && critere.periode === undefined) {
-    motifs.push("un cumul sur période exige sa période");
+  if (critere.agregation === 'cumul_periode' && critere.periode === undefined) {
+    motifs.push('un cumul sur période exige sa période');
   }
   return motifs;
 }
@@ -215,17 +207,17 @@ function motifsCondition(critere: FormeCritereControle): string[] {
 function motifsZoneEtRecette(critere: FormeCritereControle): string[] {
   const motifs: string[] = [];
   if (critere.zoneDediee === true && critere.zoneId === undefined) {
-    motifs.push("une zone météo dédiée exige son identifiant");
+    motifs.push('une zone météo dédiée exige son identifiant');
   }
   if (critere.zoneDediee === true && critere.zoneDeduiteDuTroncon === true) {
-    motifs.push("zone météo à la fois dédiée et déduite du tronçon");
+    motifs.push('zone météo à la fois dédiée et déduite du tronçon');
   }
-  const statutAttendu = critere.valideALaRecette ? "valide" : "non_valide";
+  const statutAttendu = critere.valideALaRecette ? 'valide' : 'non_valide';
   if (
     critere.statutValidationRecette !== undefined &&
     critere.statutValidationRecette !== statutAttendu
   ) {
-    motifs.push("statut de validation à la recette contradictoire");
+    motifs.push('statut de validation à la recette contradictoire');
   }
   return motifs;
 }

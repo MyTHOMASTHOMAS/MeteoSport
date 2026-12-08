@@ -14,37 +14,33 @@ import type {
   ParametresCalcul,
   ProfilEffectif,
   ProfilSaisi,
-} from "./calculation-context.types.js";
+} from './calculation-context.types.js';
 
 /** Descripteur d'un champ de forme pouvant recevoir un défaut. */
 interface ChampProfilDefaut {
-  readonly id: "age" | "poids" | "taille" | "vma";
+  readonly id: 'age' | 'poids' | 'taille' | 'vma';
   readonly lireSaisi: (profil: Readonly<ProfilSaisi>) => number | null;
-  readonly lireDefaut: (
-    parametres: Readonly<ParametresCalcul>,
-  ) => number | null;
+  readonly lireDefaut: (parametres: Readonly<ParametresCalcul>) => number | null;
 }
 
-const CHAMPS: readonly ChampProfilDefaut[] = Object.freeze<
-  readonly ChampProfilDefaut[]
->([
+const CHAMPS: readonly ChampProfilDefaut[] = Object.freeze<readonly ChampProfilDefaut[]>([
   Object.freeze<ChampProfilDefaut>({
-    id: "age" as const,
+    id: 'age' as const,
     lireSaisi: (p) => nombreOuNull(p.age),
     lireDefaut: (parametres) => nombreOuNull(parametres.ageDefaut),
   }),
   Object.freeze<ChampProfilDefaut>({
-    id: "poids" as const,
+    id: 'poids' as const,
     lireSaisi: (p) => premierNombre(p.poids, p.poidsKg),
     lireDefaut: (parametres) => nombreOuNull(parametres.poidsDefaut),
   }),
   Object.freeze<ChampProfilDefaut>({
-    id: "taille" as const,
+    id: 'taille' as const,
     lireSaisi: (p) => premierNombre(p.taille, p.tailleCm),
     lireDefaut: (parametres) => nombreOuNull(parametres.tailleDefaut),
   }),
   Object.freeze<ChampProfilDefaut>({
-    id: "vma" as const,
+    id: 'vma' as const,
     lireSaisi: (p) => nombreOuNull(p.vma),
     lireDefaut: (parametres) => nombreOuNull(parametres.vmaDefaut),
   }),
@@ -67,7 +63,7 @@ function estAbsent(valeur: number | null | undefined): boolean {
  * @returns Nombre fini ou `null`.
  */
 function nombreOuNull(valeur: unknown): number | null {
-  if (typeof valeur !== "number" || !Number.isFinite(valeur)) {
+  if (typeof valeur !== 'number' || !Number.isFinite(valeur)) {
     return null;
   }
   return valeur;
@@ -96,8 +92,8 @@ function premierNombre(a: unknown, b: unknown): number | null {
  *   non personnalisé du temps / du niveau.
  */
 function messageDefaut(champ: string): string {
-  if (champ === "vma") {
-    return "VMA absente : valeur par défaut appliquée ; calcul non personnalisé";
+  if (champ === 'vma') {
+    return 'VMA absente : valeur par défaut appliquée ; calcul non personnalisé';
   }
   return `${champ} absent : valeur par défaut appliquée`;
 }
@@ -109,22 +105,20 @@ function messageDefaut(champ: string): string {
  * @returns Profil effectif avec `defautsAppliques` et avertissements.
  * @throws {RangeError} Si `entree`, `profil` ou `parametres` est invalide.
  */
-export function appliquerDefautsProfil(
-  entree: Readonly<EntreeDefautsProfil>,
-): ProfilEffectif {
-  if (entree === null || typeof entree !== "object") {
-    throw new RangeError("entree : objet attendu");
+export function appliquerDefautsProfil(entree: Readonly<EntreeDefautsProfil>): ProfilEffectif {
+  if (entree === null || typeof entree !== 'object') {
+    throw new RangeError('entree : objet attendu');
   }
-  if (entree.profil === null || typeof entree.profil !== "object") {
-    throw new RangeError("profil : objet attendu");
+  if (entree.profil === null || typeof entree.profil !== 'object') {
+    throw new RangeError('profil : objet attendu');
   }
-  if (entree.parametres === null || typeof entree.parametres !== "object") {
-    throw new RangeError("parametres : objet attendu");
+  if (entree.parametres === null || typeof entree.parametres !== 'object') {
+    throw new RangeError('parametres : objet attendu');
   }
 
   const defautsAppliques: string[] = [];
   const avertissements: string[] = [];
-  const effectifs: Record<"age" | "poids" | "taille" | "vma", number | null> = {
+  const effectifs: Record<'age' | 'poids' | 'taille' | 'vma', number | null> = {
     age: null,
     poids: null,
     taille: null,
@@ -153,7 +147,7 @@ export function appliquerDefautsProfil(
     taille: effectifs.taille,
     tailleCm: effectifs.taille,
     vma: effectifs.vma,
-    estDefautVma: defautsAppliques.includes("vma"),
+    estDefautVma: defautsAppliques.includes('vma'),
     defautsAppliques: Object.freeze([...defautsAppliques]),
     avertissements: Object.freeze([...avertissements]),
   });

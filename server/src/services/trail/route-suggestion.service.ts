@@ -16,31 +16,24 @@ import {
   MODE_RECHERCHE_DISTANCE,
   TYPE_SORTIE_ALLER_RETOUR,
   type ContrainteBloquante,
-} from "@meteosport/shared/constants/trail.constants.js";
-import type {
-  Contrainte,
-  Itineraire,
-  Trajet,
-} from "@meteosport/shared/types/itinerary.types.js";
-import type { DemandeSuggestion } from "@meteosport/shared/types/trail-search.types.js";
+} from '@meteosport/shared/constants/trail.constants.js';
+import type { Contrainte, Itineraire, Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type { DemandeSuggestion } from '@meteosport/shared/types/trail-search.types.js';
 
-import { suggererTrace } from "../../domain/trail/index.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { DepotReferentiel } from "../../types/referential-repository.types.js";
-import { creerCompleteurConseil } from "./trail-advice-completion.service.js";
+import { suggererTrace } from '../../domain/trail/index.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { DepotReferentiel } from '../../types/referential-repository.types.js';
+import { creerCompleteurConseil } from './trail-advice-completion.service.js';
 import {
   construireCriteresConseilDepuisSuggestion,
   extraireParametresSuggestion,
-} from "./route-suggestion-params.service.js";
-import {
-  chargerGrapheTrail,
-  resoudrePointSurGraphe,
-} from "./trail-graph-adapter.service.js";
+} from './route-suggestion-params.service.js';
+import { chargerGrapheTrail, resoudrePointSurGraphe } from './trail-graph-adapter.service.js';
 import {
   assemblerTrajetComplet,
   normaliserHeureDepartJourMeme,
   type DependancesAssemblageTrajet,
-} from "./trail-itinerary-builder.service.js";
+} from './trail-itinerary-builder.service.js';
 
 /** Options d'exécution d'une suggestion de trace. */
 export interface OptionsSuggestionTrace {
@@ -52,10 +45,7 @@ export interface DependancesServiceSuggestion extends DependancesAssemblageTraje
   readonly horloge: Horloge;
   readonly depotReferentiel: Pick<
     DepotReferentiel,
-    | "listerSentiers"
-    | "listerJonctions"
-    | "listerParcoursPilotes"
-    | "listerPointsEau"
+    'listerSentiers' | 'listerJonctions' | 'listerParcoursPilotes' | 'listerPointsEau'
   >;
   readonly serviceParametres?: {
     readonly lireJeuCourant: () => Promise<Readonly<Record<string, unknown>>>;
@@ -76,43 +66,43 @@ function mapperContrainteSuggestion(code: ContrainteBloquante): Contrainte {
     case CONTRAINTE_DEPART_HORS_REFERENTIEL:
       return {
         code,
-        message: "Le point de départ est hors du référentiel des sentiers.",
+        message: 'Le point de départ est hors du référentiel des sentiers.',
         valeurNecessaire: null,
       };
     case CONTRAINTE_DISTANCE:
       return {
         code,
-        message: "Aucune trace ne correspond à la plage de distance demandée.",
+        message: 'Aucune trace ne correspond à la plage de distance demandée.',
         valeurNecessaire: null,
       };
     case CONTRAINTE_NIVEAU:
       return {
         code,
-        message: "Aucune trace ne correspond au niveau souhaité.",
+        message: 'Aucune trace ne correspond au niveau souhaité.',
         valeurNecessaire: null,
       };
     case CONTRAINTE_DENIVELE_ACCEPTE:
       return {
         code,
-        message: "Aucune trace ne respecte le dénivelé accepté.",
+        message: 'Aucune trace ne respecte le dénivelé accepté.',
         valeurNecessaire: null,
       };
     case CONTRAINTE_DIFFICULTE_MAXIMALE:
       return {
         code,
-        message: "Aucune trace ne respecte la difficulté maximale.",
+        message: 'Aucune trace ne respecte la difficulté maximale.',
         valeurNecessaire: null,
       };
-    case "arrivee_hors_referentiel":
+    case 'arrivee_hors_referentiel':
       return {
         code,
         message: "Le point d'arrivée est hors du référentiel des sentiers.",
         valeurNecessaire: null,
       };
-    case "points_non_relies":
+    case 'points_non_relies':
       return {
         code,
-        message: "Aucun chemin continu ne relie ces points.",
+        message: 'Aucun chemin continu ne relie ces points.',
         valeurNecessaire: null,
       };
   }
@@ -141,20 +131,14 @@ export function creerServiceSuggestionTrace(
       maintenant,
     );
     const ref = await chargerGrapheTrail(deps.depotReferentiel);
-    const dep = resoudrePointSurGraphe(
-      ref.graphe,
-      demande.depart,
-      deps.distanceRattachementMaxM,
-    );
+    const dep = resoudrePointSurGraphe(ref.graphe, demande.depart, deps.distanceRattachementMaxM);
 
     if (dep.horsReferentiel || !dep.noeudId) {
       return {
         jour: heureDepart.jour,
         heureDepart: heureDepart.heureDepartIso,
         trajetChoisi: null,
-        contraintes: [
-          mapperContrainteSuggestion(CONTRAINTE_DEPART_HORS_REFERENTIEL),
-        ],
+        contraintes: [mapperContrainteSuggestion(CONTRAINTE_DEPART_HORS_REFERENTIEL)],
         parcoursProche: null,
         trajetConseille: null,
         messageTrajetConseille: null,
@@ -166,9 +150,7 @@ export function creerServiceSuggestionTrace(
       : undefined;
     const parametres = extraireParametresSuggestion(jeuParams);
     const vma =
-      options?.profil && typeof options.profil["vma"] === "number"
-        ? options.profil["vma"]
-        : null;
+      options?.profil && typeof options.profil['vma'] === 'number' ? options.profil['vma'] : null;
 
     const resultat = suggererTrace({
       graphe: ref.graphe,
@@ -177,17 +159,10 @@ export function creerServiceSuggestionTrace(
       typeSortie: demande.typeSortie,
       allerRetour: demande.typeSortie === TYPE_SORTIE_ALLER_RETOUR,
       distanceMinM:
-        demande.critere.mode === MODE_RECHERCHE_DISTANCE
-          ? demande.critere.distanceMinM
-          : null,
+        demande.critere.mode === MODE_RECHERCHE_DISTANCE ? demande.critere.distanceMinM : null,
       distanceMaxM:
-        demande.critere.mode === MODE_RECHERCHE_DISTANCE
-          ? demande.critere.distanceMaxM
-          : null,
-      niveauSouhaite:
-        demande.critere.mode === "niveau"
-          ? demande.critere.niveauSouhaite
-          : null,
+        demande.critere.mode === MODE_RECHERCHE_DISTANCE ? demande.critere.distanceMaxM : null,
+      niveauSouhaite: demande.critere.mode === 'niveau' ? demande.critere.niveauSouhaite : null,
       deniveleAccepteM: demande.deniveleAccepte,
       difficulteMaximale: demande.difficulteMaximale,
       echelleCotation: deps.echelleCotation,
@@ -230,9 +205,7 @@ export function creerServiceSuggestionTrace(
     }
 
     const defautContrainte =
-      demande.critere.mode === MODE_RECHERCHE_DISTANCE
-        ? CONTRAINTE_DISTANCE
-        : CONTRAINTE_NIVEAU;
+      demande.critere.mode === MODE_RECHERCHE_DISTANCE ? CONTRAINTE_DISTANCE : CONTRAINTE_NIVEAU;
     const contraintes =
       resultat.contraintes.length > 0
         ? resultat.contraintes.map(mapperContrainteSuggestion)

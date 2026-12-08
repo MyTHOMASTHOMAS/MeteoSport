@@ -10,7 +10,7 @@ export interface EvenementInviteInstallation extends Event {
   /** Déclenche la boîte de dialogue native d'installation. */
   prompt(): Promise<void>;
   /** Promesse résolue avec le choix de l'utilisateur. */
-  readonly userChoice: Promise<{ readonly outcome: "accepted" | "dismissed" }>;
+  readonly userChoice: Promise<{ readonly outcome: 'accepted' | 'dismissed' }>;
 }
 
 /** Rappels de notification pour le service d'installation. */
@@ -27,12 +27,12 @@ export interface CallbacksInviteInstallation {
  * @returns `true` si le mode d'affichage est `standalone`.
  */
 export function estModeStandalone(): boolean {
-  if (typeof window === "undefined") {
+  if (typeof window === 'undefined') {
     return false;
   }
   const hasMatchMediaStandalone =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(display-mode: standalone)").matches;
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(display-mode: standalone)').matches;
   const nav = window.navigator as Navigator & { readonly standalone?: boolean };
   return hasMatchMediaStandalone || nav.standalone === true;
 }
@@ -43,7 +43,7 @@ export function estModeStandalone(): boolean {
  * @returns `true` si l'agent utilisateur correspond à iOS / iPadOS.
  */
 export function estNavigateurIos(): boolean {
-  if (typeof navigator === "undefined") {
+  if (typeof navigator === 'undefined') {
     return false;
   }
   return /iPad|iPhone|iPod/iu.test(navigator.userAgent);
@@ -55,16 +55,14 @@ export function estNavigateurIos(): boolean {
  * @param callbacks - Fonctions de rappel déclenchées par le navigateur.
  * @returns Fonction de désabonnement.
  */
-export function observerInviteInstallation(
-  callbacks: CallbacksInviteInstallation,
-): () => void {
-  if (typeof window === "undefined") {
+export function observerInviteInstallation(callbacks: CallbacksInviteInstallation): () => void {
+  if (typeof window === 'undefined') {
     return () => undefined;
   }
 
   const gererBeforeInstallPrompt = (event: Event): void => {
     event.preventDefault();
-    if ("prompt" in event && "userChoice" in event) {
+    if ('prompt' in event && 'userChoice' in event) {
       callbacks.onInviteDisponible(event as EvenementInviteInstallation);
     }
   };
@@ -73,11 +71,11 @@ export function observerInviteInstallation(
     callbacks.onApplicationInstallee();
   };
 
-  window.addEventListener("beforeinstallprompt", gererBeforeInstallPrompt);
-  window.addEventListener("appinstalled", gererAppInstalled);
+  window.addEventListener('beforeinstallprompt', gererBeforeInstallPrompt);
+  window.addEventListener('appinstalled', gererAppInstalled);
 
   return () => {
-    window.removeEventListener("beforeinstallprompt", gererBeforeInstallPrompt);
-    window.removeEventListener("appinstalled", gererAppInstalled);
+    window.removeEventListener('beforeinstallprompt', gererBeforeInstallPrompt);
+    window.removeEventListener('appinstalled', gererAppInstalled);
   };
 }

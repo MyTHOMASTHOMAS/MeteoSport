@@ -10,12 +10,12 @@ import {
   calculerMeteoAuPassage,
   periodeCumulCritere,
   type MeteoPartiePassage,
-} from "../../domain/meteo/index.js";
-import type { PassageTrajet } from "../../domain/trail/index.js";
-import type { CritereSecuriteStocke } from "../../types/referential-repository.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import type { PassageMeteoEvalue } from "../calc/itinerary-assessment.service.js";
-import { grouperPrevisionsParCreneau } from "../meteo/weather-read-format.service.js";
+} from '../../domain/meteo/index.js';
+import type { PassageTrajet } from '../../domain/trail/index.js';
+import type { CritereSecuriteStocke } from '../../types/referential-repository.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import type { PassageMeteoEvalue } from '../calc/itinerary-assessment.service.js';
+import { grouperPrevisionsParCreneau } from '../meteo/weather-read-format.service.js';
 
 const MS_PAR_HEURE = 3_600_000;
 const DEFAUT_AGE_MAX_PREV_CRITERE_H = 6;
@@ -32,7 +32,7 @@ function zonesCriteresDistinctes(
       !critere.zoneId ||
       critere.zoneId === zoneSentier ||
       !cond ||
-      typeof cond !== "object" ||
+      typeof cond !== 'object' ||
       periodeCumulCritere(cond) !== null
     ) {
       continue;
@@ -61,7 +61,7 @@ function convertirPartieEvaluee(
 
 async function remplirMeteoZone(params: {
   readonly zoneId: string;
-  readonly lirePrevisions: NonNullable<DepotMeteo["lirePrevisions"]>;
+  readonly lirePrevisions: NonNullable<DepotMeteo['lirePrevisions']>;
   readonly passagesAvecMeteo: readonly {
     readonly passage: PassageTrajet;
     readonly meteo: PassageMeteoEvalue | undefined;
@@ -124,7 +124,7 @@ export async function chargerMeteoZonesCriteres(params: {
     readonly passage: PassageTrajet;
     readonly meteo: PassageMeteoEvalue | undefined;
   }[];
-  readonly depotMeteo: Partial<Pick<DepotMeteo, "lirePrevisions">>;
+  readonly depotMeteo: Partial<Pick<DepotMeteo, 'lirePrevisions'>>;
   readonly zoneSentier: string | undefined;
   readonly maintenant: Date;
 }): Promise<ReadonlyMap<string, PassageMeteoEvalue>> {
@@ -136,14 +136,14 @@ export async function chargerMeteoZonesCriteres(params: {
   }
   const debuts = params.passagesAvecMeteo
     .map((p) => p.meteo?.heurePassageDebut)
-    .filter((d): d is string => typeof d === "string");
+    .filter((d): d is string => typeof d === 'string');
   if (debuts.length === 0) {
     return res;
   }
   const minMs = Math.min(...debuts.map((d) => Date.parse(d)));
   const maxMs = Math.max(
     ...params.passagesAvecMeteo.map((p) =>
-      Date.parse(p.meteo?.heurePassageFin ?? p.meteo?.heurePassageDebut ?? ""),
+      Date.parse(p.meteo?.heurePassageFin ?? p.meteo?.heurePassageDebut ?? ''),
     ),
   );
   const depuis = new Date(minMs - MS_PAR_HEURE);
@@ -182,7 +182,7 @@ export function resoudreItemMeteoZone(
   readonly meteo: PassageMeteoEvalue | undefined;
 } {
   const debut = item.meteo?.heurePassageDebut;
-  const cle = critere.zoneId && debut ? `${critere.zoneId}::${debut}` : "";
+  const cle = critere.zoneId && debut ? `${critere.zoneId}::${debut}` : '';
   const meteoZone = cle ? meteoZonesDistinctes?.get(cle) : undefined;
   return meteoZone ? { passage: item.passage, meteo: meteoZone } : item;
 }

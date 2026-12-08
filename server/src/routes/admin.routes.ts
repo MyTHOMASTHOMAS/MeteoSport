@@ -10,18 +10,18 @@ import {
   API_ADMIN_ALERTES,
   API_ADMIN_PARAMETRES,
   API_ADMIN_SENTIER_FORCAGE,
-} from "@meteosport/shared/constants/api-paths.constants.js";
-import { NIVEAU_ACCES_ADMINISTRATEUR } from "@meteosport/shared/constants/role.constants.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
+import { NIVEAU_ACCES_ADMINISTRATEUR } from '@meteosport/shared/constants/role.constants.js';
 import {
   schemaDemandeForcage,
   schemaDemandeModificationParametre,
-} from "@meteosport/shared/schemas/admin.schema.js";
+} from '@meteosport/shared/schemas/admin.schema.js';
 
-import type { ControleurAdminAlerte } from "../controllers/admin-alert.controller.js";
-import type { ControleurAdminParametres } from "../controllers/admin-parameter.controller.js";
-import type { ControleurAdminSentier } from "../controllers/admin-trail.controller.js";
-import { creerMiddlewareValidation } from "../middlewares/request-validation.middleware.js";
-import type { DefinitionRoute } from "../types/http.types.js";
+import type { ControleurAdminAlerte } from '../controllers/admin-alert.controller.js';
+import type { ControleurAdminParametres } from '../controllers/admin-parameter.controller.js';
+import type { ControleurAdminSentier } from '../controllers/admin-trail.controller.js';
+import { creerMiddlewareValidation } from '../middlewares/request-validation.middleware.js';
+import type { DefinitionRoute } from '../types/http.types.js';
 
 /** Dépendances injectées pour construire les routes `/api/admin/…`. */
 export interface DependancesRoutesAdmin {
@@ -40,18 +40,12 @@ export interface DependancesRoutesAdmin {
  * @param dependances - Contrôleurs d'administration injectés.
  * @returns Liste figée des définitions de routes d'administration.
  */
-export function creerRoutesAdmin(
-  dependances: DependancesRoutesAdmin,
-): readonly DefinitionRoute[] {
-  const {
-    controleurAdminSentier,
-    controleurAdminAlerte,
-    controleurAdminParametres,
-  } = dependances;
+export function creerRoutesAdmin(dependances: DependancesRoutesAdmin): readonly DefinitionRoute[] {
+  const { controleurAdminSentier, controleurAdminAlerte, controleurAdminParametres } = dependances;
 
   const routes: DefinitionRoute[] = [
     Object.freeze({
-      methode: "PUT",
+      methode: 'PUT',
       chemin: API_ADMIN_SENTIER_FORCAGE,
       niveauAcces: NIVEAU_ACCES_ADMINISTRATEUR,
       description:
@@ -63,17 +57,15 @@ export function creerRoutesAdmin(
       ]),
     }),
     Object.freeze({
-      methode: "DELETE",
+      methode: 'DELETE',
       chemin: API_ADMIN_SENTIER_FORCAGE,
       niveauAcces: NIVEAU_ACCES_ADMINISTRATEUR,
       description: "Lève le forçage en cours de l'état d'un sentier.",
       hasDonneesPersonnelles: false,
-      gestionnaires: Object.freeze([
-        controleurAdminSentier.retirerForcageSentier,
-      ]),
+      gestionnaires: Object.freeze([controleurAdminSentier.retirerForcageSentier]),
     }),
     Object.freeze({
-      methode: "GET",
+      methode: 'GET',
       chemin: API_ADMIN_ALERTES,
       niveauAcces: NIVEAU_ACCES_ADMINISTRATEUR,
       description: "Liste toutes les alertes génériques d'administration.",
@@ -81,28 +73,26 @@ export function creerRoutesAdmin(
       gestionnaires: Object.freeze([controleurAdminAlerte.listerAlertes]),
     }),
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_ADMIN_ALERTES,
       niveauAcces: NIVEAU_ACCES_ADMINISTRATEUR,
-      description:
-        "Crée une alerte rattachée à un ou plusieurs sentiers ou spots de pêche.",
+      description: 'Crée une alerte rattachée à un ou plusieurs sentiers ou spots de pêche.',
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([controleurAdminAlerte.creerAlerte]),
     }),
     Object.freeze({
-      methode: "PUT",
+      methode: 'PUT',
       chemin: API_ADMIN_ALERTE,
       niveauAcces: NIVEAU_ACCES_ADMINISTRATEUR,
-      description:
-        "Modifie les rattachements, la durée ou le contenu d'une alerte.",
+      description: "Modifie les rattachements, la durée ou le contenu d'une alerte.",
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([controleurAdminAlerte.modifierAlerte]),
     }),
     Object.freeze({
-      methode: "DELETE",
+      methode: 'DELETE',
       chemin: API_ADMIN_ALERTE,
       niveauAcces: NIVEAU_ACCES_ADMINISTRATEUR,
-      description: "Retire explicitement une alerte générique.",
+      description: 'Retire explicitement une alerte générique.',
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([controleurAdminAlerte.retirerAlerte]),
     }),
@@ -111,22 +101,18 @@ export function creerRoutesAdmin(
   if (controleurAdminParametres !== undefined) {
     routes.push(
       Object.freeze({
-        methode: "GET",
+        methode: 'GET',
         chemin: API_ADMIN_PARAMETRES,
         niveauAcces: NIVEAU_ACCES_ADMINISTRATEUR,
-        description:
-          "Liste le catalogue des paramètres métier et leur historique.",
+        description: 'Liste le catalogue des paramètres métier et leur historique.',
         hasDonneesPersonnelles: false,
-        gestionnaires: Object.freeze([
-          controleurAdminParametres.listerParametres,
-        ]),
+        gestionnaires: Object.freeze([controleurAdminParametres.listerParametres]),
       }),
       Object.freeze({
-        methode: "PUT",
+        methode: 'PUT',
         chemin: API_ADMIN_PARAMETRES,
         niveauAcces: NIVEAU_ACCES_ADMINISTRATEUR,
-        description:
-          "Modifie un paramètre métier avec motif obligatoire journalisé.",
+        description: 'Modifie un paramètre métier avec motif obligatoire journalisé.',
         hasDonneesPersonnelles: false,
         gestionnaires: Object.freeze([
           creerMiddlewareValidation({

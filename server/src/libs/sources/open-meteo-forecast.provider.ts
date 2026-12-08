@@ -7,23 +7,23 @@
  *
  * @packageDocumentation
  */
-import { NATURE_DATE_RECEPTION } from "@meteosport/shared/constants/weather.constants.js";
-import { z } from "zod";
+import { NATURE_DATE_RECEPTION } from '@meteosport/shared/constants/weather.constants.js';
+import { z } from 'zod';
 
-import type { Horloge } from "../../types/clock.types.js";
+import type { Horloge } from '../../types/clock.types.js';
 import type {
   ReponseSourceDatee,
   SecteurCollecte,
   SourceExterne,
-} from "../../types/weather-source.types.js";
-import { ErreurCollecteSource, type ClientHttpJson } from "./http-json.lib.js";
+} from '../../types/weather-source.types.js';
+import { ErreurCollecteSource, type ClientHttpJson } from './http-json.lib.js';
 
 /** Code MPD de la source. */
-const SOURCE_ID = "open-meteo-forecast";
+const SOURCE_ID = 'open-meteo-forecast';
 
 /** Variables horaires demandées (`ADR-005`). */
 const HOURLY_VARS =
-  "temperature_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,sunshine_duration";
+  'temperature_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,sunshine_duration';
 
 /** Options du fournisseur Forecast. */
 export interface OptionsOpenMeteoForecast {
@@ -42,15 +42,15 @@ export interface CreneauPrevisionOpenMeteo {
   /** Température (°C). */
   readonly temperatureC: number;
   /** Unité de température. */
-  readonly uniteTemperature: "°C";
+  readonly uniteTemperature: '°C';
   /** Précipitations (mm). */
   readonly pluieMm: number;
   /** Unité de précipitations. */
-  readonly unitePluie: "mm";
+  readonly unitePluie: 'mm';
   /** Vent moyen (km/h). */
   readonly ventMoyenKmh: number;
   /** Unité de vent. */
-  readonly uniteVent: "km/h";
+  readonly uniteVent: 'km/h';
   /** Direction du vent (°). */
   readonly directionVentDeg: number;
   /** Rafales (km/h). */
@@ -58,7 +58,7 @@ export interface CreneauPrevisionOpenMeteo {
   /** Ensoleillement (s), `null` si la source l'omet. */
   readonly ensoleillementS: number | null;
   /** Unité d'ensoleillement. */
-  readonly uniteEnsoleillement: "s";
+  readonly uniteEnsoleillement: 's';
 }
 
 /** Données Forecast converties. */
@@ -85,11 +85,11 @@ const schemaHourlyForecast = z
   .superRefine((hourly, ctx) => {
     const n = hourly.time.length;
     const champs: readonly (keyof typeof hourly)[] = [
-      "temperature_2m",
-      "precipitation",
-      "wind_speed_10m",
-      "wind_direction_10m",
-      "wind_gusts_10m",
+      'temperature_2m',
+      'precipitation',
+      'wind_speed_10m',
+      'wind_direction_10m',
+      'wind_gusts_10m',
     ];
     for (const champ of champs) {
       const serie = hourly[champ];
@@ -100,13 +100,10 @@ const schemaHourlyForecast = z
         });
       }
     }
-    if (
-      hourly.sunshine_duration !== undefined &&
-      hourly.sunshine_duration.length !== n
-    ) {
+    if (hourly.sunshine_duration !== undefined && hourly.sunshine_duration.length !== n) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "série sunshine_duration incohérente",
+        message: 'série sunshine_duration incohérente',
       });
     }
   });
@@ -123,7 +120,7 @@ const schemaReponseForecast = z.object({
  * @returns URL sans slash final.
  */
 function normaliserBaseUrl(baseUrl: string): string {
-  return baseUrl.replace(/\/+$/u, "");
+  return baseUrl.replace(/\/+$/u, '');
 }
 
 /**
@@ -147,9 +144,9 @@ function localVersUtcIso(timeLocal: string, utcOffsetSeconds: number): string {
   const ancre = Date.parse(ancreTexte);
   if (Number.isNaN(ancre)) {
     throw new ErreurCollecteSource({
-      code: "reponse_illisible",
+      code: 'reponse_illisible',
       sourceId: SOURCE_ID,
-      message: "Horodatage de prévision illisible.",
+      message: 'Horodatage de prévision illisible.',
     });
   }
   return new Date(ancre - utcOffsetSeconds * 1_000).toISOString();
@@ -167,9 +164,9 @@ function urlForecast(baseUrl: string, secteur: SecteurCollecte): string {
     latitude: String(secteur.latitude),
     longitude: String(secteur.longitude),
     hourly: HOURLY_VARS,
-    forecast_days: "3",
-    timezone: "Indian/Reunion",
-    wind_speed_unit: "kmh",
+    forecast_days: '3',
+    timezone: 'Indian/Reunion',
+    wind_speed_unit: 'kmh',
   });
   return `${baseUrl}/v1/forecast?${params.toString()}`;
 }
@@ -193,15 +190,15 @@ function convertirCreneaux(
       Object.freeze({
         creneauUtc: localVersUtcIso(timeLocal, offset),
         temperatureC: hourly.temperature_2m[i]!,
-        uniteTemperature: "°C",
+        uniteTemperature: '°C',
         pluieMm: hourly.precipitation[i]!,
-        unitePluie: "mm",
+        unitePluie: 'mm',
         ventMoyenKmh: hourly.wind_speed_10m[i]!,
-        uniteVent: "km/h",
+        uniteVent: 'km/h',
         directionVentDeg: hourly.wind_direction_10m[i]!,
         rafalesKmh: hourly.wind_gusts_10m[i]!,
         ensoleillementS: soleil === undefined ? null : soleil,
-        uniteEnsoleillement: "s",
+        uniteEnsoleillement: 's',
       }),
     );
   }
@@ -225,18 +222,15 @@ function convertirReponse(
   const parse = schemaReponseForecast.safeParse(brut);
   if (!parse.success) {
     throw new ErreurCollecteSource({
-      code: "reponse_illisible",
+      code: 'reponse_illisible',
       sourceId: SOURCE_ID,
-      message: "Réponse Open-Meteo Forecast illisible.",
+      message: 'Réponse Open-Meteo Forecast illisible.',
     });
   }
   const donnees: DonneesOpenMeteoForecast = Object.freeze({
     element: secteur.nom,
     zoneId: secteur.id,
-    creneaux: convertirCreneaux(
-      parse.data.hourly,
-      parse.data.utc_offset_seconds,
-    ),
+    creneaux: convertirCreneaux(parse.data.hourly, parse.data.utc_offset_seconds),
   });
   return Object.freeze({
     dateMiseAJour: dateReception,
@@ -259,16 +253,13 @@ export function creerOpenMeteoForecastProvider(
 
   return Object.freeze({
     id: SOURCE_ID,
-    typeDonnee: "previsions",
+    typeDonnee: 'previsions',
     collecter: async (
       secteur: SecteurCollecte,
     ): Promise<ReponseSourceDatee<DonneesOpenMeteoForecast>> => {
-      const brut = await options.httpJson.getJson(
-        urlForecast(baseUrl, secteur),
-        {
-          sourceId: SOURCE_ID,
-        },
-      );
+      const brut = await options.httpJson.getJson(urlForecast(baseUrl, secteur), {
+        sourceId: SOURCE_ID,
+      });
       const dateReception = options.horloge.maintenant().toISOString();
       return convertirReponse(brut, secteur, dateReception);
     },

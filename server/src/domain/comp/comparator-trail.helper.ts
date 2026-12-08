@@ -9,19 +9,19 @@
  * @packageDocumentation
  */
 
-import type { CriterePeche } from "@meteosport/shared/constants/fishing.constants.js";
-import { ACTIVITE_TRAIL } from "@meteosport/shared/constants/sport.constants.js";
+import type { CriterePeche } from '@meteosport/shared/constants/fishing.constants.js';
+import { ACTIVITE_TRAIL } from '@meteosport/shared/constants/sport.constants.js';
 import {
   VERDICT_A_RISQUE,
   VERDICT_DEFAVORABLE,
   VERDICT_FAVORABLE,
   type NiveauVerdict,
-} from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
 import type {
   CandidatSentierComparateur,
   EntreeComparateur,
   EvaluationActiviteComparateur,
-} from "./comparator.types.js";
+} from './comparator.types.js';
 
 /** Pénalité par critère défavorable dans le score de repli (0..100). */
 const PENALITE_CRITERE = 25;
@@ -51,12 +51,8 @@ export interface CandidatScore {
  * @param valeurs - Valeurs.
  * @returns Valeur de type `readonly string[]`.
  */
-export function trierTextesUniques(
-  valeurs: readonly string[],
-): readonly string[] {
-  return Object.freeze(
-    Array.from(new Set(valeurs)).sort((a, b) => a.localeCompare(b)),
-  );
+export function trierTextesUniques(valeurs: readonly string[]): readonly string[] {
+  return Object.freeze(Array.from(new Set(valeurs)).sort((a, b) => a.localeCompare(b)));
 }
 
 /**
@@ -65,12 +61,8 @@ export function trierTextesUniques(
  * @param valeurs - Valeurs.
  * @returns Valeur de type `readonly CriterePeche[]`.
  */
-export function trierCriteresUniques(
-  valeurs: readonly CriterePeche[],
-): readonly CriterePeche[] {
-  return Object.freeze(
-    Array.from(new Set(valeurs)).sort((a, b) => a.localeCompare(b)),
-  );
+export function trierCriteresUniques(valeurs: readonly CriterePeche[]): readonly CriterePeche[] {
+  return Object.freeze(Array.from(new Set(valeurs)).sort((a, b) => a.localeCompare(b)));
 }
 
 /**
@@ -84,10 +76,10 @@ export function resoudreDistanceKm(
   distanceKm: number | undefined,
   metres: number | undefined,
 ): number {
-  if (typeof distanceKm === "number" && Number.isFinite(distanceKm)) {
+  if (typeof distanceKm === 'number' && Number.isFinite(distanceKm)) {
     return Math.max(0, distanceKm);
   }
-  if (typeof metres === "number" && Number.isFinite(metres)) {
+  if (typeof metres === 'number' && Number.isFinite(metres)) {
     return Math.max(0, metres / 1000);
   }
   return 0;
@@ -106,14 +98,13 @@ export function calculerScoreCandidat(
   verdict: NiveauVerdict,
   nbDefavorables: number | undefined,
 ): number {
-  if (typeof scoreExplicite === "number" && Number.isFinite(scoreExplicite)) {
+  if (typeof scoreExplicite === 'number' && Number.isFinite(scoreExplicite)) {
     return Math.max(0, Math.min(SCORE_MAX, scoreExplicite));
   }
   if (verdict === VERDICT_A_RISQUE) {
     return 0;
   }
-  const nb =
-    typeof nbDefavorables === "number" ? Math.max(0, nbDefavorables) : 0;
+  const nb = typeof nbDefavorables === 'number' ? Math.max(0, nbDefavorables) : 0;
   return Math.max(0, SCORE_MAX - PENALITE_CRITERE * nb);
 }
 
@@ -151,19 +142,16 @@ function estSentierDefavorableEtabli(c: CandidatScore): boolean {
  * @returns Valeur de type `string`.
  */
 export function resoudreJourComparateur(entree: EntreeComparateur): string {
-  if (
-    typeof entree.jour === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(entree.jour)
-  ) {
+  if (typeof entree.jour === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entree.jour)) {
     return entree.jour;
   }
   if (entree.now instanceof Date && Number.isFinite(entree.now.getTime())) {
     return entree.now.toISOString().slice(0, 10);
   }
-  if (typeof entree.now === "string" && /^\d{4}-\d{2}-\d{2}/.test(entree.now)) {
+  if (typeof entree.now === 'string' && /^\d{4}-\d{2}-\d{2}/.test(entree.now)) {
     return entree.now.slice(0, 10);
   }
-  return "1970-01-01";
+  return '1970-01-01';
 }
 
 /**
@@ -184,7 +172,7 @@ export function resoudreCreneauComparateur(
     });
   }
   const duree =
-    typeof entree.dureeMinutes === "number" && entree.dureeMinutes > 0
+    typeof entree.dureeMinutes === 'number' && entree.dureeMinutes > 0
       ? entree.dureeMinutes
       : DUREE_DEFAUT_MINUTES;
   const debutIso = `${jour}T09:00:00.000+04:00`;
@@ -204,7 +192,7 @@ export function resoudreCreneauComparateur(
  * @returns Valeur de type `EvaluationActiviteComparateur`.
  */
 export function creerEvaluationNonEvaluable(args: {
-  readonly activite: "trail" | "peche";
+  readonly activite: 'trail' | 'peche';
   readonly motif: string;
   readonly criteresRetires?: readonly CriterePeche[];
   readonly criteresNonEvaluables?: readonly string[];
@@ -242,11 +230,7 @@ export function evaluerActiviteTrail(
         id: s.id,
         nom: s.nom ?? s.id,
         distanceKm: resoudreDistanceKm(s.distanceKm, s.longueurM),
-        score: calculerScoreCandidat(
-          s.score,
-          verdict,
-          s.nbCriteresDefavorables,
-        ),
+        score: calculerScoreCandidat(s.score, verdict, s.nbCriteresDefavorables),
         verdict,
         incomplet: s.incomplet === true,
         critereDefavorableEtabli: s.critereDefavorableEtabli === true,
@@ -260,7 +244,7 @@ export function evaluerActiviteTrail(
   if (!meilleur) {
     return creerEvaluationNonEvaluable({
       activite: ACTIVITE_TRAIL,
-      motif: "Évaluation trail impossible : aucune source exploitable.",
+      motif: 'Évaluation trail impossible : aucune source exploitable.',
     });
   }
 
@@ -269,9 +253,7 @@ export function evaluerActiviteTrail(
     (c) => c.verdict === VERDICT_DEFAVORABLE || c.verdict === VERDICT_A_RISQUE,
   );
   const defavorableEtabli = evaluables.every(estSentierDefavorableEtabli);
-  const incomplet = evaluables.some(
-    (c) => c.incomplet || c.criteresNonEvaluables.length > 0,
-  );
+  const incomplet = evaluables.some((c) => c.incomplet || c.criteresNonEvaluables.length > 0);
   const criteresNonEvaluables = trierTextesUniques(
     evaluables.flatMap((c) => c.criteresNonEvaluables),
   );
@@ -287,7 +269,7 @@ export function evaluerActiviteTrail(
 
   const justification = [
     `Score trail ${meilleur.score}/100 sur ${evaluables.length} sentier(s) pilote(s) proche(s).`,
-    ...(incomplet ? ["Verdict trail incomplet sur certains critères."] : []),
+    ...(incomplet ? ['Verdict trail incomplet sur certains critères.'] : []),
   ];
 
   return Object.freeze({

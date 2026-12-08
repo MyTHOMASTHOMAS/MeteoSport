@@ -4,10 +4,10 @@
  *
  * @packageDocumentation
  */
-import type { ZodError, ZodType } from "zod";
+import type { ZodError, ZodType } from 'zod';
 
 /** Clé utilisée lorsqu'une erreur de validation ne vise pas un champ précis. */
-export const CLE_ERREUR_GENERALE = "_general" as const;
+export const CLE_ERREUR_GENERALE = '_general' as const;
 
 /** Résultat d'une validation locale de formulaire par schéma Zod. */
 export type ResultatValidationFormulaire<T> =
@@ -23,13 +23,10 @@ export type ResultatValidationFormulaire<T> =
  * @param erreur - Erreur de validation Zod.
  * @returns Dictionnaire figé associant chaque nom de champ à son message.
  */
-export function extraireErreursFormulaire(
-  erreur: ZodError,
-): Readonly<Record<string, string>> {
+export function extraireErreursFormulaire(erreur: ZodError): Readonly<Record<string, string>> {
   const erreurs: Record<string, string> = {};
   for (const issue of erreur.issues) {
-    const cle =
-      issue.path.length > 0 ? issue.path.join(".") : CLE_ERREUR_GENERALE;
+    const cle = issue.path.length > 0 ? issue.path.join('.') : CLE_ERREUR_GENERALE;
     if (erreurs[cle] === undefined) {
       erreurs[cle] = issue.message;
     }

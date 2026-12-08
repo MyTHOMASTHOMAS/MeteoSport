@@ -4,16 +4,16 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
-import { Link, useInRouterContext } from "react-router-dom";
+import type { JSX } from 'react';
+import { Link, useInRouterContext } from 'react-router-dom';
 
 import {
   ROUTE_COMPARATEUR,
   ROUTE_PECHE,
   ROUTE_PROFIL,
   ROUTE_TRAIL_RECHERCHE,
-} from "../constants/routes.constants.js";
-import styles from "./pages.module.css";
+} from '../constants/routes.constants.js';
+import styles from './pages.module.css';
 
 interface EntreeActivite {
   readonly route: string;
@@ -24,21 +24,21 @@ interface EntreeActivite {
 const ACTIVITES_ACCUEIL: readonly EntreeActivite[] = Object.freeze([
   Object.freeze({
     route: ROUTE_TRAIL_RECHERCHE,
-    titre: "Trail",
+    titre: 'Trail',
     description:
       "Planifiez un itinéraire, consultez l'état des sentiers, la météo au passage et exportez en GPX.",
   }),
   Object.freeze({
     route: ROUTE_PECHE,
-    titre: "Pêche",
+    titre: 'Pêche',
     description:
       "Découvrez les spots recommandés selon la houle, les marées, la clarté de l'eau et les alertes.",
   }),
   Object.freeze({
     route: ROUTE_COMPARATEUR,
-    titre: "Comparateur",
+    titre: 'Comparateur',
     description:
-      "Comparez les conditions du jour entre trail et pêche pour choisir la meilleure sortie.",
+      'Comparez les conditions du jour entre trail et pêche pour choisir la meilleure sortie.',
   }),
 ]);
 
@@ -75,17 +75,12 @@ export function HomePage(): JSX.Element {
       <header className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Aujourd&apos;hui</h1>
         <p className={styles.pageSubtitle}>
-          Choisissez votre activité pour consulter les recommandations météo et
-          terrain.
+          Choisissez votre activité pour consulter les recommandations météo et terrain.
         </p>
       </header>
       <div className={styles.cardGrid}>
         {ACTIVITES_ACCUEIL.map((entree) => (
-          <CarteActivite
-            key={entree.route}
-            entree={entree}
-            isDansRouteur={inRouter}
-          />
+          <CarteActivite key={entree.route} entree={entree} isDansRouteur={inRouter} />
         ))}
       </div>
       <div className={styles.actionsRow}>

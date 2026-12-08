@@ -11,20 +11,20 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { ACTIVITES } from "../constants/sport.constants.js";
-import { schemaDateHeureIso } from "./common.schema.js";
+import { ACTIVITES } from '../constants/sport.constants.js';
+import { schemaDateHeureIso } from './common.schema.js';
 
 /** Données de forme physique du profil facultatif. */
-export const schemaChampForme = z.enum(["age", "poids", "taille", "vma"]);
+export const schemaChampForme = z.enum(['age', 'poids', 'taille', 'vma']);
 
 /** Libellés et unités des données de forme, utilisés dans les messages de refus. */
 const LIBELLES_FORME = Object.freeze({
-  age: Object.freeze({ libelle: "L'âge", unite: "ans" }),
-  poids: Object.freeze({ libelle: "Le poids", unite: "kg" }),
-  taille: Object.freeze({ libelle: "La taille", unite: "cm" }),
-  vma: Object.freeze({ libelle: "La VMA", unite: "km/h" }),
+  age: Object.freeze({ libelle: "L'âge", unite: 'ans' }),
+  poids: Object.freeze({ libelle: 'Le poids', unite: 'kg' }),
+  taille: Object.freeze({ libelle: 'La taille', unite: 'cm' }),
+  vma: Object.freeze({ libelle: 'La VMA', unite: 'km/h' }),
 } as const);
 
 /** Plage plausible d'une donnée de forme, bornes incluses (`SPEC-AUTH-06` cas limite 1). */
@@ -34,7 +34,7 @@ export const schemaPlage = z
     haute: z.number().finite().positive(),
   })
   .refine((plage) => plage.basse <= plage.haute, {
-    message: "La borne basse doit être inférieure ou égale à la borne haute.",
+    message: 'La borne basse doit être inférieure ou égale à la borne haute.',
   });
 
 /** Plages plausibles des quatre données de forme (paramètre `REQ-016`). */
@@ -75,9 +75,7 @@ function creerSchemaSaisieForme(
     .min(plage.basse, { message: messagePlage })
     .max(plage.haute, { message: messagePlage });
   const bornee =
-    champ === "age"
-      ? base.int({ message: "Saisissez l'âge en nombre entier d'années." })
-      : base;
+    champ === 'age' ? base.int({ message: "Saisissez l'âge en nombre entier d'années." }) : base;
   return bornee.nullable().optional();
 }
 
@@ -96,16 +94,14 @@ export function creerSchemaMiseAJourProfil(
   const valides = schemaPlagesPlausibles.parse(plages);
   return z
     .object({
-      age: creerSchemaSaisieForme("age", valides.age),
-      poids: creerSchemaSaisieForme("poids", valides.poids),
-      taille: creerSchemaSaisieForme("taille", valides.taille),
-      vma: creerSchemaSaisieForme("vma", valides.vma),
+      age: creerSchemaSaisieForme('age', valides.age),
+      poids: creerSchemaSaisieForme('poids', valides.poids),
+      taille: creerSchemaSaisieForme('taille', valides.taille),
+      vma: creerSchemaSaisieForme('vma', valides.vma),
     })
-    .refine(
-      (demande) =>
-        schemaChampForme.options.some((champ) => demande[champ] !== undefined),
-      { message: "Indiquez au moins une donnée de forme à modifier." },
-    );
+    .refine((demande) => schemaChampForme.options.some((champ) => demande[champ] !== undefined), {
+      message: 'Indiquez au moins une donnée de forme à modifier.',
+    });
 }
 
 /** Message de refus d'un classement des sports incomplet ou invalide (`SPEC-AUTH-01` cas limite 4). */
@@ -116,13 +112,10 @@ const MESSAGE_CLASSEMENT = `Le classement doit ordonner les ${ACTIVITES.length} 
  * Les deux sports sont classés, chacun une seule fois (`SPEC-AUTH-07` AC-2).
  */
 export const schemaClassementSports = z
-  .array(
-    z.enum(ACTIVITES, { errorMap: () => ({ message: MESSAGE_CLASSEMENT }) }),
-    {
-      required_error: MESSAGE_CLASSEMENT,
-      invalid_type_error: MESSAGE_CLASSEMENT,
-    },
-  )
+  .array(z.enum(ACTIVITES, { errorMap: () => ({ message: MESSAGE_CLASSEMENT }) }), {
+    required_error: MESSAGE_CLASSEMENT,
+    invalid_type_error: MESSAGE_CLASSEMENT,
+  })
   .length(ACTIVITES.length, { message: MESSAGE_CLASSEMENT })
   .refine((classement) => new Set(classement).size === classement.length, {
     message: MESSAGE_CLASSEMENT,
@@ -135,7 +128,7 @@ export const schemaDemandeClassement = z.object({
 
 /** Message de refus d'un choix de consentement absent ou invalide. */
 const MESSAGE_CHOIX_CONSENTEMENT =
-  "Indiquez explicitement votre choix de consentement aux données de forme physique.";
+  'Indiquez explicitement votre choix de consentement aux données de forme physique.';
 
 /** Choix explicite du consentement, jamais présumé (`SPEC-AUTH-05` cas limite 1). */
 export const schemaChoixConsentement = z.boolean({
@@ -157,22 +150,16 @@ export const schemaDemandeConsentement = z.object({
 });
 
 /** État courant du consentement : accordé, jamais accordé, ou retiré (`SPEC-AUTH-09`). */
-export const schemaEtatConsentement = z.enum([
-  "accorde",
-  "non_accorde",
-  "retire",
-]);
+export const schemaEtatConsentement = z.enum(['accorde', 'non_accorde', 'retire']);
 
 /** Événement daté de l'historique du consentement (preuve, `SPEC-AUTH-05` cas limite 7). */
 export const schemaEvenementConsentement = z.object({
-  type: z.enum(["accord", "retrait"]),
+  type: z.enum(['accord', 'retrait']),
   date: schemaDateHeureIso,
 });
 
 /** Historique chronologique du consentement. */
-export const schemaHistoriqueConsentement = z.array(
-  schemaEvenementConsentement,
-);
+export const schemaHistoriqueConsentement = z.array(schemaEvenementConsentement);
 
 /** Consentement du compte de la session (`GET /api/moi/consentement`). */
 export const schemaConsentement = z
@@ -181,14 +168,10 @@ export const schemaConsentement = z
     etat: schemaEtatConsentement,
     historique: schemaHistoriqueConsentement,
   })
-  .refine(
-    (consentement) =>
-      consentement.accorde === (consentement.etat === "accorde"),
-    {
-      message: "L'indicateur d'accord doit refléter l'état du consentement.",
-      path: ["accorde"],
-    },
-  );
+  .refine((consentement) => consentement.accorde === (consentement.etat === 'accorde'), {
+    message: "L'indicateur d'accord doit refléter l'état du consentement.",
+    path: ['accorde'],
+  });
 
 /**
  * Profil du compte de la session (`GET /api/moi/profil`) : valeurs saisies,
@@ -203,9 +186,8 @@ export const schemaProfil = schemaValeursForme
   })
   .refine(
     (profil) =>
-      profil.consentementActif ||
-      schemaChampForme.options.every((champ) => profil[champ] === null),
+      profil.consentementActif || schemaChampForme.options.every((champ) => profil[champ] === null),
     {
-      message: "Aucune donnée de forme sans consentement actif (R-13).",
+      message: 'Aucune donnée de forme sans consentement actif (R-13).',
     },
   );

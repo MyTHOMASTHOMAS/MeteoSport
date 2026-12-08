@@ -9,20 +9,17 @@ import {
   type ModeRecherche,
   TYPE_SORTIE_ALLER_SIMPLE,
   type TypeSortie,
-} from "@meteosport/shared/constants/trail.constants.js";
-import type { ReponseItineraire } from "@meteosport/shared/types/itinerary.types.js";
-import {
-  heureReunion,
-  jourReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
-import { type FormEvent, type JSX, useState } from "react";
+} from '@meteosport/shared/constants/trail.constants.js';
+import type { ReponseItineraire } from '@meteosport/shared/types/itinerary.types.js';
+import { heureReunion, jourReunion } from '@meteosport/shared/utils/datetime.utils.js';
+import { type FormEvent, type JSX, useState } from 'react';
 
-import { useRouteSuggestion } from "../../../hooks/use-route-suggestion.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { RadioGroup } from "../../ui/radio-group.js";
-import { SelectField } from "../../ui/select-field.js";
-import { TextField } from "../../ui/text-field.js";
+import { useRouteSuggestion } from '../../../hooks/use-route-suggestion.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { RadioGroup } from '../../ui/radio-group.js';
+import { SelectField } from '../../ui/select-field.js';
+import { TextField } from '../../ui/text-field.js';
 import {
   type ErreursSuggestion,
   LIBELLES_NIVEAUX,
@@ -32,8 +29,8 @@ import {
   OPTIONS_TYPE_SORTIE_SUGGESTION,
   formaterJourSuggestion,
   preparerRequeteSuggestion,
-} from "./route-suggestion-form.helper.js";
-import styles from "./trail-features.module.css";
+} from './route-suggestion-form.helper.js';
+import styles from './trail-features.module.css';
 
 /** Profil minimal lu par le formulaire de suggestion (lecture seule). */
 export interface ProfilSuggestion {
@@ -58,12 +55,11 @@ export interface RouteSuggestionFormProps {
 
 function niveauInitial(props: RouteSuggestionFormProps): string {
   const niveaux = props.niveaux ?? NIVEAUX_DEFAUT;
-  const vmaPresente =
-    props.profil?.vma !== null && props.profil?.vma !== undefined;
+  const vmaPresente = props.profil?.vma !== null && props.profil?.vma !== undefined;
   if (vmaPresente && props.niveauSelonVma) {
     return props.niveauSelonVma;
   }
-  return props.niveauParDefaut ?? niveaux[0] ?? "debutant";
+  return props.niveauParDefaut ?? niveaux[0] ?? 'debutant';
 }
 
 /**
@@ -72,36 +68,25 @@ function niveauInitial(props: RouteSuggestionFormProps): string {
  * @param props Propriétés du formulaire de suggestion.
  * @returns Élément formulaire JSX.
  */
-export function RouteSuggestionForm(
-  props: RouteSuggestionFormProps,
-): JSX.Element {
+export function RouteSuggestionForm(props: RouteSuggestionFormProps): JSX.Element {
   const { suggerer, isChargement, erreur } = useRouteSuggestion();
   const [instantOuverture] = useState<Date>(() => new Date());
   const niveauxDisponibles = props.niveaux ?? NIVEAUX_DEFAUT;
-  const isVmaAbsente =
-    props.profil?.vma === null || props.profil?.vma === undefined;
+  const isVmaAbsente = props.profil?.vma === null || props.profil?.vma === undefined;
 
   const [mode, setMode] = useState<ModeRecherche>(MODE_RECHERCHE_DISTANCE);
-  const [depart, setDepart] = useState("");
-  const [heureDepart, setHeureDepart] = useState(() =>
-    heureReunion(instantOuverture),
-  );
+  const [depart, setDepart] = useState('');
+  const [heureDepart, setHeureDepart] = useState(() => heureReunion(instantOuverture));
   const [heureModifiee, setHeureModifiee] = useState(false);
-  const [typeSortie, setTypeSortie] = useState<TypeSortie>(
-    TYPE_SORTIE_ALLER_SIMPLE,
-  );
-  const [distanceMinKm, setDistanceMinKm] = useState("");
-  const [distanceMaxKm, setDistanceMaxKm] = useState("");
-  const [niveauSouhaite, setNiveauSouhaite] = useState(() =>
-    niveauInitial(props),
-  );
-  const [denivele, setDenivele] = useState("");
-  const [difficulteMaximale, setDifficulteMaximale] = useState("");
+  const [typeSortie, setTypeSortie] = useState<TypeSortie>(TYPE_SORTIE_ALLER_SIMPLE);
+  const [distanceMinKm, setDistanceMinKm] = useState('');
+  const [distanceMaxKm, setDistanceMaxKm] = useState('');
+  const [niveauSouhaite, setNiveauSouhaite] = useState(() => niveauInitial(props));
+  const [denivele, setDenivele] = useState('');
+  const [difficulteMaximale, setDifficulteMaximale] = useState('');
   const [erreurs, setErreurs] = useState<ErreursSuggestion>({});
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const maintenant = new Date();
     const preparation = preparerRequeteSuggestion({
@@ -132,21 +117,12 @@ export function RouteSuggestionForm(
   }
 
   return (
-    <form
-      className={styles.form}
-      noValidate
-      onSubmit={(e) => void handleSubmit(e)}
-    >
+    <form className={styles.form} noValidate onSubmit={(e) => void handleSubmit(e)}>
       <p className={styles.dateInfo}>
-        Date de la sortie (jour même) :{" "}
-        {formaterJourSuggestion(instantOuverture)}
+        Date de la sortie (jour même) : {formaterJourSuggestion(instantOuverture)}
       </p>
 
-      <div
-        role="tablist"
-        aria-label="Mode de suggestion"
-        className={styles.actions}
-      >
+      <div role="tablist" aria-label="Mode de suggestion" className={styles.actions}>
         {OPTIONS_MODE_SUGGESTION.map((option) => (
           <button
             key={option.value}
@@ -203,9 +179,8 @@ export function RouteSuggestionForm(
         <div className={styles.form}>
           {isVmaAbsente ? (
             <AlertBanner tone="warning">
-              VMA absente du profil : valeur par défaut appliquée (VMA par
-              défaut {props.vmaParDefautKmH ?? 10} km/h), niveau modifiable
-              ci-dessous.
+              VMA absente du profil : valeur par défaut appliquée (VMA par défaut{' '}
+              {props.vmaParDefautKmH ?? 10} km/h), niveau modifiable ci-dessous.
             </AlertBanner>
           ) : null}
           <SelectField

@@ -13,22 +13,19 @@ import {
   CONTRAINTE_DIFFICULTE_MAXIMALE,
   CONTRAINTE_POINTS_NON_RELIES,
   type ContrainteBloquante,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
-import { rechercherParcoursProche } from "./blocking-constraints-proche.helper.js";
-import { rattacherPoint } from "./point-snapping.engine.js";
-import {
-  construireTrajetChoisi,
-  rechercherCheminOptimal,
-} from "./constrained-path.engine.js";
+import { rechercherParcoursProche } from './blocking-constraints-proche.helper.js';
+import { rattacherPoint } from './point-snapping.engine.js';
+import { construireTrajetChoisi, rechercherCheminOptimal } from './constrained-path.engine.js';
 import type {
   EntreeTrajetChoisi,
   GrapheSentiers,
   Point3d,
   PointRattache,
   ResultatContraintesBloquantes,
-} from "./trail-graph.types.js";
-import { estSortieAllerRetour } from "./trail-path.helper.js";
+} from './trail-graph.types.js';
+import { estSortieAllerRetour } from './trail-path.helper.js';
 
 /** Point saisi résolu : nœud rattaché (ou `null`) et nœud le plus proche. */
 interface PointSaisiResolu {
@@ -57,8 +54,8 @@ function resoudrePointSaisi(
   const p = point as (Partial<PointRattache> & Partial<Point3d>) | undefined;
   const estBrut =
     p !== undefined &&
-    typeof p.lon === "number" &&
-    typeof p.lat === "number" &&
+    typeof p.lon === 'number' &&
+    typeof p.lat === 'number' &&
     p.horsReferentiel === undefined;
   if (id === undefined && estBrut) {
     const coord = p as Point3d;
@@ -79,10 +76,7 @@ function resoudrePointSaisi(
     };
   }
   const idEffectif = id ?? p?.noeudId ?? null;
-  const hors =
-    p?.horsReferentiel === true ||
-    idEffectif === null ||
-    !graphe.noeuds.has(idEffectif);
+  const hors = p?.horsReferentiel === true || idEffectif === null || !graphe.noeuds.has(idEffectif);
   return { id: idEffectif, horsReferentiel: hors, idPlusProche: idEffectif };
 }
 
@@ -108,7 +102,7 @@ function diagnostiquerContraintesConnectees(
     deniveleAccepteM: null,
     difficulteMaximale: null,
     echelleCotation: entree.echelleCotation,
-    critere: "distance",
+    critere: 'distance',
   });
   if (connexe === null) {
     return {
@@ -128,14 +122,14 @@ function diagnostiquerContraintesConnectees(
     ...base,
     deniveleAccepteM: null,
     difficulteMaximale: entree.difficulteMaximale ?? null,
-    critere: "denivele",
+    critere: 'denivele',
   });
   // Difficulté relâchée, dénivelé saisi conservé.
   const cheminAvecDeniv = rechercherCheminOptimal({
     ...base,
     deniveleAccepteM: entree.deniveleAccepteM ?? null,
     difficulteMaximale: null,
-    critere: "distance",
+    critere: 'distance',
   });
   // Seule(s) la ou les contraintes dont le changement suffit sont indiquées ;
   // si aucune ne suffit seule, les deux le sont.
@@ -163,7 +157,7 @@ function diagnostiquerContraintesConnectees(
     ...base,
     deniveleAccepteM: null,
     difficulteMaximale: null,
-    critere: "denivele",
+    critere: 'denivele',
   });
   return {
     contraintes,
@@ -188,8 +182,7 @@ function resultatHorsReferentiel(
 ): ResultatContraintesBloquantes {
   const contraintes: ContrainteBloquante[] = [];
   if (dep.horsReferentiel) contraintes.push(CONTRAINTE_DEPART_HORS_REFERENTIEL);
-  if (arr.horsReferentiel)
-    contraintes.push(CONTRAINTE_ARRIVEE_HORS_REFERENTIEL);
+  if (arr.horsReferentiel) contraintes.push(CONTRAINTE_ARRIVEE_HORS_REFERENTIEL);
   const cible = arr.idPlusProche;
   const parcoursProche =
     dep.horsReferentiel || dep.id === null || cible === null
@@ -198,10 +191,7 @@ function resultatHorsReferentiel(
           graphe: entree.graphe,
           departId: dep.id,
           arriveeId: cible,
-          allerRetour: estSortieAllerRetour(
-            entree.typeSortie,
-            entree.allerRetour,
-          ),
+          allerRetour: estSortieAllerRetour(entree.typeSortie, entree.allerRetour),
           deniveleAccepteM: entree.deniveleAccepteM ?? null,
           difficulteMaximale: entree.difficulteMaximale ?? null,
           echelleCotation: entree.echelleCotation,
@@ -226,20 +216,9 @@ function resultatHorsReferentiel(
 export function identifierContraintesBloquantes(
   entree: Readonly<EntreeTrajetChoisi>,
 ): ResultatContraintesBloquantes {
-  const dmax = (entree as { distanceMaximaleRattachementM?: number })
-    .distanceMaximaleRattachementM;
-  const dep = resoudrePointSaisi(
-    entree.graphe,
-    entree.departId,
-    entree.depart,
-    dmax,
-  );
-  const arr = resoudrePointSaisi(
-    entree.graphe,
-    entree.arriveeId,
-    entree.arrivee,
-    dmax,
-  );
+  const dmax = (entree as { distanceMaximaleRattachementM?: number }).distanceMaximaleRattachementM;
+  const dep = resoudrePointSaisi(entree.graphe, entree.departId, entree.depart, dmax);
+  const arr = resoudrePointSaisi(entree.graphe, entree.arriveeId, entree.arrivee, dmax);
   if (dep.horsReferentiel || arr.horsReferentiel) {
     return resultatHorsReferentiel(entree, dep, arr);
   }
@@ -264,10 +243,7 @@ export function identifierContraintesBloquantes(
     });
   }
 
-  const allerRetour = estSortieAllerRetour(
-    entree.typeSortie,
-    entree.allerRetour,
-  );
+  const allerRetour = estSortieAllerRetour(entree.typeSortie, entree.allerRetour);
   const diag = diagnostiquerContraintesConnectees(entree, allerRetour);
   const parcoursProche = rechercherParcoursProche({
     graphe: entree.graphe,

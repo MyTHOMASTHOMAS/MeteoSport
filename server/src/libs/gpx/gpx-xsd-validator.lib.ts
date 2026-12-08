@@ -6,14 +6,11 @@
  *
  * @packageDocumentation
  */
-import { readFile } from "node:fs/promises";
+import { readFile } from 'node:fs/promises';
 
-import { validateXML } from "xmllint-wasm";
+import { validateXML } from 'xmllint-wasm';
 
-import type {
-  ResultatValidationXsdGpx,
-  ValidateurXsdGpx,
-} from "../../types/gpx-tools.types.js";
+import type { ResultatValidationXsdGpx, ValidateurXsdGpx } from '../../types/gpx-tools.types.js';
 
 /** Options du validateur XSD GPX. */
 export interface OptionsValidateurXsdGpx {
@@ -45,9 +42,7 @@ function listerErreurs(erreurs: unknown): readonly unknown[] {
  */
 function normaliserEcarts(erreurs: readonly unknown[]): readonly string[] {
   return Object.freeze(
-    erreurs.map((erreur) =>
-      typeof erreur === "string" ? erreur : JSON.stringify(erreur),
-    ),
+    erreurs.map((erreur) => (typeof erreur === 'string' ? erreur : JSON.stringify(erreur))),
   );
 }
 
@@ -58,9 +53,7 @@ function normaliserEcarts(erreurs: readonly unknown[]): readonly string[] {
  * @param options - Chemin du schéma embarqué dans le dépôt.
  * @returns Le validateur figé (`valider` asynchrone).
  */
-export function creerValidateurXsdGpx(
-  options: OptionsValidateurXsdGpx,
-): ValidateurXsdGpx {
+export function creerValidateurXsdGpx(options: OptionsValidateurXsdGpx): ValidateurXsdGpx {
   let schemaCache: string | undefined;
 
   async function chargerSchema(): Promise<string> {
@@ -68,23 +61,19 @@ export function creerValidateurXsdGpx(
       return schemaCache;
     }
     try {
-      schemaCache = await readFile(options.cheminSchema, "utf8");
+      schemaCache = await readFile(options.cheminSchema, 'utf8');
       return schemaCache;
     } catch (cause) {
-      const detail =
-        cause instanceof Error ? cause.message : "lecture impossible";
-      throw new Error(
-        `Schéma XSD GPX illisible : ${options.cheminSchema} (${detail})`,
-        { cause },
-      );
+      const detail = cause instanceof Error ? cause.message : 'lecture impossible';
+      throw new Error(`Schéma XSD GPX illisible : ${options.cheminSchema} (${detail})`, { cause });
     }
   }
 
   const valider = async (xml: string): Promise<ResultatValidationXsdGpx> => {
     const schema = await chargerSchema();
     const brut = await validateXML({
-      xml: [{ fileName: "document.gpx", contents: xml }],
-      schema: [{ fileName: "gpx-1.1.xsd", contents: schema }],
+      xml: [{ fileName: 'document.gpx', contents: xml }],
+      schema: [{ fileName: 'gpx-1.1.xsd', contents: schema }],
     });
     const ecarts = normaliserEcarts(listerErreurs(brut.errors));
     const isConforme = brut.valid === true && ecarts.length === 0;

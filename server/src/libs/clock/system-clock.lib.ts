@@ -6,7 +6,7 @@
  *
  * @packageDocumentation
  */
-import type { Horloge } from "../../types/clock.types.js";
+import type { Horloge } from '../../types/clock.types.js';
 
 /**
  * Crée l'horloge système. Chaque appel de `maintenant` renvoie un nouvel

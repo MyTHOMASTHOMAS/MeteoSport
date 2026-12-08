@@ -4,12 +4,12 @@
  *
  * @packageDocumentation
  */
-import type { PrevisionsZone } from "@meteosport/shared/types/weather.types.js";
-import { useCallback, useEffect, useState } from "react";
+import type { PrevisionsZone } from '@meteosport/shared/types/weather.types.js';
+import { useCallback, useEffect, useState } from 'react';
 
-import { lirePrevisionsZone } from "../api/weather.api.js";
-import type { EchecHttp } from "../types/http.types.js";
-import type { EtatVue } from "../types/view-state.types.js";
+import { lirePrevisionsZone } from '../api/weather.api.js';
+import type { EchecHttp } from '../types/http.types.js';
+import type { EtatVue } from '../types/view-state.types.js';
 
 /** Interface publique retournée par `useZoneForecast`. */
 export interface EtatHookPrevisionsZone {
@@ -26,8 +26,8 @@ export interface EtatHookPrevisionsZone {
  * @returns Message utilisateur.
  */
 function messageEchecPrevisions(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
-    return "Connexion réseau indisponible.";
+  if (echec.type === 'hors_connexion') {
+    return 'Connexion réseau indisponible.';
   }
   return echec.message;
 }
@@ -38,32 +38,30 @@ function messageEchecPrevisions(echec: EchecHttp): string {
  * @param zoneId - Identifiant de la zone météo à consulter.
  * @returns État de vue des prévisions et action de rechargement.
  */
-export function useZoneForecast(
-  zoneId: string | null | undefined,
-): EtatHookPrevisionsZone {
+export function useZoneForecast(zoneId: string | null | undefined): EtatHookPrevisionsZone {
   const [etat, setEtat] = useState<EtatVue<PrevisionsZone>>({
-    statut: "chargement",
+    statut: 'chargement',
   });
 
   const charger = useCallback(
     async (cibleZoneId: string, isActif: () => boolean): Promise<void> => {
-      setEtat({ statut: "chargement" });
+      setEtat({ statut: 'chargement' });
       const resultat = await lirePrevisionsZone(cibleZoneId);
       if (!isActif()) {
         return;
       }
       if (resultat.ok) {
-        setEtat({ statut: "pret", donnees: resultat.donnees });
+        setEtat({ statut: 'pret', donnees: resultat.donnees });
         return;
       }
-      setEtat({ statut: "erreur", message: messageEchecPrevisions(resultat) });
+      setEtat({ statut: 'erreur', message: messageEchecPrevisions(resultat) });
     },
     [],
   );
 
   useEffect(() => {
     if (!zoneId) {
-      setEtat({ statut: "erreur", message: "Zone météo non précisée." });
+      setEtat({ statut: 'erreur', message: 'Zone météo non précisée.' });
       return;
     }
     let isActif = true;
@@ -75,7 +73,7 @@ export function useZoneForecast(
 
   const recharger = useCallback(async (): Promise<void> => {
     if (!zoneId) {
-      setEtat({ statut: "erreur", message: "Zone météo non précisée." });
+      setEtat({ statut: 'erreur', message: 'Zone météo non précisée.' });
       return;
     }
     await charger(zoneId, () => true);

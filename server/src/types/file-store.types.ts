@@ -14,8 +14,7 @@
 export type EnvironnementBrut = Readonly<Record<string, string | undefined>>;
 
 /** Contenu d'un rapport : texte écrit tel quel, autre valeur sérialisée en JSON. */
-export type ContenuRapport =
-  string | Readonly<Record<string, unknown>> | readonly unknown[];
+export type ContenuRapport = string | Readonly<Record<string, unknown>> | readonly unknown[];
 
 /** Lecteur des données de démarrage et écrivain des rapports. */
 export interface LecteurDonneesDemarrage {
@@ -26,8 +25,5 @@ export interface LecteurDonneesDemarrage {
   /** Lit et analyse un fichier JSON ; rejette si absent ou si le JSON est invalide. */
   readonly lireFichierJson: (chemin: string) => Promise<unknown>;
   /** Écrit un rapport (zones absentes, compte rendu d'import), en créant le dossier. */
-  readonly ecrireRapport: (
-    chemin: string,
-    contenu: ContenuRapport,
-  ) => Promise<void>;
+  readonly ecrireRapport: (chemin: string, contenu: ContenuRapport) => Promise<void>;
 }

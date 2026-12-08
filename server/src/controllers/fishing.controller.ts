@@ -5,27 +5,21 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { schemaIdentifiantReferentiel } from "@meteosport/shared/schemas/common.schema.js";
-import { schemaDemandeRecommandation } from "@meteosport/shared/schemas/fishing.schema.js";
+import { schemaIdentifiantReferentiel } from '@meteosport/shared/schemas/common.schema.js';
+import { schemaDemandeRecommandation } from '@meteosport/shared/schemas/fishing.schema.js';
 
-import type { ServiceRecommandationPeche } from "../services/peche/fishing-recommendation.service.js";
-import type { ServicePageSpot } from "../services/peche/spot-page.service.js";
-import {
-  ErreurRequeteInvalide,
-  MESSAGE_REQUETE_INVALIDE,
-} from "../utils/app-error.utils.js";
+import type { ServiceRecommandationPeche } from '../services/peche/fishing-recommendation.service.js';
+import type { ServicePageSpot } from '../services/peche/spot-page.service.js';
+import { ErreurRequeteInvalide, MESSAGE_REQUETE_INVALIDE } from '../utils/app-error.utils.js';
 
 /** Dépendances injectées du contrôleur pêche (`SRV-CTL-007`). */
 export interface DependancesControleurPeche {
   /** Service de recommandation des spots pour le jour même. */
-  readonly serviceRecommandationPeche: Pick<
-    ServiceRecommandationPeche,
-    "recommander"
-  >;
+  readonly serviceRecommandationPeche: Pick<ServiceRecommandationPeche, 'recommander'>;
   /** Service de lecture de la page d'un spot. */
-  readonly servicePageSpot: Pick<ServicePageSpot, "obtenirPageSpot">;
+  readonly servicePageSpot: Pick<ServicePageSpot, 'obtenirPageSpot'>;
 }
 
 /** Gestionnaires Express exposés par le contrôleur pêche. */
@@ -56,27 +50,21 @@ function envelopperAsync(
  * @param dependances - Services de recommandation pêche et de page spot.
  * @returns Les gestionnaires Express du contrôleur pêche.
  */
-export function creerControleurPeche(
-  dependances: DependancesControleurPeche,
-): ControleurPeche {
+export function creerControleurPeche(dependances: DependancesControleurPeche): ControleurPeche {
   const { serviceRecommandationPeche, servicePageSpot } = dependances;
 
   const recommanderSpots = envelopperAsync(async (req, res) => {
     const corps = schemaDemandeRecommandation.safeParse(req.body as unknown);
     if (!corps.success) {
-      throw new ErreurRequeteInvalide(
-        corps.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE,
-      );
+      throw new ErreurRequeteInvalide(corps.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE);
     }
 
-    const recommandation = await serviceRecommandationPeche.recommander(
-      corps.data,
-    );
+    const recommandation = await serviceRecommandationPeche.recommander(corps.data);
     res.status(200).json(recommandation);
   });
 
   const lirePageSpot = envelopperAsync(async (req, res) => {
-    const brut: unknown = Reflect.get(req.params, "id");
+    const brut: unknown = Reflect.get(req.params, 'id');
     const analyse = schemaIdentifiantReferentiel.safeParse(brut);
     if (!analyse.success) {
       throw new ErreurRequeteInvalide("L'identifiant du spot est invalide.");

@@ -4,11 +4,11 @@
  *
  * @packageDocumentation
  */
-import { type JSX, useMemo } from "react";
-import { RouterProvider } from "react-router-dom";
+import { type JSX, useMemo } from 'react';
+import { RouterProvider } from 'react-router-dom';
 
-import { ConnectivityLayout } from "../layouts/connectivity-layout.js";
-import { creerRouteur } from "./router.js";
+import { ConnectivityLayout } from '../layouts/connectivity-layout.js';
+import { creerRouteur } from './router.js';
 
 /** Propriétés optionnelles du composant racine {@link App}. */
 export interface AppProps {
@@ -24,10 +24,7 @@ export interface AppProps {
  * @returns Élément racine de l'application JSX.
  */
 export function App(props: AppProps = {}): JSX.Element {
-  const routeurParDefaut = useMemo(
-    () => props.router ?? creerRouteur(),
-    [props.router],
-  );
+  const routeurParDefaut = useMemo(() => props.router ?? creerRouteur(), [props.router]);
 
   return (
     <ConnectivityLayout>

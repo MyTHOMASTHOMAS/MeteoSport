@@ -5,19 +5,19 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
-import { Link, useInRouterContext, useParams } from "react-router-dom";
+import type { JSX } from 'react';
+import { Link, useInRouterContext, useParams } from 'react-router-dom';
 
-import { ActiveAlerts } from "../components/features/alerts/active-alerts.js";
-import { CoastalRegulationNotice } from "../components/features/alerts/coastal-regulation-notice.js";
-import { SpotForecast } from "../components/features/peche/spot-forecast.js";
-import { AlertBanner } from "../components/ui/alert-banner.js";
-import { Button } from "../components/ui/button.js";
-import { Card } from "../components/ui/card.js";
-import { Loader } from "../components/ui/loader.js";
-import { ROUTE_PECHE } from "../constants/routes.constants.js";
-import { useSpotPage } from "../hooks/use-spot-page.hook.js";
-import styles from "./pages.module.css";
+import { ActiveAlerts } from '../components/features/alerts/active-alerts.js';
+import { CoastalRegulationNotice } from '../components/features/alerts/coastal-regulation-notice.js';
+import { SpotForecast } from '../components/features/peche/spot-forecast.js';
+import { AlertBanner } from '../components/ui/alert-banner.js';
+import { Button } from '../components/ui/button.js';
+import { Card } from '../components/ui/card.js';
+import { Loader } from '../components/ui/loader.js';
+import { ROUTE_PECHE } from '../constants/routes.constants.js';
+import { useSpotPage } from '../hooks/use-spot-page.hook.js';
+import styles from './pages.module.css';
 
 /** Propriétés optionnelles de {@link SpotPage}. */
 export interface SpotPageProps {
@@ -29,11 +29,11 @@ function SpotPageContenu(props: { readonly spotId?: string }): JSX.Element {
   const inRouter = useInRouterContext();
   const { etat, recharger } = useSpotPage(props.spotId);
 
-  if (etat.statut === "chargement") {
+  if (etat.statut === 'chargement') {
     return <Loader label="Chargement de la fiche spot..." />;
   }
 
-  if (etat.statut === "erreur") {
+  if (etat.statut === 'erreur') {
     return (
       <section className={styles.page} aria-label="Erreur fiche spot">
         <AlertBanner tone="danger" title="Impossible de charger le spot">
@@ -55,11 +55,7 @@ function SpotPageContenu(props: { readonly spotId?: string }): JSX.Element {
   const donnees = etat.donnees;
 
   return (
-    <section
-      className={styles.page}
-      aria-label={`Spot ${donnees.nom}`}
-      data-testid="spot-page"
-    >
+    <section className={styles.page} aria-label={`Spot ${donnees.nom}`} data-testid="spot-page">
       <header className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>{donnees.nom}</h1>
         {donnees.commune ? (

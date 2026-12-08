@@ -3,9 +3,9 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
+import type { JSX } from 'react';
 
-import styles from "./stepper.module.css";
+import styles from './stepper.module.css';
 
 /** Étape affichée dans le composant {@link Stepper}. */
 export interface StepperStep {
@@ -28,7 +28,7 @@ export interface StepperProps {
  */
 export function Stepper(props: StepperProps): JSX.Element {
   return (
-    <nav aria-label={props.ariaLabel ?? "Étapes du formulaire"}>
+    <nav aria-label={props.ariaLabel ?? 'Étapes du formulaire'}>
       <ol className={styles.list}>
         {props.steps.map((step, index) => {
           const isCurrent = index === props.currentIndex;
@@ -39,14 +39,10 @@ export function Stepper(props: StepperProps): JSX.Element {
             isCompleted ? styles.completed : undefined,
           ]
             .filter((value): value is string => Boolean(value))
-            .join(" ");
+            .join(' ');
 
           return (
-            <li
-              key={step.id}
-              className={stepClass}
-              aria-current={isCurrent ? "step" : undefined}
-            >
+            <li key={step.id} className={stepClass} aria-current={isCurrent ? 'step' : undefined}>
               <span className={styles.index}>{index + 1}.</span>
               <span>{step.label}</span>
             </li>

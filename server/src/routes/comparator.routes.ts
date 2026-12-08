@@ -5,13 +5,13 @@
  *
  * @packageDocumentation
  */
-import { API_COMPARATEUR } from "@meteosport/shared/constants/api-paths.constants.js";
-import { NIVEAU_ACCES_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
-import { schemaDemandeComparateur } from "@meteosport/shared/schemas/comparator.schema.js";
+import { API_COMPARATEUR } from '@meteosport/shared/constants/api-paths.constants.js';
+import { NIVEAU_ACCES_UTILISATEUR } from '@meteosport/shared/constants/role.constants.js';
+import { schemaDemandeComparateur } from '@meteosport/shared/schemas/comparator.schema.js';
 
-import type { ControleurComparateur } from "../controllers/comparator.controller.js";
-import { creerMiddlewareValidation } from "../middlewares/request-validation.middleware.js";
-import type { DefinitionRoute } from "../types/http.types.js";
+import type { ControleurComparateur } from '../controllers/comparator.controller.js';
+import { creerMiddlewareValidation } from '../middlewares/request-validation.middleware.js';
+import type { DefinitionRoute } from '../types/http.types.js';
 
 /** Dépendances injectées pour construire la route du comparateur. */
 export interface DependancesRoutesComparateur {
@@ -33,10 +33,10 @@ export function creerRoutesComparateur(
 
   return Object.freeze([
     Object.freeze({
-      methode: "POST",
+      methode: 'POST',
       chemin: API_COMPARATEUR,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description: "Comparateur trail / pêche pour le créneau du jour même.",
+      description: 'Comparateur trail / pêche pour le créneau du jour même.',
       hasDonneesPersonnelles: false,
       gestionnaires: Object.freeze([
         creerMiddlewareValidation({ corps: schemaDemandeComparateur }),

@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaContrainte,
@@ -19,7 +19,7 @@ import type {
   schemaTrajet,
   schemaTroncon,
   schemaZoneTraversee,
-} from "../schemas/itinerary.schema.js";
+} from '../schemas/itinerary.schema.js';
 
 /** Géométrie d'un tronçon. */
 export type LigneTroncon = z.infer<typeof schemaLigneTroncon>;

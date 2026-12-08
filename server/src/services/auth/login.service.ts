@@ -8,23 +8,22 @@
  *
  * @packageDocumentation
  */
-import type { RoleCompte } from "@meteosport/shared/constants/role.constants.js";
-import { schemaConnexion } from "@meteosport/shared/schemas/auth.schema.js";
+import type { RoleCompte } from '@meteosport/shared/constants/role.constants.js';
+import { schemaConnexion } from '@meteosport/shared/schemas/auth.schema.js';
 
-import type { Journaliseur } from "../../types/logger.types.js";
+import type { Journaliseur } from '../../types/logger.types.js';
 import {
   ErreurInterdit,
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
-} from "../../utils/app-error.utils.js";
-import type { ServiceVerificationMotDePasse } from "./password-verification.service.js";
+} from '../../utils/app-error.utils.js';
+import type { ServiceVerificationMotDePasse } from './password-verification.service.js';
 
 /**
  * Message neutre unique pour tout refus de connexion (`SPEC-AUTH-02` AC-2,
  * `SPEC-AUTH-04` AC-7, `ADR-004`).
  */
-export const MESSAGE_CONNEXION_REFUSEE =
-  "Identifiant ou mot de passe incorrect.";
+export const MESSAGE_CONNEXION_REFUSEE = 'Identifiant ou mot de passe incorrect.';
 
 /** Compte authentifié renvoyé au contrôleur pour ouvrir la session. */
 export interface CompteConnecte {
@@ -39,10 +38,7 @@ export interface CompteConnecte {
 /** Dépendances injectées du service de connexion. */
 export interface DependancesServiceConnexion {
   /** Point d'entrée unique de vérification du mot de passe. */
-  readonly verificationMotDePasse: Pick<
-    ServiceVerificationMotDePasse,
-    "verifierParEmail"
-  >;
+  readonly verificationMotDePasse: Pick<ServiceVerificationMotDePasse, 'verifierParEmail'>;
   /** Journaliseur structuré optionnel. */
   readonly journaliseur?: Journaliseur;
 }
@@ -74,16 +70,13 @@ export interface ServiceConnexion {
  * @param dependances - Service de vérification et journaliseur injectés.
  * @returns L'instance figée du service.
  */
-export function creerServiceConnexion(
-  dependances: DependancesServiceConnexion,
-): ServiceConnexion {
+export function creerServiceConnexion(dependances: DependancesServiceConnexion): ServiceConnexion {
   const { verificationMotDePasse, journaliseur } = dependances;
 
   const connecter = async (demande: unknown): Promise<CompteConnecte> => {
     const analyse = schemaConnexion.safeParse(demande);
     if (!analyse.success) {
-      const motif =
-        analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
+      const motif = analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
       throw new ErreurRequeteInvalide(motif);
     }
 
@@ -92,12 +85,12 @@ export function creerServiceConnexion(
       analyse.data.motDePasse,
     );
     if (!resultat.ok) {
-      journaliseur?.info("Connexion refusée.");
+      journaliseur?.info('Connexion refusée.');
       throw new ErreurInterdit(MESSAGE_CONNEXION_REFUSEE);
     }
 
     const { compte } = resultat;
-    journaliseur?.info({ compteId: compte.id }, "Connexion réussie.");
+    journaliseur?.info({ compteId: compte.id }, 'Connexion réussie.');
     return Object.freeze({
       id: compte.id,
       identifiant: compte.email,
@@ -107,10 +100,10 @@ export function creerServiceConnexion(
 
   const deconnecter = (compteId?: string): void => {
     if (compteId !== undefined) {
-      journaliseur?.info({ compteId }, "Déconnexion.");
+      journaliseur?.info({ compteId }, 'Déconnexion.');
       return;
     }
-    journaliseur?.info("Déconnexion.");
+    journaliseur?.info('Déconnexion.');
   };
 
   return Object.freeze({ connecter, deconnecter });

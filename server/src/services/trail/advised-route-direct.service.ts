@@ -14,40 +14,34 @@ import {
   TYPE_SORTIE_ALLER_RETOUR,
   TYPE_TRAJET_CONSEILLE,
   type TypeSortie,
-} from "@meteosport/shared/constants/trail.constants.js";
-import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
-import type { CriteresRecherche } from "@meteosport/shared/types/trail-search.types.js";
+} from '@meteosport/shared/constants/trail.constants.js';
+import type { Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type { CriteresRecherche } from '@meteosport/shared/types/trail-search.types.js';
 
 import {
   construireTrajetChoisi,
   type PassageTrajet,
   type TrajetChoisi,
-} from "../../domain/trail/index.js";
-import type { Horloge } from "../../types/clock.types.js";
+} from '../../domain/trail/index.js';
+import type { Horloge } from '../../types/clock.types.js';
 import type {
   DepotReferentiel,
   ParcoursPiloteStocke,
   SentierStocke,
-} from "../../types/referential-repository.types.js";
-import {
-  chargerGrapheTrail,
-  resoudrePointSurGraphe,
-} from "./trail-graph-adapter.service.js";
+} from '../../types/referential-repository.types.js';
+import { chargerGrapheTrail, resoudrePointSurGraphe } from './trail-graph-adapter.service.js';
 import {
   assemblerTrajetComplet,
   type DependancesAssemblageTrajet,
   type HeureDepartNormalisee,
-} from "./trail-itinerary-builder.service.js";
+} from './trail-itinerary-builder.service.js';
 
 /** Dépendances nécessaires pour résoudre un trajet direct de référence. */
 export interface DependancesTrajetDirectConseil extends DependancesAssemblageTrajet {
   readonly horloge: Horloge;
   readonly depotReferentiel: Pick<
     DepotReferentiel,
-    | "listerSentiers"
-    | "listerJonctions"
-    | "listerParcoursPilotes"
-    | "listerPointsEau"
+    'listerSentiers' | 'listerJonctions' | 'listerParcoursPilotes' | 'listerPointsEau'
   >;
   readonly distanceRattachementMaxM?: number;
 }
@@ -71,11 +65,7 @@ export function construirePassagesParcours(
     if (!s) {
       return null;
     }
-    const coords = s.trace.coordinates as readonly (readonly [
-      number,
-      number,
-      number,
-    ])[];
+    const coords = s.trace.coordinates as readonly (readonly [number, number, number])[];
     const geometrie = coords.map(([lon, lat, alt]) => ({ lon, lat, alt }));
     passagesAller.push({
       sentierId: s.id,
@@ -143,16 +133,8 @@ export async function resoudreTrajetDirectSiAbsent(
 ): Promise<Trajet | null> {
   const { criteres } = params;
   const ref = await chargerGrapheTrail(deps.depotReferentiel);
-  const dep = resoudrePointSurGraphe(
-    ref.graphe,
-    criteres.depart,
-    deps.distanceRattachementMaxM,
-  );
-  const arr = resoudrePointSurGraphe(
-    ref.graphe,
-    criteres.arrivee,
-    deps.distanceRattachementMaxM,
-  );
+  const dep = resoudrePointSurGraphe(ref.graphe, criteres.depart, deps.distanceRattachementMaxM);
+  const arr = resoudrePointSurGraphe(ref.graphe, criteres.arrivee, deps.distanceRattachementMaxM);
   if (!dep.noeudId || !arr.noeudId) {
     return null;
   }
@@ -191,8 +173,6 @@ export function trajetNecessiteConseil(trajet: Trajet | null): boolean {
     return true;
   }
   return trajet.sentiers.some(
-    (s) =>
-      s.etat.etat === ETAT_SENTIER_FERME ||
-      s.etat.etat === ETAT_SENTIER_DESACTIVE,
+    (s) => s.etat.etat === ETAT_SENTIER_FERME || s.etat.etat === ETAT_SENTIER_DESACTIVE,
   );
 }

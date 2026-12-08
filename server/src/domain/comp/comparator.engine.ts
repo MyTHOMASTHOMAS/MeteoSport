@@ -15,24 +15,24 @@ import {
   ACTIVITE_PECHE,
   ACTIVITE_TRAIL,
   type Activite,
-} from "@meteosport/shared/constants/sport.constants.js";
+} from '@meteosport/shared/constants/sport.constants.js';
 import {
   evaluerActivitePeche,
   resoudreAlerteComparateur,
   resoudreVigilancesComparateur,
   trierIndisponibilitesComparateur,
-} from "./comparator-peche.helper.js";
+} from './comparator-peche.helper.js';
 import {
   creerEvaluationNonEvaluable,
   evaluerActiviteTrail,
   resoudreCreneauComparateur,
   resoudreJourComparateur,
-} from "./comparator-trail.helper.js";
+} from './comparator-trail.helper.js';
 import type {
   EntreeComparateur,
   EvaluationActiviteComparateur,
   ResultatComparateurDomaine,
-} from "./comparator.types.js";
+} from './comparator.types.js';
 
 /** Seuil d'équivalence par défaut entre scores trail et pêche (`R-12`). */
 const SEUIL_EQUIVALENCE_DEFAUT = 25;
@@ -54,18 +54,16 @@ function resoudreSeuil(
   valeurParam: number | null | undefined,
   defaut: number,
 ): number {
-  if (typeof valeurDirecte === "number" && Number.isFinite(valeurDirecte)) {
+  if (typeof valeurDirecte === 'number' && Number.isFinite(valeurDirecte)) {
     return valeurDirecte;
   }
-  if (typeof valeurParam === "number" && Number.isFinite(valeurParam)) {
+  if (typeof valeurParam === 'number' && Number.isFinite(valeurParam)) {
     return valeurParam;
   }
   return defaut;
 }
 
-function resoudrePremierFavori(
-  favoris: readonly Activite[] | null | undefined,
-): Activite | null {
+function resoudrePremierFavori(favoris: readonly Activite[] | null | undefined): Activite | null {
   if (!favoris || favoris.length === 0) {
     return null;
   }
@@ -84,22 +82,16 @@ function deciderComparaison(args: {
   readonly premierFavori: Activite | null;
   readonly vigilanceActive: boolean;
 }): DecisionComparateur {
-  const { trail, peche, seuilEquivalence, premierFavori, vigilanceActive } =
-    args;
+  const { trail, peche, seuilEquivalence, premierFavori, vigilanceActive } = args;
 
-  if (
-    !trail.evaluable ||
-    !peche.evaluable ||
-    trail.score === null ||
-    peche.score === null
-  ) {
+  if (!trail.evaluable || !peche.evaluable || trail.score === null || peche.score === null) {
     return {
       activiteRecommandee: null,
       aucuneSortieRecommandee: false,
       departageParFavoris: false,
       departageFavoris: null,
       sortieJugeeFavorable: false,
-      message: "Comparaison partielle ou impossible : données insuffisantes.",
+      message: 'Comparaison partielle ou impossible : données insuffisantes.',
     };
   }
 
@@ -110,8 +102,7 @@ function deciderComparaison(args: {
       departageParFavoris: false,
       departageFavoris: null,
       sortieJugeeFavorable: false,
-      message:
-        "Les deux activités sont défavorables : aucune sortie recommandée.",
+      message: 'Les deux activités sont défavorables : aucune sortie recommandée.',
     };
   }
 
@@ -125,7 +116,7 @@ function deciderComparaison(args: {
         departageFavoris: null,
         sortieJugeeFavorable: false,
         message:
-          "Scores équivalents : veuillez renseigner votre classement des sports favoris pour départager.",
+          'Scores équivalents : veuillez renseigner votre classement des sports favoris pour départager.',
       };
     }
     return {
@@ -147,8 +138,7 @@ function deciderComparaison(args: {
       departageParFavoris: false,
       departageFavoris: null,
       sortieJugeeFavorable: false,
-      message:
-        "Vigilance officielle majeure active sur le secteur : prudence requise.",
+      message: 'Vigilance officielle majeure active sur le secteur : prudence requise.',
     };
   }
 
@@ -170,17 +160,13 @@ function deciderComparaison(args: {
  * @param entree - Entree.
  * @returns Valeur de type `ResultatComparateurDomaine`.
  */
-export function comparerActivites(
-  entree: EntreeComparateur,
-): ResultatComparateurDomaine {
+export function comparerActivites(entree: EntreeComparateur): ResultatComparateurDomaine {
   const jour = resoudreJourComparateur(entree);
   const creneau = resoudreCreneauComparateur(entree, jour);
   const vigilances = resoudreVigilancesComparateur(entree, jour);
   const alertePrioritaire = resoudreAlerteComparateur(entree, jour);
   const vigilanceActive = alertePrioritaire !== null;
-  const indisponibilites = trierIndisponibilitesComparateur(
-    entree.indisponibilites,
-  );
+  const indisponibilites = trierIndisponibilitesComparateur(entree.indisponibilites);
 
   const sentiers = entree.sentiers ?? [];
   const spots = entree.spots ?? [];
@@ -188,7 +174,7 @@ export function comparerActivites(
 
   if (sentiers.length === 0 || spots.length === 0) {
     const motif =
-      "Absence de données comparables : aucun sentier du panel pilote ou aucun spot de pêche disponible à proximité.";
+      'Absence de données comparables : aucun sentier du panel pilote ou aucun spot de pêche disponible à proximité.';
     return Object.freeze({
       jour,
       creneau,

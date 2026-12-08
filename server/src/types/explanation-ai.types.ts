@@ -20,7 +20,7 @@ export type ValeurFaitExplication =
 
 /** Clés du profil et du compte interdites dans les faits transmis à l'IA. */
 export type CleDonneePersonnelle =
-  "age" | "poids" | "taille" | "vma" | "email" | "identifiant" | "compteId";
+  'age' | 'poids' | 'taille' | 'vma' | 'email' | 'identifiant' | 'compteId';
 
 /** Faits d'explication transmis à l'IA : aucune donnée personnelle admise. */
 export type FaitsExplicationTransmis = {

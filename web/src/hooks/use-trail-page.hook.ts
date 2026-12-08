@@ -4,16 +4,13 @@
  *
  * @packageDocumentation
  */
-import type { PageSentier } from "@meteosport/shared/types/referential.types.js";
-import { useCallback, useEffect, useState } from "react";
+import type { PageSentier } from '@meteosport/shared/types/referential.types.js';
+import { useCallback, useEffect, useState } from 'react';
 
-import { lirePageSentier } from "../api/trail.api.js";
-import {
-  LABEL_HORS_CONNEXION,
-  LABEL_RECONNECTER,
-} from "../constants/labels.constants.js";
-import type { EchecHttp } from "../types/http.types.js";
-import type { EtatVue } from "../types/view-state.types.js";
+import { lirePageSentier } from '../api/trail.api.js';
+import { LABEL_HORS_CONNEXION, LABEL_RECONNECTER } from '../constants/labels.constants.js';
+import type { EchecHttp } from '../types/http.types.js';
+import type { EtatVue } from '../types/view-state.types.js';
 
 /** Interface publique retournée par `useTrailPage`. */
 export interface EtatHookPageSentier {
@@ -30,7 +27,7 @@ export interface EtatHookPageSentier {
  * @returns Message utilisateur.
  */
 function messageEchecSentier(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
+  if (echec.type === 'hors_connexion') {
     return `${LABEL_HORS_CONNEXION}. ${LABEL_RECONNECTER}`;
   }
   return echec.message;
@@ -42,32 +39,27 @@ function messageEchecSentier(echec: EchecHttp): string {
  * @param sentierId - Identifiant du sentier à afficher.
  * @returns État de vue de la page sentier et action de rechargement.
  */
-export function useTrailPage(
-  sentierId: string | null | undefined,
-): EtatHookPageSentier {
+export function useTrailPage(sentierId: string | null | undefined): EtatHookPageSentier {
   const [etat, setEtat] = useState<EtatVue<PageSentier>>({
-    statut: "chargement",
+    statut: 'chargement',
   });
 
-  const charger = useCallback(
-    async (cibleId: string, isActif: () => boolean): Promise<void> => {
-      setEtat({ statut: "chargement" });
-      const resultat = await lirePageSentier(cibleId);
-      if (!isActif()) {
-        return;
-      }
-      if (resultat.ok) {
-        setEtat({ statut: "pret", donnees: resultat.donnees });
-        return;
-      }
-      setEtat({ statut: "erreur", message: messageEchecSentier(resultat) });
-    },
-    [],
-  );
+  const charger = useCallback(async (cibleId: string, isActif: () => boolean): Promise<void> => {
+    setEtat({ statut: 'chargement' });
+    const resultat = await lirePageSentier(cibleId);
+    if (!isActif()) {
+      return;
+    }
+    if (resultat.ok) {
+      setEtat({ statut: 'pret', donnees: resultat.donnees });
+      return;
+    }
+    setEtat({ statut: 'erreur', message: messageEchecSentier(resultat) });
+  }, []);
 
   useEffect(() => {
     if (!sentierId) {
-      setEtat({ statut: "erreur", message: "Sentier non précisé." });
+      setEtat({ statut: 'erreur', message: 'Sentier non précisé.' });
       return;
     }
     let isActif = true;
@@ -79,7 +71,7 @@ export function useTrailPage(
 
   const recharger = useCallback(async (): Promise<void> => {
     if (!sentierId) {
-      setEtat({ statut: "erreur", message: "Sentier non précisé." });
+      setEtat({ statut: 'erreur', message: 'Sentier non précisé.' });
       return;
     }
     await charger(sentierId, () => true);

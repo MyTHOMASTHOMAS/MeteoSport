@@ -13,7 +13,7 @@ import {
   TENDANCE_MAREE_ETALE,
   TENDANCE_MAREE_MONTANTE,
   type TendanceMaree,
-} from "@meteosport/shared/constants/fishing.constants.js";
+} from '@meteosport/shared/constants/fishing.constants.js';
 
 /** Point horaire de hauteur de marée modélisée. */
 export interface PointHauteurMaree {
@@ -40,7 +40,7 @@ export interface ResultatTendanceMaree {
   /** Tendance estimée (`montante`, `descendante`, `etale`) ou `null`. */
   readonly tendance: TendanceMaree | null;
   /** Nature : `"estimation"` ou `"indisponible"`. */
-  readonly nature: "estimation" | "indisponible";
+  readonly nature: 'estimation' | 'indisponible';
   /** Toujours `true`. */
   readonly estimation: true;
   /** Écart de hauteur mesuré sur la fenêtre (m), ou `null`. */
@@ -65,14 +65,12 @@ function extraireMinutes(heure: string): number | null {
   return null;
 }
 
-function trierHauteurs(
-  hauteurs: readonly PointHauteurMaree[],
-): readonly PointHauteurMaree[] {
+function trierHauteurs(hauteurs: readonly PointHauteurMaree[]): readonly PointHauteurMaree[] {
   const valides = hauteurs.filter(
     (p) =>
-      typeof p.hauteurM === "number" &&
+      typeof p.hauteurM === 'number' &&
       Number.isFinite(p.hauteurM) &&
-      typeof p.heure === "string" &&
+      typeof p.heure === 'string' &&
       p.heure.trim().length > 0,
   );
   return [...valides].sort((a, b) => {
@@ -81,18 +79,18 @@ function trierHauteurs(
     if (ta !== null && tb !== null && ta !== tb) {
       return ta - tb;
     }
-    return a.heure.localeCompare(b.heure, "fr");
+    return a.heure.localeCompare(b.heure, 'fr');
   });
 }
 
 function libelleTendance(tendance: TendanceMaree): string {
   if (tendance === TENDANCE_MAREE_MONTANTE) {
-    return "montante";
+    return 'montante';
   }
   if (tendance === TENDANCE_MAREE_DESCENDANTE) {
-    return "descendante";
+    return 'descendante';
   }
-  return "étale";
+  return 'étale';
 }
 
 /**
@@ -102,9 +100,7 @@ function libelleTendance(tendance: TendanceMaree): string {
  * @param entree - Hauteurs modélisées, heure de référence et seuil d'étale.
  * @returns Tendance estimée ou état indisponible si moins de deux points valides.
  */
-export function evaluerTendanceMaree(
-  entree: Readonly<EntreeTendanceMaree>,
-): ResultatTendanceMaree {
+export function evaluerTendanceMaree(entree: Readonly<EntreeTendanceMaree>): ResultatTendanceMaree {
   const serie = trierHauteurs(entree.hauteurs);
   const premier = serie[0];
   const dernier = serie[serie.length - 1];
@@ -112,11 +108,10 @@ export function evaluerTendanceMaree(
     return Object.freeze({
       disponible: false,
       tendance: null,
-      nature: "indisponible" as const,
+      nature: 'indisponible' as const,
       estimation: true as const,
       deltaM: null,
-      explication:
-        "Tendance de marée indisponible (hauteurs modélisées insuffisantes).",
+      explication: 'Tendance de marée indisponible (hauteurs modélisées insuffisantes).',
     });
   }
   const seuil = entree.seuilEtaleM ?? SEUIL_ETALE_DEFAUT_M;
@@ -130,7 +125,7 @@ export function evaluerTendanceMaree(
   return Object.freeze({
     disponible: true,
     tendance,
-    nature: "estimation" as const,
+    nature: 'estimation' as const,
     estimation: true as const,
     deltaM,
     explication: `Tendance de marée ${libelleTendance(tendance)} (estimation d'après les hauteurs modélisées).`,

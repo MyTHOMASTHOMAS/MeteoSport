@@ -8,22 +8,19 @@
 import {
   API_GPX_TELECHARGEMENT,
   API_GPX_VALIDATION,
-} from "@meteosport/shared/constants/api-paths.constants.js";
-import { schemaIssueValidation } from "@meteosport/shared/schemas/gpx.schema.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
+import { schemaIssueValidation } from '@meteosport/shared/schemas/gpx.schema.js';
 import type {
   DemandeValidationTrace,
   IssueValidation,
-} from "@meteosport/shared/types/gpx.types.js";
-import type { z } from "zod";
+} from '@meteosport/shared/types/gpx.types.js';
+import type { z } from 'zod';
 
-import {
-  requeteJson,
-  telechargerFichier,
-} from "../services/api-client.service.js";
-import type { ResultatFichierHttp, ResultatHttp } from "../types/http.types.js";
+import { requeteJson, telechargerFichier } from '../services/api-client.service.js';
+import type { ResultatFichierHttp, ResultatHttp } from '../types/http.types.js';
 
 /** Nom de fichier par défaut pour le téléchargement GPX. */
-const NOM_FICHIER_GPX_DEFAUT = "trace-meteosport.gpx";
+const NOM_FICHIER_GPX_DEFAUT = 'trace-meteosport.gpx';
 
 /**
  * Valide le tracé en session avant export GPX (`POST /api/gpx/validation`).
@@ -36,7 +33,7 @@ export function validerTraceGpx(
 ): Promise<ResultatHttp<IssueValidation>> {
   return requeteJson({
     chemin: API_GPX_VALIDATION,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaIssueValidation as z.ZodType<IssueValidation>,
   });
@@ -48,16 +45,14 @@ export function validerTraceGpx(
  * @param isConfirmation - `true` si l'utilisateur a confirmé malgré l'écart d'altitude.
  * @returns Fichier `Blob` XML/GPX prêt au téléchargement navigateur.
  */
-export function telechargerFichierGpx(
-  isConfirmation?: boolean,
-): Promise<ResultatFichierHttp> {
+export function telechargerFichierGpx(isConfirmation?: boolean): Promise<ResultatFichierHttp> {
   const chemin =
     isConfirmation === true
       ? `${API_GPX_TELECHARGEMENT}?confirmation=true`
       : API_GPX_TELECHARGEMENT;
   return telechargerFichier({
     chemin,
-    methode: "GET",
+    methode: 'GET',
     nomFichierDefaut: NOM_FICHIER_GPX_DEFAUT,
   });
 }

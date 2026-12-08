@@ -14,7 +14,7 @@ import type {
   ProfilEffectif,
   ProfilSaisi,
   ResultatNiveauUtilisateur,
-} from "./calculation-context.types.js";
+} from './calculation-context.types.js';
 
 /** Palier normalisé pour le rattachement. */
 interface PalierNormalise {
@@ -34,7 +34,7 @@ interface PalierNormalise {
  * @throws {RangeError} Si la borne est absente ou NaN.
  */
 function borne(valeur: unknown, nom: string): number {
-  if (typeof valeur !== "number" || Number.isNaN(valeur)) {
+  if (typeof valeur !== 'number' || Number.isNaN(valeur)) {
     throw new RangeError(`${nom} : nombre attendu`);
   }
   return valeur;
@@ -48,20 +48,18 @@ function borne(valeur: unknown, nom: string): number {
  * @throws {RangeError} Si les bornes ou l'identifiant manquent.
  */
 function normaliserPalier(palier: Readonly<PalierVmaCalcul>): PalierNormalise {
-  if (palier === null || typeof palier !== "object") {
-    throw new RangeError("palier : objet attendu");
+  if (palier === null || typeof palier !== 'object') {
+    throw new RangeError('palier : objet attendu');
   }
-  if (typeof palier.identifiant !== "string" || palier.identifiant === "") {
-    throw new RangeError("palier.identifiant : chaîne non vide attendue");
+  if (typeof palier.identifiant !== 'string' || palier.identifiant === '') {
+    throw new RangeError('palier.identifiant : chaîne non vide attendue');
   }
-  const vmin =
-    palier.vminInclusive !== undefined ? palier.vminInclusive : palier.min;
-  const vmax =
-    palier.vmaxExclusive !== undefined ? palier.vmaxExclusive : palier.max;
+  const vmin = palier.vminInclusive !== undefined ? palier.vminInclusive : palier.min;
+  const vmax = palier.vmaxExclusive !== undefined ? palier.vmaxExclusive : palier.max;
   return Object.freeze({
     identifiant: palier.identifiant,
-    vminInclusive: borne(vmin, "borne basse"),
-    vmaxExclusive: borne(vmax, "borne haute"),
+    vminInclusive: borne(vmin, 'borne basse'),
+    vmaxExclusive: borne(vmax, 'borne haute'),
   });
 }
 
@@ -72,11 +70,9 @@ function normaliserPalier(palier: Readonly<PalierVmaCalcul>): PalierNormalise {
  * @returns Paliers normalisés triés.
  * @throws {RangeError} Si la liste est vide ou un palier est invalide.
  */
-function trierPaliers(
-  paliers: readonly PalierVmaCalcul[],
-): readonly PalierNormalise[] {
+function trierPaliers(paliers: readonly PalierVmaCalcul[]): readonly PalierNormalise[] {
   if (!Array.isArray(paliers) || paliers.length === 0) {
-    throw new RangeError("paliersVma : au moins un palier attendu");
+    throw new RangeError('paliersVma : au moins un palier attendu');
   }
   const normalises = paliers.map(normaliserPalier);
   return Object.freeze(
@@ -96,14 +92,11 @@ function trierPaliers(
  * @param paliers - Paliers triés.
  * @returns Identifiant du palier.
  */
-function rattacherPalier(
-  vma: number,
-  paliers: readonly PalierNormalise[],
-): string {
+function rattacherPalier(vma: number, paliers: readonly PalierNormalise[]): string {
   const premier = paliers[0];
   const dernier = paliers[paliers.length - 1];
   if (premier === undefined || dernier === undefined) {
-    throw new RangeError("paliersVma : au moins un palier attendu");
+    throw new RangeError('paliersVma : au moins un palier attendu');
   }
   if (vma < premier.vminInclusive) {
     return premier.identifiant;
@@ -131,22 +124,18 @@ function resoudreVma(
   vmaDefaut: number | undefined,
 ): { readonly vma: number; readonly estDefautVma: boolean } {
   const vmaProfil =
-    profil !== undefined &&
-    typeof profil.vma === "number" &&
-    Number.isFinite(profil.vma)
+    profil !== undefined && typeof profil.vma === 'number' && Number.isFinite(profil.vma)
       ? profil.vma
       : null;
   if (vmaProfil !== null) {
     const estDefaut =
-      profil !== undefined &&
-      "estDefautVma" in profil &&
-      profil.estDefautVma === true;
+      profil !== undefined && 'estDefautVma' in profil && profil.estDefautVma === true;
     return { vma: vmaProfil, estDefautVma: estDefaut };
   }
-  if (typeof vmaDefaut === "number" && Number.isFinite(vmaDefaut)) {
+  if (typeof vmaDefaut === 'number' && Number.isFinite(vmaDefaut)) {
     return { vma: vmaDefaut, estDefautVma: true };
   }
-  throw new RangeError("vma : valeur ou vmaDefaut attendue");
+  throw new RangeError('vma : valeur ou vmaDefaut attendue');
 }
 
 /**
@@ -161,28 +150,25 @@ function resoudreVma(
 export function calculerNiveauUtilisateur(
   contexte: Readonly<ContexteCalcul>,
 ): ResultatNiveauUtilisateur {
-  if (contexte === null || typeof contexte !== "object") {
-    throw new RangeError("contexte : objet attendu");
+  if (contexte === null || typeof contexte !== 'object') {
+    throw new RangeError('contexte : objet attendu');
   }
   const parametres = contexte.parametres ?? {};
-  const paliersBruts =
-    parametres.paliersVma ?? contexte.tablesRegles?.paliersVma;
+  const paliersBruts = parametres.paliersVma ?? contexte.tablesRegles?.paliersVma;
   if (paliersBruts === undefined) {
-    throw new RangeError("parametres.paliersVma : liste attendue");
+    throw new RangeError('parametres.paliersVma : liste attendue');
   }
   const paliers = trierPaliers(paliersBruts);
   const { vma, estDefautVma } = resoudreVma(
     contexte.profil,
-    typeof parametres.vmaDefaut === "number" ? parametres.vmaDefaut : undefined,
+    typeof parametres.vmaDefaut === 'number' ? parametres.vmaDefaut : undefined,
   );
   const niveau = rattacherPalier(vma, paliers);
   const avertissements = estDefautVma
-    ? Object.freeze([
-        "VMA absente : niveau déduit de la VMA par défaut",
-      ] as const)
+    ? Object.freeze(['VMA absente : niveau déduit de la VMA par défaut'] as const)
     : Object.freeze([] as const);
   const defautsAppliques = estDefautVma
-    ? Object.freeze(["vma"] as const)
+    ? Object.freeze(['vma'] as const)
     : Object.freeze([] as const);
 
   return Object.freeze({

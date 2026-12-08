@@ -4,13 +4,13 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaFondCarte,
   schemaMentionSource,
   schemaReglagesAffichage,
-} from "../schemas/public-settings.schema.js";
+} from '../schemas/public-settings.schema.js';
 
 /** Fond de carte proposé à l'affichage. */
 export type FondCarte = z.infer<typeof schemaFondCarte>;

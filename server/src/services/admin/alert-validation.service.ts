@@ -8,21 +8,18 @@
  *
  * @packageDocumentation
  */
-import { schemaDemandeAlerte } from "@meteosport/shared/schemas/admin.schema.js";
-import { schemaUuid } from "@meteosport/shared/schemas/common.schema.js";
-import type {
-  AlerteAdmin,
-  DemandeAlerte,
-} from "@meteosport/shared/types/admin.types.js";
+import { schemaDemandeAlerte } from '@meteosport/shared/schemas/admin.schema.js';
+import { schemaUuid } from '@meteosport/shared/schemas/common.schema.js';
+import type { AlerteAdmin, DemandeAlerte } from '@meteosport/shared/types/admin.types.js';
 
-import { estAlerteEnCours } from "../../domain/admin/index.js";
-import type { AlerteStockee } from "../../types/admin-repository.types.js";
-import type { DepotReferentiel } from "../../types/referential-repository.types.js";
+import { estAlerteEnCours } from '../../domain/admin/index.js';
+import type { AlerteStockee } from '../../types/admin-repository.types.js';
+import type { DepotReferentiel } from '../../types/referential-repository.types.js';
 import {
   ErreurIntrouvable,
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
-} from "../../utils/app-error.utils.js";
+} from '../../utils/app-error.utils.js';
 
 /** Vue d'administration d'une alerte enrichie de son état courant (`RG-10`). */
 export interface AlerteAdminAvecEtat extends AlerteAdmin {
@@ -72,7 +69,7 @@ export function validerDemandeAlerte(demande: unknown): DemandeAlerte {
  * @throws {ErreurIntrouvable} Si une activité est absente du référentiel (`404`).
  */
 export async function verifierActivitesExistent(
-  depotReferentiel: Pick<DepotReferentiel, "lireSentier" | "lireSpot">,
+  depotReferentiel: Pick<DepotReferentiel, 'lireSentier' | 'lireSpot'>,
   activiteIds: readonly string[],
 ): Promise<void> {
   for (const activiteId of activiteIds) {
@@ -82,9 +79,7 @@ export async function verifierActivitesExistent(
     }
     const spot = await depotReferentiel.lireSpot(activiteId);
     if (spot === null) {
-      throw new ErreurIntrouvable(
-        "Une activité rattachée est introuvable dans le référentiel.",
-      );
+      throw new ErreurIntrouvable('Une activité rattachée est introuvable dans le référentiel.');
     }
   }
 }
@@ -103,9 +98,7 @@ export function resoudreBornesAlerte(
 ): { readonly debut: Date; readonly expireLe: Date | null } {
   const expireLe = expireLeIso === null ? null : new Date(expireLeIso);
   if (expireLe !== null && expireLe.getTime() <= debut.getTime()) {
-    throw new ErreurRequeteInvalide(
-      "L'échéance doit suivre le début de l'alerte.",
-    );
+    throw new ErreurRequeteInvalide("L'échéance doit suivre le début de l'alerte.");
   }
   return { debut, expireLe };
 }
@@ -117,10 +110,7 @@ export function resoudreBornesAlerte(
  * @param maintenant - Instant courant.
  * @returns Alerte sérialisée avec état courant.
  */
-export function versAlerteAdmin(
-  alerte: AlerteStockee,
-  maintenant: Date,
-): AlerteAdminAvecEtat {
+export function versAlerteAdmin(alerte: AlerteStockee, maintenant: Date): AlerteAdminAvecEtat {
   return Object.freeze({
     id: alerte.id,
     debut: alerte.debut.toISOString(),

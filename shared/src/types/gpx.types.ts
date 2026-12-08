@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaDemandeValidationTrace,
@@ -12,17 +12,13 @@ import type {
   schemaRappelValidation,
   schemaSentierRappele,
   schemaTraceValide,
-} from "../schemas/gpx.schema.js";
+} from '../schemas/gpx.schema.js';
 
 /** Demande de validation telle que saisie. */
-export type DemandeValidationTraceSaisie = z.input<
-  typeof schemaDemandeValidationTrace
->;
+export type DemandeValidationTraceSaisie = z.input<typeof schemaDemandeValidationTrace>;
 
 /** Demande de validation validée. */
-export type DemandeValidationTrace = z.output<
-  typeof schemaDemandeValidationTrace
->;
+export type DemandeValidationTrace = z.output<typeof schemaDemandeValidationTrace>;
 
 /** Sentier rappelé avant confirmation. */
 export type SentierRappele = z.infer<typeof schemaSentierRappele>;

@@ -7,13 +7,10 @@
  *
  * @packageDocumentation
  */
-import type { DecoupageMeteoValide } from "../../config/weather-zones.config.js";
-import type {
-  PaireZonesChevauchement,
-  ZoneMeteo,
-} from "../../domain/meteo/index.js";
-import type { ReferenceZoneAbsente } from "../../domain/referential/index.js";
-import type { DecoupageMeteo } from "../../types/app-config.types.js";
+import type { DecoupageMeteoValide } from '../../config/weather-zones.config.js';
+import type { PaireZonesChevauchement, ZoneMeteo } from '../../domain/meteo/index.js';
+import type { ReferenceZoneAbsente } from '../../domain/referential/index.js';
+import type { DecoupageMeteo } from '../../types/app-config.types.js';
 
 /**
  * Convertit une feature validée en zone métier pour le moteur de chevauchement.
@@ -22,7 +19,7 @@ import type { DecoupageMeteo } from "../../types/app-config.types.js";
  * @returns La zone figée.
  */
 export function zoneMeteoDepuisFeature(
-  feature: DecoupageMeteoValide["features"][number],
+  feature: DecoupageMeteoValide['features'][number],
 ): ZoneMeteo {
   return Object.freeze({
     identifiant: feature.properties.identifiant,
@@ -40,9 +37,7 @@ export function zoneMeteoDepuisFeature(
  * @param decoupage - FeatureCollection validée.
  * @returns Les zones figées.
  */
-export function zonesDepuisDecoupage(
-  decoupage: DecoupageMeteoValide,
-): readonly ZoneMeteo[] {
+export function zonesDepuisDecoupage(decoupage: DecoupageMeteoValide): readonly ZoneMeteo[] {
   return Object.freeze(decoupage.features.map(zoneMeteoDepuisFeature));
 }
 
@@ -52,15 +47,13 @@ export function zonesDepuisDecoupage(
  * @param decoupage - Découpage validé par Zod.
  * @returns Le découpage figé.
  */
-export function figerDecoupage(
-  decoupage: DecoupageMeteoValide,
-): DecoupageMeteo {
+export function figerDecoupage(decoupage: DecoupageMeteoValide): DecoupageMeteo {
   return Object.freeze({
-    type: "FeatureCollection" as const,
+    type: 'FeatureCollection' as const,
     features: Object.freeze(
       decoupage.features.map((feature) =>
         Object.freeze({
-          type: "Feature" as const,
+          type: 'Feature' as const,
           id: feature.id,
           properties: Object.freeze({
             identifiant: feature.properties.identifiant,
@@ -82,12 +75,8 @@ export function figerDecoupage(
  * @param paires - Paires détectées.
  * @returns Le motif nommant les zones.
  */
-export function motifChevauchement(
-  paires: readonly PaireZonesChevauchement[],
-): string {
-  const details = paires
-    .map((paire) => `« ${paire.zoneIdA} » et « ${paire.zoneIdB} »`)
-    .join(", ");
+export function motifChevauchement(paires: readonly PaireZonesChevauchement[]): string {
+  const details = paires.map((paire) => `« ${paire.zoneIdA} » et « ${paire.zoneIdB} »`).join(', ');
   return `Découpage météo invalide : zones qui se chevauchent : ${details}.`;
 }
 
@@ -101,7 +90,7 @@ export function rapportReferencesOrphelines(
   references: readonly ReferenceZoneAbsente[],
 ): Readonly<Record<string, unknown>> {
   return Object.freeze({
-    type: "zones-meteo-references-orphelines",
+    type: 'zones-meteo-references-orphelines',
     nombre: references.length,
     elements: Object.freeze(
       references.map((reference) =>

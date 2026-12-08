@@ -8,7 +8,7 @@
  *
  * @packageDocumentation
  */
-import { FUSEAU_REUNION } from "../constants/territory.constants.js";
+import { FUSEAU_REUNION } from '../constants/territory.constants.js';
 
 /** Nombre de millisecondes dans une minute. */
 export const MS_PAR_MINUTE = 60_000;
@@ -60,7 +60,7 @@ function horodatageValide(valeur: Readonly<Date>, nom: string): number {
  * @throws {RangeError} Si la durée n'est pas un nombre fini.
  */
 function dureeValide(valeur: number, nom: string): number {
-  if (typeof valeur !== "number" || !Number.isFinite(valeur)) {
+  if (typeof valeur !== 'number' || !Number.isFinite(valeur)) {
     throw new RangeError(`${nom} : durée finie attendue`);
   }
   return valeur;
@@ -88,28 +88,26 @@ function lirePartie(
  * @returns Les composantes locales (année, mois, jour, heure, minute, seconde).
  * @throws {RangeError} Si `instant` n'est pas une date valide.
  */
-export function versFuseauReunion(
-  instant: Readonly<Date>,
-): ComposantesDateLocale {
-  const ms = horodatageValide(instant, "instant");
-  const formateur = new Intl.DateTimeFormat("en-CA", {
+export function versFuseauReunion(instant: Readonly<Date>): ComposantesDateLocale {
+  const ms = horodatageValide(instant, 'instant');
+  const formateur = new Intl.DateTimeFormat('en-CA', {
     timeZone: FUSEAU_REUNION,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
   });
   const parties = formateur.formatToParts(ms);
   return Object.freeze({
-    annee: lirePartie(parties, "year"),
-    mois: lirePartie(parties, "month"),
-    jour: lirePartie(parties, "day"),
-    heure: lirePartie(parties, "hour"),
-    minute: lirePartie(parties, "minute"),
-    seconde: lirePartie(parties, "second"),
+    annee: lirePartie(parties, 'year'),
+    mois: lirePartie(parties, 'month'),
+    jour: lirePartie(parties, 'day'),
+    heure: lirePartie(parties, 'hour'),
+    minute: lirePartie(parties, 'minute'),
+    seconde: lirePartie(parties, 'second'),
   });
 }
 
@@ -121,7 +119,7 @@ export function versFuseauReunion(
  * @returns La chaîne complétée.
  */
 function completer(valeur: number, largeur: number): string {
-  return String(valeur).padStart(largeur, "0");
+  return String(valeur).padStart(largeur, '0');
 }
 
 /**
@@ -158,8 +156,8 @@ export function heureReunion(instant: Readonly<Date>): string {
  * @throws {RangeError} Si l'un des instants n'est pas une date valide.
  */
 export function estMemeJour(a: Readonly<Date>, b: Readonly<Date>): boolean {
-  horodatageValide(a, "a");
-  horodatageValide(b, "b");
+  horodatageValide(a, 'a');
+  horodatageValide(b, 'b');
   return jourReunion(a) === jourReunion(b);
 }
 
@@ -171,12 +169,9 @@ export function estMemeJour(a: Readonly<Date>, b: Readonly<Date>): boolean {
  * @returns Un nouvel instant.
  * @throws {RangeError} Si l'instant est invalide ou la durée non finie.
  */
-export function ajouterDuree(
-  instant: Readonly<Date>,
-  dureeMinutes: number,
-): Date {
-  const ms = horodatageValide(instant, "instant");
-  const duree = dureeValide(dureeMinutes, "dureeMinutes");
+export function ajouterDuree(instant: Readonly<Date>, dureeMinutes: number): Date {
+  const ms = horodatageValide(instant, 'instant');
+  const duree = dureeValide(dureeMinutes, 'dureeMinutes');
   return new Date(ms + duree * MS_PAR_MINUTE);
 }
 
@@ -188,12 +183,9 @@ export function ajouterDuree(
  * @returns La durée en minutes (négative si `fin` précède `debut`).
  * @throws {RangeError} Si l'un des instants n'est pas une date valide.
  */
-export function dureeEntreMinutes(
-  debut: Readonly<Date>,
-  fin: Readonly<Date>,
-): number {
-  const msDebut = horodatageValide(debut, "debut");
-  const msFin = horodatageValide(fin, "fin");
+export function dureeEntreMinutes(debut: Readonly<Date>, fin: Readonly<Date>): number {
+  const msDebut = horodatageValide(debut, 'debut');
+  const msFin = horodatageValide(fin, 'fin');
   return (msFin - msDebut) / MS_PAR_MINUTE;
 }
 
@@ -212,16 +204,13 @@ function lireJourHeure(
   const j = MOTIF_JOUR.exec(String(jour));
   const h = MOTIF_HEURE.exec(String(heure));
   if (j === null || h === null) {
-    throw new RangeError("jour (AAAA-MM-JJ) et heure (HH:MM) attendus");
+    throw new RangeError('jour (AAAA-MM-JJ) et heure (HH:MM) attendus');
   }
   const valeurs = [j[1], j[2], j[3], h[1], h[2]].map(Number);
   const [annee = 0, mois = 0, jourMois = 0, hh = 0, mm = 0] = valeurs;
   const controle = new Date(Date.UTC(annee, mois - 1, jourMois));
-  if (
-    controle.getUTCMonth() !== mois - 1 ||
-    controle.getUTCDate() !== jourMois
-  ) {
-    throw new RangeError("date calendaire inexistante");
+  if (controle.getUTCMonth() !== mois - 1 || controle.getUTCDate() !== jourMois) {
+    throw new RangeError('date calendaire inexistante');
   }
   return [annee, mois, jourMois, hh, mm];
 }
@@ -250,13 +239,6 @@ export function instantReunion(jour: string, heure: string): Date {
  */
 function decalageReunionMs(ms: number): number {
   const c = versFuseauReunion(new Date(ms));
-  const local = Date.UTC(
-    c.annee,
-    c.mois - 1,
-    c.jour,
-    c.heure,
-    c.minute,
-    c.seconde,
-  );
+  const local = Date.UTC(c.annee, c.mois - 1, c.jour, c.heure, c.minute, c.seconde);
   return local - Math.floor(ms / 1000) * 1000;
 }

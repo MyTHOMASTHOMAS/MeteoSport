@@ -11,22 +11,16 @@ import {
   VERDICT_A_RISQUE,
   VERDICT_DEFAVORABLE,
   type NiveauVerdict,
-} from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
 
-import type { ContexteCalcul } from "./calculation-context.types.js";
-import type {
-  CritereVerdict,
-  ResultatVerdict,
-} from "./calculation-engines.types.js";
-import {
-  assemblerResultatVerdict,
-  criteresEtatsSentiers,
-} from "./verdict-assemble.helper.js";
+import type { ContexteCalcul } from './calculation-context.types.js';
+import type { CritereVerdict, ResultatVerdict } from './calculation-engines.types.js';
+import { assemblerResultatVerdict, criteresEtatsSentiers } from './verdict-assemble.helper.js';
 import {
   evaluerLignesHoraires,
   evaluerPluieRecente,
   isPrevisionPassageAbsente,
-} from "./verdict-criteria.helper.js";
+} from './verdict-criteria.helper.js';
 import {
   lireEtatsSentiers,
   lireGrilleGenerale,
@@ -35,8 +29,8 @@ import {
   maxSeverite,
   type EtatSentierVerdict,
   type PassageVerdict,
-} from "./verdict-context.helper.js";
-import { traiterVigilances } from "./verdict-vigilance.helper.js";
+} from './verdict-context.helper.js';
+import { traiterVigilances } from './verdict-vigilance.helper.js';
 
 /**
  * Évalue grille + règles propres sur tous les passages.
@@ -57,29 +51,24 @@ function evaluerPassages(
 } {
   const grille = lireGrilleGenerale(contexte);
   const reglesPropres = lireReglesPropres(contexte);
-  const sourcesPrevisions = (contexte as Readonly<Record<string, unknown>>)
-    .sourcesPrevisions as Readonly<Record<string, unknown>> | undefined;
+  const sourcesPrevisions = (contexte as Readonly<Record<string, unknown>>).sourcesPrevisions as
+    Readonly<Record<string, unknown>> | undefined;
   const criteres: CritereVerdict[] = [];
   const zones = new Set<string>();
   const sentierParZone: Record<string, string> = {};
 
   for (const passage of passages) {
-    if (typeof passage.zone === "string") {
+    if (typeof passage.zone === 'string') {
       zones.add(passage.zone);
-      if (typeof passage.sentier === "string") {
+      if (typeof passage.sentier === 'string') {
         sentierParZone[passage.zone] = passage.sentier;
       }
     }
-    const previsionAbsente = isPrevisionPassageAbsente(
-      passage,
-      sourcesPrevisions,
-    );
-    criteres.push(
-      ...evaluerLignesHoraires(grille, passage, { previsionAbsente }),
-    );
+    const previsionAbsente = isPrevisionPassageAbsente(passage, sourcesPrevisions);
+    criteres.push(...evaluerLignesHoraires(grille, passage, { previsionAbsente }));
     const sentier = passage.sentier;
     const etat = etats.find((e) => e.sentier === sentier);
-    if (etat?.estPilote !== true || typeof sentier !== "string") {
+    if (etat?.estPilote !== true || typeof sentier !== 'string') {
       continue;
     }
     const propres = reglesPropres.filter((r) => r.sentier === sentier);
@@ -109,20 +98,16 @@ interface EntreePluiesRecentes {
  * @param entree - Contexte, passages, états et zones.
  * @returns Critères pluie récente.
  */
-function evaluerToutesPluiesRecentes(
-  entree: Readonly<EntreePluiesRecentes>,
-): CritereVerdict[] {
+function evaluerToutesPluiesRecentes(entree: Readonly<EntreePluiesRecentes>): CritereVerdict[] {
   const { contexte, passages, etats, zones, sentierParZone } = entree;
   const grille = lireGrilleGenerale(contexte);
   const reglesPropres = lireReglesPropres(contexte);
-  const criteres = [
-    ...evaluerPluieRecente(grille, zones, contexte, { sentierParZone }),
-  ];
+  const criteres = [...evaluerPluieRecente(grille, zones, contexte, { sentierParZone })];
   for (const etat of etats) {
     if (etat.estPilote !== true) continue;
     const propres = reglesPropres.filter((r) => r.sentier === etat.sentier);
     const zonesSentier = passages
-      .filter((p) => p.sentier === etat.sentier && typeof p.zone === "string")
+      .filter((p) => p.sentier === etat.sentier && typeof p.zone === 'string')
       .map((p) => String(p.zone));
     criteres.push(
       ...evaluerPluieRecente(propres, zonesSentier, contexte, {
@@ -149,10 +134,7 @@ function agregerVerdict(
   let verdict: NiveauVerdict = plancher;
   let isIncomplet = false;
   for (const c of criteres) {
-    if (
-      c.issue === ISSUE_REGLE_NON_EVALUABLE ||
-      c.statut === ISSUE_REGLE_NON_EVALUABLE
-    ) {
+    if (c.issue === ISSUE_REGLE_NON_EVALUABLE || c.statut === ISSUE_REGLE_NON_EVALUABLE) {
       isIncomplet = true;
       verdict = maxSeverite(verdict, VERDICT_DEFAVORABLE);
       continue;
@@ -171,9 +153,7 @@ function agregerVerdict(
  * @returns Verdict, critères, alertes et mentions.
  * @throws Ne lève pas.
  */
-export function calculerVerdict(
-  contexte: Readonly<ContexteCalcul>,
-): ResultatVerdict {
+export function calculerVerdict(contexte: Readonly<ContexteCalcul>): ResultatVerdict {
   const passages = lirePassagesVerdict(contexte);
   const etats = lireEtatsSentiers(contexte);
   const evalues = evaluerPassages(contexte, passages, etats);

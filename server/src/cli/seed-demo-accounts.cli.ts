@@ -13,24 +13,23 @@
  * @pendingAudit Commande ajoutée le 05/12/2026 pour la base de démonstration, à inscrire dans l'inventaire signature-*.md à la prochaine révision.
  * @packageDocumentation
  */
-import { PARAMETRES_ARGON2ID, TAILLE_JETON_OCTETS } from "../config/index.js";
-import { urlRequise } from "../config/env-fields.config.js";
-import { creerHorlogeSysteme } from "../libs/clock/system-clock.lib.js";
-import { creerHacheurMotDePasse } from "../libs/crypto/argon2-hasher.lib.js";
-import { creerAccountRepository } from "../libs/db/account.repository.js";
-import { creerAccesBdd } from "../libs/db/pg-pool.lib.js";
-import { lireEnvironnementBrut } from "../libs/env/env-reader.lib.js";
-import { creerServiceRoleAdmin } from "../services/auth/admin-role.service.js";
-import { creerServiceInscription } from "../services/auth/registration.service.js";
-import type { AccesBdd } from "../types/database.types.js";
-import { ErreurConflit } from "../utils/app-error.utils.js";
+import { PARAMETRES_ARGON2ID, TAILLE_JETON_OCTETS } from '../config/index.js';
+import { urlRequise } from '../config/env-fields.config.js';
+import { creerHorlogeSysteme } from '../libs/clock/system-clock.lib.js';
+import { creerHacheurMotDePasse } from '../libs/crypto/argon2-hasher.lib.js';
+import { creerAccountRepository } from '../libs/db/account.repository.js';
+import { creerAccesBdd } from '../libs/db/pg-pool.lib.js';
+import { lireEnvironnementBrut } from '../libs/env/env-reader.lib.js';
+import { creerServiceRoleAdmin } from '../services/auth/admin-role.service.js';
+import { creerServiceInscription } from '../services/auth/registration.service.js';
+import type { AccesBdd } from '../types/database.types.js';
+import { ErreurConflit } from '../utils/app-error.utils.js';
 
 /** Compte de démonstration à créer. */
 export interface CompteDemonstration {
   readonly identifiant: string;
   readonly motDePasse: string;
-  readonly classementSports:
-    readonly ["trail", "peche"] | readonly ["peche", "trail"];
+  readonly classementSports: readonly ['trail', 'peche'] | readonly ['peche', 'trail'];
   readonly administrateur: boolean;
 }
 
@@ -39,33 +38,32 @@ export interface CompteDemonstration {
  * mots de passe de démonstration uniquement : ne jamais les réutiliser
  * ailleurs. Julien et Sarah reprennent les données du jeu d'essai.
  */
-export const COMPTES_DEMONSTRATION: readonly CompteDemonstration[] =
-  Object.freeze([
-    Object.freeze({
-      identifiant: "julien@exemple.re",
-      motDePasse: "Sentier-2026",
-      classementSports: Object.freeze(["trail", "peche"] as const),
-      administrateur: false,
-    }),
-    Object.freeze({
-      identifiant: "sarah@exemple.re",
-      motDePasse: "Mafate-2025",
-      classementSports: Object.freeze(["trail", "peche"] as const),
-      administrateur: false,
-    }),
-    Object.freeze({
-      identifiant: "patrice@exemple.re",
-      motDePasse: "Saint-Paul-2026",
-      classementSports: Object.freeze(["peche", "trail"] as const),
-      administrateur: false,
-    }),
-    Object.freeze({
-      identifiant: "admin@exemple.re",
-      motDePasse: "Admin-Meteo-2026",
-      classementSports: Object.freeze(["trail", "peche"] as const),
-      administrateur: true,
-    }),
-  ]);
+export const COMPTES_DEMONSTRATION: readonly CompteDemonstration[] = Object.freeze([
+  Object.freeze({
+    identifiant: 'julien@exemple.re',
+    motDePasse: 'Sentier-2026',
+    classementSports: Object.freeze(['trail', 'peche'] as const),
+    administrateur: false,
+  }),
+  Object.freeze({
+    identifiant: 'sarah@exemple.re',
+    motDePasse: 'Mafate-2025',
+    classementSports: Object.freeze(['trail', 'peche'] as const),
+    administrateur: false,
+  }),
+  Object.freeze({
+    identifiant: 'patrice@exemple.re',
+    motDePasse: 'Saint-Paul-2026',
+    classementSports: Object.freeze(['peche', 'trail'] as const),
+    administrateur: false,
+  }),
+  Object.freeze({
+    identifiant: 'admin@exemple.re',
+    motDePasse: 'Admin-Meteo-2026',
+    classementSports: Object.freeze(['trail', 'peche'] as const),
+    administrateur: true,
+  }),
+]);
 
 /** Résultat de l'amorçage pour un compte. */
 export interface ResultatAmorcageCompte {
@@ -82,11 +80,10 @@ export interface DependancesCliAmorcageDemo {
 
 function resoudreUrlBdd(): string {
   const env = lireEnvironnementBrut();
-  const analyse = urlRequise("DATABASE_URL").safeParse(env.DATABASE_URL);
+  const analyse = urlRequise('DATABASE_URL').safeParse(env.DATABASE_URL);
   if (!analyse.success) {
     throw new Error(
-      analyse.error.issues[0]?.message ??
-        "Variable d'environnement DATABASE_URL invalide.",
+      analyse.error.issues[0]?.message ?? "Variable d'environnement DATABASE_URL invalide.",
     );
   }
   return analyse.data;
@@ -135,8 +132,7 @@ export async function amorcerComptesDemonstration(
   dependances: DependancesCliAmorcageDemo = {},
 ): Promise<readonly ResultatAmorcageCompte[]> {
   const accesExterne = dependances.accesBdd;
-  const accesBdd =
-    accesExterne ?? creerAccesBdd({ urlConnexion: resoudreUrlBdd() });
+  const accesBdd = accesExterne ?? creerAccesBdd({ urlConnexion: resoudreUrlBdd() });
 
   try {
     const depotComptes = creerAccountRepository({ accesBdd });
@@ -168,24 +164,19 @@ export async function amorcerComptesDemonstration(
 async function main(): Promise<void> {
   const resultats = await amorcerComptesDemonstration();
   for (const resultat of resultats) {
-    const roles =
-      resultat.roles.length > 0 ? `, rôles=[${resultat.roles.join(", ")}]` : "";
-    console.log(
-      `${resultat.identifiant} : ${resultat.isCree ? "créé" : "déjà présent"}${roles}`,
-    );
+    const roles = resultat.roles.length > 0 ? `, rôles=[${resultat.roles.join(', ')}]` : '';
+    console.log(`${resultat.identifiant} : ${resultat.isCree ? 'créé' : 'déjà présent'}${roles}`);
   }
 }
 
-const scriptCourant = process.argv[1]?.replaceAll("\\", "/") ?? "";
+const scriptCourant = process.argv[1]?.replaceAll('\\', '/') ?? '';
 if (
-  scriptCourant.endsWith("cli/seed-demo-accounts.cli.ts") ||
-  scriptCourant.endsWith("cli/seed-demo-accounts.cli.js")
+  scriptCourant.endsWith('cli/seed-demo-accounts.cli.ts') ||
+  scriptCourant.endsWith('cli/seed-demo-accounts.cli.js')
 ) {
   main().catch((erreur: unknown) => {
     const message = erreur instanceof Error ? erreur.message : String(erreur);
-    console.error(
-      `Échec de l'amorçage des comptes de démonstration : ${message}`,
-    );
+    console.error(`Échec de l'amorçage des comptes de démonstration : ${message}`);
     process.exitCode = 1;
   });
 }

@@ -9,14 +9,14 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { EMPRISE_REUNION } from "../constants/territory.constants.js";
+import { EMPRISE_REUNION } from '../constants/territory.constants.js';
 import {
   ETAT_FRAICHEUR_INDISPONIBLE,
   ETATS_FRAICHEUR,
   NATURES_DATE,
-} from "../constants/weather.constants.js";
+} from '../constants/weather.constants.js';
 
 /** Longueur maximale d'un identifiant attribué par un référentiel ou une source (MPD `alias_source.alias`). */
 const LONGUEUR_MAX_IDENTIFIANT_REFERENTIEL = 100;
@@ -27,10 +27,10 @@ const LONGUEUR_MAX_MESSAGE = 2000;
 /** Identifiant technique UUID (clés primaires du MPD). */
 export const schemaUuid = z
   .string({
-    required_error: "Identifiant manquant.",
-    invalid_type_error: "Identifiant invalide.",
+    required_error: 'Identifiant manquant.',
+    invalid_type_error: 'Identifiant invalide.',
   })
-  .uuid({ message: "Identifiant invalide." });
+  .uuid({ message: 'Identifiant invalide.' });
 
 /**
  * Identifiant d'un élément de référentiel (sentier, spot, point d'eau) :
@@ -38,44 +38,42 @@ export const schemaUuid = z
  */
 export const schemaIdentifiantReferentiel = z
   .string({
-    required_error: "Identifiant manquant.",
-    invalid_type_error: "Identifiant invalide.",
+    required_error: 'Identifiant manquant.',
+    invalid_type_error: 'Identifiant invalide.',
   })
   .trim()
-  .min(1, { message: "Identifiant vide." })
+  .min(1, { message: 'Identifiant vide.' })
   .max(LONGUEUR_MAX_IDENTIFIANT_REFERENTIEL, {
-    message: "Identifiant trop long.",
+    message: 'Identifiant trop long.',
   });
 
 /** Date et heure ISO 8601 avec décalage explicite (`Z` ou `±hh:mm`). */
 export const schemaDateHeureIso = z
   .string({
-    required_error: "Date manquante.",
-    invalid_type_error: "Date invalide.",
+    required_error: 'Date manquante.',
+    invalid_type_error: 'Date invalide.',
   })
   .datetime({
     offset: true,
-    message: "Date invalide : format ISO 8601 avec fuseau attendu.",
+    message: 'Date invalide : format ISO 8601 avec fuseau attendu.',
   });
 
 /** Latitude WGS 84 en degrés décimaux. */
 const schemaLatitude = z
-  .number({ invalid_type_error: "La latitude doit être un nombre." })
+  .number({ invalid_type_error: 'La latitude doit être un nombre.' })
   .finite()
-  .min(-90, { message: "Latitude hors bornes." })
-  .max(90, { message: "Latitude hors bornes." });
+  .min(-90, { message: 'Latitude hors bornes.' })
+  .max(90, { message: 'Latitude hors bornes.' });
 
 /** Longitude WGS 84 en degrés décimaux. */
 const schemaLongitude = z
-  .number({ invalid_type_error: "La longitude doit être un nombre." })
+  .number({ invalid_type_error: 'La longitude doit être un nombre.' })
   .finite()
-  .min(-180, { message: "Longitude hors bornes." })
-  .max(180, { message: "Longitude hors bornes." });
+  .min(-180, { message: 'Longitude hors bornes.' })
+  .max(180, { message: 'Longitude hors bornes.' });
 
 /** Altitude en mètres (référence verticale du MPD : `PointZ`, `LineStringZ`). */
-const schemaAltitude = z
-  .number({ invalid_type_error: "L'altitude doit être un nombre." })
-  .finite();
+const schemaAltitude = z.number({ invalid_type_error: "L'altitude doit être un nombre." }).finite();
 
 /** Position WGS 84 (latitude, longitude), altitude facultative. */
 export const schemaPositionWgs84 = z.object({
@@ -90,9 +88,7 @@ export const schemaPositionWgs84 = z.object({
  * @param position - Position WGS 84 validée.
  * @returns `true` si la position est dans l'emprise (bords inclus).
  */
-function estDansEmpriseReunion(
-  position: Readonly<{ lat: number; lon: number }>,
-): boolean {
+function estDansEmpriseReunion(position: Readonly<{ lat: number; lon: number }>): boolean {
   return (
     position.lon >= EMPRISE_REUNION.ouest &&
     position.lon <= EMPRISE_REUNION.est &&
@@ -102,10 +98,9 @@ function estDansEmpriseReunion(
 }
 
 /** Position WGS 84 située dans l'emprise de La Réunion (contrainte 4). */
-export const schemaPositionReunion = schemaPositionWgs84.refine(
-  estDansEmpriseReunion,
-  { message: "Position hors de La Réunion." },
-);
+export const schemaPositionReunion = schemaPositionWgs84.refine(estDansEmpriseReunion, {
+  message: 'Position hors de La Réunion.',
+});
 
 /** Longueur maximale du libellé d'un lieu saisi (nom affiché, non persisté). */
 const LONGUEUR_MAX_LIBELLE_LIEU = 200;
@@ -119,51 +114,36 @@ export const schemaPointSaisi = z
   .object({
     latitude: schemaLatitude,
     longitude: schemaLongitude,
-    libelle: z
-      .string()
-      .trim()
-      .min(1)
-      .max(LONGUEUR_MAX_LIBELLE_LIEU)
-      .nullable()
-      .default(null),
+    libelle: z.string().trim().min(1).max(LONGUEUR_MAX_LIBELLE_LIEU).nullable().default(null),
   })
-  .refine(
-    (point) =>
-      estDansEmpriseReunion({ lat: point.latitude, lon: point.longitude }),
-    { message: "Point hors de La Réunion." },
-  );
+  .refine((point) => estDansEmpriseReunion({ lat: point.latitude, lon: point.longitude }), {
+    message: 'Point hors de La Réunion.',
+  });
 
 /** Coordonnée GeoJSON 3D `[longitude, latitude, altitude]`. */
-export const schemaCoordonnee3d = z.tuple([
-  schemaLongitude,
-  schemaLatitude,
-  schemaAltitude,
-]);
+export const schemaCoordonnee3d = z.tuple([schemaLongitude, schemaLatitude, schemaAltitude]);
 
 /** Coordonnée GeoJSON 2D ou 3D (`[longitude, latitude]` ou avec altitude). */
-const schemaCoordonnee = z.union([
-  schemaCoordonnee3d,
-  z.tuple([schemaLongitude, schemaLatitude]),
-]);
+const schemaCoordonnee = z.union([schemaCoordonnee3d, z.tuple([schemaLongitude, schemaLatitude])]);
 
 /** Point GeoJSON à altitude (MPD `geometry(PointZ, 4326)`). */
 export const schemaPointZ = z.object({
-  type: z.literal("Point"),
+  type: z.literal('Point'),
   coordinates: schemaCoordonnee3d,
 });
 
 /** Ligne GeoJSON à altitude d'au moins 2 points (MPD `geometry(LineStringZ, 4326)`). */
 export const schemaLigneZ = z.object({
-  type: z.literal("LineString"),
+  type: z.literal('LineString'),
   coordinates: z
     .array(schemaCoordonnee3d)
-    .min(2, { message: "Un tracé compte au moins 2 points." }),
+    .min(2, { message: 'Un tracé compte au moins 2 points.' }),
 });
 
 /** Anneau linéaire GeoJSON : au moins 4 positions, première et dernière identiques. */
 const schemaAnneau = z
   .array(schemaCoordonnee)
-  .min(4, { message: "Un anneau compte au moins 4 positions." })
+  .min(4, { message: 'Un anneau compte au moins 4 positions.' })
   .refine(
     (anneau) => {
       const premier = anneau[0];
@@ -176,15 +156,15 @@ const schemaAnneau = z
         premier.every((valeur, index) => dernier[index] === valeur)
       );
     },
-    { message: "Un anneau doit être fermé." },
+    { message: 'Un anneau doit être fermé.' },
   );
 
 /** Multipolygone GeoJSON (MPD `geometry(MultiPolygon, 4326)` des zones météo). */
 export const schemaMultiPolygone = z.object({
-  type: z.literal("MultiPolygon"),
+  type: z.literal('MultiPolygon'),
   coordinates: z
     .array(z.array(schemaAnneau).min(1))
-    .min(1, { message: "Un multipolygone compte au moins un polygone." }),
+    .min(1, { message: 'Un multipolygone compte au moins un polygone.' }),
 });
 
 /** Corps d'une réponse porteuse d'un seul message lisible. */
@@ -220,22 +200,15 @@ export const schemaFraicheur = z
     dateDonnee: schemaDateDonnee.nullable(),
   })
   .refine(
-    (fraicheur) =>
-      fraicheur.etat === ETAT_FRAICHEUR_INDISPONIBLE ||
-      fraicheur.dateDonnee !== null,
+    (fraicheur) => fraicheur.etat === ETAT_FRAICHEUR_INDISPONIBLE || fraicheur.dateDonnee !== null,
     {
-      message: "Une donnée présente doit porter sa date.",
-      path: ["dateDonnee"],
+      message: 'Une donnée présente doit porter sa date.',
+      path: ['dateDonnee'],
     },
   );
 
 /** Valeur JSON scalaire. */
-const schemaScalaireJson = z.union([
-  z.string(),
-  z.number().finite(),
-  z.boolean(),
-  z.null(),
-]);
+const schemaScalaireJson = z.union([z.string(), z.number().finite(), z.boolean(), z.null()]);
 
 /** Valeur JSON quelconque (paramètres scalaires ou structurés, colonnes `JSONB`). */
 export type ValeurJson =
@@ -245,9 +218,5 @@ export type ValeurJson =
 
 /** Schéma récursif d'une valeur JSON. */
 export const schemaValeurJson: z.ZodType<ValeurJson> = z.lazy(() =>
-  z.union([
-    schemaScalaireJson,
-    z.array(schemaValeurJson),
-    z.record(z.string(), schemaValeurJson),
-  ]),
+  z.union([schemaScalaireJson, z.array(schemaValeurJson), z.record(z.string(), schemaValeurJson)]),
 );

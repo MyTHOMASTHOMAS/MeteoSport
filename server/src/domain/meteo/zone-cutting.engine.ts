@@ -15,7 +15,7 @@ import type {
   ResultatDecoupageArete,
   TronconParZone,
   ZoneMeteo,
-} from "./zone-segment.types.js";
+} from './zone-segment.types.js';
 import {
   coupuresAltitudeSurSegment,
   coupuresZoneSurSegment,
@@ -23,8 +23,8 @@ import {
   interpolerSegment3d,
   longueurRelative3d,
   normaliserParametresSegment,
-} from "./zone-cutting-geometry.helper.js";
-import { identifiantZoneDuPoint } from "./zone-membership.helper.js";
+} from './zone-cutting-geometry.helper.js';
+import { identifiantZoneDuPoint } from './zone-membership.helper.js';
 
 /** Entrée du découpage d'arête : sommets 3D et découpage météo. */
 export interface EntreeDecoupageArete {
@@ -61,7 +61,7 @@ function construirePolyligneCoupures(
   zones: readonly ZoneMeteo[],
 ): Point3D[] {
   if (points.length < 2) {
-    throw new RangeError("Une arête compte au moins deux sommets");
+    throw new RangeError('Une arête compte au moins deux sommets');
   }
   const resultat: Point3D[] = [];
   const premier = points[0];
@@ -104,7 +104,7 @@ function assemblerTroncon(
   const debut = sommets[0];
   const fin = sommets[sommets.length - 1];
   if (debut === undefined || fin === undefined) {
-    throw new RangeError("Tronçon vide");
+    throw new RangeError('Tronçon vide');
   }
   let longueur = 0;
   for (let i = 1; i < sommets.length; i += 1) {
@@ -219,8 +219,7 @@ export function zonePrincipale(
   for (const partie of parties) {
     if (
       partie.zoneId !== null &&
-      (retenue === undefined ||
-        partie.partLongueurPct > retenue.partLongueurPct)
+      (retenue === undefined || partie.partLongueurPct > retenue.partLongueurPct)
     ) {
       retenue = partie;
     }

@@ -5,23 +5,20 @@
  *
  * @packageDocumentation
  */
-import { EMPRISE_REUNION } from "@meteosport/shared/constants/territory.constants.js";
+import { EMPRISE_REUNION } from '@meteosport/shared/constants/territory.constants.js';
 import type {
   DemandeRecommandation,
   RecommandationPeche,
-} from "@meteosport/shared/types/fishing.types.js";
-import {
-  jourReunion,
-  versFuseauReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
-import { type FormEvent, type JSX, useState } from "react";
+} from '@meteosport/shared/types/fishing.types.js';
+import { jourReunion, versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
+import { type FormEvent, type JSX, useState } from 'react';
 
-import { useFishing } from "../../../hooks/use-fishing.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { Card } from "../../ui/card.js";
-import { TextField } from "../../ui/text-field.js";
-import styles from "./peche-features.module.css";
+import { useFishing } from '../../../hooks/use-fishing.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { Card } from '../../ui/card.js';
+import { TextField } from '../../ui/text-field.js';
+import styles from './peche-features.module.css';
 
 /** Propriétés du composant {@link FishingSearchForm}. */
 export interface FishingSearchFormProps {
@@ -43,13 +40,13 @@ const DUREE_MAX_MINUTES = 24 * 60;
 
 function formaterJourAffiche(instant: Readonly<Date>): string {
   const c = versFuseauReunion(instant);
-  const j = String(c.jour).padStart(2, "0");
-  const m = String(c.mois).padStart(2, "0");
+  const j = String(c.jour).padStart(2, '0');
+  const m = String(c.mois).padStart(2, '0');
   return `${j}/${m}/${c.annee}`;
 }
 
 function normaliserHeure(brute: string): string | null {
-  const propre = brute.trim().replace("h", ":");
+  const propre = brute.trim().replace('h', ':');
   if (propre.length === 0) {
     return null;
   }
@@ -66,7 +63,7 @@ function validerCoordonnee(
   max: number,
   nom: string,
 ): string | undefined {
-  const valeur = Number(brute.trim().replace(",", "."));
+  const valeur = Number(brute.trim().replace(',', '.'));
   if (brute.trim().length === 0 || !Number.isFinite(valeur)) {
     return `${nom} invalide.`;
   }
@@ -93,7 +90,7 @@ function validerFormulairePeche(saisie: {
     saisie.latitude,
     EMPRISE_REUNION.sud,
     EMPRISE_REUNION.nord,
-    "Latitude",
+    'Latitude',
   );
   if (errLat) {
     erreurs.latitude = errLat;
@@ -103,7 +100,7 @@ function validerFormulairePeche(saisie: {
     saisie.longitude,
     EMPRISE_REUNION.ouest,
     EMPRISE_REUNION.est,
-    "Longitude",
+    'Longitude',
   );
   if (errLon) {
     erreurs.longitude = errLon;
@@ -111,8 +108,7 @@ function validerFormulairePeche(saisie: {
 
   const duree = Number(saisie.dureeMinutes.trim());
   if (!Number.isInteger(duree) || duree <= 0 || duree > DUREE_MAX_MINUTES) {
-    erreurs.dureeMinutes =
-      "La durée doit être un entier entre 1 et 1440 minutes.";
+    erreurs.dureeMinutes = 'La durée doit être un entier entre 1 et 1440 minutes.';
   }
 
   const heureTrim = saisie.heureDebut.trim();
@@ -133,27 +129,19 @@ function validerFormulairePeche(saisie: {
 export function FishingSearchForm(props: FishingSearchFormProps): JSX.Element {
   const { demande, isChargement, erreur, recommander } = useFishing();
 
-  const [libelleDepart, setLibelleDepart] = useState(
-    demande?.depart.libelle ?? "",
-  );
-  const [latitude, setLatitude] = useState(
-    demande ? String(demande.depart.latitude) : "-21.0097",
-  );
+  const [libelleDepart, setLibelleDepart] = useState(demande?.depart.libelle ?? '');
+  const [latitude, setLatitude] = useState(demande ? String(demande.depart.latitude) : '-21.0097');
   const [longitude, setLongitude] = useState(
-    demande ? String(demande.depart.longitude) : "55.2697",
+    demande ? String(demande.depart.longitude) : '55.2697',
   );
-  const [dureeMinutes, setDureeMinutes] = useState(
-    demande ? String(demande.dureeMinutes) : "180",
-  );
-  const [heureDebut, setHeureDebut] = useState(demande?.heureDebut ?? "");
+  const [dureeMinutes, setDureeMinutes] = useState(demande ? String(demande.dureeMinutes) : '180');
+  const [heureDebut, setHeureDebut] = useState(demande?.heureDebut ?? '');
   const [erreurs, setErreurs] = useState<ErreursFormulairePeche>({});
 
   const aujourdHui = new Date();
   const libelleJour = `${formaterJourAffiche(aujourdHui)} (${jourReunion(aujourdHui)})`;
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const validation = validerFormulairePeche({
       latitude,
@@ -168,8 +156,8 @@ export function FishingSearchForm(props: FishingSearchFormProps): JSX.Element {
 
     const demandeValide: DemandeRecommandation = {
       depart: {
-        latitude: Number(latitude.trim().replace(",", ".")),
-        longitude: Number(longitude.trim().replace(",", ".")),
+        latitude: Number(latitude.trim().replace(',', '.')),
+        longitude: Number(longitude.trim().replace(',', '.')),
         libelle: libelleDepart.trim().length > 0 ? libelleDepart.trim() : null,
       },
       dureeMinutes: Number(dureeMinutes.trim()),
@@ -193,8 +181,8 @@ export function FishingSearchForm(props: FishingSearchFormProps): JSX.Element {
         data-testid="fishing-search-form"
       >
         <p className={styles.metaText}>
-          Sortie prévue pour aujourd&apos;hui : {libelleJour}. Le temps de
-          trajet s&apos;ajoute au créneau sur place.
+          Sortie prévue pour aujourd&apos;hui : {libelleJour}. Le temps de trajet s&apos;ajoute au
+          créneau sur place.
         </p>
 
         {erreur ? <AlertBanner tone="danger">{erreur}</AlertBanner> : null}
@@ -255,9 +243,7 @@ export function FishingSearchForm(props: FishingSearchFormProps): JSX.Element {
 
         <div className={styles.actionsRow}>
           <Button type="submit" isDisabled={isChargement} isFullWidth>
-            {isChargement
-              ? "Calcul en cours..."
-              : (props.submitLabel ?? "Recommander des spots")}
+            {isChargement ? 'Calcul en cours...' : (props.submitLabel ?? 'Recommander des spots')}
           </Button>
         </div>
       </form>

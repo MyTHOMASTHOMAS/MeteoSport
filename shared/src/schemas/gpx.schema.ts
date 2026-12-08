@@ -11,7 +11,7 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
 import {
   ETATS_SENTIER,
@@ -20,15 +20,12 @@ import {
   ISSUE_VALIDATION_VALIDE,
   TYPES_SORTIE,
   TYPES_TRAJET,
-} from "../constants/trail.constants.js";
-import { NIVEAUX_VERDICT } from "../constants/verdict.constants.js";
-import {
-  schemaDateHeureIso,
-  schemaIdentifiantReferentiel,
-} from "./common.schema.js";
-import { schemaTrajet } from "./itinerary.schema.js";
-import { schemaAlerteAffichee } from "./referential.schema.js";
-import { schemaAlertePrioritaire } from "./weather.schema.js";
+} from '../constants/trail.constants.js';
+import { NIVEAUX_VERDICT } from '../constants/verdict.constants.js';
+import { schemaDateHeureIso, schemaIdentifiantReferentiel } from './common.schema.js';
+import { schemaTrajet } from './itinerary.schema.js';
+import { schemaAlerteAffichee } from './referential.schema.js';
+import { schemaAlertePrioritaire } from './weather.schema.js';
 
 /** Longueur maximale d'un nom ou d'un message. */
 const LONGUEUR_MAX_TEXTE = 2000;
@@ -42,7 +39,7 @@ const schemaTexte = z.string().trim().min(1).max(LONGUEUR_MAX_TEXTE);
  */
 export const schemaDemandeValidationTrace = z.object({
   type: z.enum(TYPES_TRAJET, {
-    errorMap: () => ({ message: "Type de tracé à valider invalide." }),
+    errorMap: () => ({ message: 'Type de tracé à valider invalide.' }),
   }),
   confirmation: z.boolean().optional().default(false),
 });
@@ -106,7 +103,7 @@ const schemaIssueRefuse = z.object({
 });
 
 /** Issue de la validation d'un tracé (réponse `200` de `POST /api/gpx/validation`). */
-export const schemaIssueValidation = z.discriminatedUnion("issue", [
+export const schemaIssueValidation = z.discriminatedUnion('issue', [
   schemaIssueValide,
   schemaIssueConfirmationRequise,
   schemaIssueRefuse,

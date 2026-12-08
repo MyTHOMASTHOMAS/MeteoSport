@@ -9,25 +9,19 @@ import {
   type CriterePeche,
   STATUT_CRITERE_EVALUE,
   STATUT_CRITERE_RETIRE,
-} from "@meteosport/shared/constants/fishing.constants.js";
-import type {
-  EvaluationCritere,
-  SpotRecommande,
-} from "@meteosport/shared/types/fishing.types.js";
-import type { JSX } from "react";
+} from '@meteosport/shared/constants/fishing.constants.js';
+import type { EvaluationCritere, SpotRecommande } from '@meteosport/shared/types/fishing.types.js';
+import type { JSX } from 'react';
 
-import { formaterDateDonnee } from "../../../utils/freshness-display.utils.js";
-import {
-  libelleVerdict,
-  tonVerdict,
-} from "../../../utils/verdict-display.utils.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Badge, type BadgeTone } from "../../ui/badge.js";
-import { Button } from "../../ui/button.js";
-import { Card } from "../../ui/card.js";
-import { ActiveAlerts } from "../alerts/active-alerts.js";
-import { CoastalRegulationNotice } from "../alerts/coastal-regulation-notice.js";
-import styles from "./peche-features.module.css";
+import { formaterDateDonnee } from '../../../utils/freshness-display.utils.js';
+import { libelleVerdict, tonVerdict } from '../../../utils/verdict-display.utils.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Badge, type BadgeTone } from '../../ui/badge.js';
+import { Button } from '../../ui/button.js';
+import { Card } from '../../ui/card.js';
+import { ActiveAlerts } from '../alerts/active-alerts.js';
+import { CoastalRegulationNotice } from '../alerts/coastal-regulation-notice.js';
+import styles from './peche-features.module.css';
 
 /** Propriétés du composant {@link FishingSpotCard}. */
 export interface FishingSpotCardProps {
@@ -38,23 +32,23 @@ export interface FishingSpotCardProps {
 }
 
 const LIBELLES_CRITERE: Readonly<Record<CriterePeche, string>> = {
-  vent: "Vent",
-  houle: "Houle",
-  maree: "Marée",
-  solunaire: "Période solunaire",
-  pluie: "Pluie",
+  vent: 'Vent',
+  houle: 'Houle',
+  maree: 'Marée',
+  solunaire: 'Période solunaire',
+  pluie: 'Pluie',
   clarte: "Clarté de l'eau (estimation)",
 };
 
 function tonBadgeVerdict(spot: SpotRecommande): BadgeTone {
   const ton = tonVerdict(spot.verdict);
-  if (ton === "succes") {
-    return "success";
+  if (ton === 'succes') {
+    return 'success';
   }
-  if (ton === "danger") {
-    return "danger";
+  if (ton === 'danger') {
+    return 'danger';
   }
-  return "warning";
+  return 'warning';
 }
 
 function badgeCritere(critere: EvaluationCritere): {
@@ -62,14 +56,14 @@ function badgeCritere(critere: EvaluationCritere): {
   readonly tone: BadgeTone;
 } {
   if (critere.statut === STATUT_CRITERE_RETIRE) {
-    return { label: "Retiré faute de source", tone: "neutral" };
+    return { label: 'Retiré faute de source', tone: 'neutral' };
   }
   if (critere.statut !== STATUT_CRITERE_EVALUE || critere.favorable === null) {
-    return { label: "Non évaluable", tone: "warning" };
+    return { label: 'Non évaluable', tone: 'warning' };
   }
   return critere.favorable
-    ? { label: "Favorable", tone: "success" }
-    : { label: "Défavorable", tone: "danger" };
+    ? { label: 'Favorable', tone: 'success' }
+    : { label: 'Défavorable', tone: 'danger' };
 }
 
 function renderCritere(critere: EvaluationCritere): JSX.Element {
@@ -87,9 +81,7 @@ function renderCritere(critere: EvaluationCritere): JSX.Element {
         <p className={styles.metricsRow}>
           <span>
             {critere.valeur}
-            {critere.estimation && critere.critere !== "clarte"
-              ? " (estimation)"
-              : ""}
+            {critere.estimation && critere.critere !== 'clarte' ? ' (estimation)' : ''}
           </span>
         </p>
       ) : null}
@@ -113,11 +105,7 @@ export function FishingSpotCard(props: FishingSpotCardProps): JSX.Element {
   return (
     <Card
       title={titre}
-      headerAction={
-        <Badge tone={tonBadgeVerdict(spot)}>
-          {libelleVerdict(spot.verdict)}
-        </Badge>
-      }
+      headerAction={<Badge tone={tonBadgeVerdict(spot)}>{libelleVerdict(spot.verdict)}</Badge>}
     >
       <div className={styles.section} data-testid={`fishing-spot-${spot.id}`}>
         {spot.alertePrioritaire ? (
@@ -134,9 +122,7 @@ export function FishingSpotCard(props: FishingSpotCardProps): JSX.Element {
 
         <ActiveAlerts alertes={spot.alertes} />
 
-        {spot.invitationReglementationLocale ? (
-          <CoastalRegulationNotice />
-        ) : null}
+        {spot.invitationReglementationLocale ? <CoastalRegulationNotice /> : null}
 
         <ul className={styles.list}>{spot.criteres.map(renderCritere)}</ul>
 

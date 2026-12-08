@@ -6,26 +6,18 @@
  *
  * @packageDocumentation
  */
-import type {
-  ErrorRequestHandler,
-  NextFunction,
-  Request,
-  Response,
-} from "express";
+import type { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
 
-import type { Journaliseur } from "../types/logger.types.js";
-import {
-  isErreurApplicative,
-  MESSAGE_REQUETE_INVALIDE,
-} from "../utils/app-error.utils.js";
-import { masquerChampsJournal } from "../utils/log-redaction.utils.js";
+import type { Journaliseur } from '../types/logger.types.js';
+import { isErreurApplicative, MESSAGE_REQUETE_INVALIDE } from '../utils/app-error.utils.js';
+import { masquerChampsJournal } from '../utils/log-redaction.utils.js';
 
 /** Message neutre renvoyé au client pour toute erreur interne imprévue (`500`). */
-const MESSAGE_ERREUR_INTERNE = "Une erreur interne est survenue.";
+const MESSAGE_ERREUR_INTERNE = 'Une erreur interne est survenue.';
 
 /** Message renvoyé lorsque le corps JSON dépasse la taille maximale autorisée. */
 const MESSAGE_CORPS_TROP_VOLUMINEUX =
-  "Le corps de la requête dépasse la taille maximale autorisée.";
+  'Le corps de la requête dépasse la taille maximale autorisée.';
 
 /** Dépendances injectées du gestionnaire global d'erreurs. */
 export interface DependancesGestionnaireErreurs {
@@ -37,7 +29,7 @@ export interface DependancesGestionnaireErreurs {
 interface ReponseErreurHttp {
   readonly statut: number;
   readonly message: string;
-  readonly niveauJournal: "info" | "warn" | "error";
+  readonly niveauJournal: 'info' | 'warn' | 'error';
 }
 
 /**
@@ -47,12 +39,9 @@ interface ReponseErreurHttp {
  * @param propriete - Nom de la propriété.
  * @returns La chaîne lue ou `undefined`.
  */
-function lireProprieteChaine(
-  erreur: object,
-  propriete: string,
-): string | undefined {
+function lireProprieteChaine(erreur: object, propriete: string): string | undefined {
   const valeur: unknown = Reflect.get(erreur, propriete);
-  return typeof valeur === "string" ? valeur : undefined;
+  return typeof valeur === 'string' ? valeur : undefined;
 }
 
 /**
@@ -62,8 +51,8 @@ function lireProprieteChaine(
  * @returns Le statut numérique ou `undefined`.
  */
 function lireStatutNumerique(erreur: object): number | undefined {
-  const statut: unknown = Reflect.get(erreur, "status");
-  return typeof statut === "number" ? statut : undefined;
+  const statut: unknown = Reflect.get(erreur, 'status');
+  return typeof statut === 'number' ? statut : undefined;
 }
 
 /**
@@ -77,30 +66,27 @@ function classifierErreur(erreur: unknown): ReponseErreurHttp {
     return {
       statut: erreur.statut,
       message: erreur.message,
-      niveauJournal: "info",
+      niveauJournal: 'info',
     };
   }
 
-  if (erreur !== null && typeof erreur === "object") {
-    const type = lireProprieteChaine(erreur, "type");
+  if (erreur !== null && typeof erreur === 'object') {
+    const type = lireProprieteChaine(erreur, 'type');
     const statut = lireStatutNumerique(erreur);
 
-    if (type === "entity.too.large" || statut === 413) {
+    if (type === 'entity.too.large' || statut === 413) {
       return {
         statut: 413,
         message: MESSAGE_CORPS_TROP_VOLUMINEUX,
-        niveauJournal: "warn",
+        niveauJournal: 'warn',
       };
     }
 
-    if (
-      type === "entity.parse.failed" ||
-      (erreur instanceof SyntaxError && statut === 400)
-    ) {
+    if (type === 'entity.parse.failed' || (erreur instanceof SyntaxError && statut === 400)) {
       return {
         statut: 400,
         message: MESSAGE_REQUETE_INVALIDE,
-        niveauJournal: "warn",
+        niveauJournal: 'warn',
       };
     }
   }
@@ -108,7 +94,7 @@ function classifierErreur(erreur: unknown): ReponseErreurHttp {
   return {
     statut: 500,
     message: MESSAGE_ERREUR_INTERNE,
-    niveauJournal: "error",
+    niveauJournal: 'error',
   };
 }
 
@@ -123,12 +109,7 @@ export function creerMiddlewareErreurs(
 ): ErrorRequestHandler {
   const { journaliseur } = dependances;
 
-  return (
-    erreur: unknown,
-    req: Request,
-    res: Response,
-    _next: NextFunction,
-  ): void => {
+  return (erreur: unknown, req: Request, res: Response, _next: NextFunction): void => {
     const classification = classifierErreur(erreur);
     const champsJournal = masquerChampsJournal({
       methode: req.method,
@@ -139,7 +120,7 @@ export function creerMiddlewareErreurs(
 
     journaliseur[classification.niveauJournal](
       champsJournal,
-      "Erreur lors du traitement de la requête HTTP.",
+      'Erreur lors du traitement de la requête HTTP.',
     );
 
     if (res.headersSent) {

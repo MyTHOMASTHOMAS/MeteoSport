@@ -5,52 +5,43 @@
  *
  * @packageDocumentation
  */
-import type { CriterePeche } from "@meteosport/shared/constants/fishing.constants.js";
-import { ETAT_FRAICHEUR_INDISPONIBLE } from "@meteosport/shared/constants/weather.constants.js";
+import type { CriterePeche } from '@meteosport/shared/constants/fishing.constants.js';
+import { ETAT_FRAICHEUR_INDISPONIBLE } from '@meteosport/shared/constants/weather.constants.js';
 import type {
   DemandeRecommandation,
   RecommandationPeche,
-} from "@meteosport/shared/types/fishing.types.js";
-import type { EtatVigilances } from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/types/fishing.types.js';
+import type { EtatVigilances } from '@meteosport/shared/types/weather.types.js';
 
-import type { ZoneMeteo } from "../../domain/meteo/index.js";
-import { classerSpots, type BaremePeche } from "../../domain/peche/index.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { DepotReferentiel } from "../../types/referential-repository.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import { ErreurRequeteInvalide } from "../../utils/app-error.utils.js";
-import type { ServiceAlertes } from "../admin/alert.service.js";
-import {
-  construireEtatVigilances,
-  dedoublonnerIndisponibilites,
-} from "./fishing-data.service.js";
+import type { ZoneMeteo } from '../../domain/meteo/index.js';
+import { classerSpots, type BaremePeche } from '../../domain/peche/index.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { DepotReferentiel } from '../../types/referential-repository.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import { ErreurRequeteInvalide } from '../../utils/app-error.utils.js';
+import type { ServiceAlertes } from '../admin/alert.service.js';
+import { construireEtatVigilances, dedoublonnerIndisponibilites } from './fishing-data.service.js';
 import {
   estDansEmpriseReunion,
   estSourceMarineRetiree,
   extraireCriteresRetires,
   resoudreCreneauJourMeme,
   resoudreSeuilsFraicheur,
-} from "./fishing-geo.service.js";
+} from './fishing-geo.service.js';
 import {
   mapperSpotRecommande,
   preparerSpotPourClassement,
-} from "./fishing-recommendation-prep.service.js";
+} from './fishing-recommendation-prep.service.js';
 
 /** Dépendances injectées du service de recommandation de spots (`SRV-SVC-031`). */
 export interface DependancesServiceRecommandationPeche {
   readonly horloge: Horloge;
-  readonly depotReferentiel: Pick<DepotReferentiel, "listerSpots">;
+  readonly depotReferentiel: Pick<DepotReferentiel, 'listerSpots'>;
   readonly depotMeteo: Pick<
     DepotMeteo,
-    | "lirePrevisions"
-    | "lireVigilances"
-    | "lireDonneesMarines"
-    | "lireHistoriquePluies"
+    'lirePrevisions' | 'lireVigilances' | 'lireDonneesMarines' | 'lireHistoriquePluies'
   >;
-  readonly serviceAlertes: Pick<
-    ServiceAlertes,
-    "listerAlertesEnCoursActivites"
-  >;
+  readonly serviceAlertes: Pick<ServiceAlertes, 'listerAlertesEnCoursActivites'>;
   readonly zonesMeteo?: readonly ZoneMeteo[];
   readonly parametres?: Readonly<Record<string, unknown>>;
   readonly bareme?: Readonly<BaremePeche> | null;
@@ -68,9 +59,7 @@ export interface ResultatRecommandationPeche extends RecommandationPeche {
 
 /** API publique du service de recommandation de spots de pêche. */
 export interface ServiceRecommandationPeche {
-  readonly recommander: (
-    demande: DemandeRecommandation,
-  ) => Promise<ResultatRecommandationPeche>;
+  readonly recommander: (demande: DemandeRecommandation) => Promise<ResultatRecommandationPeche>;
 }
 
 /**
@@ -85,20 +74,12 @@ export function creerServiceRecommandationPeche(
   const recommander = async (
     demande: DemandeRecommandation,
   ): Promise<ResultatRecommandationPeche> => {
-    if (
-      !estDansEmpriseReunion(demande.depart.longitude, demande.depart.latitude)
-    ) {
-      throw new ErreurRequeteInvalide(
-        "Le point de départ doit être situé à La Réunion.",
-      );
+    if (!estDansEmpriseReunion(demande.depart.longitude, demande.depart.latitude)) {
+      throw new ErreurRequeteInvalide('Le point de départ doit être situé à La Réunion.');
     }
 
     const maintenant = deps.horloge.maintenant();
-    const creneau = resoudreCreneauJourMeme(
-      maintenant,
-      demande.heureDebut,
-      demande.dureeMinutes,
-    );
+    const creneau = resoudreCreneauJourMeme(maintenant, demande.heureDebut, demande.dureeMinutes);
     const seuils = resoudreSeuilsFraicheur(deps.parametres);
     const criteresRetires: readonly CriterePeche[] = extraireCriteresRetires(
       deps.catalogueSources,
@@ -108,10 +89,7 @@ export function creerServiceRecommandationPeche(
 
     const tousSpots = await deps.depotReferentiel.listerSpots();
     const spotsReunion = tousSpots.filter((s) =>
-      estDansEmpriseReunion(
-        s.position.coordinates[0],
-        s.position.coordinates[1],
-      ),
+      estDansEmpriseReunion(s.position.coordinates[0], s.position.coordinates[1]),
     );
 
     if (spotsReunion.length === 0) {
@@ -121,7 +99,7 @@ export function creerServiceRecommandationPeche(
           dateDonnee: null,
         },
         vigilances: [],
-        message: "Aucun spot de pêche disponible à La Réunion.",
+        message: 'Aucun spot de pêche disponible à La Réunion.',
       };
       return {
         jour: creneau.jour,
@@ -131,7 +109,7 @@ export function creerServiceRecommandationPeche(
         criteresRetires: [...criteresRetires],
         vigilances: vigilancesVides,
         indisponibilites: [],
-        message: "Aucun spot de pêche disponible à La Réunion.",
+        message: 'Aucun spot de pêche disponible à La Réunion.',
         dateMiseAJourMeteo: null,
         dateMiseAJourMarines: null,
         dateMiseAJourVigilances: null,
@@ -154,9 +132,7 @@ export function creerServiceRecommandationPeche(
           }),
         ),
       ),
-      deps.serviceAlertes.listerAlertesEnCoursActivites(
-        spotsReunion.map((s) => s.id),
-      ),
+      deps.serviceAlertes.listerAlertesEnCoursActivites(spotsReunion.map((s) => s.id)),
     ]);
 
     const classement = classerSpots({
@@ -167,7 +143,7 @@ export function creerServiceRecommandationPeche(
     });
 
     const spotParId = new Map(spotsReunion.map((s) => [s.id, s]));
-    const prepParId = new Map(prepares.map((p) => [p.entree.id ?? "", p]));
+    const prepParId = new Map(prepares.map((p) => [p.entree.id ?? '', p]));
     const spotsRecommandes = classement.classement
       .map((classe) => {
         const spot = spotParId.get(classe.identifiant);
@@ -194,15 +170,11 @@ export function creerServiceRecommandationPeche(
       criteresRetires: [...classement.criteresRetires],
       vigilances: construireEtatVigilances(vigRef),
       indisponibilites: [
-        ...dedoublonnerIndisponibilites(
-          prepares.flatMap((p) => p.indisponibilites),
-        ),
+        ...dedoublonnerIndisponibilites(prepares.flatMap((p) => p.indisponibilites)),
       ],
       message: classement.message,
-      dateMiseAJourMeteo:
-        prepares.find((p) => p.dateMeteo !== null)?.dateMeteo ?? null,
-      dateMiseAJourMarines:
-        prepares.find((p) => p.dateMarines !== null)?.dateMarines ?? null,
+      dateMiseAJourMeteo: prepares.find((p) => p.dateMeteo !== null)?.dateMeteo ?? null,
+      dateMiseAJourMarines: prepares.find((p) => p.dateMarines !== null)?.dateMarines ?? null,
       dateMiseAJourVigilances: vigRef.fraicheur.dateDonnee?.date ?? null,
     };
   };

@@ -10,10 +10,10 @@
  */
 
 /** Clé du catalogue : durée de conservation des pluies, en heures. */
-export const CLE_CONSERVATION_PLUIES_H = "METEO.duree_conservation_pluies_h";
+export const CLE_CONSERVATION_PLUIES_H = 'METEO.duree_conservation_pluies_h';
 
 /** Clé du catalogue : fenêtre des pluies récentes (verdict, clarté de l'eau). */
-export const CLE_FENETRE_PLUIES_RECENTES_H = "CALC.fenetre_pluies_recentes_h";
+export const CLE_FENETRE_PLUIES_RECENTES_H = 'CALC.fenetre_pluies_recentes_h';
 
 /**
  * Période d'un critère de cumul de pluie, en heures (`periodeHeures`,
@@ -23,15 +23,13 @@ export const CLE_FENETRE_PLUIES_RECENTES_H = "CALC.fenetre_pluies_recentes_h";
  * @param cond - Condition du critère.
  * @returns La période, ou `null`.
  */
-export function periodeCumulCritere(
-  cond: Readonly<Record<string, unknown>>,
-): number | null {
-  const periode = cond["periode"] as { dureeHeures?: unknown } | undefined;
-  const brut = cond["periodeHeures"] ?? periode?.dureeHeures;
-  if (typeof brut === "number" && brut > 0) {
+export function periodeCumulCritere(cond: Readonly<Record<string, unknown>>): number | null {
+  const periode = cond['periode'] as { dureeHeures?: unknown } | undefined;
+  const brut = cond['periodeHeures'] ?? periode?.dureeHeures;
+  if (typeof brut === 'number' && brut > 0) {
     return brut;
   }
-  const donnee = typeof cond["donnee"] === "string" ? cond["donnee"] : "";
+  const donnee = typeof cond['donnee'] === 'string' ? cond['donnee'] : '';
   const motif = /^cumul(\d+)h$/u.exec(donnee);
   return motif ? Number(motif[1]) : null;
 }
@@ -75,20 +73,17 @@ export interface ReglagesConservationPluies {
 export function controlerConservationPluies(
   reglages: Readonly<ReglagesConservationPluies>,
 ): string | null {
-  const { conservationHeures, fenetreHeures, periodeMaxCriteresHeures } =
-    reglages;
-  const usages: { readonly periode: number | null; readonly usage: string }[] =
-    [
-      {
-        periode: fenetreHeures,
-        usage:
-          "la fenêtre des pluies récentes du verdict et de la clarté de l'eau",
-      },
-      {
-        periode: periodeMaxCriteresHeures,
-        usage: "un critère de sécurité d'un sentier",
-      },
-    ];
+  const { conservationHeures, fenetreHeures, periodeMaxCriteresHeures } = reglages;
+  const usages: { readonly periode: number | null; readonly usage: string }[] = [
+    {
+      periode: fenetreHeures,
+      usage: "la fenêtre des pluies récentes du verdict et de la clarté de l'eau",
+    },
+    {
+      periode: periodeMaxCriteresHeures,
+      usage: "un critère de sécurité d'un sentier",
+    },
+  ];
   for (const { periode, usage } of usages) {
     if (periode !== null && periode > conservationHeures) {
       return (

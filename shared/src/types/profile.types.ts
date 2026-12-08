@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   creerSchemaMiseAJourProfil,
@@ -21,7 +21,7 @@ import type {
   schemaPlagesPlausibles,
   schemaProfil,
   schemaValeursForme,
-} from "../schemas/profile.schema.js";
+} from '../schemas/profile.schema.js';
 
 /** Donnée de forme physique. */
 export type ChampForme = z.infer<typeof schemaChampForme>;
@@ -36,9 +36,7 @@ export type PlagesPlausibles = z.infer<typeof schemaPlagesPlausibles>;
 export type ValeursForme = z.infer<typeof schemaValeursForme>;
 
 /** Demande de mise à jour du profil validée. */
-export type DemandeMiseAJourProfil = z.infer<
-  ReturnType<typeof creerSchemaMiseAJourProfil>
->;
+export type DemandeMiseAJourProfil = z.infer<ReturnType<typeof creerSchemaMiseAJourProfil>>;
 
 /** Classement ordonné des sports favoris. */
 export type ClassementSports = z.infer<typeof schemaClassementSports>;
@@ -59,9 +57,7 @@ export type EtatConsentement = z.infer<typeof schemaEtatConsentement>;
 export type EvenementConsentement = z.infer<typeof schemaEvenementConsentement>;
 
 /** Historique du consentement. */
-export type HistoriqueConsentement = z.infer<
-  typeof schemaHistoriqueConsentement
->;
+export type HistoriqueConsentement = z.infer<typeof schemaHistoriqueConsentement>;
 
 /** Consentement du compte de la session. */
 export type Consentement = z.infer<typeof schemaConsentement>;

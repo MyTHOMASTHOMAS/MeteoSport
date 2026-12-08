@@ -3,9 +3,9 @@
  *
  * @packageDocumentation
  */
-import { type ChangeEvent, type JSX, useId } from "react";
+import { type ChangeEvent, type JSX, useId } from 'react';
 
-import styles from "./text-field.module.css";
+import styles from './text-field.module.css';
 
 /** Option d'une liste déroulante {@link SelectField}. */
 export interface SelectOption {
@@ -54,7 +54,7 @@ export function SelectField(props: SelectFieldProps): JSX.Element {
         name={props.name}
         className={[styles.input, hasError ? styles.inputError : undefined]
           .filter((value): value is string => Boolean(value))
-          .join(" ")}
+          .join(' ')}
         value={props.value}
         required={props.isRequired ?? false}
         disabled={props.isDisabled ?? false}
@@ -62,15 +62,9 @@ export function SelectField(props: SelectFieldProps): JSX.Element {
         aria-describedby={hasError ? errorId : undefined}
         onChange={handleChange}
       >
-        {props.placeholder ? (
-          <option value="">{props.placeholder}</option>
-        ) : null}
+        {props.placeholder ? <option value="">{props.placeholder}</option> : null}
         {props.options.map((option) => (
-          <option
-            key={option.value}
-            value={option.value}
-            disabled={option.isDisabled ?? false}
-          >
+          <option key={option.value} value={option.value} disabled={option.isDisabled ?? false}>
             {option.label}
           </option>
         ))}

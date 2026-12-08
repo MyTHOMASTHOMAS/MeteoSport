@@ -5,22 +5,19 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { schemaUuid } from "@meteosport/shared/schemas/common.schema.js";
+import { schemaUuid } from '@meteosport/shared/schemas/common.schema.js';
 
-import type { ServiceForcageSentier } from "../services/admin/trail-forcing.service.js";
-import {
-  ErreurNonAuthentifie,
-  ErreurRequeteInvalide,
-} from "../utils/app-error.utils.js";
+import type { ServiceForcageSentier } from '../services/admin/trail-forcing.service.js';
+import { ErreurNonAuthentifie, ErreurRequeteInvalide } from '../utils/app-error.utils.js';
 
 /** Dépendances injectées du contrôleur de forçage des sentiers. */
 export interface DependancesControleurAdminSentier {
   /** Service métier de forçage de l'état des sentiers. */
   readonly serviceForcageSentier: Pick<
     ServiceForcageSentier,
-    "forcerEtatSentier" | "retirerForcageSentier"
+    'forcerEtatSentier' | 'retirerForcageSentier'
   >;
 }
 
@@ -41,9 +38,9 @@ export interface ControleurAdminSentier {
  */
 function exigerCompteIdSession(req: Request): string {
   const sessionObjet: unknown = req.session;
-  if (sessionObjet !== null && typeof sessionObjet === "object") {
-    const valeur: unknown = Reflect.get(sessionObjet, "compteId");
-    if (typeof valeur === "string" && valeur.length > 0) {
+  if (sessionObjet !== null && typeof sessionObjet === 'object') {
+    const valeur: unknown = Reflect.get(sessionObjet, 'compteId');
+    if (typeof valeur === 'string' && valeur.length > 0) {
       return valeur;
     }
   }
@@ -58,7 +55,7 @@ function exigerCompteIdSession(req: Request): string {
  * @throws {ErreurRequeteInvalide} Si l'identifiant est absent ou mal formé (`400`).
  */
 function extraireSentierId(req: Request): string {
-  const brut: unknown = Reflect.get(req.params, "id");
+  const brut: unknown = Reflect.get(req.params, 'id');
   const analyse = schemaUuid.safeParse(brut);
   if (!analyse.success) {
     throw new ErreurRequeteInvalide("L'identifiant du sentier est invalide.");
@@ -104,8 +101,7 @@ export function creerControleurAdminSentier(
 
   const retirerForcageSentier = envelopperAsync(async (req, res) => {
     const sentierId = extraireSentierId(req);
-    const resultat =
-      await serviceForcageSentier.retirerForcageSentier(sentierId);
+    const resultat = await serviceForcageSentier.retirerForcageSentier(sentierId);
     res.status(200).json(resultat);
   });
 

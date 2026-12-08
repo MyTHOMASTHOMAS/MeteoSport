@@ -15,7 +15,7 @@ import {
   instantReunion,
   jourReunion,
   versFuseauReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
+} from '@meteosport/shared/utils/datetime.utils.js';
 
 import {
   cumulIndisponible,
@@ -24,7 +24,7 @@ import {
   validerScalairesCumul,
   zoneHorsDecoupage,
   type ReleveNormalise,
-} from "./rain-history-period.helper.js";
+} from './rain-history-period.helper.js';
 
 /**
  * Relevé horaire de pluie accepté par le moteur (forme tests ou dépôt).
@@ -95,22 +95,20 @@ export type ResultatCumulPluies =
  * @param entree - Ligne d'historique.
  * @returns Relevé normalisé, ou `null` si le début d'heure est absent.
  */
-function normaliserReleve(
-  entree: Readonly<PluieHoraireEntree>,
-): ReleveNormalise | null {
+function normaliserReleve(entree: Readonly<PluieHoraireEntree>): ReleveNormalise | null {
   const debutMs = parserMs(entree.debutIso ?? entree.creneau);
   if (debutMs === null) {
     return null;
   }
   const aClePluie =
-    Object.prototype.hasOwnProperty.call(entree, "pluieMm") ||
-    Object.prototype.hasOwnProperty.call(entree, "hauteur");
+    Object.prototype.hasOwnProperty.call(entree, 'pluieMm') ||
+    Object.prototype.hasOwnProperty.call(entree, 'hauteur');
   const brut = aClePluie
     ? entree.pluieMm !== undefined
       ? entree.pluieMm
       : entree.hauteur
     : undefined;
-  const aValeurPluie = typeof brut === "number" && Number.isFinite(brut);
+  const aValeurPluie = typeof brut === 'number' && Number.isFinite(brut);
   return Object.freeze({
     debutMs,
     pluieMm: aValeurPluie ? Number(brut) : null,
@@ -158,7 +156,7 @@ function indexerParDebut(
  */
 function debutHeureCourante(instant: Readonly<Date>): Date {
   const c = versFuseauReunion(instant);
-  const hh = String(c.heure).padStart(2, "0");
+  const hh = String(c.heure).padStart(2, '0');
   return instantReunion(jourReunion(instant), `${hh}:00`);
 }
 
@@ -169,9 +167,7 @@ function debutHeureCourante(instant: Readonly<Date>): Date {
  * @returns Cumul exact et période, ou indisponible sans estimation.
  * @throws {RangeError} Si l'instant, la durée, l'âge max ou le fuseau est invalide.
  */
-export function calculerCumulPluies(
-  contexte: Readonly<ContexteCumulPluies>,
-): ResultatCumulPluies {
+export function calculerCumulPluies(contexte: Readonly<ContexteCumulPluies>): ResultatCumulPluies {
   const instantMs = validerScalairesCumul(contexte);
   if (zoneHorsDecoupage(contexte)) {
     return cumulIndisponible(null);

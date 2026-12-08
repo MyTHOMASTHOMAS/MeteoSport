@@ -10,15 +10,15 @@ import type {
   GrapheSentiers,
   TrajetChoisi,
   TraverseeArete,
-} from "./trail-graph.types.js";
+} from './trail-graph.types.js';
 import {
   construireTrajetDepuisTraversees,
   estSortieAllerRetour,
   respecteDifficulte,
-} from "./trail-path.helper.js";
+} from './trail-path.helper.js';
 
 /** Critère principal d'optimisation de la recherche de chemin. */
-export type CritereCheminOptimal = "distance" | "denivele";
+export type CritereCheminOptimal = 'distance' | 'denivele';
 
 /** Paramètres de la recherche par étiquettes non dominées. */
 export interface ParamsRechercheChemin {
@@ -65,7 +65,7 @@ function comparerEtiquettes(
   // P-9 : à distance égale, seul l'ordre des identifiants départage (le
   // dénivelé n'est pas un critère secondaire du trajet le plus court).
   const [pA, sA, pB, sB] =
-    critere === "distance"
+    critere === 'distance'
       ? [a.distanceAllerM, 0, b.distanceAllerM, 0]
       : [a.costDPlusM, a.distanceAllerM, b.costDPlusM, b.distanceAllerM];
   if (pA !== pB) return pA - pB;
@@ -165,12 +165,10 @@ export function rechercherCheminOptimal(
     costDPlusM: 0,
     traversees: [],
     noeudsVisites: new Set([departId]),
-    cleChemin: "",
+    cleChemin: '',
   };
   const file: EtiquetteChemin[] = [etiquetteInitiale];
-  const retenues = new Map<string, EtiquetteChemin[]>([
-    [departId, [etiquetteInitiale]],
-  ]);
+  const retenues = new Map<string, EtiquetteChemin[]>([[departId, [etiquetteInitiale]]]);
 
   while (file.length > 0) {
     const idx = indiceMeilleureEtiquette(file, params.critere);
@@ -219,13 +217,7 @@ function etendreEtiquette(ctx: {
   const sortantes = ctx.graphe.adjacence.get(courante.noeudId) ?? [];
   for (const t of sortantes) {
     if (courante.noeudsVisites.has(t.versNoeudId)) continue;
-    if (
-      !respecteDifficulte(
-        t.arete.cotation,
-        ctx.difficulteMaximale,
-        ctx.echelleCotation,
-      )
-    ) {
+    if (!respecteDifficulte(t.arete.cotation, ctx.difficulteMaximale, ctx.echelleCotation)) {
       continue;
     }
     const deltaDPlus = ctx.allerRetour
@@ -238,9 +230,7 @@ function etendreEtiquette(ctx: {
     const nouveauxVisites = new Set(courante.noeudsVisites);
     nouveauxVisites.add(t.versNoeudId);
     const nouvelleCle =
-      courante.cleChemin === ""
-        ? t.arete.id
-        : `${courante.cleChemin}|${t.arete.id}`;
+      courante.cleChemin === '' ? t.arete.id : `${courante.cleChemin}|${t.arete.id}`;
     const candidate: EtiquetteChemin = {
       noeudId: t.versNoeudId,
       distanceAllerM: courante.distanceAllerM + t.longueurM,
@@ -262,17 +252,12 @@ function etendreEtiquette(ctx: {
  * @param entree - Graphe, points et critères de recherche.
  * @returns Trajet choisi figé, ou `null` si aucun itinéraire ne convient.
  */
-export function construireTrajetChoisi(
-  entree: Readonly<EntreeTrajetChoisi>,
-): TrajetChoisi | null {
+export function construireTrajetChoisi(entree: Readonly<EntreeTrajetChoisi>): TrajetChoisi | null {
   // Sans graphe ni départ rattaché, aucun trajet n'est constructible.
   if (entree.graphe === undefined || entree.depart?.horsReferentiel === true) {
     return null;
   }
-  const allerRetour = estSortieAllerRetour(
-    entree.typeSortie,
-    entree.allerRetour,
-  );
+  const allerRetour = estSortieAllerRetour(entree.typeSortie, entree.allerRetour);
   const chemin = rechercherCheminOptimal({
     graphe: entree.graphe,
     departId: entree.departId,
@@ -281,7 +266,7 @@ export function construireTrajetChoisi(
     deniveleAccepteM: entree.deniveleAccepteM ?? null,
     difficulteMaximale: entree.difficulteMaximale ?? null,
     echelleCotation: entree.echelleCotation,
-    critere: "distance",
+    critere: 'distance',
   });
   if (chemin === null) {
     return null;

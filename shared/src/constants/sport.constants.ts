@@ -9,16 +9,13 @@
  */
 
 /** Activité trail (code `sport.code_sport` du MPD). */
-export const ACTIVITE_TRAIL = "trail" as const;
+export const ACTIVITE_TRAIL = 'trail' as const;
 
 /** Activité pêche (code `sport.code_sport` du MPD). */
-export const ACTIVITE_PECHE = "peche" as const;
+export const ACTIVITE_PECHE = 'peche' as const;
 
 /** Ensemble fermé des sports classables et activités comparées, réutilisé par `z.enum(...)`. */
-export const ACTIVITES = Object.freeze([
-  ACTIVITE_TRAIL,
-  ACTIVITE_PECHE,
-] as const);
+export const ACTIVITES = Object.freeze([ACTIVITE_TRAIL, ACTIVITE_PECHE] as const);
 
 /** Sport ou activité admis. */
 export type Activite = (typeof ACTIVITES)[number];

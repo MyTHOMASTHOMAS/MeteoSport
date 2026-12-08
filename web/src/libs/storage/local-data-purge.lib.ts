@@ -13,10 +13,10 @@ import {
   ROUTE_MENTIONS_LEGALES,
   ROUTE_REINITIALISATION,
   ROUTE_REINITIALISATION_DEMANDE,
-} from "../../constants/routes.constants.js";
+} from '../../constants/routes.constants.js';
 
 /** Préfixe du précache Workbox conservé pour l'écran hors connexion (`ADR-006`). */
-const PREFIXE_PRECACHE_COQUILLE = "workbox-precache";
+const PREFIXE_PRECACHE_COQUILLE = 'workbox-precache';
 
 /** Routes publiques ne devant pas déclencher de rechargement en boucle sur 401. */
 const ROUTES_SANS_REDIRECTION: ReadonlySet<string> = new Set([
@@ -39,12 +39,12 @@ export interface OptionsPurgeLocale {
  * Supprime tous les cookies accessibles par JavaScript sur le domaine courant.
  */
 function purgerCookiesScript(): void {
-  if (typeof document === "undefined" || document.cookie.trim() === "") {
+  if (typeof document === 'undefined' || document.cookie.trim() === '') {
     return;
   }
-  const paires = document.cookie.split(";");
+  const paires = document.cookie.split(';');
   for (const paire of paires) {
-    const indexEgal = paire.indexOf("=");
+    const indexEgal = paire.indexOf('=');
     const nom = (indexEgal >= 0 ? paire.slice(0, indexEgal) : paire).trim();
     if (nom.length > 0) {
       document.cookie = `${nom}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
@@ -56,16 +56,16 @@ function purgerCookiesScript(): void {
  * Supprime toutes les bases IndexedDB connues de l'origine courante.
  */
 async function purgerIndexedDb(): Promise<void> {
-  if (typeof indexedDB === "undefined") {
+  if (typeof indexedDB === 'undefined') {
     return;
   }
-  if (typeof indexedDB.databases !== "function") {
+  if (typeof indexedDB.databases !== 'function') {
     return;
   }
   const bases = await indexedDB.databases();
   const suppressions = bases
     .map((base) => base.name)
-    .filter((nom): nom is string => typeof nom === "string" && nom.length > 0)
+    .filter((nom): nom is string => typeof nom === 'string' && nom.length > 0)
     .map(
       (nom) =>
         new Promise<void>((resolve) => {
@@ -82,7 +82,7 @@ async function purgerIndexedDb(): Promise<void> {
  * Supprime tous les caches du navigateur sauf le précache de la coquille Workbox.
  */
 async function purgerCachesHorsPrecache(): Promise<void> {
-  if (typeof caches === "undefined") {
+  if (typeof caches === 'undefined') {
     return;
   }
   const noms = await caches.keys();
@@ -100,10 +100,8 @@ async function purgerCachesHorsPrecache(): Promise<void> {
  * @param options - Options facultatives de motif et de redirection.
  * @returns Aucune valeur.
  */
-export async function purgerDonneesLocales(
-  options: OptionsPurgeLocale = {},
-): Promise<void> {
-  if (typeof window === "undefined") {
+export async function purgerDonneesLocales(options: OptionsPurgeLocale = {}): Promise<void> {
+  if (typeof window === 'undefined') {
     return;
   }
 
@@ -125,8 +123,7 @@ export async function purgerDonneesLocales(
 
   const cheminActuel = window.location.pathname;
   const shouldRediriger =
-    options.shouldForcerRedirection === true ||
-    !ROUTES_SANS_REDIRECTION.has(cheminActuel);
+    options.shouldForcerRedirection === true || !ROUTES_SANS_REDIRECTION.has(cheminActuel);
 
   if (!shouldRediriger) {
     return;

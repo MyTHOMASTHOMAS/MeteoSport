@@ -4,27 +4,25 @@
  *
  * @packageDocumentation
  */
-import { API_COMPARATEUR } from "@meteosport/shared/constants/api-paths.constants.js";
-import { schemaResultatComparateur } from "@meteosport/shared/schemas/comparator.schema.js";
+import { API_COMPARATEUR } from '@meteosport/shared/constants/api-paths.constants.js';
+import { schemaResultatComparateur } from '@meteosport/shared/schemas/comparator.schema.js';
 import type {
   DemandeComparateur,
   ResultatComparateur,
-} from "@meteosport/shared/types/comparator.types.js";
-import { z } from "zod";
+} from '@meteosport/shared/types/comparator.types.js';
+import { z } from 'zod';
 
-import { requeteJson } from "../services/api-client.service.js";
-import type { ResultatHttp } from "../types/http.types.js";
+import { requeteJson } from '../services/api-client.service.js';
+import type { ResultatHttp } from '../types/http.types.js';
 
 function normaliserDateDonnee(valeur: unknown): unknown {
-  if (typeof valeur === "string") {
-    return { date: valeur, nature: "producteur" };
+  if (typeof valeur === 'string') {
+    return { date: valeur, nature: 'producteur' };
   }
   return valeur;
 }
 
-function normaliserVigilances(
-  vigilances: Record<string, unknown>,
-): Record<string, unknown> {
+function normaliserVigilances(vigilances: Record<string, unknown>): Record<string, unknown> {
   const fraicheur = vigilances.fraicheur as Record<string, unknown> | undefined;
   const liste: readonly unknown[] = Array.isArray(vigilances.vigilances)
     ? (vigilances.vigilances as readonly unknown[])
@@ -40,12 +38,10 @@ function normaliserVigilances(
         }
       : {}),
     vigilances: liste.map((v): unknown =>
-      v !== null && typeof v === "object"
+      v !== null && typeof v === 'object'
         ? {
             ...(v as Record<string, unknown>),
-            dateDonnee: normaliserDateDonnee(
-              (v as Record<string, unknown>).dateDonnee,
-            ),
+            dateDonnee: normaliserDateDonnee((v as Record<string, unknown>).dateDonnee),
           }
         : v,
     ),
@@ -53,7 +49,7 @@ function normaliserVigilances(
 }
 
 function normaliserCreneauComparateur(entree: unknown): unknown {
-  if (entree === null || typeof entree !== "object") {
+  if (entree === null || typeof entree !== 'object') {
     return entree;
   }
   const obj = entree as Record<string, unknown>;
@@ -62,13 +58,13 @@ function normaliserCreneauComparateur(entree: unknown): unknown {
   return {
     ...obj,
     ...(creneau &&
-    typeof creneau === "object" &&
+    typeof creneau === 'object' &&
     creneau.debutIso === undefined &&
-    typeof creneau.debut === "string" &&
-    typeof creneau.fin === "string"
+    typeof creneau.debut === 'string' &&
+    typeof creneau.fin === 'string'
       ? { creneau: { debutIso: creneau.debut, finIso: creneau.fin } }
       : {}),
-    ...(vigilances && typeof vigilances === "object"
+    ...(vigilances && typeof vigilances === 'object'
       ? { vigilances: normaliserVigilances(vigilances) }
       : {}),
   };
@@ -90,7 +86,7 @@ export function comparerActivites(
 ): Promise<ResultatHttp<ResultatComparateur>> {
   return requeteJson({
     chemin: API_COMPARATEUR,
-    methode: "POST",
+    methode: 'POST',
     corps,
     schema: schemaResultatComparateurSouple,
   });

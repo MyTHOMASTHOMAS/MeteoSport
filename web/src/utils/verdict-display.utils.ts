@@ -4,17 +4,17 @@
  *
  * @packageDocumentation
  */
-import type { NiveauVerdict } from "@meteosport/shared/constants/verdict.constants.js";
-import type { Verdict } from "@meteosport/shared/types/assessment.types.js";
+import type { NiveauVerdict } from '@meteosport/shared/constants/verdict.constants.js';
+import type { Verdict } from '@meteosport/shared/types/assessment.types.js';
 
 import {
   LABEL_INDICATIF_NON_CALIBRE,
   LABEL_VERDICT_INCOMPLET,
   LABELS_VERDICT,
-} from "../constants/labels.constants.js";
+} from '../constants/labels.constants.js';
 
 /** Ton visuel associé à un verdict. */
-export type TonVerdict = "succes" | "danger" | "avertissement";
+export type TonVerdict = 'succes' | 'danger' | 'avertissement';
 
 /** Représentation d'affichage prête à rendre pour un verdict. */
 export interface PresentationVerdict {
@@ -44,12 +44,12 @@ export function libelleVerdict(valeur: NiveauVerdict): string {
  */
 export function tonVerdict(valeur: NiveauVerdict): TonVerdict {
   switch (valeur) {
-    case "favorable":
-      return "succes";
-    case "defavorable":
-      return "danger";
-    case "a_risque":
-      return "avertissement";
+    case 'favorable':
+      return 'succes';
+    case 'defavorable':
+      return 'danger';
+    case 'a_risque':
+      return 'avertissement';
   }
 }
 
@@ -59,9 +59,7 @@ export function tonVerdict(valeur: NiveauVerdict): TonVerdict {
  * @param verdict - Verdict reçu de l'API.
  * @returns Objet figé contenant libellé, ton et mentions à afficher.
  */
-export function presenterVerdict(
-  brut: Verdict | NiveauVerdict,
-): PresentationVerdict {
+export function presenterVerdict(brut: Verdict | NiveauVerdict): PresentationVerdict {
   const verdict = normaliserVerdict(brut) ?? VERDICT_INCONNU;
   const mentions: string[] = [];
   if (verdict.incomplet) {
@@ -77,14 +75,10 @@ export function presenterVerdict(
   });
 }
 
-const NIVEAUX_CONNUS: readonly string[] = Object.freeze([
-  "favorable",
-  "defavorable",
-  "a_risque",
-]);
+const NIVEAUX_CONNUS: readonly string[] = Object.freeze(['favorable', 'defavorable', 'a_risque']);
 
 const VERDICT_INCONNU: Verdict = Object.freeze({
-  valeur: "defavorable",
+  valeur: 'defavorable',
   criteres: [],
   incomplet: false,
   mentionIncomplet: null,
@@ -94,7 +88,7 @@ const VERDICT_INCONNU: Verdict = Object.freeze({
 });
 
 function estNiveauVerdict(valeur: unknown): valeur is NiveauVerdict {
-  return typeof valeur === "string" && NIVEAUX_CONNUS.includes(valeur);
+  return typeof valeur === 'string' && NIVEAUX_CONNUS.includes(valeur);
 }
 
 /**
@@ -108,7 +102,7 @@ export function normaliserVerdict(brut: unknown): Verdict | null {
   if (estNiveauVerdict(brut)) {
     return Object.freeze({ ...VERDICT_INCONNU, valeur: brut });
   }
-  if (typeof brut !== "object" || brut === null) {
+  if (typeof brut !== 'object' || brut === null) {
     return null;
   }
   const obj = brut as Readonly<Record<string, unknown>>;
@@ -119,8 +113,6 @@ export function normaliserVerdict(brut: unknown): Verdict | null {
     ...VERDICT_INCONNU,
     ...(obj as Partial<Verdict>),
     valeur: obj.valeur,
-    criteres: Array.isArray(obj.criteres)
-      ? (obj.criteres as Verdict["criteres"])
-      : [],
+    criteres: Array.isArray(obj.criteres) ? (obj.criteres as Verdict['criteres']) : [],
   });
 }

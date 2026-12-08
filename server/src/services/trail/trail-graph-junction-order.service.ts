@@ -5,10 +5,10 @@
  *
  * @packageDocumentation
  */
-import { distanceGeodesique } from "@meteosport/shared/utils/geo-distance.utils.js";
+import { distanceGeodesique } from '@meteosport/shared/utils/geo-distance.utils.js';
 
-import type { Point3d } from "../../domain/trail/index.js";
-import type { JonctionStockee } from "../../types/referential-repository.types.js";
+import type { Point3d } from '../../domain/trail/index.js';
+import type { JonctionStockee } from '../../types/referential-repository.types.js';
 
 /**
  * Indice du sommet du tracé le plus proche d'une jonction.
@@ -17,10 +17,7 @@ import type { JonctionStockee } from "../../types/referential-repository.types.j
  * @param jonction - Jonction stockée.
  * @returns L'indice du sommet le plus proche.
  */
-function indiceSurTrace(
-  geometrie: readonly Point3d[],
-  jonction: JonctionStockee,
-): number {
+function indiceSurTrace(geometrie: readonly Point3d[], jonction: JonctionStockee): number {
   const [lon, lat] = jonction.position.coordinates;
   let meilleur = 0;
   let meilleureDist = Number.POSITIVE_INFINITY;

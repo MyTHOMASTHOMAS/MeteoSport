@@ -25,16 +25,16 @@ export const PARAMETRES_ARGON2ID = {
 } as const;
 
 /** Nom du cookie de session (`express-session`). */
-export const NOM_COOKIE_SESSION = "connect.sid";
+export const NOM_COOKIE_SESSION = 'connect.sid';
 
 /** Options fixes du cookie de session (`ADR-004`). */
 export const OPTIONS_FIXES_COOKIE_SESSION = {
   /** Cookie illisible par le JavaScript de la page. */
   httpOnly: true,
   /** Protection CSRF de base, complétée par le contrôle de l'en-tête `Origin`. */
-  sameSite: "lax",
+  sameSite: 'lax',
   /** Cookie valable pour toute l'application. */
-  path: "/",
+  path: '/',
 } as const;
 
 /** Session prolongée à chaque requête (option `rolling` d'`express-session`). */
@@ -47,7 +47,7 @@ export const TAILLE_JETON_OCTETS = 32;
 export const EN_TETE_CLEAR_SITE_DATA = '"cache"';
 
 /** En-tête interdisant la conservation des réponses à données personnelles. */
-export const EN_TETE_CACHE_CONTROL_NO_STORE = "no-store";
+export const EN_TETE_CACHE_CONTROL_NO_STORE = 'no-store';
 
 /** Nombre de millisecondes dans un jour. */
 const MS_PAR_JOUR = 86_400_000;
@@ -57,9 +57,9 @@ export interface OptionsCookieSession {
   /** Cookie `HttpOnly`. */
   readonly httpOnly: true;
   /** Politique `SameSite`. */
-  readonly sameSite: "lax";
+  readonly sameSite: 'lax';
   /** Chemin du cookie. */
-  readonly path: "/";
+  readonly path: '/';
   /** Cookie `Secure` (HTTPS). */
   readonly secure: boolean;
   /** Durée de vie glissante, en millisecondes. */

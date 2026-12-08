@@ -12,40 +12,34 @@ import {
   SECTEUR_ZONE,
   TYPE_DONNEE_VIGILANCE,
   type NiveauVigilance,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { Fraicheur } from "@meteosport/shared/types/common.types.js";
-import type { AlertePrioritaire } from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { Fraicheur } from '@meteosport/shared/types/common.types.js';
+import type { AlertePrioritaire } from '@meteosport/shared/types/weather.types.js';
 
-import {
-  evaluerFraicheur,
-  formulerMessagePanne,
-} from "../../domain/meteo/index.js";
-import type {
-  DepotMeteo,
-  VigilanceStockee,
-} from "../../types/weather-repository.types.js";
-import { formaterIsoReunion } from "../../utils/reunion-datetime.utils.js";
-import { datesFraicheur } from "../meteo/weather-read-format.service.js";
+import { evaluerFraicheur, formulerMessagePanne } from '../../domain/meteo/index.js';
+import type { DepotMeteo, VigilanceStockee } from '../../types/weather-repository.types.js';
+import { formaterIsoReunion } from '../../utils/reunion-datetime.utils.js';
+import { datesFraicheur } from '../meteo/weather-read-format.service.js';
 import {
   estVigilanceMajeure,
   type VigilancesZoneResolvees,
-} from "./fishing-vigilance-contract.service.js";
+} from './fishing-vigilance-contract.service.js';
 import {
   resultatHorsZone,
   resultatNonCourante,
   secteurZone,
   type SpotCourt,
-} from "./fishing-vigilance-fallback.service.js";
+} from './fishing-vigilance-fallback.service.js';
 
 export {
   construireEtatVigilancesImpl,
   type VigilancesZoneResolvees,
-} from "./fishing-vigilance-contract.service.js";
+} from './fishing-vigilance-contract.service.js';
 
 /** Entrée de lecture des vigilances d'un secteur (`lireVigilancesSecteur`). */
 export interface EntreeVigilancesSecteur {
-  readonly depotMeteo: Pick<DepotMeteo, "lireVigilances"> &
-    Partial<Pick<DepotMeteo, "estEnPanne" | "estPlafondAtteint">>;
+  readonly depotMeteo: Pick<DepotMeteo, 'lireVigilances'> &
+    Partial<Pick<DepotMeteo, 'estEnPanne' | 'estPlafondAtteint'>>;
   readonly zoneId: string | null;
   readonly nomZone?: string | null;
   readonly maintenant: Readonly<Date>;
@@ -58,7 +52,7 @@ function construireAlerteMajeure(
   zoneLabel: string,
 ): AlertePrioritaire {
   return {
-    message: `Vigilance officielle majeure (${actives.map((v) => v.niveau).join(", ")}) sur la zone ${zoneLabel} : aucune sortie n'est jugée favorable (R-19).`,
+    message: `Vigilance officielle majeure (${actives.map((v) => v.niveau).join(', ')}) sur la zone ${zoneLabel} : aucune sortie n'est jugée favorable (R-19).`,
     vigilances: actives.map((v) => ({
       zoneId: v.zoneId,
       commune: zoneLabel,
@@ -83,16 +77,7 @@ function resultatCourant(args: {
   readonly plafondAtteint: boolean;
   readonly spot?: SpotCourt;
 }): VigilancesZoneResolvees {
-  const {
-    zoneId,
-    zoneLabel,
-    stockees,
-    fraicheur,
-    dateMaj,
-    enPanne,
-    plafondAtteint,
-    spot,
-  } = args;
+  const { zoneId, zoneLabel, stockees, fraicheur, dateMaj, enPanne, plafondAtteint, spot } = args;
   const actives = stockees.filter((v) => estVigilanceMajeure(v.niveau));
   const secteur = secteurZone(zoneLabel, spot);
   if (actives.length > 0) {
@@ -176,17 +161,15 @@ function resultatCourant(args: {
 export async function lireVigilancesSecteurImpl(
   entree: EntreeVigilancesSecteur,
 ): Promise<VigilancesZoneResolvees> {
-  const { depotMeteo, zoneId, nomZone, maintenant, ageMaxVigilancesH, spot } =
-    entree;
+  const { depotMeteo, zoneId, nomZone, maintenant, ageMaxVigilancesH, spot } = entree;
   if (!zoneId) {
     return resultatHorsZone(spot);
   }
   const zoneLabel = nomZone ?? zoneId;
   const [stockees, enPanne, plafondAtteint] = await Promise.all([
     depotMeteo.lireVigilances(zoneId),
-    depotMeteo.estEnPanne?.("vigilances", zoneId) ?? Promise.resolve(false),
-    depotMeteo.estPlafondAtteint?.("vigilances", zoneId) ??
-      Promise.resolve(false),
+    depotMeteo.estEnPanne?.('vigilances', zoneId) ?? Promise.resolve(false),
+    depotMeteo.estPlafondAtteint?.('vigilances', zoneId) ?? Promise.resolve(false),
   ]);
   const resFraicheur = evaluerFraicheur({
     ...datesFraicheur(stockees),

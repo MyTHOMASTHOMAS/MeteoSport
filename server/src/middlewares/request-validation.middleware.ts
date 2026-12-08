@@ -6,17 +6,13 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
-import type { ZodType } from "zod";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import type { ZodType } from 'zod';
 
-import { formaterMotifZod } from "../utils/zod-error.utils.js";
+import { formaterMotifZod } from '../utils/zod-error.utils.js';
 
 /** Schémas Zod optionnels à appliquer aux différentes parties d'une requête. */
-export interface SchemasValidationRequete<
-  TCorps = unknown,
-  TParams = unknown,
-  TQuery = unknown,
-> {
+export interface SchemasValidationRequete<TCorps = unknown, TParams = unknown, TQuery = unknown> {
   /** Schéma du corps JSON (`req.body`). */
   readonly corps?: ZodType<TCorps>;
   /** Schéma des paramètres de route (`req.params`). */
@@ -26,11 +22,7 @@ export interface SchemasValidationRequete<
 }
 
 /** Données validées associées à une requête après passage du middleware. */
-export interface DonneesValidees<
-  TCorps = unknown,
-  TParams = unknown,
-  TQuery = unknown,
-> {
+export interface DonneesValidees<TCorps = unknown, TParams = unknown, TQuery = unknown> {
   /** Corps validé, ou `undefined` si aucun schéma de corps n'était fourni. */
   readonly corps: TCorps;
   /** Paramètres de route validés, ou `undefined`. */
@@ -48,11 +40,9 @@ const donneesParRequete = new WeakMap<Request, DonneesValidees>();
  * @param req - Requête Express.
  * @returns Les données validées, ou un objet vide si le middleware n'a pas tourné.
  */
-export function lireDonneesValidees<
-  TCorps = unknown,
-  TParams = unknown,
-  TQuery = unknown,
->(req: Request): DonneesValidees<TCorps, TParams, TQuery> {
+export function lireDonneesValidees<TCorps = unknown, TParams = unknown, TQuery = unknown>(
+  req: Request,
+): DonneesValidees<TCorps, TParams, TQuery> {
   const existant = donneesParRequete.get(req);
   if (existant === undefined) {
     return Object.freeze({
@@ -76,9 +66,7 @@ export { formaterMotifZod };
 function validerPartie<T>(
   schema: ZodType<T> | undefined,
   valeurBrute: unknown,
-):
-  | { readonly ok: true; readonly valeur: T }
-  | { readonly ok: false; readonly motif: string } {
+): { readonly ok: true; readonly valeur: T } | { readonly ok: false; readonly motif: string } {
   if (schema === undefined) {
     return { ok: true, valeur: undefined as T };
   }
@@ -95,11 +83,9 @@ function validerPartie<T>(
  * @param schemas - Schémas Zod de `shared/` à appliquer.
  * @returns Le gestionnaire Express.
  */
-export function creerMiddlewareValidation<
-  TCorps = unknown,
-  TParams = unknown,
-  TQuery = unknown,
->(schemas: SchemasValidationRequete<TCorps, TParams, TQuery>): RequestHandler {
+export function creerMiddlewareValidation<TCorps = unknown, TParams = unknown, TQuery = unknown>(
+  schemas: SchemasValidationRequete<TCorps, TParams, TQuery>,
+): RequestHandler {
   return (req: Request, res: Response, next: NextFunction): void => {
     const corpsRes = validerPartie(schemas.corps, req.body as unknown);
     if (!corpsRes.ok) {

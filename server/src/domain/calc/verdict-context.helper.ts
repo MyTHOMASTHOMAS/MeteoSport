@@ -10,9 +10,9 @@ import {
   VERDICT_DEFAVORABLE,
   VERDICT_FAVORABLE,
   type NiveauVerdict,
-} from "@meteosport/shared/constants/verdict.constants.js";
+} from '@meteosport/shared/constants/verdict.constants.js';
 
-import type { ContexteCalcul } from "./calculation-context.types.js";
+import type { ContexteCalcul } from './calculation-context.types.js';
 
 /** Passage météo pour le verdict. */
 export interface PassageVerdict {
@@ -99,18 +99,18 @@ export function maxSeverite(a: NiveauVerdict, b: NiveauVerdict): NiveauVerdict {
  * @returns Niveau reconnu, défaut `defavorable`.
  */
 export function normaliserNiveauLigne(brut: unknown): NiveauVerdict {
-  const texte = typeof brut === "string" ? brut : "";
+  const texte = typeof brut === 'string' ? brut : '';
   const t = texte
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/\s+/g, "_")
-    .replace(/-/g, "_");
-  if (t.includes("risque")) return VERDICT_A_RISQUE;
-  if (t.includes("defavorable") || t.includes("inconfort")) {
+    .replace(/\s+/g, '_')
+    .replace(/-/g, '_');
+  if (t.includes('risque')) return VERDICT_A_RISQUE;
+  if (t.includes('defavorable') || t.includes('inconfort')) {
     return VERDICT_DEFAVORABLE;
   }
-  return t === "favorable" ? VERDICT_FAVORABLE : VERDICT_DEFAVORABLE;
+  return t === 'favorable' ? VERDICT_FAVORABLE : VERDICT_DEFAVORABLE;
 }
 
 /**
@@ -119,18 +119,14 @@ export function normaliserNiveauLigne(brut: unknown): NiveauVerdict {
  * @param contexte - Contexte.
  * @returns Passages.
  */
-export function lirePassagesVerdict(
-  contexte: Readonly<ContexteCalcul>,
-): readonly PassageVerdict[] {
-  const trajet = contexte.trajet as
-    { passages?: readonly PassageVerdict[] } | undefined;
+export function lirePassagesVerdict(contexte: Readonly<ContexteCalcul>): readonly PassageVerdict[] {
+  const trajet = contexte.trajet as { passages?: readonly PassageVerdict[] } | undefined;
   if (trajet?.passages !== undefined) return trajet.passages;
   // Variante : itinéraires candidats portant chacun leurs passages.
   const itineraires = (contexte as Dict).itineraires as
     readonly { passages?: readonly PassageVerdict[] }[] | undefined;
   if (!Array.isArray(itineraires)) return [];
-  const liste: readonly { passages?: readonly PassageVerdict[] }[] =
-    itineraires;
+  const liste: readonly { passages?: readonly PassageVerdict[] }[] = itineraires;
   return liste.flatMap((i) => i.passages ?? []);
 }
 
@@ -153,9 +149,7 @@ export function lireEtatsSentiers(
  * @param contexte - Contexte.
  * @returns Lignes.
  */
-export function lireGrilleGenerale(
-  contexte: Readonly<ContexteCalcul>,
-): readonly LigneVerdict[] {
+export function lireGrilleGenerale(contexte: Readonly<ContexteCalcul>): readonly LigneVerdict[] {
   const tables = contexte.tablesRegles;
   type Grille = {
     lignes?: readonly LigneVerdict[];
@@ -174,9 +168,7 @@ export function lireGrilleGenerale(
  * @param contexte - Contexte.
  * @returns Règles.
  */
-export function lireReglesPropres(
-  contexte: Readonly<ContexteCalcul>,
-): readonly LigneVerdict[] {
+export function lireReglesPropres(contexte: Readonly<ContexteCalcul>): readonly LigneVerdict[] {
   const ctx = contexte as Dict;
   const a = ctx.reglesPropresSentiers;
   const b = ctx.criteresSentiersPilotes;
@@ -188,9 +180,7 @@ export function lireReglesPropres(
   const uniques: LigneVerdict[] = [];
   for (const r of liste) {
     const cle =
-      typeof r.identifiant === "string"
-        ? r.identifiant
-        : `${r.sentier}:${r.libelle}:${r.seuil}`;
+      typeof r.identifiant === 'string' ? r.identifiant : `${r.sentier}:${r.libelle}:${r.seuil}`;
     if (vus.has(cle)) continue;
     vus.add(cle);
     uniques.push(r);
@@ -204,9 +194,7 @@ export function lireReglesPropres(
  * @param contexte - Contexte.
  * @returns Date, ou `null`.
  */
-export function lireInstantVerdict(
-  contexte: Readonly<ContexteCalcul>,
-): Date | null {
+export function lireInstantVerdict(contexte: Readonly<ContexteCalcul>): Date | null {
   const ctx = contexte as Dict;
   const horloge = ctx.horloge as { maintenant?: () => Date } | undefined;
   if (horloge?.maintenant !== undefined) {
@@ -214,7 +202,7 @@ export function lireInstantVerdict(
   }
   const ref = ctx.instantReference ?? ctx.instant ?? contexte.maintenant;
   if (ref instanceof Date) return ref;
-  if (typeof ref === "string") {
+  if (typeof ref === 'string') {
     const d = new Date(ref);
     return Number.isNaN(d.getTime()) ? null : d;
   }
@@ -234,14 +222,8 @@ function cumulDepuisHistorique(
   zone: string,
   fenetreHeures: number,
 ): number | null {
-  const hist = (contexte as Readonly<Record<string, unknown>>)
-    .historiquePluieParZone as
-    | Readonly<
-        Record<
-          string,
-          readonly Readonly<{ instant?: string; pluieMm?: number }>[]
-        >
-      >
+  const hist = (contexte as Readonly<Record<string, unknown>>).historiquePluieParZone as
+    | Readonly<Record<string, readonly Readonly<{ instant?: string; pluieMm?: number }>[]>>
     | undefined;
   const series = hist?.[zone];
   const maintenant = lireInstantVerdict(contexte);
@@ -252,7 +234,7 @@ function cumulDepuisHistorique(
   const finMs = maintenant.getTime();
   let total = 0;
   for (const r of series) {
-    if (typeof r.instant !== "string" || typeof r.pluieMm !== "number") {
+    if (typeof r.instant !== 'string' || typeof r.pluieMm !== 'number') {
       continue;
     }
     const ms = new Date(r.instant).getTime();
@@ -263,12 +245,10 @@ function cumulDepuisHistorique(
   return total;
 }
 
-function cumulDepuisEntreePluie(
-  entree: Dict | undefined,
-): number | null | undefined {
+function cumulDepuisEntreePluie(entree: Dict | undefined): number | null | undefined {
   if (!entree) return undefined;
   const cumul = entree.cumul48hMm ?? entree.cumulMm;
-  if (typeof cumul === "number" && Number.isFinite(cumul)) return cumul;
+  if (typeof cumul === 'number' && Number.isFinite(cumul)) return cumul;
   return entree.fraiche === false ? null : undefined;
 }
 
@@ -286,25 +266,18 @@ export function cumulPluieRecenteZone(
   fenetreHeures: number,
 ): number | null {
   const dict = contexte as Dict;
-  const parZone = dict.pluieRecenteParZone as
-    Readonly<Record<string, Dict>> | null | undefined;
+  const parZone = dict.pluieRecenteParZone as Readonly<Record<string, Dict>> | null | undefined;
   if (parZone === null) return null;
   const direct = cumulDepuisEntreePluie(
-    parZone && typeof parZone === "object" ? parZone[zone] : undefined,
+    parZone && typeof parZone === 'object' ? parZone[zone] : undefined,
   );
   if (direct !== undefined) return direct;
   const cumulZones = dict.cumulPluieParZone as
-    | Readonly<
-        Record<
-          string,
-          Readonly<{ disponible?: boolean; cumulMm?: number | null }>
-        >
-      >
+    | Readonly<Record<string, Readonly<{ disponible?: boolean; cumulMm?: number | null }>>>
     | undefined;
   const entreeCumul = cumulZones?.[zone];
   if (entreeCumul !== undefined) {
-    return entreeCumul.disponible === true &&
-      typeof entreeCumul.cumulMm === "number"
+    return entreeCumul.disponible === true && typeof entreeCumul.cumulMm === 'number'
       ? entreeCumul.cumulMm
       : null;
   }
@@ -317,9 +290,7 @@ export function cumulPluieRecenteZone(
  * @param contexte - Contexte.
  * @returns Liste de communes.
  */
-export function lireCommunesTraversees(
-  contexte: Readonly<ContexteCalcul>,
-): readonly string[] {
+export function lireCommunesTraversees(contexte: Readonly<ContexteCalcul>): readonly string[] {
   const trajet = contexte.trajet as
     Readonly<{ communesTraversees?: readonly string[] }> | undefined;
   return trajet?.communesTraversees ?? [];

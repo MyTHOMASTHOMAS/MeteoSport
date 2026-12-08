@@ -13,7 +13,7 @@ import {
   ETAT_SENTIER_INCONNU,
   TYPE_SORTIE_ALLER_RETOUR,
   TYPE_SORTIE_ALLER_SIMPLE,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
 import type {
   CandidatTrajetConseille,
@@ -21,16 +21,10 @@ import type {
   PassageTrajetConseille,
   PointGeoSimple,
   ResultatAdmissibiliteCandidat,
-} from "./advised-route.types.js";
-import {
-  etatEffectifBrut,
-  indisponibilitePassageBrut,
-} from "./advised-route-sources.helper.js";
-import { filtrerAlertesEnCours } from "./trail-status.helper.js";
-import type {
-  AlerteSentierEntree,
-  ResultatEtatSentier,
-} from "./trail-status.types.js";
+} from './advised-route.types.js';
+import { etatEffectifBrut, indisponibilitePassageBrut } from './advised-route-sources.helper.js';
+import { filtrerAlertesEnCours } from './trail-status.helper.js';
+import type { AlerteSentierEntree, ResultatEtatSentier } from './trail-status.types.js';
 
 /**
  * Calcule la distance Haversine approximative en mètres entre deux points.
@@ -48,12 +42,7 @@ export function distanceHaversineM(
   const lon1 = a.longitude ?? a.lon;
   const lat2 = b.latitude ?? b.lat;
   const lon2 = b.longitude ?? b.lon;
-  if (
-    lat1 === undefined ||
-    lon1 === undefined ||
-    lat2 === undefined ||
-    lon2 === undefined
-  ) {
+  if (lat1 === undefined || lon1 === undefined || lat2 === undefined || lon2 === undefined) {
     return Number.POSITIVE_INFINITY;
   }
   const rad = Math.PI / 180;
@@ -70,7 +59,7 @@ function estEtatDesactive(etat: unknown): boolean {
 }
 
 function commePassage(item: unknown): PassageTrajetConseille | null {
-  if (item === null || typeof item !== "object") return null;
+  if (item === null || typeof item !== 'object') return null;
   return item;
 }
 
@@ -93,11 +82,7 @@ export function analyserDeclenchement(entree: EntreeTrajetConseille): {
     }
   }
   for (const [id, s] of Object.entries(entree.sentiers ?? {})) {
-    if (
-      s.dansPanelPilote === true ||
-      s.estPanelPilote === true ||
-      s.panelPilote === true
-    ) {
+    if (s.dansPanelPilote === true || s.estPanelPilote === true || s.panelPilote === true) {
       sentiersPilotes.add(id);
     }
   }
@@ -108,7 +93,7 @@ export function analyserDeclenchement(entree: EntreeTrajetConseille): {
   for (const raw of entree.trajetChoisi?.passages ?? []) {
     const passage = commePassage(raw);
     if (!passage) continue;
-    const sid = passage.sentierId ?? "";
+    const sid = passage.sentierId ?? '';
     const etatGlobal = sid ? entree.etatsSentiers?.[sid] : undefined;
     const desactive =
       estEtatDesactive(passage.etat) ||
@@ -143,13 +128,10 @@ export function analyserDeclenchement(entree: EntreeTrajetConseille): {
  * Indique si la règle non évaluable d'un état concerne le sens du passage
  * (sens non précisé : tous les passages sont concernés).
  */
-function concerneSens(
-  res: ResultatEtatSentier,
-  sens: string | undefined,
-): boolean {
+function concerneSens(res: ResultatEtatSentier, sens: string | undefined): boolean {
   const sensListe = res.sensReglesNonEvaluables;
   if (sensListe === undefined || sensListe.length === 0) return true;
-  return sensListe.includes(null) || sensListe.includes(sens ?? "aller");
+  return sensListe.includes(null) || sensListe.includes(sens ?? 'aller');
 }
 
 /** @complexityExemption Vérification exhaustive des motifs de rejet par passage et sens aller/retour */
@@ -165,15 +147,15 @@ function motifRejetPassage(
       }>
     | undefined,
 ): string | null {
-  const estRetour = passage.sens === "retour";
-  const sfx = estRetour ? "_retour" : "";
-  const txtRetour = estRetour ? " au retour" : "";
+  const estRetour = passage.sens === 'retour';
+  const sfx = estRetour ? '_retour' : '';
+  const txtRetour = estRetour ? ' au retour' : '';
   if (
     estEtatDesactive(passage.etat) ||
     passage.desactive === true ||
     passage.estDesactive === true
   ) {
-    return "sentier_ferme_ou_desactive — ferme";
+    return 'sentier_ferme_ou_desactive — ferme';
   }
   if (passage.regleNonEvaluable === true)
     return `regle_non_evaluable${sfx} — regle non evaluable${txtRetour}`;
@@ -188,7 +170,7 @@ function motifRejetPassage(
     return `etat_inconnu${sfx} — etat inconnu${txtRetour}`;
   }
   const res = passage.resultatEtat ?? etatGlobal;
-  if (res?.estDesactive) return "sentier_ferme_ou_desactive — ferme";
+  if (res?.estDesactive) return 'sentier_ferme_ou_desactive — ferme';
   if (res?.regleNonEvaluable && concerneSens(res, passage.sens))
     return `regle_non_evaluable${sfx} — regle non evaluable${txtRetour}`;
   if (
@@ -198,14 +180,13 @@ function motifRejetPassage(
   ) {
     return `etat_inconnu${sfx} — source indisponible${txtRetour}`;
   }
-  if (sourceEtat && estEtatDesactive(sourceEtat.etat))
-    return "sentier_ferme_ou_desactive — ferme";
+  if (sourceEtat && estEtatDesactive(sourceEtat.etat)) return 'sentier_ferme_ou_desactive — ferme';
   if (
     sourceEtat &&
     sourceEtat.disponibleParDefaut !== true &&
     (sourceEtat.aJour === false || sourceEtat.connu === false)
   ) {
-    return "etat_inconnu — source indisponible";
+    return 'etat_inconnu — source indisponible';
   }
   return null;
 }
@@ -219,7 +200,7 @@ function motifRejetPassagesEtEtats(
   for (const raw of candidat.passages ?? []) {
     const passage = commePassage(raw);
     if (!passage) continue;
-    const sid = passage.sentierId ?? "";
+    const sid = passage.sentierId ?? '';
     const etatGlobal = sid
       ? (candidat.etatsSentiers?.[sid] ?? entree.etatsSentiers?.[sid])
       : undefined;
@@ -232,16 +213,15 @@ function motifRejetPassagesEtEtats(
     if (motif) return motif;
   }
   for (const id of ids) {
-    const etatGlobal =
-      candidat.etatsSentiers?.[id] ?? entree.etatsSentiers?.[id];
+    const etatGlobal = candidat.etatsSentiers?.[id] ?? entree.etatsSentiers?.[id];
     if (!etatGlobal) continue;
-    if (etatGlobal.estDesactive) return "sentier_ferme_ou_desactive — ferme";
-    if (etatGlobal.regleNonEvaluable) return "regle_non_evaluable";
+    if (etatGlobal.estDesactive) return 'sentier_ferme_ou_desactive — ferme';
+    if (etatGlobal.regleNonEvaluable) return 'regle_non_evaluable';
     if (
       etatGlobal.sourceIndisponible ||
       (!etatGlobal.etatConnu && !etatGlobal.disponibleParDefaut)
     ) {
-      return "etat_inconnu — source indisponible";
+      return 'etat_inconnu — source indisponible';
     }
   }
   return null;
@@ -261,18 +241,15 @@ function motifRejetFiltres(
     const deniveleSortie =
       candidat.deniveleSortieM ??
       (candidat.denivelePositifM !== undefined
-        ? candidat.denivelePositifM +
-          (allerRetour ? (candidat.deniveleNegatifM ?? 0) : 0)
+        ? candidat.denivelePositifM + (allerRetour ? (candidat.deniveleNegatifM ?? 0) : 0)
         : undefined);
-    if (deniveleSortie !== undefined && deniveleSortie > deniveleMax)
-      return "filtre_denivele";
+    if (deniveleSortie !== undefined && deniveleSortie > deniveleMax) return 'filtre_denivele';
   }
   const diffMax = entree.filtres?.difficulteMaximale;
   if (diffMax && candidat.cotation && entree.echelleCotation) {
     const rangCandidat = entree.echelleCotation.indexOf(candidat.cotation);
     const rangMax = entree.echelleCotation.indexOf(diffMax);
-    if (rangCandidat !== -1 && rangMax !== -1 && rangCandidat > rangMax)
-      return "filtre_difficulte";
+    if (rangCandidat !== -1 && rangMax !== -1 && rangCandidat > rangMax) return 'filtre_difficulte';
   }
   return null;
 }
@@ -292,34 +269,27 @@ export function evaluerAdmissibiliteCandidat(
   sentiersDesactives: ReadonlySet<string>,
 ): ResultatAdmissibiliteCandidat {
   if (candidat.horsPanel === true || candidat.dansPanelPilote === false) {
-    return { admissible: false, motif: "hors_panel" };
+    return { admissible: false, motif: 'hors_panel' };
   }
-  if (
-    candidat.disponible === false ||
-    candidat.disponibleStructurelle === false
-  ) {
-    return { admissible: false, motif: "indisponible" };
+  if (candidat.disponible === false || candidat.disponibleStructurelle === false) {
+    return { admissible: false, motif: 'indisponible' };
   }
-  if (candidat.regleDeclenchee === true)
-    return { admissible: false, motif: "regle_declenchee" };
+  if (candidat.regleDeclenchee === true) return { admissible: false, motif: 'regle_declenchee' };
   if (candidat.regleNonEvaluable === true)
-    return { admissible: false, motif: "regle_non_evaluable" };
+    return { admissible: false, motif: 'regle_non_evaluable' };
   if (candidat.sourceEnPanne === true || candidat.dernierEtatPerime === true) {
-    return { admissible: false, motif: "etat_inconnu — source indisponible" };
+    return { admissible: false, motif: 'etat_inconnu — source indisponible' };
   }
   if (estEtatDesactive(candidat.etatSentier)) {
-    return { admissible: false, motif: "sentier_ferme_ou_desactive — ferme" };
+    return { admissible: false, motif: 'sentier_ferme_ou_desactive — ferme' };
   }
-  const ids =
-    candidat.sentierIds ?? (candidat.sentierId ? [candidat.sentierId] : []);
+  const ids = candidat.sentierIds ?? (candidat.sentierId ? [candidat.sentierId] : []);
   if (ids.some((id) => sentiersDesactives.has(id))) {
-    return { admissible: false, motif: "sentier_desactive" };
+    return { admissible: false, motif: 'sentier_desactive' };
   }
   for (const raw of candidat.passages ?? []) {
     const passage = commePassage(raw);
-    const indispo = passage
-      ? indisponibilitePassageBrut(entree, passage)
-      : null;
+    const indispo = passage ? indisponibilitePassageBrut(entree, passage) : null;
     if (indispo) return { admissible: false, ...indispo };
   }
   const motifEtat = motifRejetPassagesEtEtats(candidat, entree, ids);
@@ -354,18 +324,14 @@ export function alertesActivesPourSentiers(
   const textesCandidat: unknown[] = [];
   const objetsCandidat: AlerteSentierEntree[] = [];
   for (const alerte of alertesCandidat ?? []) {
-    if (typeof alerte === "string") {
+    if (typeof alerte === 'string') {
       textesCandidat.push(alerte);
-    } else if (alerte !== null && typeof alerte === "object") {
+    } else if (alerte !== null && typeof alerte === 'object') {
       objetsCandidat.push(alerte);
     }
   }
   const activesCandidat = filtrerAlertesEnCours(objetsCandidat, instantDate);
-  return Object.freeze([
-    ...activesEntree,
-    ...activesCandidat,
-    ...textesCandidat,
-  ]);
+  return Object.freeze([...activesEntree, ...activesCandidat, ...textesCandidat]);
 }
 
 /**
@@ -379,8 +345,7 @@ export function resoudreTypeSortie(entree: EntreeTrajetConseille): string {
     entree.filtres?.typeSortie ??
     entree.typeSortie ??
     entree.trajetChoisi.typeSortie ??
-    (entree.filtres?.allerRetour === true ||
-    entree.trajetChoisi.allerRetour === true
+    (entree.filtres?.allerRetour === true || entree.trajetChoisi.allerRetour === true
       ? TYPE_SORTIE_ALLER_RETOUR
       : TYPE_SORTIE_ALLER_SIMPLE)
   );

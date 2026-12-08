@@ -4,9 +4,9 @@
  *
  * @packageDocumentation
  */
-import type { ReglagesAffichage } from "@meteosport/shared/types/public-settings.types.js";
+import type { ReglagesAffichage } from '@meteosport/shared/types/public-settings.types.js';
 
-import { creerMagasin } from "./create-store.store.js";
+import { creerMagasin } from './create-store.store.js';
 
 /** État du magasin des réglages d'affichage. */
 export interface EtatMagasinReglages {

@@ -4,12 +4,12 @@
  *
  * @packageDocumentation
  */
-import type { Explication } from "@meteosport/shared/types/assessment.types.js";
-import type { JSX } from "react";
+import type { Explication } from '@meteosport/shared/types/assessment.types.js';
+import type { JSX } from 'react';
 
-import { Badge } from "../../ui/badge.js";
-import { Card } from "../../ui/card.js";
-import styles from "./calc-features.module.css";
+import { Badge } from '../../ui/badge.js';
+import { Card } from '../../ui/card.js';
+import styles from './calc-features.module.css';
 
 /** Propriétés du composant {@link ExplanationText}. */
 export interface ExplanationTextProps {
@@ -33,7 +33,7 @@ export function ExplanationText(props: ExplanationTextProps): JSX.Element {
       title="Explication"
       headerAction={
         <Badge tone="neutral">
-          {explicationVerdict.estGenereParIA ? "Synthèse IA" : "Synthèse type"}
+          {explicationVerdict.estGenereParIA ? 'Synthèse IA' : 'Synthèse type'}
         </Badge>
       }
     >
@@ -43,9 +43,7 @@ export function ExplanationText(props: ExplanationTextProps): JSX.Element {
         {explicationTrajetConseille ? (
           <div className={styles.listItem}>
             <p className={styles.itemTitle}>À propos du trajet conseillé</p>
-            <p className={styles.paragraph}>
-              {explicationTrajetConseille.texte}
-            </p>
+            <p className={styles.paragraph}>{explicationTrajetConseille.texte}</p>
           </div>
         ) : null}
       </div>

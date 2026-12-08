@@ -14,33 +14,21 @@ import {
   SECTEUR_ZONE,
   TYPE_DONNEE_HOULE,
   TYPE_DONNEE_PLUIE,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type {
-  CreneauMarin,
-  DonneesMarines,
-} from "@meteosport/shared/types/fishing.types.js";
-import type {
-  CreneauPrevision,
-  PrevisionsZone,
-} from "@meteosport/shared/types/weather.types.js";
-import {
-  instantReunion,
-  versFuseauReunion,
-} from "@meteosport/shared/utils/datetime.utils.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { CreneauMarin, DonneesMarines } from '@meteosport/shared/types/fishing.types.js';
+import type { CreneauPrevision, PrevisionsZone } from '@meteosport/shared/types/weather.types.js';
+import { instantReunion, versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
 import {
   evaluerFraicheur,
   formulerMessageIndisponibilite,
   type ResultatPrevisionsZone,
-} from "../../domain/meteo/index.js";
-import { evaluerTendanceMaree } from "../../domain/peche/index.js";
-import type { CreneauMarinStocke } from "../../types/weather-repository.types.js";
-import {
-  ajouterMessagePanne,
-  datesFraicheur,
-} from "../meteo/weather-read-format.service.js";
-import { creerIndisponibilite } from "./fishing-data.service.js";
-import { formaterIsoReunion } from "./fishing-geo.service.js";
+} from '../../domain/meteo/index.js';
+import { evaluerTendanceMaree } from '../../domain/peche/index.js';
+import type { CreneauMarinStocke } from '../../types/weather-repository.types.js';
+import { ajouterMessagePanne, datesFraicheur } from '../meteo/weather-read-format.service.js';
+import { creerIndisponibilite } from './fishing-data.service.js';
+import { formaterIsoReunion } from './fishing-geo.service.js';
 
 /** Durée d'un créneau horaire, en millisecondes. */
 const MS_PAR_HEURE = 3_600_000;
@@ -57,7 +45,7 @@ function construireCreneauPrevision(
     readonly ensoleillement: number | null;
   },
 ): CreneauPrevision {
-  const hh = `${String(h.heureLocale).padStart(2, "0")}:00`;
+  const hh = `${String(h.heureLocale).padStart(2, '0')}:00`;
   return {
     debutIso: formaterIsoReunion(instantReunion(jour, hh)),
     heureLocale: h.heureLocale,
@@ -84,9 +72,7 @@ export function mapperPrevisionsZoneSpot(
 ): PrevisionsZone {
   const indisponible = res.fraicheur.etat !== ETAT_FRAICHEUR_COURANTE;
   const motif =
-    res.fraicheur.dateDonnee === null
-      ? MOTIF_METEO_SOURCE_INDISPONIBLE
-      : MOTIF_METEO_PERIMEE;
+    res.fraicheur.dateDonnee === null ? MOTIF_METEO_SOURCE_INDISPONIBLE : MOTIF_METEO_PERIMEE;
   return {
     zoneId,
     nomZone: res.nomZone,
@@ -142,18 +128,12 @@ export function construireDonneesMarinesSpot(args: {
   /** Source marine en panne pour ce spot (`P-18`). */
   readonly sourceEnPanne?: boolean;
 }): DonneesMarines {
-  const { spotId, spotNom, lignes, maintenant, ageMaxMarinesH, marineRetiree } =
-    args;
+  const { spotId, spotNom, lignes, maintenant, ageMaxMarinesH, marineRetiree } = args;
   const panne = (message: string | null): string | null =>
-    ajouterMessagePanne(
-      message,
-      args.sourceEnPanne === true,
-      TYPE_DONNEE_HOULE,
-      {
-        type: SECTEUR_SPOT,
-        nom: spotNom,
-      },
-    );
+    ajouterMessagePanne(message, args.sourceEnPanne === true, TYPE_DONNEE_HOULE, {
+      type: SECTEUR_SPOT,
+      nom: spotNom,
+    });
   if (marineRetiree) {
     return {
       fraicheur: {
@@ -179,29 +159,18 @@ export function construireDonneesMarinesSpot(args: {
       : null,
   };
   if (fraicheur.etat !== ETAT_FRAICHEUR_COURANTE) {
-    const indispo = creerIndisponibilite(
-      TYPE_DONNEE_HOULE,
-      spotId,
-      spotNom,
-      fraicheur,
-    );
+    const indispo = creerIndisponibilite(TYPE_DONNEE_HOULE, spotId, spotNom, fraicheur);
     return { fraicheur, creneaux: [], message: panne(indispo.message) };
   }
 
   const maintenantMs = maintenant.getTime();
   // L'heure en cours reste affichée ; un instantané unique non horaire
   // frais est conservé pour ne pas perdre la mesure (`CASE-METEO-29`).
-  const filtresHoraires = lignes.filter(
-    (l) => l.creneau.getTime() + MS_PAR_HEURE > maintenantMs,
-  );
-  const filtres =
-    filtresHoraires.length === 0 && lignes.length === 1
-      ? lignes
-      : filtresHoraires;
+  const filtresHoraires = lignes.filter((l) => l.creneau.getTime() + MS_PAR_HEURE > maintenantMs);
+  const filtres = filtresHoraires.length === 0 && lignes.length === 1 ? lignes : filtresHoraires;
   const hauteurs = filtres
     .filter(
-      (l): l is CreneauMarinStocke & { readonly hauteurMaree: number } =>
-        l.hauteurMaree !== null,
+      (l): l is CreneauMarinStocke & { readonly hauteurMaree: number } => l.hauteurMaree !== null,
     )
     .map((l) => ({
       heure: formaterIsoReunion(l.creneau),

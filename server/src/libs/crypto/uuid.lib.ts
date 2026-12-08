@@ -7,7 +7,7 @@
  *
  * @packageDocumentation
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes } from 'node:crypto';
 
 /**
  * Produit un UUID v4 (RFC 4122) à partir d'octets aléatoires sûrs.
@@ -20,11 +20,11 @@ export function genererUuidV4(): string {
   const six = octets[6];
   const huit = octets[8];
   if (six === undefined || huit === undefined) {
-    throw new Error("Génération UUID impossible : buffer incomplet.");
+    throw new Error('Génération UUID impossible : buffer incomplet.');
   }
   octets[6] = (six & 0x0f) | 0x40;
   octets[8] = (huit & 0x3f) | 0x80;
-  const hex = octets.toString("hex");
+  const hex = octets.toString('hex');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
@@ -37,10 +37,7 @@ export function genererUuidV4(): string {
  * @returns L'identifiant au format canonique `8-4-4-4-12`.
  */
 export function genererUuidStable(nom: string): string {
-  const h = createHash("sha1").update(nom).digest("hex");
-  const variante = (
-    (Number.parseInt(h.slice(16, 17), 16) & 0x3) |
-    0x8
-  ).toString(16);
+  const h = createHash('sha1').update(nom).digest('hex');
+  const variante = ((Number.parseInt(h.slice(16, 17), 16) & 0x3) | 0x8).toString(16);
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${variante}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }

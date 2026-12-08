@@ -7,24 +7,16 @@
 import type {
   ConfirmationSuppression,
   DemandeChangementMotDePasse,
-} from "@meteosport/shared/types/auth.types.js";
-import type { CorpsMessage } from "@meteosport/shared/types/common.types.js";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/auth.types.js';
+import type { CorpsMessage } from '@meteosport/shared/types/common.types.js';
+import { useCallback, useState } from 'react';
 
-import {
-  changerMotDePasse,
-  exporterDonneesCompte,
-  supprimerCompte,
-} from "../api/me.api.js";
-import { telechargerFichierBlob } from "../libs/download/file-download.lib.js";
-import { purgerDonneesLocales } from "../libs/storage/local-data-purge.lib.js";
-import { profileStore } from "../stores/profile.store.js";
-import { sessionStore } from "../stores/session.store.js";
-import type {
-  EchecHttp,
-  ResultatFichierHttp,
-  ResultatHttp,
-} from "../types/http.types.js";
+import { changerMotDePasse, exporterDonneesCompte, supprimerCompte } from '../api/me.api.js';
+import { telechargerFichierBlob } from '../libs/download/file-download.lib.js';
+import { purgerDonneesLocales } from '../libs/storage/local-data-purge.lib.js';
+import { profileStore } from '../stores/profile.store.js';
+import { sessionStore } from '../stores/session.store.js';
+import type { EchecHttp, ResultatFichierHttp, ResultatHttp } from '../types/http.types.js';
 
 /** Interface publique retournée par `useAccountData`. */
 export interface EtatHookCompte {
@@ -59,8 +51,8 @@ export interface EtatHookCompte {
  * @returns Message lisible.
  */
 function messageEchecCompte(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
-    return "Connexion réseau indisponible.";
+  if (echec.type === 'hors_connexion') {
+    return 'Connexion réseau indisponible.';
   }
   return echec.message;
 }
@@ -83,27 +75,24 @@ export function useAccountData(): EtatHookCompte {
     setMessageSucces(null);
   }, []);
 
-  const exporterDonnees =
-    useCallback(async (): Promise<ResultatFichierHttp> => {
-      reinitialiserMessages();
-      setIsExportEnCours(true);
-      try {
-        const resultat = await exporterDonneesCompte();
-        if (resultat.ok) {
-          telechargerFichierBlob(resultat.contenu, resultat.nomFichier);
-          return resultat;
-        }
-        setErreur(messageEchecCompte(resultat));
+  const exporterDonnees = useCallback(async (): Promise<ResultatFichierHttp> => {
+    reinitialiserMessages();
+    setIsExportEnCours(true);
+    try {
+      const resultat = await exporterDonneesCompte();
+      if (resultat.ok) {
+        telechargerFichierBlob(resultat.contenu, resultat.nomFichier);
         return resultat;
-      } finally {
-        setIsExportEnCours(false);
       }
-    }, [reinitialiserMessages]);
+      setErreur(messageEchecCompte(resultat));
+      return resultat;
+    } finally {
+      setIsExportEnCours(false);
+    }
+  }, [reinitialiserMessages]);
 
   const supprimerMonCompte = useCallback(
-    async (
-      corps: ConfirmationSuppression,
-    ): Promise<ResultatHttp<CorpsMessage>> => {
+    async (corps: ConfirmationSuppression): Promise<ResultatHttp<CorpsMessage>> => {
       reinitialiserMessages();
       setIsSuppressionEnCours(true);
       try {
@@ -124,9 +113,7 @@ export function useAccountData(): EtatHookCompte {
   );
 
   const modifierMotDePasse = useCallback(
-    async (
-      corps: DemandeChangementMotDePasse,
-    ): Promise<ResultatHttp<CorpsMessage>> => {
+    async (corps: DemandeChangementMotDePasse): Promise<ResultatHttp<CorpsMessage>> => {
       reinitialiserMessages();
       setIsChangementEnCours(true);
       try {

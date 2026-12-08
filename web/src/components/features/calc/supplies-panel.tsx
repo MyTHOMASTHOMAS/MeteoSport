@@ -4,19 +4,16 @@
  *
  * @packageDocumentation
  */
-import type {
-  Quantites,
-  ValeurParDefaut,
-} from "@meteosport/shared/types/assessment.types.js";
+import type { Quantites, ValeurParDefaut } from '@meteosport/shared/types/assessment.types.js';
 import {
   arrondirEauAffichage,
   arrondirEnergieAffichage,
-} from "@meteosport/shared/utils/display-rounding.utils.js";
-import type { JSX } from "react";
+} from '@meteosport/shared/utils/display-rounding.utils.js';
+import type { JSX } from 'react';
 
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Card } from "../../ui/card.js";
-import styles from "./calc-features.module.css";
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Card } from '../../ui/card.js';
+import styles from './calc-features.module.css';
 
 /** Propriétés du composant {@link SuppliesPanel}. */
 export interface SuppliesPanelProps {
@@ -28,15 +25,15 @@ export interface SuppliesPanelProps {
 
 function formaterEau(litres: number | null): string {
   if (litres === null) {
-    return "Indisponible";
+    return 'Indisponible';
   }
   const arrondi = arrondirEauAffichage(litres);
-  return `${arrondi.toFixed(2).replace(/\.?0+$/, "")} L`;
+  return `${arrondi.toFixed(2).replace(/\.?0+$/, '')} L`;
 }
 
 function formaterEnergie(kcal: number | null): string {
   if (kcal === null) {
-    return "Indisponible";
+    return 'Indisponible';
   }
   return `${arrondirEnergieAffichage(kcal)} kcal`;
 }
@@ -58,29 +55,25 @@ export function SuppliesPanel(props: SuppliesPanelProps): JSX.Element {
         <div className={styles.statsGrid}>
           <div className={styles.statBox}>
             <span className={styles.statLabel}>Eau recommandée</span>
-            <span className={styles.statValue}>
-              {formaterEau(quantites.eauLitres)}
-            </span>
+            <span className={styles.statValue}>{formaterEau(quantites.eauLitres)}</span>
           </div>
           <div className={styles.statBox}>
             <span className={styles.statLabel}>Apport énergétique</span>
-            <span className={styles.statValue}>
-              {formaterEnergie(quantites.energieKcal)}
-            </span>
+            <span className={styles.statValue}>{formaterEnergie(quantites.energieKcal)}</span>
           </div>
         </div>
 
         {hasDefaults ? (
           <AlertBanner tone="info">
-            Quantités non personnalisées : valeurs par défaut utilisées pour{" "}
-            {valeursParDefaut.map((v) => v.champ).join(", ")}.
+            Quantités non personnalisées : valeurs par défaut utilisées pour{' '}
+            {valeursParDefaut.map((v) => v.champ).join(', ')}.
           </AlertBanner>
         ) : null}
 
         {quantites.zonesSansTemperature.length > 0 ? (
           <AlertBanner tone="warning">
-            Correction de chaleur non appliquée faute de température pour :{" "}
-            {quantites.zonesSansTemperature.join(", ")}.
+            Correction de chaleur non appliquée faute de température pour :{' '}
+            {quantites.zonesSansTemperature.join(', ')}.
           </AlertBanner>
         ) : null}
       </div>

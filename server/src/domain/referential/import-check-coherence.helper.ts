@@ -19,12 +19,10 @@ import {
   type DetailRefusImport,
   type ParcoursPiloteImportBrut,
   type SentierImportBrut,
-} from "./import-check.types.js";
+} from './import-check.types.js';
 
 /** Liste figée des identifiants de parcours autorisés (aucune collection mutable). */
-const PANEL_IDS: readonly string[] = Object.freeze([
-  ...IDS_PARCOURS_PANEL_PILOTE,
-]);
+const PANEL_IDS: readonly string[] = Object.freeze([...IDS_PARCOURS_PANEL_PILOTE]);
 
 /**
  * Lit les identifiants de sentiers d'un parcours (formes `sentierIds` / `sentiers`).
@@ -66,7 +64,7 @@ export function collecterIdsPanel(
     }
   }
   for (const s of sentiers) {
-    if (s.estPanelPilote === true && typeof s.id === "string") {
+    if (s.estPanelPilote === true && typeof s.id === 'string') {
       ids.add(s.id);
     }
   }
@@ -82,9 +80,7 @@ export function collecterIdsPanel(
 export function lireCriteresSentier(
   sentier: Readonly<SentierImportBrut>,
 ): readonly CritereImportBrut[] {
-  return Object.freeze([
-    ...(sentier.criteres ?? sentier.criteresSecurite ?? []),
-  ]);
+  return Object.freeze([...(sentier.criteres ?? sentier.criteresSecurite ?? [])]);
 }
 
 /**
@@ -192,7 +188,7 @@ export function motifCriteresHorsPanel(
   idsPanel: ReadonlySet<string>,
 ): DetailRefusImport | null {
   const id = sentier.id;
-  if (typeof id !== "string" || id.length === 0) {
+  if (typeof id !== 'string' || id.length === 0) {
     return null;
   }
   const criteres = lireCriteresSentier(sentier);
@@ -206,7 +202,7 @@ export function motifCriteresHorsPanel(
   return Object.freeze({
     id,
     motif: MOTIF_CRITERES_RESERVES_PANEL,
-    type: "sentier",
+    type: 'sentier',
   });
 }
 
@@ -227,16 +223,16 @@ export function motifZoneCritereAbsente(
     return null;
   }
   const zoneId = critere.zoneId;
-  if (zoneId === undefined || zoneId === null || zoneId === "") {
+  if (zoneId === undefined || zoneId === null || zoneId === '') {
     return null;
   }
   if (zonesActives.includes(zoneId)) {
     return null;
   }
   return Object.freeze({
-    id: typeof critere.id === "string" ? critere.id : sentierId,
+    id: typeof critere.id === 'string' ? critere.id : sentierId,
     motif: `zone météo inexistante : ${zoneId}`,
-    type: "critere",
+    type: 'critere',
   });
 }
 
@@ -252,11 +248,11 @@ export function motifParcoursSentierAbsent(
   idsSentiersConnus: ReadonlySet<string>,
 ): DetailRefusImport | null {
   const id = parcours.id;
-  if (typeof id !== "string") {
+  if (typeof id !== 'string') {
     return Object.freeze({
-      id: "parcours",
-      motif: "identifiant de parcours manquant",
-      type: "parcours",
+      id: 'parcours',
+      motif: 'identifiant de parcours manquant',
+      type: 'parcours',
     });
   }
   for (const sid of lireSentierIdsParcours(parcours)) {
@@ -264,7 +260,7 @@ export function motifParcoursSentierAbsent(
       return Object.freeze({
         id,
         motif: `sentier absent du référentiel : ${sid}`,
-        type: "parcours",
+        type: 'parcours',
       });
     }
   }

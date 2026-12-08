@@ -12,34 +12,31 @@ import {
   schemaDecoupageMeteo,
   schemaEnvironnement,
   type ConfigurationEnvironnement,
-} from "../../config/index.js";
-import {
-  listerChevauchementsZones,
-  type ZoneMeteo,
-} from "../../domain/meteo/index.js";
-import type { ReferenceZoneAbsente } from "../../domain/referential/index.js";
-import { echec, succes, type Resultat } from "../../utils/result.utils.js";
-import type { AppConfig, TablesRegles } from "../../types/app-config.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { LecteurDonneesDemarrage } from "../../types/file-store.types.js";
-import type { Journaliseur, NiveauJournal } from "../../types/logger.types.js";
+} from '../../config/index.js';
+import { listerChevauchementsZones, type ZoneMeteo } from '../../domain/meteo/index.js';
+import type { ReferenceZoneAbsente } from '../../domain/referential/index.js';
+import { echec, succes, type Resultat } from '../../utils/result.utils.js';
+import type { AppConfig, TablesRegles } from '../../types/app-config.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { LecteurDonneesDemarrage } from '../../types/file-store.types.js';
+import type { Journaliseur, NiveauJournal } from '../../types/logger.types.js';
 
 import {
   detecterReferencesOrphelines,
   signalerOrphelines,
-} from "./startup-config-orphan.service.js";
+} from './startup-config-orphan.service.js';
 import {
   figerDecoupage,
   motifChevauchement,
   zonesDepuisDecoupage,
-} from "./startup-config-zones.service.js";
+} from './startup-config-zones.service.js';
 
 /** Dépendances injectées du chargement de configuration. */
 export interface DependancesConfigurationDemarrage {
   /** Lecteur d'environnement et de fichiers (port SRV-TYP-013). */
   readonly lecteurDonnees: LecteurDonneesDemarrage;
   /** Accès BDD optionnel pour le signalement des références orphelines. */
-  readonly accesBdd?: AccesBdd | Pick<AccesBdd, "query">;
+  readonly accesBdd?: AccesBdd | Pick<AccesBdd, 'query'>;
   /** Journaliseur optionnel (signalements non bloquants). */
   readonly journaliseur?: Journaliseur;
 }
@@ -56,12 +53,12 @@ export interface ConfigurationDemarrageOk {
 
 /** En-têtes minimaux ; tables complètes chargées par SRV-SVC-002. */
 const TABLES_REGLES_EN_ATTENTE: TablesRegles = Object.freeze({
-  verdict: enTeteAttente("verdict"),
-  equipement: enTeteAttente("equipement"),
-  tempsParcours: enTeteAttente("temps-parcours"),
-  ravitaillement: enTeteAttente("ravitaillement"),
-  baremePeche: enTeteAttente("bareme-peche"),
-  comparateur: enTeteAttente("comparateur"),
+  verdict: enTeteAttente('verdict'),
+  equipement: enTeteAttente('equipement'),
+  tempsParcours: enTeteAttente('temps-parcours'),
+  ravitaillement: enTeteAttente('ravitaillement'),
+  baremePeche: enTeteAttente('bareme-peche'),
+  comparateur: enTeteAttente('comparateur'),
 });
 
 /**
@@ -73,8 +70,8 @@ const TABLES_REGLES_EN_ATTENTE: TablesRegles = Object.freeze({
 function enTeteAttente(identifiant: string): TablesRegles[keyof TablesRegles] {
   return Object.freeze({
     identifiant,
-    version: "en-attente",
-    referencePublique: "chargement SRV-SVC-002",
+    version: 'en-attente',
+    referencePublique: 'chargement SRV-SVC-002',
     dateValidationClient: null,
   });
 }
@@ -93,12 +90,12 @@ function motifZod(erreur: {
 }): string {
   const premier = erreur.issues[0];
   if (premier === undefined) {
-    return "Configuration invalide.";
+    return 'Configuration invalide.';
   }
   const chemin = premier.path
     .map(String)
     .filter((c) => c.length > 0)
-    .join(".");
+    .join('.');
   if (chemin.length === 0) {
     return premier.message;
   }
@@ -138,7 +135,7 @@ async function chargerDecoupage(
   Resultat<
     {
       zones: readonly ZoneMeteo[];
-      decoupage: AppConfig["decoupageMeteo"];
+      decoupage: AppConfig['decoupageMeteo'];
     },
     string
   >
@@ -147,7 +144,7 @@ async function chargerDecoupage(
   try {
     brut = await lecteur.lireFichierJson(chemin);
   } catch (cause: unknown) {
-    const detail = cause instanceof Error ? cause.message : "fichier illisible";
+    const detail = cause instanceof Error ? cause.message : 'fichier illisible';
     return echec(`Découpage météo illisible (${chemin}) : ${detail}.`);
   }
   const analyse = schemaDecoupageMeteo.safeParse(brut);
@@ -174,10 +171,10 @@ async function chargerDecoupage(
  */
 function assemblerConfig(
   env: ConfigurationEnvironnement,
-  decoupage: AppConfig["decoupageMeteo"],
+  decoupage: AppConfig['decoupageMeteo'],
 ): AppConfig {
   const niveau = env.reglages.niveauJournal;
-  const niveauJournal: NiveauJournal = niveau === "silent" ? "info" : niveau;
+  const niveauJournal: NiveauJournal = niveau === 'silent' ? 'info' : niveau;
   return Object.freeze({
     reglages: Object.freeze({
       ...env.reglages,
@@ -221,15 +218,8 @@ export async function chargerConfigurationDemarrage(
 
   let signalements: readonly ReferenceZoneAbsente[] = Object.freeze([]);
   if (dependances.accesBdd !== undefined) {
-    signalements = await detecterReferencesOrphelines(
-      dependances.accesBdd,
-      zonesActives,
-    );
-    await signalerOrphelines(
-      dependances,
-      signalements,
-      env.valeur.reglages.chemins.rapports,
-    );
+    signalements = await detecterReferencesOrphelines(dependances.accesBdd, zonesActives);
+    await signalerOrphelines(dependances, signalements, env.valeur.reglages.chemins.rapports);
   }
 
   return Object.freeze({

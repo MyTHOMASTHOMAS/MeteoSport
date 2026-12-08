@@ -11,37 +11,36 @@
 import {
   TYPE_SORTIE_ALLER_RETOUR,
   TYPE_SORTIE_ALLER_SIMPLE,
-} from "@meteosport/shared/constants/trail.constants.js";
-import { versFuseauReunion } from "@meteosport/shared/utils/datetime.utils.js";
+} from '@meteosport/shared/constants/trail.constants.js';
+import { versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
 import type {
   DocumentGpx,
   PointGpx,
   PointPassageGpx,
   TraceGpx,
-} from "../../types/gpx-tools.types.js";
+} from '../../types/gpx-tools.types.js';
 import {
   simplifierTrace,
   type ParametresSimplificationGpx,
   type PointTraceSimplifiable,
   type ResultatSimplificationGpx,
-} from "./track-simplification.engine.js";
+} from './track-simplification.engine.js';
 
 /** Nom de l'application porté par l'attribut `creator` GPX 1.1. */
-export const CREATEUR_GPX = "MeteoSport" as const;
+export const CREATEUR_GPX = 'MeteoSport' as const;
 
 /** Avertissement obligatoire `R-09` sur chaque point d'eau exporté. */
 export const AVERTISSEMENT_R09_POINTS_EAU =
   "Point d'eau indicatif : débit et potabilité non garantis." as const;
 
 /** Quatre éléments fixes du gabarit d'aide indicative (`ADR-010`, `R-14`). */
-export const ELEMENTS_GABARIT_AIDE_INDICATIVE: readonly string[] =
-  Object.freeze([
-    "Document d'aide indicative ne se substituant pas aux bulletins officiels.",
-    "Ce fichier ne contient ni les prévisions météo ni un état actualisé des sentiers.",
-    "Vérifiez l'état des sentiers, la météo et les bulletins officiels avant le départ.",
-    "Emportez toute votre réserve d'eau.",
-  ]);
+export const ELEMENTS_GABARIT_AIDE_INDICATIVE: readonly string[] = Object.freeze([
+  "Document d'aide indicative ne se substituant pas aux bulletins officiels.",
+  'Ce fichier ne contient ni les prévisions météo ni un état actualisé des sentiers.',
+  "Vérifiez l'état des sentiers, la météo et les bulletins officiels avant le départ.",
+  "Emportez toute votre réserve d'eau.",
+]);
 
 /** Point du modèle GPX (compatible `PointGpx` et lecteurs `lat`/`lon`). */
 export type PointTraceGpx = PointGpx & {
@@ -108,7 +107,7 @@ export interface ProductionDocumentGpx {
   readonly indicateursSimplification: ResultatSimplificationGpx | null;
   readonly traces?: readonly TraceGpx[];
   readonly createur?: string;
-  readonly metadonnees?: DocumentGpx["metadonnees"];
+  readonly metadonnees?: DocumentGpx['metadonnees'];
   readonly pointsPassage?: readonly PointPassageGpx[];
 }
 
@@ -118,12 +117,12 @@ const PROTO_SANS_ALTITUDE = Object.freeze({ altitude: null });
 
 function sanitiserSegmentNomFichier(texte: string): string {
   const ascii = texte
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return ascii.length > 0 ? ascii : "trace";
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return ascii.length > 0 ? ascii : 'trace';
 }
 
 function latDe(p: Readonly<PointTraceSimplifiable>): number {
@@ -164,9 +163,7 @@ function appliquerDepartProjete(
   return [departProjete, ...points.slice(1)];
 }
 
-function estSourcePointsEauIndisponible(
-  contexte: Readonly<ContexteDocumentGpx>,
-): boolean {
+function estSourcePointsEauIndisponible(contexte: Readonly<ContexteDocumentGpx>): boolean {
   return Boolean(
     contexte.sourcePointsEauIndisponible ||
     contexte.sourcePointsEau?.disponible === false ||
@@ -188,8 +185,7 @@ function ajouterPointsSentier(
   sentier: Readonly<SentierDocumentGpx>,
   sIdx: number,
 ): TraceAller {
-  const inverse =
-    sentier.sensParcours === "inverse" || sentier.sens === "inverse";
+  const inverse = sentier.sensParcours === 'inverse' || sentier.sens === 'inverse';
   const suite = inverse ? [...sentier.points].reverse() : [...sentier.points];
   // Copies locales (une par sentier) : les entrées ne sont jamais modifiées.
   const points = [...trace.points];
@@ -228,7 +224,7 @@ function assemblerTraceAller(contexte: Readonly<ContexteDocumentGpx>): {
 
 function versPointGpx(p: Readonly<PointTraceSimplifiable>): PointTraceGpx {
   const altBrute = p.ele ?? p.altitude ?? p.alt;
-  const aAltitude = typeof altBrute === "number" && Number.isFinite(altBrute);
+  const aAltitude = typeof altBrute === 'number' && Number.isFinite(altBrute);
   const base: Record<string, unknown> = aAltitude
     ? { latitude: latDe(p), longitude: lonDe(p), altitude: altBrute }
     : Object.assign(Object.create(PROTO_SANS_ALTITUDE) as object, {
@@ -239,12 +235,8 @@ function versPointGpx(p: Readonly<PointTraceSimplifiable>): PointTraceGpx {
   Object.defineProperties(base, {
     lat: { value: latDe(p), enumerable: false },
     lon: { value: lonDe(p), enumerable: false },
-    ...(typeof p.est === "number"
-      ? { est: { value: p.est, enumerable: false } }
-      : {}),
-    ...(typeof p.nord === "number"
-      ? { nord: { value: p.nord, enumerable: false } }
-      : {}),
+    ...(typeof p.est === 'number' ? { est: { value: p.est, enumerable: false } } : {}),
+    ...(typeof p.nord === 'number' ? { nord: { value: p.nord, enumerable: false } } : {}),
   });
   return Object.freeze(base) as unknown as PointTraceGpx;
 }
@@ -267,31 +259,26 @@ function construirePointsPassageEau(
       Object.freeze({
         latitude: latDe(pt),
         longitude: lonDe(pt),
-        altitude:
-          typeof altBrute === "number" && Number.isFinite(altBrute)
-            ? altBrute
-            : null,
-        nom: libelleBase.toLowerCase().includes("indicatif")
+        altitude: typeof altBrute === 'number' && Number.isFinite(altBrute) ? altBrute : null,
+        nom: libelleBase.toLowerCase().includes('indicatif')
           ? libelleBase
           : `${libelleBase} (indicatif)`,
         description: AVERTISSEMENT_R09_POINTS_EAU,
-        symbole: "Drinking Water",
+        symbole: 'Drinking Water',
       }),
     );
   }
   return Object.freeze(resultat);
 }
 
-function construireMentionDescription(
-  contexte: Readonly<ContexteDocumentGpx>,
-): string {
+function construireMentionDescription(contexte: Readonly<ContexteDocumentGpx>): string {
   const morceaux = [...ELEMENTS_GABARIT_AIDE_INDICATIVE];
   const fermes = (contexte.traceValide?.sentiers ?? [])
-    .filter((s) => s.etat === "ferme" || s.etat === "desactive")
+    .filter((s) => s.etat === 'ferme' || s.etat === 'desactive')
     .map((s) => s.nom ?? s.id);
   if (fermes.length > 0) {
     morceaux.push(
-      `Sentiers signalés fermés ou désactivés à la date de préparation : ${fermes.join(", ")}.`,
+      `Sentiers signalés fermés ou désactivés à la date de préparation : ${fermes.join(', ')}.`,
     );
   }
   if (estSourcePointsEauIndisponible(contexte)) {
@@ -300,7 +287,7 @@ function construireMentionDescription(
       `Source des points d'eau indisponible ou périmée : aucun point d'eau exporté. ${AVERTISSEMENT_R09_POINTS_EAU}`,
     );
   }
-  return morceaux.join(" ");
+  return morceaux.join(' ');
 }
 
 function extraireNomsParcours(traceValide?: Readonly<TraceValideDocumentGpx>): {
@@ -308,13 +295,13 @@ function extraireNomsParcours(traceValide?: Readonly<TraceValideDocumentGpx>): {
   readonly nomArrivee: string;
   readonly nomParcours: string;
 } {
-  const nomDepart = traceValide?.nomDepart?.trim() || "depart";
-  const nomArrivee = traceValide?.nomArrivee?.trim() || "arrivee";
+  const nomDepart = traceValide?.nomDepart?.trim() || 'depart';
+  const nomArrivee = traceValide?.nomArrivee?.trim() || 'arrivee';
   const nomParcours =
     traceValide?.nomParcours?.trim() ||
     (traceValide?.nomDepart && traceValide?.nomArrivee
       ? `${traceValide.nomDepart} → ${traceValide.nomArrivee}`
-      : "Parcours MeteoSport");
+      : 'Parcours MeteoSport');
   return { nomDepart, nomArrivee, nomParcours };
 }
 
@@ -329,23 +316,15 @@ export function construireDocumentGpx(
   contexte: Readonly<ContexteDocumentGpx>,
 ): ProductionDocumentGpx {
   const typeSortie =
-    contexte.typeSortie ??
-    contexte.traceValide?.typeSortie ??
-    TYPE_SORTIE_ALLER_SIMPLE;
+    contexte.typeSortie ?? contexte.traceValide?.typeSortie ?? TYPE_SORTIE_ALLER_SIMPLE;
   const estAllerRetour = typeSortie === TYPE_SORTIE_ALLER_RETOUR;
   const { points: allerBrut, jonctionsIds } = assemblerTraceAller(contexte);
-  const nbTotalBrut = estAllerRetour
-    ? Math.max(0, allerBrut.length * 2 - 1)
-    : allerBrut.length;
+  const nbTotalBrut = estAllerRetour ? Math.max(0, allerBrut.length * 2 - 1) : allerBrut.length;
   const plafond = contexte.parametres?.plafondPoints;
 
   let pointsTraceBruts: readonly PointTraceSimplifiable[];
   let indicateursSimplification: ResultatSimplificationGpx | null = null;
-  if (
-    typeof plafond === "number" &&
-    nbTotalBrut > plafond &&
-    allerBrut.length > 0
-  ) {
+  if (typeof plafond === 'number' && nbTotalBrut > plafond && allerBrut.length > 0) {
     indicateursSimplification = simplifierTrace({
       typeSortie,
       parametres: contexte.parametres,
@@ -362,7 +341,7 @@ export function construireDocumentGpx(
   }
 
   const segment = pointsTraceBruts.map(versPointGpx);
-  Object.defineProperty(segment, "points", {
+  Object.defineProperty(segment, 'points', {
     value: segment,
     enumerable: false,
   });
@@ -370,13 +349,11 @@ export function construireDocumentGpx(
 
   const instant = contexte.instantPreparation ?? new Date(0);
   const comp = versFuseauReunion(instant);
-  const jj = String(comp.jour).padStart(2, "0");
-  const mm = String(comp.mois).padStart(2, "0");
-  const hh = String(comp.heure).padStart(2, "0");
-  const min = String(comp.minute).padStart(2, "0");
-  const { nomDepart, nomArrivee, nomParcours } = extraireNomsParcours(
-    contexte.traceValide,
-  );
+  const jj = String(comp.jour).padStart(2, '0');
+  const mm = String(comp.mois).padStart(2, '0');
+  const hh = String(comp.heure).padStart(2, '0');
+  const min = String(comp.minute).padStart(2, '0');
+  const { nomDepart, nomArrivee, nomParcours } = extraireNomsParcours(contexte.traceValide);
   const nomFichier = `meteosport_${sanitiserSegmentNomFichier(nomDepart)}_${sanitiserSegmentNomFichier(nomArrivee)}_${comp.annee}-${mm}-${jj}.gpx`;
 
   const metadonneesObj = {
@@ -385,13 +362,11 @@ export function construireDocumentGpx(
     datePreparation: `${jj}/${mm}/${comp.annee}`,
     heurePreparation: `${hh}h${min}`,
   };
-  Object.defineProperty(metadonneesObj, "date", {
+  Object.defineProperty(metadonneesObj, 'date', {
     value: new Date(instant.getTime()),
     enumerable: false,
   });
-  const metadonnees = Object.freeze(
-    metadonneesObj,
-  ) as unknown as DocumentGpx["metadonnees"];
+  const metadonnees = Object.freeze(metadonneesObj) as unknown as DocumentGpx['metadonnees'];
 
   const document: DocumentGpx = Object.freeze({
     createur: CREATEUR_GPX,

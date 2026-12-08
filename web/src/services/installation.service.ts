@@ -11,8 +11,8 @@ import {
   estNavigateurIos,
   type EvenementInviteInstallation,
   observerInviteInstallation,
-} from "../libs/pwa/install-prompt.lib.js";
-import { enregistrerServiceWorker } from "../libs/pwa/service-worker-registration.lib.js";
+} from '../libs/pwa/install-prompt.lib.js';
+import { enregistrerServiceWorker } from '../libs/pwa/service-worker-registration.lib.js';
 
 /** État observable de l'installation PWA et du cycle Service Worker. */
 export interface EtatInstallation {
@@ -121,7 +121,7 @@ export async function declencherInstallation(): Promise<boolean> {
   inviteCapturee = null;
   await invite.prompt();
   const choix = await invite.userChoice;
-  const isAccepte = choix.outcome === "accepted";
+  const isAccepte = choix.outcome === 'accepted';
   mettreAJourEtat({
     isInstallable: false,
     isInstallee: isAccepte ? true : obtenirEtatInstallation().isInstallee,

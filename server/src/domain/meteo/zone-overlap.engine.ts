@@ -8,13 +8,10 @@
  *
  * @packageDocumentation
  */
-import { comparerChaines } from "../../utils/stable-order.utils.js";
-import { emprisesSeChevauchent } from "../geo/index.js";
+import { comparerChaines } from '../../utils/stable-order.utils.js';
+import { emprisesSeChevauchent } from '../geo/index.js';
 
-import type {
-  PaireZonesChevauchement,
-  ZoneMeteo,
-} from "./zone-segment.types.js";
+import type { PaireZonesChevauchement, ZoneMeteo } from './zone-segment.types.js';
 
 /**
  * Indique si deux plages semi-ouvertes `[min ; max[` se recouvrent

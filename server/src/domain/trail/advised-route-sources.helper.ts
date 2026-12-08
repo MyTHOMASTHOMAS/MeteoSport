@@ -10,17 +10,10 @@ import {
   ETAT_SENTIER_DESACTIVE,
   ETAT_SENTIER_FERME,
   SENS_PASSAGE_RETOUR,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
-import {
-  type ConditionRegle,
-  evaluerRegles,
-  type ObservationsRegle,
-} from "../rules/index.js";
-import type {
-  EntreeTrajetConseille,
-  PassageTrajetConseille,
-} from "./advised-route.types.js";
+import { type ConditionRegle, evaluerRegles, type ObservationsRegle } from '../rules/index.js';
+import type { EntreeTrajetConseille, PassageTrajetConseille } from './advised-route.types.js';
 
 /** Forçage brut tel que fourni à l'entrée du moteur. */
 type ForcageBrut = Readonly<{
@@ -33,8 +26,7 @@ type ForcageBrut = Readonly<{
 }>;
 
 /** Règle brute rattachée à un sentier. */
-type RegleBrute = ConditionRegle &
-  Readonly<{ sentierId?: string; nom?: string }>;
+type RegleBrute = ConditionRegle & Readonly<{ sentierId?: string; nom?: string }>;
 
 /** Motif d'indisponibilité d'un passage, avec sentier et sens en cause. */
 export type IndisponibilitePassage = Readonly<{
@@ -45,7 +37,7 @@ export type IndisponibilitePassage = Readonly<{
 
 function epoch(valeur: unknown): number | null {
   if (valeur instanceof Date) return valeur.getTime();
-  if (typeof valeur !== "string") return null;
+  if (typeof valeur !== 'string') return null;
   const t = Date.parse(valeur);
   return Number.isNaN(t) ? null : t;
 }
@@ -57,10 +49,7 @@ function epoch(valeur: unknown): number | null {
  * @param sentierId - Sentier visé.
  * @returns Forçage actif ou `undefined`.
  */
-function forcageActif(
-  entree: EntreeTrajetConseille,
-  sentierId: string,
-): ForcageBrut | undefined {
+function forcageActif(entree: EntreeTrajetConseille, sentierId: string): ForcageBrut | undefined {
   const instant = epoch(entree.instant);
   return (entree.forcages as readonly ForcageBrut[] | undefined)?.find((f) => {
     if (f.sentierId !== sentierId || f.actif === false) return false;
@@ -116,7 +105,7 @@ function creneauApplicable(
   let retenu: Readonly<Record<string, unknown>> | undefined;
   let debutRetenu = Number.NEGATIVE_INFINITY;
   for (const brut of creneaux ?? []) {
-    if (brut === null || typeof brut !== "object") continue;
+    if (brut === null || typeof brut !== 'object') continue;
     const c = brut as Readonly<Record<string, unknown>>;
     const debut = epoch(c.debutIso ?? c.debut ?? c.heure);
     if (debut === null || debut > heure || debut < debutRetenu) continue;
@@ -155,7 +144,7 @@ function regleDeclencheeSurPassage(
       observations: { [zoneId]: observation as ObservationsRegle },
     },
   });
-  const declenchee = evaluation.issues.find((i) => i.issue === "declenchee");
+  const declenchee = evaluation.issues.find((i) => i.issue === 'declenchee');
   if (declenchee === undefined) return null;
   return declenchee.sensibilite ?? declenchee.libelle ?? declenchee.id;
 }
@@ -184,7 +173,7 @@ export function indisponibilitePassageBrut(
   }
   const regle = regleDeclencheeSurPassage(entree, passage);
   if (regle === null) return null;
-  const libelleSens = sens === SENS_PASSAGE_RETOUR ? "retour" : "aller";
+  const libelleSens = sens === SENS_PASSAGE_RETOUR ? 'retour' : 'aller';
   return {
     motif: `regle_declenchee_${libelleSens} — ${sid} : règle « ${regle} » déclenchée au passage ${libelleSens}`,
     sentierId: sid,

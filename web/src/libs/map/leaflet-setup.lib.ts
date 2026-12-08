@@ -5,12 +5,12 @@
  *
  * @packageDocumentation
  */
-import L from "leaflet";
-import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
-import iconUrl from "leaflet/dist/images/marker-icon.png";
-import shadowUrl from "leaflet/dist/images/marker-shadow.png";
+import L from 'leaflet';
+import iconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
+import iconUrl from 'leaflet/dist/images/marker-icon.png';
+import shadowUrl from 'leaflet/dist/images/marker-shadow.png';
 
-import type { FondCarte } from "../../types/map.types.js";
+import type { FondCarte } from '../../types/map.types.js';
 
 /** Configuration descriptive d'un fournisseur de tuiles raster. */
 export interface FournisseurTuiles {
@@ -70,7 +70,7 @@ export function obtenirOptionsTuiles(
   fond: FondCarte,
   configFonds: ConfigFondsCarte,
 ): OptionsTuilesLeaflet {
-  const fournisseur = fond === "osm" ? configFonds.osm : configFonds.ign;
+  const fournisseur = fond === 'osm' ? configFonds.osm : configFonds.ign;
   return {
     url: fournisseur.url,
     attribution: fournisseur.attribution,

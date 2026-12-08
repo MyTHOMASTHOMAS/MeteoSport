@@ -47,7 +47,7 @@ export interface DonneeMarineExterne {
   /** Spot ciblé. */
   readonly spotId?: string;
   /** Position précise. */
-  readonly position?: ElementReferentielRattache["position"];
+  readonly position?: ElementReferentielRattache['position'];
   /** Houle reçue (m). */
   readonly houleM?: number | null;
   /** Date de mise à jour. */
@@ -63,9 +63,7 @@ export interface EntreeRattachementExterne {
   /** Alias spots. */
   readonly spots?: readonly ElementReferentielRattache[];
   /** Lot d'informations générique. */
-  readonly lotInformations?: readonly (
-    InformationEtatExterne | DonneeMarineExterne
-  )[];
+  readonly lotInformations?: readonly (InformationEtatExterne | DonneeMarineExterne)[];
   /** Informations d'état. */
   readonly informationsEtat?: readonly InformationEtatExterne[];
   /** Données marines. */
@@ -123,13 +121,9 @@ export interface RattachementMarineSpot {
 /** Résultat polymorphique du rattachement. */
 export interface ResultatRattachementExterne {
   /** Liste plate. */
-  readonly rattachements: readonly (
-    RattachementEtatSentier | RattachementMarineSpot
-  )[];
+  readonly rattachements: readonly (RattachementEtatSentier | RattachementMarineSpot)[];
   /** Alias. */
-  readonly resultats: readonly (
-    RattachementEtatSentier | RattachementMarineSpot
-  )[];
+  readonly resultats: readonly (RattachementEtatSentier | RattachementMarineSpot)[];
   /** Alias sentiers. */
   readonly elements: readonly RattachementEtatSentier[];
   /** Alias spots. */

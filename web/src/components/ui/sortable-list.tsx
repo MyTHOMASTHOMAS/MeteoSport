@@ -4,9 +4,9 @@
  *
  * @packageDocumentation
  */
-import type { JSX } from "react";
+import type { JSX } from 'react';
 
-import styles from "./sortable-list.module.css";
+import styles from './sortable-list.module.css';
 
 /** Élément réordonnable d'une {@link SortableList}. */
 export interface SortableListItem {
@@ -72,9 +72,7 @@ export function SortableList(props: SortableListProps): JSX.Element {
                 className={styles.moveButton}
                 disabled={isFirst}
                 aria-label={`Monter ${item.label}`}
-                onClick={() =>
-                  props.onChange(swapItems(props.items, index, index - 1))
-                }
+                onClick={() => props.onChange(swapItems(props.items, index, index - 1))}
               >
                 ↑
               </button>
@@ -83,9 +81,7 @@ export function SortableList(props: SortableListProps): JSX.Element {
                 className={styles.moveButton}
                 disabled={isLast}
                 aria-label={`Descendre ${item.label}`}
-                onClick={() =>
-                  props.onChange(swapItems(props.items, index, index + 1))
-                }
+                onClick={() => props.onChange(swapItems(props.items, index, index + 1))}
               >
                 ↓
               </button>

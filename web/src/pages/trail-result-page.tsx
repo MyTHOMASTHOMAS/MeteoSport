@@ -6,61 +6,53 @@
  *
  * @packageDocumentation
  */
-import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
-import { type JSX, useState } from "react";
-import { Link, useInRouterContext } from "react-router-dom";
+import type { Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import { type JSX, useState } from 'react';
+import { Link, useInRouterContext } from 'react-router-dom';
 
-import { ActiveAlerts } from "../components/features/alerts/active-alerts.js";
-import { EquipmentList } from "../components/features/calc/equipment-list.js";
-import { ExplanationText } from "../components/features/calc/explanation-text.js";
-import { SuppliesPanel } from "../components/features/calc/supplies-panel.js";
-import { VerdictCard } from "../components/features/calc/verdict-card.js";
-import { WaterPointsList } from "../components/features/calc/water-points-list.js";
-import { GpxExportPanel } from "../components/features/gpx/gpx-export-panel.js";
-import { ForecastDays } from "../components/features/meteo/forecast-days.js";
-import { FreshnessNotice } from "../components/features/meteo/freshness-notice.js";
-import { WeatherTimeline } from "../components/features/meteo/weather-timeline.js";
-import { AdvisedRouteCard } from "../components/features/trail/advised-route-card.js";
-import { BlockingConstraintsPanel } from "../components/features/trail/blocking-constraints-panel.js";
-import { ItinerarySummary } from "../components/features/trail/itinerary-summary.js";
-import { TrailMap } from "../components/features/trail/trail-map.js";
-import { TrailStatusList } from "../components/features/trail/trail-status-list.js";
-import { AlertBanner } from "../components/ui/alert-banner.js";
-import { Card } from "../components/ui/card.js";
-import { EmptyState } from "../components/ui/empty-state.js";
-import { Loader } from "../components/ui/loader.js";
-import {
-  ROUTE_TRAIL_RECHERCHE,
-  construireRouteSentier,
-} from "../constants/routes.constants.js";
-import { useTrailSearch } from "../hooks/use-trail-search.hook.js";
-import { useZoneForecast } from "../hooks/use-zone-forecast.hook.js";
-import { normaliserVerdict } from "../utils/verdict-display.utils.js";
-import styles from "./pages.module.css";
+import { ActiveAlerts } from '../components/features/alerts/active-alerts.js';
+import { EquipmentList } from '../components/features/calc/equipment-list.js';
+import { ExplanationText } from '../components/features/calc/explanation-text.js';
+import { SuppliesPanel } from '../components/features/calc/supplies-panel.js';
+import { VerdictCard } from '../components/features/calc/verdict-card.js';
+import { WaterPointsList } from '../components/features/calc/water-points-list.js';
+import { GpxExportPanel } from '../components/features/gpx/gpx-export-panel.js';
+import { ForecastDays } from '../components/features/meteo/forecast-days.js';
+import { FreshnessNotice } from '../components/features/meteo/freshness-notice.js';
+import { WeatherTimeline } from '../components/features/meteo/weather-timeline.js';
+import { AdvisedRouteCard } from '../components/features/trail/advised-route-card.js';
+import { BlockingConstraintsPanel } from '../components/features/trail/blocking-constraints-panel.js';
+import { ItinerarySummary } from '../components/features/trail/itinerary-summary.js';
+import { TrailMap } from '../components/features/trail/trail-map.js';
+import { TrailStatusList } from '../components/features/trail/trail-status-list.js';
+import { AlertBanner } from '../components/ui/alert-banner.js';
+import { Card } from '../components/ui/card.js';
+import { EmptyState } from '../components/ui/empty-state.js';
+import { Loader } from '../components/ui/loader.js';
+import { ROUTE_TRAIL_RECHERCHE, construireRouteSentier } from '../constants/routes.constants.js';
+import { useTrailSearch } from '../hooks/use-trail-search.hook.js';
+import { useZoneForecast } from '../hooks/use-zone-forecast.hook.js';
+import { normaliserVerdict } from '../utils/verdict-display.utils.js';
+import styles from './pages.module.css';
 import {
   type TrailResultPageProps,
   extraireAlertesTrajet,
   extraireDonneesResultat,
   formaterArriveeReunion,
   versPointsEauCarte,
-} from "../utils/trail-result.utils.js";
+} from '../utils/trail-result.utils.js';
 
 function BlocPrevisionsZone(props: {
   readonly zoneId: string;
   readonly nomZone: string;
 }): JSX.Element | null {
   const { etat } = useZoneForecast(props.zoneId);
-  if (etat.statut === "chargement") {
-    return (
-      <Loader label={`Chargement des prévisions pour ${props.nomZone}...`} />
-    );
+  if (etat.statut === 'chargement') {
+    return <Loader label={`Chargement des prévisions pour ${props.nomZone}...`} />;
   }
-  if (etat.statut === "erreur") {
+  if (etat.statut === 'erreur') {
     return (
-      <AlertBanner
-        tone="warning"
-        title={`Prévisions indisponibles — ${props.nomZone}`}
-      >
+      <AlertBanner tone="warning" title={`Prévisions indisponibles — ${props.nomZone}`}>
         {etat.message}
       </AlertBanner>
     );
@@ -68,9 +60,7 @@ function BlocPrevisionsZone(props: {
   return <ForecastDays zones={[etat.donnees]} />;
 }
 
-function BlocHorairesArrivee(props: {
-  readonly trajet: Trajet;
-}): JSX.Element | null {
+function BlocHorairesArrivee(props: { readonly trajet: Trajet }): JSX.Element | null {
   const temps = props.trajet.resultats?.temps;
   if (!temps) return null;
   const arrivee = formaterArriveeReunion(temps.heureArriveeEstimee);
@@ -90,9 +80,7 @@ function BlocHorairesArrivee(props: {
           </AlertBanner>
         ) : null}
         {temps.arriveeApresMinuit ? (
-          <AlertBanner tone="warning">
-            Arrivée prévue après minuit (le lendemain).
-          </AlertBanner>
+          <AlertBanner tone="warning">Arrivée prévue après minuit (le lendemain).</AlertBanner>
         ) : null}
       </div>
     </Card>
@@ -126,9 +114,7 @@ function BlocDetailsTrajet(props: {
 }): JSX.Element {
   const { trajet } = props;
   const resultats = trajet.resultats;
-  const pointsEauCarte = resultats?.pointsEau
-    ? versPointsEauCarte(resultats.pointsEau.points)
-    : [];
+  const pointsEauCarte = resultats?.pointsEau ? versPointsEauCarte(resultats.pointsEau.points) : [];
   const alertes = extraireAlertesTrajet(trajet);
   const verdict = normaliserVerdict(
     resultats?.verdict ?? (trajet as { verdict?: unknown }).verdict,
@@ -180,26 +166,21 @@ function BlocDetailsTrajet(props: {
 
         <ActiveAlerts alertes={alertes} titre="Alertes sur les sentiers" />
 
-        <GpxExportPanel typeTrajet={trajet.type ?? "choisi"} />
+        <GpxExportPanel typeTrajet={trajet.type ?? 'choisi'} />
       </section>
 
       <section className={styles.stack} aria-label="Météo et préparation">
         <WeatherTimeline
           passagesMeteo={props.passagesMeteo}
           instant={props.instant}
-          allerRetour={trajet.typeSortie === "aller_retour"}
+          allerRetour={trajet.typeSortie === 'aller_retour'}
         />
 
         {zones.map((zone) => (
-          <BlocPrevisionsZone
-            key={zone.zoneId}
-            zoneId={zone.zoneId}
-            nomZone={zone.nomZone}
-          />
+          <BlocPrevisionsZone key={zone.zoneId} zoneId={zone.zoneId} nomZone={zone.nomZone} />
         ))}
 
-        {resultats?.indisponibilites &&
-        resultats.indisponibilites.length > 0 ? (
+        {resultats?.indisponibilites && resultats.indisponibilites.length > 0 ? (
           <FreshnessNotice indisponibilites={resultats.indisponibilites} />
         ) : null}
 
@@ -210,13 +191,9 @@ function BlocDetailsTrajet(props: {
           />
         ) : null}
 
-        {resultats?.equipement ? (
-          <EquipmentList equipement={resultats.equipement} />
-        ) : null}
+        {resultats?.equipement ? <EquipmentList equipement={resultats.equipement} /> : null}
 
-        {resultats?.pointsEau ? (
-          <WaterPointsList pointsEau={resultats.pointsEau} />
-        ) : null}
+        {resultats?.pointsEau ? <WaterPointsList pointsEau={resultats.pointsEau} /> : null}
       </section>
     </>
   );
@@ -229,9 +206,9 @@ function BlocDetailsTrajet(props: {
  * @param criteres - Critères de la dernière demande, s'ils sont connus.
  * @returns `"trace"` ou `"parcours"`.
  */
-function natureProche(criteres: unknown): "trace" | "parcours" {
+function natureProche(criteres: unknown): 'trace' | 'parcours' {
   const mode = (criteres as { readonly mode?: unknown } | null)?.mode;
-  return typeof mode === "string" ? "trace" : "parcours";
+  return typeof mode === 'string' ? 'trace' : 'parcours';
 }
 
 /**
@@ -242,14 +219,12 @@ function natureProche(criteres: unknown): "trace" | "parcours" {
  */
 export function TrailResultPage(props: TrailResultPageProps = {}): JSX.Element {
   const inRouter = useInRouterContext();
-  const { resultat, criteres, isAjustement, erreur, ajuster } =
-    useTrailSearch();
+  const { resultat, criteres, isAjustement, erreur, ajuster } = useTrailSearch();
   const [resultatInitial] = useState(resultat);
   const [utiliserProche, setUtiliserProche] = useState(false);
   const magasinMaj = resultat !== resultatInitial && resultat !== null;
   const donnees = extraireDonneesResultat(props, resultat, magasinMaj);
-  const trajetAffiche =
-    donnees.trajetChoisi ?? (utiliserProche ? donnees.parcoursProche : null);
+  const trajetAffiche = donnees.trajetChoisi ?? (utiliserProche ? donnees.parcoursProche : null);
 
   function handleAjuster(remplaceId: string, remplacantId: string): void {
     void ajuster({

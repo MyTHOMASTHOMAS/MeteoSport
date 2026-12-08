@@ -14,14 +14,14 @@ export {
   type BaremeClariteEau,
   type EntreeClariteEau,
   type ResultatClariteEau,
-} from "./water-clarity.engine.js";
+} from './water-clarity.engine.js';
 
 export {
   evaluerTendanceMaree,
   type EntreeTendanceMaree,
   type PointHauteurMaree,
   type ResultatTendanceMaree,
-} from "./tide-trend.engine.js";
+} from './tide-trend.engine.js';
 
 export {
   classerSpots,
@@ -35,4 +35,4 @@ export {
   type SpotClasse,
   type SpotPecheEntree,
   type VigilanceSpotEntree,
-} from "./spot-scoring.engine.js";
+} from './spot-scoring.engine.js';

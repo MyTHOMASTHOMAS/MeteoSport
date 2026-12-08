@@ -6,22 +6,19 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import {
   NIVEAU_ACCES_PUBLIC,
   ROLE_REQUIS_PAR_NIVEAU,
   type NiveauAcces,
-} from "@meteosport/shared/constants/role.constants.js";
+} from '@meteosport/shared/constants/role.constants.js';
 
-import {
-  MESSAGE_INTERDIT,
-  MESSAGE_NON_AUTHENTIFIE,
-} from "../utils/app-error.utils.js";
-import { lireContexteRequete } from "./current-account.middleware.js";
+import { MESSAGE_INTERDIT, MESSAGE_NON_AUTHENTIFIE } from '../utils/app-error.utils.js';
+import { lireContexteRequete } from './current-account.middleware.js';
 
 /** Nom par défaut du cookie de session `express-session`. */
-const NOM_COOKIE_SESSION_DEFAUT = "connect.sid";
+const NOM_COOKIE_SESSION_DEFAUT = 'connect.sid';
 
 /** Valeur par défaut de l'en-tête `Clear-Site-Data` (`ADR-004`, `ADR-006`). */
 const EN_TETE_CLEAR_SITE_DATA_DEFAUT = '"cache"';
@@ -52,17 +49,15 @@ export function creerMiddlewareControleAcces(
   }
 
   const roleRequis = ROLE_REQUIS_PAR_NIVEAU[niveauAcces];
-  const clearSiteData =
-    options?.enTeteClearSiteData ?? EN_TETE_CLEAR_SITE_DATA_DEFAUT;
-  const nomCookieSession =
-    options?.nomCookieSession ?? NOM_COOKIE_SESSION_DEFAUT;
+  const clearSiteData = options?.enTeteClearSiteData ?? EN_TETE_CLEAR_SITE_DATA_DEFAUT;
+  const nomCookieSession = options?.nomCookieSession ?? NOM_COOKIE_SESSION_DEFAUT;
 
   return (req: Request, res: Response, next: NextFunction): void => {
     const { compte } = lireContexteRequete(req);
     if (compte === null) {
-      res.setHeader("Clear-Site-Data", clearSiteData);
-      if (typeof res.clearCookie === "function") {
-        res.clearCookie(nomCookieSession, { path: "/" });
+      res.setHeader('Clear-Site-Data', clearSiteData);
+      if (typeof res.clearCookie === 'function') {
+        res.clearCookie(nomCookieSession, { path: '/' });
       }
       res.status(401).json({ message: MESSAGE_NON_AUTHENTIFIE });
       return;

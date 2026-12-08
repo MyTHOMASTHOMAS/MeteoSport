@@ -7,15 +7,12 @@
 import type {
   DemandeComparateur,
   ResultatComparateur,
-} from "@meteosport/shared/types/comparator.types.js";
-import { useCallback, useState } from "react";
+} from '@meteosport/shared/types/comparator.types.js';
+import { useCallback, useState } from 'react';
 
-import { comparerActivites } from "../api/comparator.api.js";
-import {
-  LABEL_HORS_CONNEXION,
-  LABEL_RECONNECTER,
-} from "../constants/labels.constants.js";
-import type { EchecHttp, ResultatHttp } from "../types/http.types.js";
+import { comparerActivites } from '../api/comparator.api.js';
+import { LABEL_HORS_CONNEXION, LABEL_RECONNECTER } from '../constants/labels.constants.js';
+import type { EchecHttp, ResultatHttp } from '../types/http.types.js';
 
 /** Interface publique retournée par `useComparator`. */
 export interface EtatHookComparateur {
@@ -28,9 +25,7 @@ export interface EtatHookComparateur {
   /** Message d'erreur éventuel. */
   readonly erreur: string | null;
   /** Lance la comparaison trail / pêche pour le créneau saisi. */
-  readonly comparer: (
-    demande: DemandeComparateur,
-  ) => Promise<ResultatHttp<ResultatComparateur>>;
+  readonly comparer: (demande: DemandeComparateur) => Promise<ResultatHttp<ResultatComparateur>>;
   /** Réinitialise le résultat et l'erreur courante du comparateur. */
   readonly reinitialiser: () => void;
 }
@@ -42,7 +37,7 @@ export interface EtatHookComparateur {
  * @returns Message utilisateur.
  */
 function messageEchecComparateur(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
+  if (echec.type === 'hors_connexion') {
     return `${LABEL_HORS_CONNEXION}. ${LABEL_RECONNECTER}`;
   }
   return echec.message;
@@ -54,16 +49,13 @@ function messageEchecComparateur(echec: EchecHttp): string {
  * @returns État du comparateur et actions associées.
  */
 export function useComparator(): EtatHookComparateur {
-  const [derniereDemande, setDerniereDemande] =
-    useState<DemandeComparateur | null>(null);
+  const [derniereDemande, setDerniereDemande] = useState<DemandeComparateur | null>(null);
   const [resultat, setResultat] = useState<ResultatComparateur | null>(null);
   const [isChargement, setIsChargement] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
   const comparer = useCallback(
-    async (
-      demande: DemandeComparateur,
-    ): Promise<ResultatHttp<ResultatComparateur>> => {
+    async (demande: DemandeComparateur): Promise<ResultatHttp<ResultatComparateur>> => {
       setIsChargement(true);
       setErreur(null);
       setDerniereDemande(demande);

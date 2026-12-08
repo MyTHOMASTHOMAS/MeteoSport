@@ -9,28 +9,25 @@
  *
  * @packageDocumentation
  */
-import { urlRequise } from "../config/env-fields.config.js";
-import { creerAccountRepository } from "../libs/db/account.repository.js";
-import { creerAccesBdd } from "../libs/db/pg-pool.lib.js";
-import { lireEnvironnementBrut } from "../libs/env/env-reader.lib.js";
+import { urlRequise } from '../config/env-fields.config.js';
+import { creerAccountRepository } from '../libs/db/account.repository.js';
+import { creerAccesBdd } from '../libs/db/pg-pool.lib.js';
+import { lireEnvironnementBrut } from '../libs/env/env-reader.lib.js';
 import {
   creerServiceRoleAdmin,
   type ResultatModificationRoleAdmin,
-} from "../services/auth/admin-role.service.js";
-import type { DepotComptes } from "../types/account-repository.types.js";
-import type { AccesBdd } from "../types/database.types.js";
-import type { Journaliseur } from "../types/logger.types.js";
+} from '../services/auth/admin-role.service.js';
+import type { DepotComptes } from '../types/account-repository.types.js';
+import type { AccesBdd } from '../types/database.types.js';
+import type { Journaliseur } from '../types/logger.types.js';
 
 /** Action possible sur le rôle administrateur. */
-export type ActionRoleAdmin = "ajouter" | "retirer";
+export type ActionRoleAdmin = 'ajouter' | 'retirer';
 
 /** Dépendances optionnelles injectables (notamment par les tests d'intégration). */
 export interface DependancesCliRoleAdmin {
   /** Dépôt des comptes déjà instancié. */
-  readonly depotComptes?: Pick<
-    DepotComptes,
-    "lireCompteParEmail" | "ajouterRole" | "retirerRole"
-  >;
+  readonly depotComptes?: Pick<DepotComptes, 'lireCompteParEmail' | 'ajouterRole' | 'retirerRole'>;
   /** Accès BDD existant (ne sera pas fermé par la commande). */
   readonly accesBdd?: AccesBdd;
   /** Journaliseur optionnel. */
@@ -45,11 +42,10 @@ export interface DependancesCliRoleAdmin {
  */
 function resoudreUrlBdd(): string {
   const env = lireEnvironnementBrut();
-  const analyse = urlRequise("DATABASE_URL").safeParse(env.DATABASE_URL);
+  const analyse = urlRequise('DATABASE_URL').safeParse(env.DATABASE_URL);
   if (!analyse.success) {
     throw new Error(
-      analyse.error.issues[0]?.message ??
-        "Variable d'environnement DATABASE_URL invalide.",
+      analyse.error.issues[0]?.message ?? "Variable d'environnement DATABASE_URL invalide.",
     );
   }
   return analyse.data;
@@ -74,14 +70,13 @@ async function executerActionRole(
       depotComptes: dependances.depotComptes,
       journaliseur: dependances.journaliseur,
     });
-    return action === "ajouter"
+    return action === 'ajouter'
       ? service.ajouterRoleAdministrateur(identifiant)
       : service.retirerRoleAdministrateur(identifiant);
   }
 
   const accesExterne = dependances.accesBdd;
-  const accesBdd =
-    accesExterne ?? creerAccesBdd({ urlConnexion: resoudreUrlBdd() });
+  const accesBdd = accesExterne ?? creerAccesBdd({ urlConnexion: resoudreUrlBdd() });
 
   try {
     const depotComptes = creerAccountRepository({ accesBdd });
@@ -89,7 +84,7 @@ async function executerActionRole(
       depotComptes,
       journaliseur: dependances.journaliseur,
     });
-    return action === "ajouter"
+    return action === 'ajouter'
       ? await service.ajouterRoleAdministrateur(identifiant)
       : await service.retirerRoleAdministrateur(identifiant);
   } finally {
@@ -111,7 +106,7 @@ export async function ajouterRoleAdministrateur(
   identifiant: string,
   dependances?: DependancesCliRoleAdmin,
 ): Promise<ResultatModificationRoleAdmin> {
-  return executerActionRole("ajouter", identifiant, dependances);
+  return executerActionRole('ajouter', identifiant, dependances);
 }
 
 /**
@@ -126,7 +121,7 @@ export async function retirerRoleAdministrateur(
   identifiant: string,
   dependances?: DependancesCliRoleAdmin,
 ): Promise<ResultatModificationRoleAdmin> {
-  return executerActionRole("retirer", identifiant, dependances);
+  return executerActionRole('retirer', identifiant, dependances);
 }
 
 /**
@@ -142,11 +137,11 @@ export function analyserArgumentsRoleAdmin(args: readonly string[]): {
 } {
   const action = args[0];
   const identifiant = args[1];
-  if (action !== "ajouter" && action !== "retirer") {
-    throw new Error("Usage : admin-role.cli.ts <ajouter|retirer> <email>");
+  if (action !== 'ajouter' && action !== 'retirer') {
+    throw new Error('Usage : admin-role.cli.ts <ajouter|retirer> <email>');
   }
   if (identifiant === undefined || identifiant.trim().length === 0) {
-    throw new Error("Identifiant (adresse électronique) obligatoire.");
+    throw new Error('Identifiant (adresse électronique) obligatoire.');
   }
   return Object.freeze({ action, identifiant });
 }
@@ -155,23 +150,21 @@ export function analyserArgumentsRoleAdmin(args: readonly string[]): {
  * Point d'entrée CLI invoqué uniquement en exécution directe.
  */
 async function main(): Promise<void> {
-  const { action, identifiant } = analyserArgumentsRoleAdmin(
-    process.argv.slice(2),
-  );
+  const { action, identifiant } = analyserArgumentsRoleAdmin(process.argv.slice(2));
   const resultat =
-    action === "ajouter"
+    action === 'ajouter'
       ? await ajouterRoleAdministrateur(identifiant)
       : await retirerRoleAdministrateur(identifiant);
   console.log(
     `Rôle administrateur (${action}) pour ${resultat.identifiant} : ` +
-      `modifie=${String(resultat.modifie)}, roles=[${resultat.roles.join(", ")}]`,
+      `modifie=${String(resultat.modifie)}, roles=[${resultat.roles.join(', ')}]`,
   );
 }
 
-const scriptCourant = process.argv[1]?.replaceAll("\\", "/") ?? "";
+const scriptCourant = process.argv[1]?.replaceAll('\\', '/') ?? '';
 if (
-  scriptCourant.endsWith("cli/admin-role.cli.ts") ||
-  scriptCourant.endsWith("cli/admin-role.cli.js")
+  scriptCourant.endsWith('cli/admin-role.cli.ts') ||
+  scriptCourant.endsWith('cli/admin-role.cli.js')
 ) {
   main().catch((erreur: unknown) => {
     const message = erreur instanceof Error ? erreur.message : String(erreur);

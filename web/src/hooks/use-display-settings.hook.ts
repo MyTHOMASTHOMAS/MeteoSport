@@ -4,13 +4,13 @@
  *
  * @packageDocumentation
  */
-import type { ReglagesAffichage } from "@meteosport/shared/types/public-settings.types.js";
-import { useCallback, useEffect, useState } from "react";
+import type { ReglagesAffichage } from '@meteosport/shared/types/public-settings.types.js';
+import { useCallback, useEffect, useState } from 'react';
 
-import { lireReglagesAffichage } from "../api/settings.api.js";
-import { settingsStore } from "../stores/settings.store.js";
-import type { EchecHttp } from "../types/http.types.js";
-import { useStore } from "./use-store.hook.js";
+import { lireReglagesAffichage } from '../api/settings.api.js';
+import { settingsStore } from '../stores/settings.store.js';
+import type { EchecHttp } from '../types/http.types.js';
+import { useStore } from './use-store.hook.js';
 
 /** Interface publique retournée par `useDisplaySettings`. */
 export interface EtatHookReglagesAffichage {
@@ -33,8 +33,8 @@ export interface EtatHookReglagesAffichage {
  * @returns Message lisible.
  */
 function messageEchecReglages(echec: EchecHttp): string {
-  if (echec.type === "hors_connexion") {
-    return "Connexion réseau indisponible.";
+  if (echec.type === 'hors_connexion') {
+    return 'Connexion réseau indisponible.';
   }
   return echec.message;
 }

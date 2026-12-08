@@ -7,11 +7,11 @@
  *
  * @packageDocumentation
  */
-import type { RequestHandler } from "express";
-import session from "express-session";
+import type { RequestHandler } from 'express';
+import session from 'express-session';
 
 /** Nom par défaut du cookie de session. */
-const NOM_COOKIE_DEFAUT = "connect.sid";
+const NOM_COOKIE_DEFAUT = 'connect.sid';
 
 /** Options injectées pour configurer le middleware de session. */
 export interface OptionsMiddlewareSession {
@@ -35,19 +35,12 @@ export interface OptionsMiddlewareSession {
  * @throws {Error} Si le secret de session est vide.
  * @throws {RangeError} Si la durée d'inactivité n'est pas strictement positive.
  */
-export function creerMiddlewareSession(
-  options: OptionsMiddlewareSession,
-): RequestHandler {
+export function creerMiddlewareSession(options: OptionsMiddlewareSession): RequestHandler {
   if (options.secret.trim().length === 0) {
-    throw new Error("Le secret de session ne peut pas être vide.");
+    throw new Error('Le secret de session ne peut pas être vide.');
   }
-  if (
-    !Number.isFinite(options.dureeInactiviteMs) ||
-    options.dureeInactiviteMs <= 0
-  ) {
-    throw new RangeError(
-      "La durée d'inactivité de la session doit être strictement positive.",
-    );
+  if (!Number.isFinite(options.dureeInactiviteMs) || options.dureeInactiviteMs <= 0) {
+    throw new RangeError("La durée d'inactivité de la session doit être strictement positive.");
   }
 
   return session({
@@ -59,8 +52,8 @@ export function creerMiddlewareSession(
     rolling: true,
     cookie: {
       httpOnly: true,
-      sameSite: "lax",
-      path: "/",
+      sameSite: 'lax',
+      path: '/',
       secure: options.isCookieSecurise,
       maxAge: Math.round(options.dureeInactiviteMs),
     },

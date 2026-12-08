@@ -5,18 +5,15 @@
  *
  * @packageDocumentation
  */
-import type { MentionSource } from "@meteosport/shared/types/public-settings.types.js";
-import type { JSX, ReactNode } from "react";
-import { Link, Outlet } from "react-router-dom";
+import type { MentionSource } from '@meteosport/shared/types/public-settings.types.js';
+import type { JSX, ReactNode } from 'react';
+import { Link, Outlet } from 'react-router-dom';
 
-import { InstallButton } from "../components/features/app-shell/install-button.js";
-import { MainNavigation } from "../components/features/app-shell/main-navigation.js";
-import {
-  ROUTE_ACCUEIL,
-  ROUTE_MENTIONS_LEGALES,
-} from "../constants/routes.constants.js";
-import { useDisplaySettings } from "../hooks/use-display-settings.hook.js";
-import styles from "./layouts.module.css";
+import { InstallButton } from '../components/features/app-shell/install-button.js';
+import { MainNavigation } from '../components/features/app-shell/main-navigation.js';
+import { ROUTE_ACCUEIL, ROUTE_MENTIONS_LEGALES } from '../constants/routes.constants.js';
+import { useDisplaySettings } from '../hooks/use-display-settings.hook.js';
+import styles from './layouts.module.css';
 
 /** Propriétés du composant {@link MainLayout}. */
 export interface MainLayoutProps {
@@ -30,9 +27,7 @@ export interface MainLayoutProps {
  * @param props Mention de source à afficher.
  * @returns Élément de liste JSX.
  */
-function SourceAttributionItem(props: {
-  readonly mention: MentionSource;
-}): JSX.Element {
+function SourceAttributionItem(props: { readonly mention: MentionSource }): JSX.Element {
   const { mention } = props;
   const texte = `${mention.libelle} (${mention.licence})`;
 

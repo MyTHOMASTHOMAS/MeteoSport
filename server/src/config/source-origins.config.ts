@@ -22,7 +22,7 @@ import {
   CRITERE_PLUIE,
   CRITERE_SOLUNAIRE,
   CRITERE_VENT,
-} from "@meteosport/shared/constants/fishing.constants.js";
+} from '@meteosport/shared/constants/fishing.constants.js';
 
 import {
   compterOccurrences,
@@ -31,17 +31,16 @@ import {
   isValeurProvisoire,
   type DetailErreurControle,
   type ResultatControleDocumentaire,
-} from "./documentation-check.config.js";
+} from './documentation-check.config.js';
 import {
   CODE_SOURCE_IGN_SENTIERS,
   CODE_SOURCE_OPEN_METEO_FORECAST,
   CODE_SOURCE_OPEN_METEO_MARINE,
   CODE_SOURCE_OPENSTREETMAP,
-} from "./source-catalog.config.js";
+} from './source-catalog.config.js';
 
 /** Nature de l'origine d'un élément. */
-export type TypeOrigineElement =
-  "source" | "methode" | "sans_source" | "aucune_source_externe";
+export type TypeOrigineElement = 'source' | 'methode' | 'sans_source' | 'aucune_source_externe';
 
 /** Origine d'un élément, telle que déclarée au catalogue ou utilisée par l'application. */
 export interface OrigineElementCatalogue {
@@ -76,56 +75,53 @@ export interface ErreurOrigineElement extends DetailErreurControle {
 }
 
 /** Résultat du contrôle des origines. */
-export type ResultatControleOriginesCatalogue =
-  ResultatControleDocumentaire<ErreurOrigineElement>;
+export type ResultatControleOriginesCatalogue = ResultatControleDocumentaire<ErreurOrigineElement>;
 
 /** Origines utilisées par l'application (`ADR-005`, catalogue retenu). */
 const ORIGINES_APPLICATION: readonly OrigineElementCatalogue[] = [
   {
     element: CRITERE_VENT,
-    type: "source",
+    type: 'source',
     sourceId: CODE_SOURCE_OPEN_METEO_FORECAST,
   },
   {
     element: CRITERE_HOULE,
-    type: "source",
+    type: 'source',
     sourceId: CODE_SOURCE_OPEN_METEO_MARINE,
   },
   {
     element: CRITERE_MAREE,
-    type: "source",
+    type: 'source',
     sourceId: CODE_SOURCE_OPEN_METEO_MARINE,
   },
   {
     element: CRITERE_SOLUNAIRE,
-    type: "methode",
+    type: 'methode',
     methodeDescription:
-      "calcul astronomique local : phase et position de la Lune, lever et coucher du Soleil (bibliothèque suncalc)",
-    referencePublique:
-      "Jean Meeus, Astronomical Algorithms ; NOAA Solar Calculator",
+      'calcul astronomique local : phase et position de la Lune, lever et coucher du Soleil (bibliothèque suncalc)',
+    referencePublique: 'Jean Meeus, Astronomical Algorithms ; NOAA Solar Calculator',
   },
   {
     element: CRITERE_PLUIE,
-    type: "source",
+    type: 'source',
     sourceId: CODE_SOURCE_OPEN_METEO_FORECAST,
   },
   {
-    element: "cotation officielle",
-    type: "source",
+    element: 'cotation officielle',
+    type: 'source',
     sourceId: CODE_SOURCE_IGN_SENTIERS,
   },
   {
     element: "points d'eau",
-    type: "source",
+    type: 'source',
     sourceId: CODE_SOURCE_OPENSTREETMAP,
   },
 ];
 
 /** Origines réellement utilisées par l'application, figées (`ADR-005`). */
-export const originesCriteresApplication: readonly OrigineElementCatalogue[] =
-  Object.freeze(
-    ORIGINES_APPLICATION.map((origine) => Object.freeze({ ...origine })),
-  );
+export const originesCriteresApplication: readonly OrigineElementCatalogue[] = Object.freeze(
+  ORIGINES_APPLICATION.map((origine) => Object.freeze({ ...origine })),
+);
 
 /**
  * Construit une erreur nommant un élément.
@@ -135,11 +131,7 @@ export const originesCriteresApplication: readonly OrigineElementCatalogue[] =
  * @param motif - Motif lisible.
  * @returns L'erreur.
  */
-function erreurElement(
-  element: string,
-  erreur: string,
-  motif: string,
-): ErreurOrigineElement {
+function erreurElement(element: string, erreur: string, motif: string): ErreurOrigineElement {
   return { element, id: element, erreur, motif };
 }
 
@@ -155,39 +147,35 @@ function controlerFormeOrigine(
   fiches: ReadonlySet<string>,
 ): ErreurOrigineElement | undefined {
   const e = origine.element;
-  if (origine.aussiSansSource === true && origine.type !== "sans_source") {
+  if (origine.aussiSansSource === true && origine.type !== 'sans_source') {
     return erreurElement(
       e,
-      "source_et_sans_source_indiques_ensemble",
+      'source_et_sans_source_indiques_ensemble',
       `« ${e} » : une origine et « sans source » sont indiqués ensemble.`,
     );
   }
-  if (origine.type === "methode") {
+  if (origine.type === 'methode') {
     if (!isTexteRenseigne(origine.methodeDescription)) {
-      return erreurElement(
-        e,
-        "methode_non_decrite",
-        `« ${e} » : la méthode n'est pas décrite.`,
-      );
+      return erreurElement(e, 'methode_non_decrite', `« ${e} » : la méthode n'est pas décrite.`);
     }
     return isTexteRenseigne(origine.referencePublique)
       ? undefined
       : erreurElement(
           e,
-          "methode_sans_reference_publique",
+          'methode_sans_reference_publique',
           `« ${e} » : la méthode ne cite aucune référence publique.`,
         );
   }
-  if (origine.type !== "source") {
+  if (origine.type !== 'source') {
     return undefined;
   }
   if (!isTexteRenseigne(origine.sourceId)) {
-    return erreurElement(e, "origine_vide", `« ${e} » : l'origine est vide.`);
+    return erreurElement(e, 'origine_vide', `« ${e} » : l'origine est vide.`);
   }
   if (isValeurProvisoire(origine.sourceId)) {
     return erreurElement(
       e,
-      "origine_a_definir",
+      'origine_a_definir',
       `« ${e} » : l'origine vaut une valeur provisoire (« ${origine.sourceId} »).`,
     );
   }
@@ -195,7 +183,7 @@ function controlerFormeOrigine(
     ? undefined
     : erreurElement(
         e,
-        "source_citee_sans_fiche",
+        'source_citee_sans_fiche',
         `« ${e} » : la source citée « ${origine.sourceId} » n'a pas de fiche.`,
       );
 }
@@ -215,19 +203,19 @@ function comparerAvecApplication(
   if (utilisee === undefined) {
     return erreurElement(
       e,
-      "element_inconnu_de_l_application",
+      'element_inconnu_de_l_application',
       `« ${e} » : élément déclaré au catalogue mais inconnu de l'application.`,
     );
   }
   const isMemeOrigine =
     declaree.type === utilisee.type &&
-    (declaree.type !== "source" || declaree.sourceId === utilisee.sourceId);
+    (declaree.type !== 'source' || declaree.sourceId === utilisee.sourceId);
   return isMemeOrigine
     ? undefined
     : erreurElement(
         e,
-        "origine_differente_de_l_application",
-        `« ${e} » : le catalogue indique ${declaree.type} ${declaree.sourceId ?? ""}, alors que l'application utilise ${utilisee.type} ${utilisee.sourceId ?? ""}.`,
+        'origine_differente_de_l_application',
+        `« ${e} » : le catalogue indique ${declaree.type} ${declaree.sourceId ?? ''}, alors que l'application utilise ${utilisee.type} ${utilisee.sourceId ?? ''}.`,
       );
 }
 
@@ -247,9 +235,7 @@ export function controlerOriginesCatalogueSources(
   originesApplication: readonly OrigineElementCatalogue[],
 ): ResultatControleOriginesCatalogue {
   const fiches = new Set(catalogue.fiches);
-  const occurrences = compterOccurrences(
-    catalogue.origines.map((o) => o.element),
-  );
+  const occurrences = compterOccurrences(catalogue.origines.map((o) => o.element));
   const erreurs: (ErreurOrigineElement | undefined)[] = [];
   for (const utilisee of originesApplication) {
     const nombre = occurrences.get(utilisee.element) ?? 0;
@@ -257,7 +243,7 @@ export function controlerOriginesCatalogueSources(
       erreurs.push(
         erreurElement(
           utilisee.element,
-          "element_absent",
+          'element_absent',
           `« ${utilisee.element} » : l'élément est absent du catalogue.`,
         ),
       );
@@ -265,16 +251,14 @@ export function controlerOriginesCatalogueSources(
       erreurs.push(
         erreurElement(
           utilisee.element,
-          "element_en_double",
+          'element_en_double',
           `« ${utilisee.element} » : l'élément figure ${nombre} fois.`,
         ),
       );
     }
   }
   for (const declaree of catalogue.origines) {
-    const utilisee = originesApplication.find(
-      (o) => o.element === declaree.element,
-    );
+    const utilisee = originesApplication.find((o) => o.element === declaree.element);
     erreurs.push(
       controlerFormeOrigine(declaree, fiches),
       comparerAvecApplication(declaree, utilisee),
@@ -284,7 +268,7 @@ export function controlerOriginesCatalogueSources(
     erreurs.push(
       erreurElement(
         "clarte de l'eau",
-        "clarte_avec_source_externe",
+        'clarte_avec_source_externe',
         "« clarté de l'eau » : estimée à partir des pluies récentes, elle n'a pas de source externe.",
       ),
     );

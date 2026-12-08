@@ -10,16 +10,16 @@ import {
   VIGILANCE_ORANGE,
   VIGILANCE_ROUGE,
   type NiveauVigilance,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { Fraicheur } from "@meteosport/shared/types/common.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { Fraicheur } from '@meteosport/shared/types/common.types.js';
 import type {
   AlertePrioritaire,
   EtatVigilances,
   IndisponibiliteSecteur,
-} from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/types/weather.types.js';
 
-import type { VigilanceStockee } from "../../types/weather-repository.types.js";
-import { formaterIsoReunion } from "../../utils/reunion-datetime.utils.js";
+import type { VigilanceStockee } from '../../types/weather-repository.types.js';
+import { formaterIsoReunion } from '../../utils/reunion-datetime.utils.js';
 
 /** Résultat d'évaluation des vigilances d'un secteur pour le contrat `shared`. */
 export interface VigilancesZoneResolvees {
@@ -52,9 +52,7 @@ export function estVigilanceMajeure(niveau: string): boolean {
  * @param res - Vigilances résolues d'une zone.
  * @returns L'état des vigilances prêt pour la réponse API.
  */
-export function construireEtatVigilancesImpl(
-  res: VigilancesZoneResolvees,
-): EtatVigilances {
+export function construireEtatVigilancesImpl(res: VigilancesZoneResolvees): EtatVigilances {
   return {
     ...(res.zoneId !== undefined ? { zoneId: res.zoneId } : {}),
     ...(res.nomZone !== undefined ? { nomZone: res.nomZone } : {}),
@@ -72,13 +70,9 @@ export function construireEtatVigilancesImpl(
     })),
     message:
       res.indisponibilite?.message ??
-      (res.absenceConfirmee ? "Absence de vigilance confirmée." : null),
-    ...(res.absenceConfirmee !== undefined
-      ? { absenceConfirmee: res.absenceConfirmee }
-      : {}),
-    ...(res.dateMiseAJour !== undefined
-      ? { dateMiseAJour: res.dateMiseAJour }
-      : {}),
+      (res.absenceConfirmee ? 'Absence de vigilance confirmée.' : null),
+    ...(res.absenceConfirmee !== undefined ? { absenceConfirmee: res.absenceConfirmee } : {}),
+    ...(res.dateMiseAJour !== undefined ? { dateMiseAJour: res.dateMiseAJour } : {}),
     ...(res.enPanne === true ? { panne: true } : {}),
   };
 }

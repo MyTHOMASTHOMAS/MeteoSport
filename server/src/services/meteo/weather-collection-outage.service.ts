@@ -5,19 +5,13 @@
  *
  * @packageDocumentation
  */
-import type { AppConfig } from "../../types/app-config.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
-import type { SecteurCollecte } from "../../types/weather-source.types.js";
+import type { AppConfig } from '../../types/app-config.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
+import type { SecteurCollecte } from '../../types/weather-source.types.js';
 
-import {
-  listerSecteurs,
-  listerSourcesPartagees,
-} from "./weather-collection-quota.service.js";
-import type {
-  EntreeRegistreSource,
-  ServiceRegistreSources,
-} from "./source-registry.service.js";
+import { listerSecteurs, listerSourcesPartagees } from './weather-collection-quota.service.js';
+import type { EntreeRegistreSource, ServiceRegistreSources } from './source-registry.service.js';
 
 /** Contexte d'un échec de collecte. */
 export interface ContexteEchecCollecte {

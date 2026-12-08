@@ -8,43 +8,40 @@
  *
  * @packageDocumentation
  */
-import type { RappelValidation } from "@meteosport/shared/types/gpx.types.js";
-import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
-import type { CriteresRecherche } from "@meteosport/shared/types/trail-search.types.js";
+import type { RappelValidation } from '@meteosport/shared/types/gpx.types.js';
+import type { Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type { CriteresRecherche } from '@meteosport/shared/types/trail-search.types.js';
 
 import {
   construireDocumentGpx,
   evaluerRelectureTelechargement,
   type ContexteDocumentGpx,
   type PointEauDocumentGpx,
-} from "../../domain/gpx/index.js";
-import type {
-  EcrivainXmlGpx,
-  ValidateurXsdGpx,
-} from "../../types/gpx-tools.types.js";
-import type { TraceValideSession } from "../../types/http.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
-import type { ServiceParametres } from "../config/parameters.service.js";
-import type { ServiceTrajetConseille } from "../trail/advised-route.service.js";
+} from '../../domain/gpx/index.js';
+import type { EcrivainXmlGpx, ValidateurXsdGpx } from '../../types/gpx-tools.types.js';
+import type { TraceValideSession } from '../../types/http.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
+import type { ServiceParametres } from '../config/parameters.service.js';
+import type { ServiceTrajetConseille } from '../trail/advised-route.service.js';
 import {
   chargerParametresGpx,
   evaluerDisponibilitePointsEau,
   mapperRappelRelecture,
   mapperSentiersDocument,
   pointEauProcheDuTrace,
-} from "./gpx-export-content.service.js";
-import type { VerificateurSourcePointsEau } from "../../types/gpx-session.types.js";
+} from './gpx-export-content.service.js';
+import type { VerificateurSourcePointsEau } from '../../types/gpx-session.types.js';
 import {
   formaterIsoReunion,
   reevaluerTraceGpx,
   type DependancesReevaluationGpx,
-} from "./gpx-revaluation.service.js";
+} from './gpx-revaluation.service.js';
 import type {
   ContexteValidationSession,
   DerniereRechercheSession,
-} from "./track-validation.service.js";
+} from './track-validation.service.js';
 
-export type { VerificateurSourcePointsEau } from "../../types/gpx-session.types.js";
+export type { VerificateurSourcePointsEau } from '../../types/gpx-session.types.js';
 
 /** Entrée de demande d'export GPX. */
 export interface DemandeExportGpx {
@@ -57,25 +54,25 @@ export interface DemandeExportGpx {
 /** Résultat du service d'export GPX (`SRV-SVC-035`). */
 export type ResultatExportGpx =
   | {
-      readonly statut: "ok";
+      readonly statut: 'ok';
       readonly nomFichier: string;
       readonly xml: string;
     }
   | {
-      readonly statut: "aucun_trace";
+      readonly statut: 'aucun_trace';
       readonly message: string;
     }
   | {
-      readonly statut: "confirmation_requise";
+      readonly statut: 'confirmation_requise';
       readonly rappel: RappelValidation;
     }
   | {
-      readonly statut: "annule";
+      readonly statut: 'annule';
       readonly message: string;
       readonly trajetConseilleRecalcule: Trajet | null;
     }
   | {
-      readonly statut: "non_conforme";
+      readonly statut: 'non_conforme';
       readonly message: string;
       readonly ecarts: readonly string[];
     };
@@ -84,20 +81,15 @@ export type ResultatExportGpx =
 export interface DependancesServiceExportGpx extends DependancesReevaluationGpx {
   readonly ecrivainXmlGpx: EcrivainXmlGpx;
   readonly validateurXsdGpx: ValidateurXsdGpx;
-  readonly serviceParametres?: Pick<ServiceParametres, "lireJeuCourant">;
-  readonly serviceTrajetConseille?: Pick<
-    ServiceTrajetConseille,
-    "evaluerPourTrajet"
-  >;
+  readonly serviceParametres?: Pick<ServiceParametres, 'lireJeuCourant'>;
+  readonly serviceTrajetConseille?: Pick<ServiceTrajetConseille, 'evaluerPourTrajet'>;
   readonly verifierSourcePointsEau?: VerificateurSourcePointsEau;
   readonly journaliseur?: Journaliseur;
 }
 
 /** API publique du service d'export GPX. */
 export interface ServiceExportGpx {
-  readonly exporter: (
-    demande: Readonly<DemandeExportGpx>,
-  ) => Promise<ResultatExportGpx>;
+  readonly exporter: (demande: Readonly<DemandeExportGpx>) => Promise<ResultatExportGpx>;
 }
 
 /**
@@ -110,15 +102,13 @@ export function creerServiceExportGpx(
   deps: Readonly<DependancesServiceExportGpx>,
 ): ServiceExportGpx {
   /** @complexityExemption Orchestration réévaluation, génération XML et validation XSD GPX */
-  const exporter = async (
-    demande: Readonly<DemandeExportGpx>,
-  ): Promise<ResultatExportGpx> => {
+  const exporter = async (demande: Readonly<DemandeExportGpx>): Promise<ResultatExportGpx> => {
     const traceValide = demande.traceValide;
     if (!traceValide) {
       return {
-        statut: "aucun_trace",
+        statut: 'aucun_trace',
         message:
-          "Aucun tracé validé : veuillez valider un tracé avant de télécharger le fichier GPX.",
+          'Aucun tracé validé : veuillez valider un tracé avant de télécharger le fichier GPX.',
       };
     }
 
@@ -137,9 +127,8 @@ export function creerServiceExportGpx(
     );
     if (!reeval) {
       return {
-        statut: "annule",
-        message:
-          "Un sentier du tracé validé n'existe plus dans le référentiel.",
+        statut: 'annule',
+        message: "Un sentier du tracé validé n'existe plus dans le référentiel.",
         trajetConseilleRecalcule: null,
       };
     }
@@ -154,7 +143,7 @@ export function creerServiceExportGpx(
       confirmation: Boolean(demande.confirmation),
     });
 
-    if (relecture.statut === "annule") {
+    if (relecture.statut === 'annule') {
       let trajetConseilleRecalcule: Trajet | null = null;
       if (
         relecture.doitRecalculerTrajetConseille &&
@@ -169,15 +158,15 @@ export function creerServiceExportGpx(
         trajetConseilleRecalcule = recalc.trajetConseille;
       }
       return {
-        statut: "annule",
+        statut: 'annule',
         message: relecture.message,
         trajetConseilleRecalcule,
       };
     }
 
-    if (relecture.statut === "confirmation_requise") {
+    if (relecture.statut === 'confirmation_requise') {
       return {
-        statut: "confirmation_requise",
+        statut: 'confirmation_requise',
         rappel: mapperRappelRelecture(
           relecture.rappel,
           reeval.trajet,
@@ -189,11 +178,7 @@ export function creerServiceExportGpx(
     const params = await chargerParametresGpx(deps.serviceParametres);
     const tousPointsEau = await deps.depotReferentiel.listerPointsEau();
     const pointsProches = tousPointsEau.filter((pe) =>
-      pointEauProcheDuTrace(
-        pe,
-        reeval.sentiersStockes,
-        params.distanceMaxPointEauM,
-      ),
+      pointEauProcheDuTrace(pe, reeval.sentiersStockes, params.distanceMaxPointEauM),
     );
     const sourceEauIndisponible = await evaluerDisponibilitePointsEau(
       pointsProches,
@@ -206,19 +191,12 @@ export function creerServiceExportGpx(
       },
     );
 
-    const etatsParId = new Map(
-      reeval.sentiersValidation.map((s) => [s.id, s.etat]),
-    );
+    const etatsParId = new Map(reeval.sentiersValidation.map((s) => [s.id, s.etat]));
     const nomDepart =
-      demande.contexteSession?.nomDepart ??
-      reeval.sentiersStockes[0]?.nom ??
-      "depart";
+      demande.contexteSession?.nomDepart ?? reeval.sentiersStockes[0]?.nom ?? 'depart';
     const nomArrivee =
-      demande.contexteSession?.nomArrivee ??
-      reeval.sentiersStockes.at(-1)?.nom ??
-      "arrivee";
-    const nomParcours =
-      demande.contexteSession?.nomParcours ?? `${nomDepart} → ${nomArrivee}`;
+      demande.contexteSession?.nomArrivee ?? reeval.sentiersStockes.at(-1)?.nom ?? 'arrivee';
+    const nomParcours = demande.contexteSession?.nomParcours ?? `${nomDepart} → ${nomArrivee}`;
 
     const pointsEauDoc: PointEauDocumentGpx[] = sourceEauIndisponible
       ? []
@@ -237,11 +215,7 @@ export function creerServiceExportGpx(
         nomParcours,
         nomDepart,
         nomArrivee,
-        sentiers: mapperSentiersDocument(
-          traceValide,
-          reeval.sentiersStockes,
-          etatsParId,
-        ),
+        sentiers: mapperSentiersDocument(traceValide, reeval.sentiersStockes, etatsParId),
       },
       pointsEau: pointsEauDoc,
       sourcePointsEauIndisponible: sourceEauIndisponible,
@@ -262,7 +236,7 @@ export function creerServiceExportGpx(
           ecartMaxM: simplif.ecartMaximalEffectifM,
           ecartDistancePct: simplif.ecartDistancePct,
         },
-        "Dépassement de tolérance signalé après simplification GPX.",
+        'Dépassement de tolérance signalé après simplification GPX.',
       );
     }
 
@@ -274,10 +248,10 @@ export function creerServiceExportGpx(
           nomParcours,
           ecarts: validationXsd.ecarts,
         },
-        "Document GPX non conforme au schéma XSD GPX 1.1.",
+        'Document GPX non conforme au schéma XSD GPX 1.1.',
       );
       return {
-        statut: "non_conforme",
+        statut: 'non_conforme',
         message:
           "Le fichier GPX produit n'est pas conforme au schéma GPX 1.1 et ne peut pas être remis.",
         ecarts: validationXsd.ecarts,
@@ -285,7 +259,7 @@ export function creerServiceExportGpx(
     }
 
     return {
-      statut: "ok",
+      statut: 'ok',
       nomFichier: production.nomFichier,
       xml,
     };

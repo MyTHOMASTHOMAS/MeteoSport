@@ -4,15 +4,15 @@
  *
  * @packageDocumentation
  */
-import type { JSX, ReactNode } from "react";
-import { useEffect } from "react";
-import { Navigate, Outlet, useLocation } from "react-router-dom";
+import type { JSX, ReactNode } from 'react';
+import { useEffect } from 'react';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
-import { Loader } from "../components/ui/loader.js";
-import { LABEL_CHARGEMENT } from "../constants/labels.constants.js";
-import { ROUTE_CONNEXION } from "../constants/routes.constants.js";
-import { useSession } from "../hooks/use-session.hook.js";
-import styles from "./layouts.module.css";
+import { Loader } from '../components/ui/loader.js';
+import { LABEL_CHARGEMENT } from '../constants/labels.constants.js';
+import { ROUTE_CONNEXION } from '../constants/routes.constants.js';
+import { useSession } from '../hooks/use-session.hook.js';
+import styles from './layouts.module.css';
 
 /** Propriétés du composant {@link AuthGuardLayout}. */
 export interface AuthGuardLayoutProps {

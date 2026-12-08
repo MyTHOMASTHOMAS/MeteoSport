@@ -11,9 +11,9 @@ import {
   TYPE_PARCOURS_PROCHE,
   TYPE_TRAJET_CHOISI,
   type ModeRecherche,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 
-import { calculerTempsParcours, type ContexteCalcul } from "../calc/index.js";
+import { calculerTempsParcours, type ContexteCalcul } from '../calc/index.js';
 
 import type {
   EntreeSuggestionTrace,
@@ -21,11 +21,8 @@ import type {
   TraceSuggeree,
   TrajetChoisi,
   TraverseeArete,
-} from "./trail-graph.types.js";
-import {
-  construireTrajetDepuisTraversees,
-  respecteDifficulte,
-} from "./trail-path.helper.js";
+} from './trail-graph.types.js';
+import { construireTrajetDepuisTraversees, respecteDifficulte } from './trail-path.helper.js';
 
 /** Plafond par défaut du nombre de chemins explorés (`ADR-007`). */
 const PLAFOND_EXPLORATION_DEFAUT = 100;
@@ -98,8 +95,7 @@ export function explorerCheminsSuggestion(params: {
     return [];
   }
   const plafondDPlus = params.deniveleAccepteM ?? Number.POSITIVE_INFINITY;
-  const maxExplores =
-    entree.nombreMaximalCheminsExplores ?? PLAFOND_EXPLORATION_DEFAUT;
+  const maxExplores = entree.nombreMaximalCheminsExplores ?? PLAFOND_EXPLORATION_DEFAUT;
   const candidats: CandidatSuggestion[] = [];
   let explores = 0;
 
@@ -121,12 +117,7 @@ export function explorerCheminsSuggestion(params: {
         arriveeId: etat.noeudId,
         allerRetour: params.allerRetour,
       });
-      const evalM = evaluerMetriqueTrajet(
-        trajet,
-        entree.mode,
-        entree.profil,
-        entree.parametres,
-      );
+      const evalM = evaluerMetriqueTrajet(trajet, entree.mode, entree.profil, entree.parametres);
       if (evalM.metric > params.borneMaxM) {
         return;
       }
@@ -143,11 +134,7 @@ export function explorerCheminsSuggestion(params: {
         continue;
       }
       if (
-        !respecteDifficulte(
-          t.arete.cotation,
-          params.difficulteMaximale,
-          entree.echelleCotation,
-        )
+        !respecteDifficulte(t.arete.cotation, params.difficulteMaximale, entree.echelleCotation)
       ) {
         continue;
       }
@@ -160,8 +147,7 @@ export function explorerCheminsSuggestion(params: {
       }
       const visites = new Set(etat.visites);
       visites.add(t.versNoeudId);
-      const cle =
-        etat.cleChemin === "" ? t.arete.id : `${etat.cleChemin}|${t.arete.id}`;
+      const cle = etat.cleChemin === '' ? t.arete.id : `${etat.cleChemin}|${t.arete.id}`;
       dfs({
         noeudId: t.versNoeudId,
         traversees: [...etat.traversees, t],
@@ -177,7 +163,7 @@ export function explorerCheminsSuggestion(params: {
     traversees: [],
     visites: new Set([entree.departId]),
     costDPlusM: 0,
-    cleChemin: "",
+    cleChemin: '',
   });
   return candidats;
 }
@@ -224,10 +210,7 @@ export function choisirMeilleurCandidat(
     }
     const dC = Math.abs(c.metric - milieu);
     const dM = Math.abs(meilleur.metric - milieu);
-    if (
-      dC < dM ||
-      (dC === dM && c.cleChemin.localeCompare(meilleur.cleChemin) < 0)
-    ) {
+    if (dC < dM || (dC === dM && c.cleChemin.localeCompare(meilleur.cleChemin) < 0)) {
       meilleur = c;
     }
   }

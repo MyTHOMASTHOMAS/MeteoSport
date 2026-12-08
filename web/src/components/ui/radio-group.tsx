@@ -4,9 +4,9 @@
  *
  * @packageDocumentation
  */
-import { type JSX, useId } from "react";
+import { type JSX, useId } from 'react';
 
-import styles from "./radio-group.module.css";
+import styles from './radio-group.module.css';
 
 /** Option d'un groupe de boutons radio {@link RadioGroup}. */
 export interface RadioOption {
@@ -47,11 +47,7 @@ export function RadioGroup(props: RadioGroupProps): JSX.Element {
       {props.options.map((option) => {
         const optionId = `${generatedName}-${option.value}`;
         return (
-          <label
-            key={option.value}
-            className={styles.option}
-            htmlFor={optionId}
-          >
+          <label key={option.value} className={styles.option} htmlFor={optionId}>
             <input
               id={optionId}
               type="radio"

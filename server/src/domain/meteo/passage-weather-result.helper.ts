@@ -9,23 +9,20 @@ import {
   MOTIF_METEO_HORS_ZONE,
   SECTEUR_HORS_ZONE,
   type MotifIndisponibiliteMeteo,
-} from "@meteosport/shared/constants/weather.constants.js";
+} from '@meteosport/shared/constants/weather.constants.js';
 
-import { formulerMessageIndisponibilite } from "./freshness.engine.js";
+import { formulerMessageIndisponibilite } from './freshness.engine.js';
 import {
   mesureOuNull,
   parserMs,
   type PrevisionHoraireBrute,
-} from "./forecast-window-creneau.helper.js";
-import {
-  isoDepuisMs,
-  type PlageCreneauPassage,
-} from "./passage-weather-split.helper.js";
+} from './forecast-window-creneau.helper.js';
+import { isoDepuisMs, type PlageCreneauPassage } from './passage-weather-split.helper.js';
 import type {
   ContexteMeteoPassage,
   MesuresPassage,
   MeteoPartiePassage,
-} from "./passage-weather.types.js";
+} from './passage-weather.types.js';
 
 /** Paramètres communs d'une partie indisponible. */
 export interface ParamsIndispo {
@@ -73,10 +70,10 @@ export function partieHorsZone(
     dateMiseAJour: null,
     motif: MOTIF_METEO_HORS_ZONE,
     message: formulerMessageIndisponibilite({
-      typeDonnee: "previsions",
+      typeDonnee: 'previsions',
       secteur: {
         type: SECTEUR_HORS_ZONE,
-        nom: contexte.tronconId ?? "tronçon",
+        nom: contexte.tronconId ?? 'tronçon',
       },
       motif: MOTIF_METEO_HORS_ZONE,
     }),
@@ -194,9 +191,7 @@ function figerPartie(p: Readonly<ParamsFiger>): MeteoPartiePassage {
   };
   return Object.freeze({
     ...base,
-    ...(p.contexte.tronconId !== undefined
-      ? { tronconId: p.contexte.tronconId }
-      : {}),
+    ...(p.contexte.tronconId !== undefined ? { tronconId: p.contexte.tronconId } : {}),
     ...(p.contexte.sens !== undefined ? { sens: p.contexte.sens } : {}),
     ...(p.longueurKm !== undefined ? { longueurKm: p.longueurKm } : {}),
   });
@@ -208,10 +203,8 @@ function figerPartie(p: Readonly<ParamsFiger>): MeteoPartiePassage {
  * @param valeur - Date candidate.
  * @returns Chaîne ISO ou d'origine, ou `null`.
  */
-export function isoOuNull(
-  valeur: string | Date | null | undefined,
-): string | null {
-  if (typeof valeur === "string" && parserMs(valeur) !== null) {
+export function isoOuNull(valeur: string | Date | null | undefined): string | null {
+  if (typeof valeur === 'string' && parserMs(valeur) !== null) {
     return valeur;
   }
   if (valeur instanceof Date && Number.isFinite(valeur.getTime())) {

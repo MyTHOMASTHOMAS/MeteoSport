@@ -10,38 +10,26 @@ import {
   MOTIF_METEO_HORS_PERIODE,
   MOTIF_METEO_PERIMEE,
   SECTEUR_ZONE,
-} from "@meteosport/shared/constants/weather.constants.js";
-import { versFuseauReunion } from "@meteosport/shared/utils/datetime.utils.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import { versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
 
-import {
-  evaluerFraicheur,
-  formulerMessageIndisponibilite,
-} from "./freshness.engine.js";
-import {
-  parserMs,
-  type PrevisionHoraireBrute,
-} from "./forecast-window-creneau.helper.js";
+import { evaluerFraicheur, formulerMessageIndisponibilite } from './freshness.engine.js';
+import { parserMs, type PrevisionHoraireBrute } from './forecast-window-creneau.helper.js';
 import {
   isoOuNull,
   partieDisponible,
   partieHorsZone,
   partieIndispo,
-} from "./passage-weather-result.helper.js";
-import {
-  isoDepuisMs,
-  type PlageCreneauPassage,
-} from "./passage-weather-split.helper.js";
-import type {
-  ContexteMeteoPassage,
-  MeteoPartiePassage,
-} from "./passage-weather.types.js";
+} from './passage-weather-result.helper.js';
+import { isoDepuisMs, type PlageCreneauPassage } from './passage-weather-split.helper.js';
+import type { ContexteMeteoPassage, MeteoPartiePassage } from './passage-weather.types.js';
 
 export type {
   ContexteMeteoPassage,
   MesuresPassage,
   MeteoPartiePassage,
   PaquetZonePassage,
-} from "./passage-weather.types.js";
+} from './passage-weather.types.js';
 
 /**
  * Résout la météo d'une plage (zone, fraîcheur, créneau).
@@ -58,7 +46,7 @@ export function resoudrePartiePassage(
   longueurKm: number | undefined,
   instantMs: number,
 ): MeteoPartiePassage {
-  if (contexte.zoneId === null || contexte.zoneId === "") {
+  if (contexte.zoneId === null || contexte.zoneId === '') {
     return partieHorsZone(contexte, plage, longueurKm);
   }
   const paquet = contexte.previsionsParZone[contexte.zoneId];
@@ -81,16 +69,13 @@ export function resoudrePartiePassage(
       dateMiseAJour: fraicheur.date,
       motif: MOTIF_METEO_PERIMEE,
       message: formulerMessageIndisponibilite({
-        typeDonnee: "previsions",
+        typeDonnee: 'previsions',
         secteur: { type: SECTEUR_ZONE, nom: nomZone },
         motif: MOTIF_METEO_PERIMEE,
       }),
     });
   }
-  const prevision = trouverPrevisionCreneau(
-    paquet.previsionsHoraires ?? [],
-    plage.creneauMs,
-  );
+  const prevision = trouverPrevisionCreneau(paquet.previsionsHoraires ?? [], plage.creneauMs);
   if (prevision === undefined) {
     return partieIndispo({
       contexte,
@@ -100,7 +85,7 @@ export function resoudrePartiePassage(
       nomZone,
       dateMiseAJour: isoOuNull(paquet.dateMiseAJour),
       motif: MOTIF_METEO_HORS_PERIODE,
-      message: "Prévision indisponible : heure non couverte par la source.",
+      message: 'Prévision indisponible : heure non couverte par la source.',
       heureNonCouverte: isoDepuisMs(plage.creneauMs),
     });
   }
@@ -135,13 +120,13 @@ function trouverPrevisionCreneau(
     return exacte;
   }
   const locaux = versFuseauReunion(new Date(creneauMs));
-  const hh = String(locaux.heure).padStart(2, "0");
+  const hh = String(locaux.heure).padStart(2, '0');
   // Repli forme courte : uniquement les entrées sans `debutIso`
   // (déjà couvertes par l'égalité absolue ci-dessus).
   return previsions.find(
     (p) =>
       parserMs(p.debutIso ?? null) === null &&
-      typeof p.heure === "string" &&
+      typeof p.heure === 'string' &&
       p.heure.startsWith(hh),
   );
 }

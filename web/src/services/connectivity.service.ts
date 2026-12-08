@@ -6,20 +6,14 @@
  *
  * @packageDocumentation
  */
-import {
-  CHEMIN_SONDE_SANTE,
-  STATUTS_SERVICE_INDISPONIBLE,
-} from "../config/http.config.js";
-import { executerRequeteTransport } from "../libs/http/fetch-transport.lib.js";
+import { CHEMIN_SONDE_SANTE, STATUTS_SERVICE_INDISPONIBLE } from '../config/http.config.js';
+import { executerRequeteTransport } from '../libs/http/fetch-transport.lib.js';
 import {
   abonnerChangementReseau,
   estNavigateurEnLigne,
-} from "../libs/network/network-status.lib.js";
-import type {
-  EtatConnectivite,
-  StatutConnectivite,
-} from "../types/connectivity.types.js";
-import { obtenirConfigWeb } from "./config.service.js";
+} from '../libs/network/network-status.lib.js';
+import type { EtatConnectivite, StatutConnectivite } from '../types/connectivity.types.js';
+import { obtenirConfigWeb } from './config.service.js';
 
 let etatCourant: EtatConnectivite | null = null;
 
@@ -42,19 +36,13 @@ function notifierEcouteurs(): void {
  * @param statut - Nouveau statut de connectivité.
  * @param isControleEffectue - Indique si l'horodatage de contrôle doit être actualisé.
  */
-function mettreAJourStatut(
-  statut: StatutConnectivite,
-  isControleEffectue: boolean,
-): void {
+function mettreAJourStatut(statut: StatutConnectivite, isControleEffectue: boolean): void {
   const courant = obtenirEtatConnectivite();
   const dernierControleIso = isControleEffectue
     ? new Date().toISOString()
     : courant.dernierControleIso;
 
-  if (
-    courant.statut === statut &&
-    courant.dernierControleIso === dernierControleIso
-  ) {
+  if (courant.statut === statut && courant.dernierControleIso === dernierControleIso) {
     return;
   }
 
@@ -86,7 +74,7 @@ export function abonnerConnectivite(ecouteur: () => void): () => void {
 export function obtenirEtatConnectivite(): EtatConnectivite {
   if (etatCourant === null) {
     etatCourant = Object.freeze({
-      statut: estNavigateurEnLigne() ? "en_ligne" : "hors_connexion",
+      statut: estNavigateurEnLigne() ? 'en_ligne' : 'hors_connexion',
       dernierControleIso: null,
     });
   }
@@ -99,7 +87,7 @@ export function obtenirEtatConnectivite(): EtatConnectivite {
  * @returns Aucune valeur.
  */
 export function signalerEnLigne(): void {
-  mettreAJourStatut("en_ligne", true);
+  mettreAJourStatut('en_ligne', true);
 }
 
 /**
@@ -108,7 +96,7 @@ export function signalerEnLigne(): void {
  * @returns Aucune valeur.
  */
 export function signalerHorsConnexion(): void {
-  mettreAJourStatut("hors_connexion", true);
+  mettreAJourStatut('hors_connexion', true);
 }
 
 /**
@@ -117,7 +105,7 @@ export function signalerHorsConnexion(): void {
  * @returns Aucune valeur.
  */
 export function signalerServiceIndisponible(): void {
-  mettreAJourStatut("service_indisponible", true);
+  mettreAJourStatut('service_indisponible', true);
 }
 
 /**
@@ -139,20 +127,17 @@ export async function verifierSante(): Promise<boolean> {
   const config = obtenirConfigWeb();
   const resultat = await executerRequeteTransport({
     url: CHEMIN_SONDE_SANTE,
-    methode: "GET",
+    methode: 'GET',
     delaiMaxMs: config.delaiMaxRequeteMs,
-    formatReponse: "json",
+    formatReponse: 'json',
   });
 
-  if (resultat.type === "erreur_reseau") {
+  if (resultat.type === 'erreur_reseau') {
     signalerHorsConnexion();
     return false;
   }
 
-  if (
-    resultat.type === "delai_depasse" ||
-    STATUTS_SERVICE_INDISPONIBLE.includes(resultat.statut)
-  ) {
+  if (resultat.type === 'delai_depasse' || STATUTS_SERVICE_INDISPONIBLE.includes(resultat.statut)) {
     signalerServiceIndisponible();
     return false;
   }
@@ -192,9 +177,7 @@ export async function reessayer(): Promise<boolean> {
  * @param onReprise - Rappel optionnel exécuté après rétablissement confirmé.
  * @returns Fonction de nettoyage des écouteurs.
  */
-export function initialiserSurveillanceReseau(
-  onReprise?: () => void,
-): () => void {
+export function initialiserSurveillanceReseau(onReprise?: () => void): () => void {
   return abonnerChangementReseau((isEnLigne) => {
     if (!isEnLigne) {
       signalerHorsConnexion();

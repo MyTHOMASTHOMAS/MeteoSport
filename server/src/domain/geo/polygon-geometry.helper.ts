@@ -7,12 +7,12 @@
  *
  * @packageDocumentation
  */
-import type { MultiPolygone } from "@meteosport/shared/types/common.types.js";
+import type { MultiPolygone } from '@meteosport/shared/types/common.types.js';
 
 /** Polygone GeoJSON (anneaux : extérieur puis trous). */
 export interface PolygoneEmprise {
-  readonly type: "Polygon";
-  readonly coordinates: MultiPolygone["coordinates"][number];
+  readonly type: 'Polygon';
+  readonly coordinates: MultiPolygone['coordinates'][number];
 }
 
 /** Emprise acceptée : MultiPolygon ou Polygon. */
@@ -31,8 +31,8 @@ export type Position2d = readonly [number, number];
 export function xyDe(position: readonly number[]): Position2d {
   const lon = position[0];
   const lat = position[1];
-  if (typeof lon !== "number" || typeof lat !== "number") {
-    throw new RangeError("Position [lon, lat] attendue");
+  if (typeof lon !== 'number' || typeof lat !== 'number') {
+    throw new RangeError('Position [lon, lat] attendue');
   }
   return [lon, lat];
 }
@@ -76,11 +76,7 @@ function pointDansAnneauFrontiere(
   for (let i = 1; i < anneau.length; i += 1) {
     const a = anneau[i - 1];
     const b = anneau[i];
-    if (
-      a !== undefined &&
-      b !== undefined &&
-      estSurSegment(point, xyDe(a), xyDe(b))
-    ) {
+    if (a !== undefined && b !== undefined && estSurSegment(point, xyDe(a), xyDe(b))) {
       return true;
     }
   }
@@ -99,9 +95,7 @@ export function pointDansAnneauStrict(
   anneau: readonly (readonly number[])[],
 ): boolean {
   // Frontière exclue : un point posé sur une arête n'est pas intérieur.
-  return (
-    !pointDansAnneauFrontiere(point, anneau) && rayonCroiseImpair(point, anneau)
-  );
+  return !pointDansAnneauFrontiere(point, anneau) && rayonCroiseImpair(point, anneau);
 }
 
 /**
@@ -127,17 +121,16 @@ function rayonCroiseImpair(
     const xj = pj[0];
     const yj = pj[1];
     if (
-      typeof xi !== "number" ||
-      typeof yi !== "number" ||
-      typeof xj !== "number" ||
-      typeof yj !== "number"
+      typeof xi !== 'number' ||
+      typeof yi !== 'number' ||
+      typeof xj !== 'number' ||
+      typeof yj !== 'number'
     ) {
       continue;
     }
     const intersect =
       yi > point.lat !== yj > point.lat &&
-      point.lon <
-        ((xj - xi) * (point.lat - yi)) / (yj - yi + Number.EPSILON) + xi;
+      point.lon < ((xj - xi) * (point.lat - yi)) / (yj - yi + Number.EPSILON) + xi;
     if (intersect) {
       isInterior = !isInterior;
     }
@@ -202,7 +195,7 @@ export function pointDansPolygoneAnneaux(
 export function polygonesDe(
   emprise: Readonly<Emprise2d>,
 ): readonly (readonly (readonly (readonly number[])[])[])[] {
-  if (emprise.type === "Polygon") {
+  if (emprise.type === 'Polygon') {
     return Object.freeze([emprise.coordinates]);
   }
   return emprise.coordinates;
@@ -216,11 +209,7 @@ export function polygonesDe(
  * @param c - Troisième point.
  * @returns Négatif / zéro / positif.
  */
-export function orientation(
-  a: Position2d,
-  b: Position2d,
-  c: Position2d,
-): number {
+export function orientation(a: Position2d, b: Position2d, c: Position2d): number {
   return (b[1] - a[1]) * (c[0] - b[0]) - (b[0] - a[0]) * (c[1] - b[1]);
 }
 
@@ -255,9 +244,7 @@ export function segmentsSeCroisent(
 function segmentsAnneau(
   anneau: readonly (readonly number[])[],
 ): readonly (readonly [Position2d, Position2d])[] {
-  return anneau
-    .slice(1)
-    .map((b, i) => Object.freeze([xyDe(anneau[i]!), xyDe(b)] as const));
+  return anneau.slice(1).map((b, i) => Object.freeze([xyDe(anneau[i]!), xyDe(b)] as const));
 }
 
 /**
@@ -270,8 +257,6 @@ export function segmentsEmprise(
   emprise: Readonly<Emprise2d>,
 ): readonly (readonly [Position2d, Position2d])[] {
   return Object.freeze(
-    polygonesDe(emprise).flatMap((polygone) =>
-      polygone.flatMap(segmentsAnneau),
-    ),
+    polygonesDe(emprise).flatMap((polygone) => polygone.flatMap(segmentsAnneau)),
   );
 }

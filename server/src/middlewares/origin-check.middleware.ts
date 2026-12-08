@@ -5,12 +5,12 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { MESSAGE_INTERDIT } from "../utils/app-error.utils.js";
+import { MESSAGE_INTERDIT } from '../utils/app-error.utils.js';
 
 /** Méthodes HTTP considérées comme sûres (sans mutation d'état). */
-const METHODES_SURES = new Set(["GET", "HEAD", "OPTIONS"]);
+const METHODES_SURES = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** Options du middleware de vérification d'origine. */
 export interface OptionsVerificationOrigine {
@@ -27,7 +27,7 @@ export interface OptionsVerificationOrigine {
 function normaliserOrigine(valeur: string): string | null {
   try {
     const url = new URL(valeur);
-    return url.origin === "null" ? null : url.origin;
+    return url.origin === 'null' ? null : url.origin;
   } catch {
     return null;
   }
@@ -54,7 +54,7 @@ export function creerMiddlewareVerificationOrigine(
       return;
     }
 
-    const origineEntete = req.get("origin");
+    const origineEntete = req.get('origin');
     if (origineEntete === undefined) {
       next();
       return;

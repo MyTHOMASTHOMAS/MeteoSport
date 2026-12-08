@@ -8,9 +8,9 @@ import type {
   ClassementSports,
   Consentement,
   Profil,
-} from "@meteosport/shared/types/profile.types.js";
+} from '@meteosport/shared/types/profile.types.js';
 
-import { creerMagasin } from "./create-store.store.js";
+import { creerMagasin } from './create-store.store.js';
 
 /** État du magasin de profil utilisateur. */
 export interface EtatMagasinProfil {

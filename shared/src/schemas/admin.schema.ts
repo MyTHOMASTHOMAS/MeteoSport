@@ -11,14 +11,10 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { ETATS_SENTIER_SIGNALABLES } from "../constants/trail.constants.js";
-import {
-  schemaDateHeureIso,
-  schemaUuid,
-  schemaValeurJson,
-} from "./common.schema.js";
+import { ETATS_SENTIER_SIGNALABLES } from '../constants/trail.constants.js';
+import { schemaDateHeureIso, schemaUuid, schemaValeurJson } from './common.schema.js';
 
 /** Longueur maximale d'un motif (MPD `forcage_etat.motif`, `historique_parametre.motif`). */
 const LONGUEUR_MAX_MOTIF = 500;
@@ -32,12 +28,12 @@ const LONGUEUR_MAX_CLE_PARAMETRE = 100;
 /** Motif obligatoire d'une action d'administration journalisée (`R-08`). */
 const schemaMotif = z
   .string({
-    required_error: "Le motif est obligatoire.",
-    invalid_type_error: "Le motif est obligatoire.",
+    required_error: 'Le motif est obligatoire.',
+    invalid_type_error: 'Le motif est obligatoire.',
   })
   .trim()
-  .min(1, { message: "Le motif est obligatoire." })
-  .max(LONGUEUR_MAX_MOTIF, { message: "Le motif est trop long." });
+  .min(1, { message: 'Le motif est obligatoire.' })
+  .max(LONGUEUR_MAX_MOTIF, { message: 'Le motif est trop long.' });
 
 /** Échéance : date ISO 8601, ou `null` pour une durée sans limite. */
 const schemaEcheance = schemaDateHeureIso.nullable();
@@ -73,10 +69,10 @@ export const schemaForcage = z.object({
 /** Activités précises rattachées à une alerte, choisies une par une (`R-11`). */
 const schemaActivitesRattachees = z
   .array(schemaUuid, {
-    required_error: "Une alerte est rattachée à au moins une activité.",
-    invalid_type_error: "Une alerte est rattachée à au moins une activité.",
+    required_error: 'Une alerte est rattachée à au moins une activité.',
+    invalid_type_error: 'Une alerte est rattachée à au moins une activité.',
   })
-  .min(1, { message: "Une alerte est rattachée à au moins une activité." })
+  .min(1, { message: 'Une alerte est rattachée à au moins une activité.' })
   .refine((ids) => new Set(ids).size === ids.length, {
     message: "Une activité ne peut être rattachée qu'une fois.",
   });
@@ -97,7 +93,7 @@ export const schemaDemandeAlerte = z
       .max(LONGUEUR_MAX_CONTENU_ALERTE, {
         message: "Le contenu de l'alerte est trop long.",
       })
-      .default(""),
+      .default(''),
   })
   .strict()
   .refine(
@@ -107,7 +103,7 @@ export const schemaDemandeAlerte = z
       Date.parse(demande.expireLe) > Date.parse(demande.debut),
     {
       message: "L'échéance doit suivre le début de l'alerte.",
-      path: ["expireLe"],
+      path: ['expireLe'],
     },
   );
 
@@ -127,20 +123,10 @@ export const schemaListeAlertesAdmin = z.object({
 });
 
 /** Domaines des paramètres métier (contrainte MPD `parametre_domaine_ck`). */
-export const schemaDomaineParametre = z.enum([
-  "CALC",
-  "GPX",
-  "METEO",
-  "TRAIL",
-  "AUTH",
-]);
+export const schemaDomaineParametre = z.enum(['CALC', 'GPX', 'METEO', 'TRAIL', 'AUTH']);
 
 /** Clé d'un paramètre métier. */
-const schemaCleParametre = z
-  .string()
-  .trim()
-  .min(1)
-  .max(LONGUEUR_MAX_CLE_PARAMETRE);
+const schemaCleParametre = z.string().trim().min(1).max(LONGUEUR_MAX_CLE_PARAMETRE);
 
 /** Paramètre métier tel que lu par l'administration (conditionnel A-01). */
 export const schemaParametre = z
@@ -158,7 +144,7 @@ export const schemaParametre = z
       parametre.borneMin === null ||
       parametre.borneMax === null ||
       parametre.borneMax >= parametre.borneMin,
-    { message: "Bornes du paramètre incohérentes.", path: ["borneMax"] },
+    { message: 'Bornes du paramètre incohérentes.', path: ['borneMax'] },
   );
 
 /** Liste des paramètres (`GET /api/admin/parametres`, conditionnel A-01). */

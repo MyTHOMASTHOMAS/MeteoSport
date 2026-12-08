@@ -6,7 +6,7 @@
  * @fileExemption Algorithme Douglas-Peucker par morceaux, projection UTM 40S et recherche dichotomique regroupés dans le module unique SRV-DOM-027 sans création de fichier hors inventaire.
  * @packageDocumentation
  */
-import { TYPE_SORTIE_ALLER_RETOUR } from "@meteosport/shared/constants/trail.constants.js";
+import { TYPE_SORTIE_ALLER_RETOUR } from '@meteosport/shared/constants/trail.constants.js';
 
 /** Point d'entrée ou de sortie d'une simplification de trace. */
 export interface PointTraceSimplifiable {
@@ -80,10 +80,7 @@ const TOLERANCE_DISTANCE_DEFAUT_PCT = 2;
  * @param lonDeg - Longitude en degrés décimaux.
  * @returns Coordonnées planes `(est, nord)` en mètres.
  */
-export function projeterWgs84VersUtm40Sud(
-  latDeg: number,
-  lonDeg: number,
-): PointUtm {
+export function projeterWgs84VersUtm40Sud(latDeg: number, lonDeg: number): PointUtm {
   const lat = (latDeg * Math.PI) / 180;
   const lon = (lonDeg * Math.PI) / 180;
   const sinLat = Math.sin(lat);
@@ -103,9 +100,7 @@ export function projeterWgs84VersUtm40Sud(
     500_000 +
     UTM_K0 *
       n *
-      (a +
-        ((1 - t + c) * a ** 3) / 6 +
-        ((5 - 18 * t + t * t + 72 * c - 58 * ep2) * a ** 5) / 120);
+      (a + ((1 - t + c) * a ** 3) / 6 + ((5 - 18 * t + t * t + 72 * c - 58 * ep2) * a ** 5) / 120);
   const nord =
     10_000_000 +
     UTM_K0 *
@@ -119,7 +114,7 @@ export function projeterWgs84VersUtm40Sud(
 }
 
 function obtenirUtm(point: Readonly<PointTraceSimplifiable>): PointUtm {
-  if (typeof point.est === "number" && typeof point.nord === "number") {
+  if (typeof point.est === 'number' && typeof point.nord === 'number') {
     return { est: point.est, nord: point.nord };
   }
   const lat = point.lat ?? point.latitude ?? 0;
@@ -132,10 +127,7 @@ function distancePointSegment(p: PointUtm, a: PointUtm, b: PointUtm): number {
   const dy = b.nord - a.nord;
   const len2 = dx * dx + dy * dy;
   if (len2 === 0) return Math.hypot(p.est - a.est, p.nord - a.nord);
-  const t = Math.max(
-    0,
-    Math.min(1, ((p.est - a.est) * dx + (p.nord - a.nord) * dy) / len2),
-  );
+  const t = Math.max(0, Math.min(1, ((p.est - a.est) * dx + (p.nord - a.nord) * dy) / len2));
   return Math.hypot(p.est - (a.est + t * dx), p.nord - (a.nord + t * dy));
 }
 
@@ -189,12 +181,7 @@ function simplifierParMorceaux(
 ): number[] {
   const resultat: number[] = [];
   for (let i = 0; i < proteges.length - 1; i += 1) {
-    const morceau = douglasPeuckerIndices(
-      utms,
-      proteges[i]!,
-      proteges[i + 1]!,
-      toleranceM,
-    );
+    const morceau = douglasPeuckerIndices(utms, proteges[i]!, proteges[i + 1]!, toleranceM);
     resultat.push(...(i === 0 ? morceau : morceau.slice(1)));
   }
   return resultat;
@@ -233,10 +220,7 @@ function adapterAuPlafond(
 function longueurPolyligne(utms: readonly PointUtm[]): number {
   let total = 0;
   for (let i = 1; i < utms.length; i += 1) {
-    total += Math.hypot(
-      utms[i]!.est - utms[i - 1]!.est,
-      utms[i]!.nord - utms[i - 1]!.nord,
-    );
+    total += Math.hypot(utms[i]!.est - utms[i - 1]!.est, utms[i]!.nord - utms[i - 1]!.nord);
   }
   return total;
 }
@@ -270,10 +254,8 @@ export function simplifierTrace(
 ): ResultatSimplificationGpx {
   const pointsEntree = contexte.points ?? [];
   const pointsEau = [...(contexte.pointsEau ?? [])];
-  const tolEcartM =
-    contexte.parametres?.toleranceEcartM ?? TOLERANCE_ECART_DEFAUT_M;
-  const tolDistancePct =
-    contexte.parametres?.toleranceDistancePct ?? TOLERANCE_DISTANCE_DEFAUT_PCT;
+  const tolEcartM = contexte.parametres?.toleranceEcartM ?? TOLERANCE_ECART_DEFAUT_M;
+  const tolDistancePct = contexte.parametres?.toleranceDistancePct ?? TOLERANCE_DISTANCE_DEFAUT_PCT;
   const estAllerRetour = contexte.typeSortie === TYPE_SORTIE_ALLER_RETOUR;
 
   if (pointsEntree.length <= 2) {
@@ -297,11 +279,8 @@ export function simplifierTrace(
     };
   }
 
-  const plafondTotal =
-    contexte.parametres?.plafondPoints ?? Number.POSITIVE_INFINITY;
-  const nbTotalOrigine = estAllerRetour
-    ? pointsEntree.length * 2 - 1
-    : pointsEntree.length;
+  const plafondTotal = contexte.parametres?.plafondPoints ?? Number.POSITIVE_INFINITY;
+  const nbTotalOrigine = estAllerRetour ? pointsEntree.length * 2 - 1 : pointsEntree.length;
   const utmsOrigine = pointsEntree.map(obtenirUtm);
   const plafondAller = estAllerRetour
     ? Math.max(2, Math.floor((plafondTotal + 1) / 2))
@@ -328,8 +307,7 @@ export function simplifierTrace(
   const ecartMaximalEffectifM = calculerEcartMaximal(utmsOrigine, utmsAller);
   const ecartDistancePct =
     longueurOrigineM > 0
-      ? (Math.abs(longueurOrigineM - longueurSimplifieeM) / longueurOrigineM) *
-        100
+      ? (Math.abs(longueurOrigineM - longueurSimplifieeM) / longueurOrigineM) * 100
       : 0;
   const depassementEcart = ecartMaximalEffectifM > tolEcartM;
   const depassementDistance = ecartDistancePct > tolDistancePct;

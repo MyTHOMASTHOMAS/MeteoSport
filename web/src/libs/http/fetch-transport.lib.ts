@@ -7,10 +7,10 @@
  */
 
 /** Méthodes HTTP supportées par le transport client. */
-export type MethodeHttp = "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
+export type MethodeHttp = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
 
 /** Format de lecture attendu pour la réponse HTTP. */
-export type FormatReponseTransport = "json" | "blob";
+export type FormatReponseTransport = 'json' | 'blob';
 
 /** Paramètres d'exécution d'une requête `fetch` brute. */
 export interface OptionsTransportHttp {
@@ -29,21 +29,21 @@ export interface OptionsTransportHttp {
 /** Résultat brut normalisé retourné par le transport `fetch`. */
 export type ResultatTransportHttp =
   | {
-      readonly type: "reponse_json";
+      readonly type: 'reponse_json';
       readonly statut: number;
       readonly donnees: unknown;
     }
   | {
-      readonly type: "reponse_blob";
+      readonly type: 'reponse_blob';
       readonly statut: number;
       readonly contenu: Blob;
       readonly nomFichier: string | null;
     }
   | {
-      readonly type: "delai_depasse";
+      readonly type: 'delai_depasse';
     }
   | {
-      readonly type: "erreur_reseau";
+      readonly type: 'erreur_reseau';
     };
 
 /**
@@ -105,26 +105,24 @@ export async function executerRequeteTransport(
   let body: string | undefined;
 
   if (options.corps !== undefined) {
-    enTetes["Content-Type"] = "application/json";
+    enTetes['Content-Type'] = 'application/json';
     body = JSON.stringify(options.corps);
   }
 
   try {
     const reponse = await fetch(options.url, {
       method: options.methode,
-      credentials: "same-origin",
+      credentials: 'same-origin',
       headers: enTetes,
       body,
       signal: controleur.signal,
     });
 
-    if (options.formatReponse === "blob" && reponse.ok) {
+    if (options.formatReponse === 'blob' && reponse.ok) {
       const contenu = await reponse.blob();
-      const nomFichier = extraireNomFichier(
-        reponse.headers.get("content-disposition"),
-      );
+      const nomFichier = extraireNomFichier(reponse.headers.get('content-disposition'));
       return {
-        type: "reponse_blob",
+        type: 'reponse_blob',
         statut: reponse.status,
         contenu,
         nomFichier,
@@ -133,15 +131,15 @@ export async function executerRequeteTransport(
 
     const donnees = await lireCorpsJsonPrudent(reponse);
     return {
-      type: "reponse_json",
+      type: 'reponse_json',
       statut: reponse.status,
       donnees,
     };
   } catch (erreur: unknown) {
-    if (erreur instanceof DOMException && erreur.name === "AbortError") {
-      return { type: "delai_depasse" };
+    if (erreur instanceof DOMException && erreur.name === 'AbortError') {
+      return { type: 'delai_depasse' };
     }
-    return { type: "erreur_reseau" };
+    return { type: 'erreur_reseau' };
   } finally {
     clearTimeout(minuterie);
   }

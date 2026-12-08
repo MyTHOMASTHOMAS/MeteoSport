@@ -11,17 +11,17 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { schemaIdentifiantCompte } from "./auth.schema.js";
-import { schemaDateHeureIso } from "./common.schema.js";
+import { schemaIdentifiantCompte } from './auth.schema.js';
+import { schemaDateHeureIso } from './common.schema.js';
 import {
   schemaChampForme,
   schemaClassementSports,
   schemaEtatConsentement,
   schemaHistoriqueConsentement,
   schemaValeursForme,
-} from "./profile.schema.js";
+} from './profile.schema.js';
 
 /** Bloc du consentement : état courant et historique daté des accords et retraits. */
 export const schemaExportConsentement = z
@@ -30,12 +30,10 @@ export const schemaExportConsentement = z
     historique: schemaHistoriqueConsentement,
   })
   .refine(
-    (consentement) =>
-      consentement.etat !== "non_accorde" ||
-      consentement.historique.length === 0,
+    (consentement) => consentement.etat !== 'non_accorde' || consentement.historique.length === 0,
     {
       message: "Un consentement jamais accordé n'a pas d'historique.",
-      path: ["historique"],
+      path: ['historique'],
     },
   );
 
@@ -53,12 +51,10 @@ export const schemaExportCompte = z
   })
   .refine(
     (exportCompte) =>
-      exportCompte.consentement.etat === "accorde" ||
-      schemaChampForme.options.every(
-        (champ) => exportCompte.donneesForme[champ] === null,
-      ),
+      exportCompte.consentement.etat === 'accorde' ||
+      schemaChampForme.options.every((champ) => exportCompte.donneesForme[champ] === null),
     {
-      message: "Aucune donnée de forme sans consentement en cours (R-13).",
-      path: ["donneesForme"],
+      message: 'Aucune donnée de forme sans consentement en cours (R-13).',
+      path: ['donneesForme'],
     },
   );

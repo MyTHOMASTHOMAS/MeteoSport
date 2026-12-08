@@ -4,7 +4,7 @@
  *
  * @packageDocumentation
  */
-import type { z } from "zod";
+import type { z } from 'zod';
 
 import type {
   schemaCoordonnee3d,
@@ -22,15 +22,13 @@ import type {
   schemaPositionWgs84,
   schemaUuid,
   schemaValeurJson,
-} from "../schemas/common.schema.js";
+} from '../schemas/common.schema.js';
 
 /** Identifiant technique UUID. */
 export type Uuid = z.infer<typeof schemaUuid>;
 
 /** Identifiant d'un élément de référentiel. */
-export type IdentifiantReferentiel = z.infer<
-  typeof schemaIdentifiantReferentiel
->;
+export type IdentifiantReferentiel = z.infer<typeof schemaIdentifiantReferentiel>;
 
 /** Date et heure ISO 8601 avec fuseau. */
 export type DateHeureIso = z.infer<typeof schemaDateHeureIso>;

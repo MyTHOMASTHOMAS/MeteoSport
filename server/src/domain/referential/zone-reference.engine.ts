@@ -7,12 +7,8 @@
  *
  * @packageDocumentation
  */
-import { lireCriteresSentier } from "./import-check-coherence.helper.js";
-import type {
-  CritereImportBrut,
-  SentierImportBrut,
-  SpotImportBrut,
-} from "./import-check.types.js";
+import { lireCriteresSentier } from './import-check-coherence.helper.js';
+import type { CritereImportBrut, SentierImportBrut, SpotImportBrut } from './import-check.types.js';
 
 /** Référence invalide à une zone absente du découpage. */
 export interface ReferenceZoneAbsente {
@@ -49,7 +45,7 @@ function zoneAbsente(
   zoneId: string | null | undefined,
   zonesActives: readonly string[],
 ): zoneId is string {
-  if (zoneId === undefined || zoneId === null || zoneId === "") {
+  if (zoneId === undefined || zoneId === null || zoneId === '') {
     return false;
   }
   return !zonesActives.includes(zoneId);
@@ -74,9 +70,8 @@ function referenceCritere(
   }
   return Object.freeze({
     zoneId,
-    sentierId:
-      typeof critere.sentierId === "string" ? critere.sentierId : sentierId,
-    critereId: typeof critere.id === "string" ? critere.id : undefined,
+    sentierId: typeof critere.sentierId === 'string' ? critere.sentierId : sentierId,
+    critereId: typeof critere.id === 'string' ? critere.id : undefined,
   });
 }
 
@@ -87,7 +82,7 @@ function referenceCritere(
  * @returns Couples critère / sentier, dans l'ordre reçu.
  */
 function criteresDesSentiers(
-  sentiers: readonly NonNullable<EntreeReferencesZones["sentiers"]>[number][],
+  sentiers: readonly NonNullable<EntreeReferencesZones['sentiers']>[number][],
 ): readonly {
   readonly critere: Readonly<CritereImportBrut>;
   readonly sentierId: string | undefined;
@@ -95,7 +90,7 @@ function criteresDesSentiers(
   return sentiers.flatMap((sentier) =>
     lireCriteresSentier(sentier).map((critere) => ({
       critere,
-      sentierId: typeof sentier.id === "string" ? sentier.id : undefined,
+      sentierId: typeof sentier.id === 'string' ? sentier.id : undefined,
     })),
   );
 }
@@ -113,22 +108,17 @@ export function listerReferencesZonesAbsentes(
   const zonesActives = entree.zonesActives;
   const portes = criteresDesSentiers(entree.sentiers ?? []);
   const criteresVus = new Set(
-    portes
-      .map(({ critere }) => critere.id)
-      .filter((id): id is string => typeof id === "string"),
+    portes.map(({ critere }) => critere.id).filter((id): id is string => typeof id === 'string'),
   );
   // Critères fournis à part, sauf ceux déjà portés par un sentier.
   const aPart = (entree.criteres ?? [])
-    .filter((c) => !(typeof c.id === "string" && criteresVus.has(c.id)))
+    .filter((c) => !(typeof c.id === 'string' && criteresVus.has(c.id)))
     .map((critere) => ({
       critere,
-      sentierId:
-        typeof critere.sentierId === "string" ? critere.sentierId : undefined,
+      sentierId: typeof critere.sentierId === 'string' ? critere.sentierId : undefined,
     }));
   const resultats: ReferenceZoneAbsente[] = [...portes, ...aPart]
-    .map(({ critere, sentierId }) =>
-      referenceCritere(critere, sentierId, zonesActives),
-    )
+    .map(({ critere, sentierId }) => referenceCritere(critere, sentierId, zonesActives))
     .filter((r): r is ReferenceZoneAbsente => r !== null);
 
   for (const spot of entree.spots ?? []) {
@@ -139,7 +129,7 @@ export function listerReferencesZonesAbsentes(
     resultats.push(
       Object.freeze({
         zoneId,
-        spotId: typeof spot.id === "string" ? spot.id : undefined,
+        spotId: typeof spot.id === 'string' ? spot.id : undefined,
       }),
     );
   }

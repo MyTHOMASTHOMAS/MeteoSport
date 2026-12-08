@@ -10,37 +10,31 @@
  *
  * @packageDocumentation
  */
-import { schemaConfirmationSuppression } from "@meteosport/shared/schemas/auth.schema.js";
+import { schemaConfirmationSuppression } from '@meteosport/shared/schemas/auth.schema.js';
 
-import { autoriserSuppressionCompte } from "../../domain/auth/index.js";
-import type { DepotComptes } from "../../types/account-repository.types.js";
-import type { Journaliseur } from "../../types/logger.types.js";
+import { autoriserSuppressionCompte } from '../../domain/auth/index.js';
+import type { DepotComptes } from '../../types/account-repository.types.js';
+import type { Journaliseur } from '../../types/logger.types.js';
 import {
   ErreurInterdit,
   ErreurNonAuthentifie,
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
-} from "../../utils/app-error.utils.js";
-import { MESSAGE_ACTION_SENSIBLE_REFUSEE } from "./password-change.service.js";
-import type { ReponseMessage } from "./password-reset.service.js";
-import type { ServiceVerificationMotDePasse } from "./password-verification.service.js";
+} from '../../utils/app-error.utils.js';
+import { MESSAGE_ACTION_SENSIBLE_REFUSEE } from './password-change.service.js';
+import type { ReponseMessage } from './password-reset.service.js';
+import type { ServiceVerificationMotDePasse } from './password-verification.service.js';
 
 /** Message renvoyé après suppression définitive du compte. */
 export const MESSAGE_COMPTE_SUPPRIME =
-  "Votre compte et vos données personnelles ont été supprimés.";
+  'Votre compte et vos données personnelles ont été supprimés.';
 
 /** Dépendances injectées du service de suppression du compte. */
 export interface DependancesServiceSuppressionCompte {
   /** Dépôt des comptes (lecture des rôles et suppression transactionnelle). */
-  readonly depotComptes: Pick<
-    DepotComptes,
-    "lireCompteParId" | "supprimerCompte"
-  >;
+  readonly depotComptes: Pick<DepotComptes, 'lireCompteParId' | 'supprimerCompte'>;
   /** Point d'entrée unique de vérification du mot de passe. */
-  readonly verificationMotDePasse: Pick<
-    ServiceVerificationMotDePasse,
-    "verifierPourCompte"
-  >;
+  readonly verificationMotDePasse: Pick<ServiceVerificationMotDePasse, 'verifierPourCompte'>;
   /** Journaliseur structuré optionnel. */
   readonly journaliseur?: Journaliseur;
 }
@@ -60,10 +54,7 @@ export interface ServiceSuppressionCompte {
    * @throws {ErreurInterdit} Si le compte porte le rôle `administrateur`, si le
    *   mot de passe est erroné ou si le compte est bloqué (`403`).
    */
-  readonly supprimerCompte: (
-    compteId: string,
-    demande: unknown,
-  ) => Promise<ReponseMessage>;
+  readonly supprimerCompte: (compteId: string, demande: unknown) => Promise<ReponseMessage>;
 }
 
 /**
@@ -77,14 +68,10 @@ export function creerServiceSuppressionCompte(
 ): ServiceSuppressionCompte {
   const { depotComptes, verificationMotDePasse, journaliseur } = dependances;
 
-  const supprimerCompte = async (
-    compteId: string,
-    demande: unknown,
-  ): Promise<ReponseMessage> => {
+  const supprimerCompte = async (compteId: string, demande: unknown): Promise<ReponseMessage> => {
     const analyse = schemaConfirmationSuppression.safeParse(demande);
     if (!analyse.success) {
-      const motif =
-        analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
+      const motif = analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
       throw new ErreurRequeteInvalide(motif);
     }
 
@@ -97,7 +84,7 @@ export function creerServiceSuppressionCompte(
     if (!autorisation.ok) {
       journaliseur?.info(
         { compteId },
-        "Suppression refusée : compte portant le rôle administrateur.",
+        'Suppression refusée : compte portant le rôle administrateur.',
       );
       throw new ErreurInterdit(autorisation.motif);
     }
@@ -109,7 +96,7 @@ export function creerServiceSuppressionCompte(
     if (!verification.ok) {
       journaliseur?.info(
         { compteId },
-        "Suppression refusée : vérification du mot de passe échouée.",
+        'Suppression refusée : vérification du mot de passe échouée.',
       );
       throw new ErreurInterdit(MESSAGE_ACTION_SENSIBLE_REFUSEE);
     }
@@ -119,10 +106,7 @@ export function creerServiceSuppressionCompte(
       throw new ErreurNonAuthentifie();
     }
 
-    journaliseur?.info(
-      { compteId },
-      "Compte supprimé avec ses données et sessions.",
-    );
+    journaliseur?.info({ compteId }, 'Compte supprimé avec ses données et sessions.');
     return Object.freeze({ message: MESSAGE_COMPTE_SUPPRIME });
   };
 

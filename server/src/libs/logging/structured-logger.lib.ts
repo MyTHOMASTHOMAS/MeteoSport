@@ -6,52 +6,52 @@
  *
  * @packageDocumentation
  */
-import pino from "pino";
-import type { DestinationStream, Logger } from "pino";
+import pino from 'pino';
+import type { DestinationStream, Logger } from 'pino';
 
 import type {
   ChampsJournal,
   EcritureJournal,
   Journaliseur,
   NiveauJournal,
-} from "../../types/logger.types.js";
-import { masquerChampsJournal } from "../../utils/log-redaction.utils.js";
+} from '../../types/logger.types.js';
+import { masquerChampsJournal } from '../../utils/log-redaction.utils.js';
 
 /** Chemins `pino.redact` alignés sur `ADR-004` et `log-redaction.utils.ts`. */
 const CHEMINS_REDACT = Object.freeze([
-  "password",
-  "motDePasse",
-  "motDePasseActuel",
-  "nouveauMotDePasse",
-  "hash",
-  "hache",
-  "token",
-  "jeton",
-  "cookie",
-  "set-cookie",
-  "authorization",
-  "secret",
-  "apiKey",
-  "cleApi",
-  "sessionId",
-  "sid",
-  "empreinte",
-  "empreinteMotDePasse",
-  "credential",
-  "*.password",
-  "*.motDePasse",
-  "*.token",
-  "*.jeton",
-  "*.secret",
-  "*.authorization",
-  "*.hash",
-  "*.empreinte",
+  'password',
+  'motDePasse',
+  'motDePasseActuel',
+  'nouveauMotDePasse',
+  'hash',
+  'hache',
+  'token',
+  'jeton',
+  'cookie',
+  'set-cookie',
+  'authorization',
+  'secret',
+  'apiKey',
+  'cleApi',
+  'sessionId',
+  'sid',
+  'empreinte',
+  'empreinteMotDePasse',
+  'credential',
+  '*.password',
+  '*.motDePasse',
+  '*.token',
+  '*.jeton',
+  '*.secret',
+  '*.authorization',
+  '*.hash',
+  '*.empreinte',
 ] as const);
 
 /** Options de création du journaliseur structuré. */
 export interface OptionsJournaliseurStructure {
   /** Niveau minimal ; `silent` désactive toute écriture. */
-  readonly niveau: NiveauJournal | "silent";
+  readonly niveau: NiveauJournal | 'silent';
   /** Destination optionnelle (tests mémoire) ; stdout sinon. */
   readonly destination?: DestinationStream;
 }
@@ -66,7 +66,7 @@ export interface OptionsJournaliseurStructure {
  */
 function creerEcriture(logger: Logger, niveau: NiveauJournal): EcritureJournal {
   return (champsOuMessage: string | ChampsJournal, message?: string): void => {
-    if (typeof champsOuMessage === "string") {
+    if (typeof champsOuMessage === 'string') {
       logger[niveau](champsOuMessage);
       return;
     }
@@ -87,12 +87,12 @@ function creerEcriture(logger: Logger, niveau: NiveauJournal): EcritureJournal {
  */
 function adapterPino(logger: Logger): Journaliseur {
   return Object.freeze({
-    fatal: creerEcriture(logger, "fatal"),
-    error: creerEcriture(logger, "error"),
-    warn: creerEcriture(logger, "warn"),
-    info: creerEcriture(logger, "info"),
-    debug: creerEcriture(logger, "debug"),
-    trace: creerEcriture(logger, "trace"),
+    fatal: creerEcriture(logger, 'fatal'),
+    error: creerEcriture(logger, 'error'),
+    warn: creerEcriture(logger, 'warn'),
+    info: creerEcriture(logger, 'info'),
+    debug: creerEcriture(logger, 'debug'),
+    trace: creerEcriture(logger, 'trace'),
     child: (liaisons: ChampsJournal): Journaliseur =>
       adapterPino(logger.child(masquerChampsJournal(liaisons))),
   });
@@ -106,15 +106,13 @@ function adapterPino(logger: Logger): Journaliseur {
  * @param options - Niveau minimal et destination optionnelle.
  * @returns Le journaliseur injecté dans services, connecteurs et middlewares.
  */
-export function creerJournaliseurStructure(
-  options: OptionsJournaliseurStructure,
-): Journaliseur {
+export function creerJournaliseurStructure(options: OptionsJournaliseurStructure): Journaliseur {
   const logger = pino(
     {
       level: options.niveau,
       redact: {
         paths: [...CHEMINS_REDACT],
-        censor: "[MASQUÉ]",
+        censor: '[MASQUÉ]',
       },
     },
     options.destination,

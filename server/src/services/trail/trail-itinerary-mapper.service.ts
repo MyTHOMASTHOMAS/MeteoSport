@@ -9,29 +9,23 @@ import {
   SENS_PASSAGE_ALLER,
   SENS_PASSAGE_RETOUR,
   type SensPassage,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 import {
   MOTIF_METEO_SOURCE_INDISPONIBLE,
   NATURE_DATE_PRODUCTEUR,
-} from "@meteosport/shared/constants/weather.constants.js";
-import type { Troncon } from "@meteosport/shared/types/itinerary.types.js";
-import type { MeteoPassage } from "@meteosport/shared/types/weather.types.js";
+} from '@meteosport/shared/constants/weather.constants.js';
+import type { Troncon } from '@meteosport/shared/types/itinerary.types.js';
+import type { MeteoPassage } from '@meteosport/shared/types/weather.types.js';
 
-import type {
-  IssueCritereEntree,
-  PassageTrajet,
-} from "../../domain/trail/index.js";
-import type { CritereSecuriteStocke } from "../../types/referential-repository.types.js";
+import type { IssueCritereEntree, PassageTrajet } from '../../domain/trail/index.js';
+import type { CritereSecuriteStocke } from '../../types/referential-repository.types.js';
 import type {
   PassageMeteoEvalue,
   ResultatEvaluationItineraire,
-} from "../calc/itinerary-assessment.service.js";
+} from '../calc/itinerary-assessment.service.js';
 
-import {
-  COMPARATEURS_SEUIL,
-  periodeCumulCritere,
-} from "./trail-criteria-cumul.service.js";
-import { resoudreItemMeteoZone } from "./trail-criteria-zone.service.js";
+import { COMPARATEURS_SEUIL, periodeCumulCritere } from './trail-criteria-cumul.service.js';
+import { resoudreItemMeteoZone } from './trail-criteria-zone.service.js';
 
 /**
  * Identifiant d'un tronçon de calcul : sentier et rang du passage dans le
@@ -41,10 +35,7 @@ import { resoudreItemMeteoZone } from "./trail-criteria-zone.service.js";
  * @param index - Rang du passage dans le trajet.
  * @returns L'identifiant du tronçon.
  */
-export function identifiantTronconCalcul(
-  sentierId: string,
-  index: number,
-): string {
+export function identifiantTronconCalcul(sentierId: string, index: number): string {
   return `${sentierId}:${index}`;
 }
 
@@ -68,9 +59,7 @@ export function meteoDuPassage(
 }
 
 function normaliserSens(sens: string | undefined): SensPassage {
-  return sens === SENS_PASSAGE_RETOUR
-    ? SENS_PASSAGE_RETOUR
-    : SENS_PASSAGE_ALLER;
+  return sens === SENS_PASSAGE_RETOUR ? SENS_PASSAGE_RETOUR : SENS_PASSAGE_ALLER;
 }
 
 function mapperMeteoPassage(
@@ -93,9 +82,7 @@ function mapperMeteoPassage(
       ventMoyenKmh: null,
       rafalesKmh: null,
       ensoleillement: null,
-      dateDonnee: dateMaj
-        ? { date: dateMaj, nature: NATURE_DATE_PRODUCTEUR }
-        : null,
+      dateDonnee: dateMaj ? { date: dateMaj, nature: NATURE_DATE_PRODUCTEUR } : null,
       motifIndisponibilite: passage?.motif ?? MOTIF_METEO_SOURCE_INDISPONIBLE,
     };
   }
@@ -151,7 +138,7 @@ export function mapperTronconsContrat(
         : (meteoInfo?.zoneId ??
           passageEtendu.zoneId ??
           zoneParSentier.get(p.sentierId) ??
-          "zone-inconnue");
+          'zone-inconnue');
     const nomZone = zoneId === null ? null : (nomsZone.get(zoneId) ?? zoneId);
     const altitudeConnue = p.geometrie.every((pt) => Number.isFinite(pt.alt));
     const coords = p.geometrie.map((pt) =>
@@ -176,35 +163,31 @@ export function mapperTronconsContrat(
       denivelePositifM: altitudeConnue ? p.denivelePositifM : null,
       deniveleNegatifM: altitudeConnue ? p.deniveleNegatifM : null,
       altitudeConnue,
-      heurePassage:
-        isoDepuisEntree(heureInfo?.entree) ??
-        meteoInfo?.heurePassageDebut ??
-        null,
+      heurePassage: isoDepuisEntree(heureInfo?.entree) ?? meteoInfo?.heurePassageDebut ?? null,
       dureeMinutes: heureInfo?.dureeMinutes ?? null,
       meteo: mapperMeteoPassage(meteoInfo, zoneId, nomZone),
       trace: {
-        type: "LineString",
+        type: 'LineString',
         coordinates: traceCoords,
       },
     };
   });
 }
 
-const CLE_METRIQUE: Readonly<Record<string, keyof PassageMeteoEvalue>> =
-  Object.freeze({
-    pluieMm: "pluieMm",
-    pluieMmH: "pluieMm",
-    pluie: "pluieMm",
-    temperatureC: "temperatureC",
-    temperature: "temperatureC",
-    ventMoyenKmh: "ventMoyenKmh",
-    ventKmh: "ventMoyenKmh",
-    vent: "ventMoyenKmh",
-    rafalesKmh: "rafalesKmh",
-    rafales: "rafalesKmh",
-    ensoleillement: "ensoleillement",
-    uv: "ensoleillement",
-  });
+const CLE_METRIQUE: Readonly<Record<string, keyof PassageMeteoEvalue>> = Object.freeze({
+  pluieMm: 'pluieMm',
+  pluieMmH: 'pluieMm',
+  pluie: 'pluieMm',
+  temperatureC: 'temperatureC',
+  temperature: 'temperatureC',
+  ventMoyenKmh: 'ventMoyenKmh',
+  ventKmh: 'ventMoyenKmh',
+  vent: 'ventMoyenKmh',
+  rafalesKmh: 'rafalesKmh',
+  rafales: 'rafalesKmh',
+  ensoleillement: 'ensoleillement',
+  uv: 'ensoleillement',
+});
 
 /** @complexityExemption Évaluation multi-paramètres d'un critère de sécurité sur un passage météo */
 function evaluerCriterePourPassage(
@@ -215,12 +198,10 @@ function evaluerCriterePourPassage(
     readonly meteo: PassageMeteoEvalue | undefined;
   },
 ): IssueCritereEntree | null {
-  const donnee = typeof cond["donnee"] === "string" ? cond["donnee"] : "";
-  const operateur =
-    typeof cond["operateur"] === "string" ? cond["operateur"] : ">";
-  const seuil = typeof cond["seuil"] === "number" ? cond["seuil"] : Number.NaN;
-  const libelle =
-    typeof cond["nom"] === "string" ? cond["nom"] : critere.sensibilite;
+  const donnee = typeof cond['donnee'] === 'string' ? cond['donnee'] : '';
+  const operateur = typeof cond['operateur'] === 'string' ? cond['operateur'] : '>';
+  const seuil = typeof cond['seuil'] === 'number' ? cond['seuil'] : Number.NaN;
+  const libelle = typeof cond['nom'] === 'string' ? cond['nom'] : critere.sensibilite;
   const cle = CLE_METRIQUE[donnee];
   const comparateur = COMPARATEURS_SEUIL[operateur];
   if (!cle || !comparateur || Number.isNaN(seuil)) {
@@ -228,13 +209,13 @@ function evaluerCriterePourPassage(
   }
   const m = item.meteo;
   const brut = m && !m.indisponible && m.disponible ? m[cle] : null;
-  const val = typeof brut === "number" ? brut : null;
+  const val = typeof brut === 'number' ? brut : null;
   if (val === null) {
     return {
       critereId: critere.id,
       sensibilite: libelle,
       sens: item.passage.sens,
-      issue: "non_evaluable",
+      issue: 'non_evaluable',
     };
   }
   return comparateur(val, seuil)
@@ -242,7 +223,7 @@ function evaluerCriterePourPassage(
         critereId: critere.id,
         sensibilite: libelle,
         sens: item.passage.sens,
-        issue: "declenchee",
+        issue: 'declenchee',
         dateDonnee: m?.dateMiseAJour ?? null,
         heurePassage: m?.heurePassageDebut ?? null,
       }
@@ -271,7 +252,7 @@ export function evaluerCriteresSentierSurPassages(
     const actif =
       critere.isValideRecette &&
       cond !== null &&
-      typeof cond === "object" &&
+      typeof cond === 'object' &&
       periodeCumulCritere(cond) === null;
     if (!actif) {
       continue;

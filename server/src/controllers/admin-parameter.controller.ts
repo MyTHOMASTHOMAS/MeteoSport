@@ -6,21 +6,21 @@
  *
  * @packageDocumentation
  */
-import type { NextFunction, Request, RequestHandler, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { schemaDemandeModificationParametre } from "@meteosport/shared/schemas/admin.schema.js";
+import { schemaDemandeModificationParametre } from '@meteosport/shared/schemas/admin.schema.js';
 
-import type { ServiceParametres } from "../services/config/parameters.service.js";
+import type { ServiceParametres } from '../services/config/parameters.service.js';
 import {
   ErreurNonAuthentifie,
   ErreurRequeteInvalide,
   MESSAGE_REQUETE_INVALIDE,
-} from "../utils/app-error.utils.js";
+} from '../utils/app-error.utils.js';
 
 /** Dépendances injectées du contrôleur d'administration des paramètres. */
 export interface DependancesControleurAdminParametres {
   /** Service de lecture et de modification motivée des paramètres métier. */
-  readonly serviceParametres: Pick<ServiceParametres, "lister" | "modifier">;
+  readonly serviceParametres: Pick<ServiceParametres, 'lister' | 'modifier'>;
 }
 
 /** Gestionnaires Express exposés par le contrôleur des paramètres admin. */
@@ -40,9 +40,9 @@ export interface ControleurAdminParametres {
  */
 function exigerCompteIdSession(req: Request): string {
   const sessionObjet: unknown = req.session;
-  if (sessionObjet !== null && typeof sessionObjet === "object") {
-    const valeur: unknown = Reflect.get(sessionObjet, "compteId");
-    if (typeof valeur === "string" && valeur.length > 0) {
+  if (sessionObjet !== null && typeof sessionObjet === 'object') {
+    const valeur: unknown = Reflect.get(sessionObjet, 'compteId');
+    if (typeof valeur === 'string' && valeur.length > 0) {
       return valeur;
     }
   }
@@ -81,12 +81,9 @@ export function creerControleurAdminParametres(
 
   const modifierParametre = envelopperAsync(async (req, res) => {
     const auteurId = exigerCompteIdSession(req);
-    const analyse = schemaDemandeModificationParametre.safeParse(
-      req.body as unknown,
-    );
+    const analyse = schemaDemandeModificationParametre.safeParse(req.body as unknown);
     if (!analyse.success) {
-      const motif =
-        analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
+      const motif = analyse.error.issues[0]?.message ?? MESSAGE_REQUETE_INVALIDE;
       throw new ErreurRequeteInvalide(motif);
     }
 

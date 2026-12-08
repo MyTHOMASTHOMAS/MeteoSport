@@ -9,7 +9,7 @@
  * @packageDocumentation
  */
 
-import type { ModeAllure, SensParcours } from "./calculation-result.types.js";
+import type { ModeAllure, SensParcours } from './calculation-result.types.js';
 
 /**
  * Palier de VMA injecté (paramètre `TRAIL.paliers_vma` ou fixture de test).
@@ -228,4 +228,4 @@ export type {
   SensParcours,
   TempsParTroncon,
   TraceCalcul,
-} from "./calculation-result.types.js";
+} from './calculation-result.types.js';

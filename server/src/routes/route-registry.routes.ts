@@ -37,69 +37,39 @@ import {
   API_TRAIL_RECHERCHE,
   API_TRAIL_SUGGESTION,
   API_TRAIL_TRAJET_CONSEILLE,
-} from "@meteosport/shared/constants/api-paths.constants.js";
+} from '@meteosport/shared/constants/api-paths.constants.js';
 import {
   NIVEAU_ACCES_ADMINISTRATEUR,
   NIVEAU_ACCES_PUBLIC,
   NIVEAU_ACCES_UTILISATEUR,
   type NiveauAcces,
-} from "@meteosport/shared/constants/role.constants.js";
+} from '@meteosport/shared/constants/role.constants.js';
 
-import { creerMiddlewareControleAcces } from "../middlewares/access-control.middleware.js";
-import { creerMiddlewareNoStore } from "../middlewares/no-store.middleware.js";
-import type { DefinitionRoute, MethodeHttp } from "../types/http.types.js";
-import {
-  creerRoutesAdmin,
-  type DependancesRoutesAdmin,
-} from "./admin.routes.js";
-import { creerRoutesAuth, type DependancesRoutesAuth } from "./auth.routes.js";
-import {
-  creerRoutesComparateur,
-  type DependancesRoutesComparateur,
-} from "./comparator.routes.js";
-import {
-  creerRoutesPeche,
-  type DependancesRoutesPeche,
-} from "./fishing.routes.js";
-import { creerRoutesGpx, type DependancesRoutesGpx } from "./gpx.routes.js";
-import { creerRoutesMoi, type DependancesRoutesMoi } from "./me.routes.js";
-import {
-  creerRoutesReglages,
-  type DependancesRoutesReglages,
-} from "./settings.routes.js";
-import {
-  creerRoutesTrail,
-  type DependancesRoutesTrail,
-} from "./trail.routes.js";
-import {
-  creerRoutesMeteo,
-  type DependancesRoutesMeteo,
-} from "./weather.routes.js";
+import { creerMiddlewareControleAcces } from '../middlewares/access-control.middleware.js';
+import { creerMiddlewareNoStore } from '../middlewares/no-store.middleware.js';
+import type { DefinitionRoute, MethodeHttp } from '../types/http.types.js';
+import { creerRoutesAdmin, type DependancesRoutesAdmin } from './admin.routes.js';
+import { creerRoutesAuth, type DependancesRoutesAuth } from './auth.routes.js';
+import { creerRoutesComparateur, type DependancesRoutesComparateur } from './comparator.routes.js';
+import { creerRoutesPeche, type DependancesRoutesPeche } from './fishing.routes.js';
+import { creerRoutesGpx, type DependancesRoutesGpx } from './gpx.routes.js';
+import { creerRoutesMoi, type DependancesRoutesMoi } from './me.routes.js';
+import { creerRoutesReglages, type DependancesRoutesReglages } from './settings.routes.js';
+import { creerRoutesTrail, type DependancesRoutesTrail } from './trail.routes.js';
+import { creerRoutesMeteo, type DependancesRoutesMeteo } from './weather.routes.js';
 
-type GestionnaireRoute = DefinitionRoute["gestionnaires"][number];
+type GestionnaireRoute = DefinitionRoute['gestionnaires'][number];
 
 /** Interface structurelle d'un routeur HTTP compatible Express, sans import d'`express`. */
 export interface RouteurEnregistreur {
   /** Enregistre une route GET. */
-  readonly get: (
-    chemin: string,
-    ...gestionnaires: readonly GestionnaireRoute[]
-  ) => unknown;
+  readonly get: (chemin: string, ...gestionnaires: readonly GestionnaireRoute[]) => unknown;
   /** Enregistre une route POST. */
-  readonly post: (
-    chemin: string,
-    ...gestionnaires: readonly GestionnaireRoute[]
-  ) => unknown;
+  readonly post: (chemin: string, ...gestionnaires: readonly GestionnaireRoute[]) => unknown;
   /** Enregistre une route PUT. */
-  readonly put: (
-    chemin: string,
-    ...gestionnaires: readonly GestionnaireRoute[]
-  ) => unknown;
+  readonly put: (chemin: string, ...gestionnaires: readonly GestionnaireRoute[]) => unknown;
   /** Enregistre une route DELETE. */
-  readonly delete: (
-    chemin: string,
-    ...gestionnaires: readonly GestionnaireRoute[]
-  ) => unknown;
+  readonly delete: (chemin: string, ...gestionnaires: readonly GestionnaireRoute[]) => unknown;
 }
 
 /** Dépendances agrégées pour instancier toutes les définitions de routes. */
@@ -138,51 +108,46 @@ function decl(
  * Sert de référence unique aux audits de droits d'accès (`ADR-011` point 18).
  */
 export const registreRoutes: readonly DefinitionRoute[] = Object.freeze([
-  decl("GET", API_SANTE, NIVEAU_ACCES_PUBLIC, false),
-  decl("GET", API_SESSION, NIVEAU_ACCES_PUBLIC, true),
-  decl("POST", API_AUTH_INSCRIPTION, NIVEAU_ACCES_PUBLIC, true),
-  decl("POST", API_AUTH_CONNEXION, NIVEAU_ACCES_PUBLIC, true),
-  decl("POST", API_AUTH_DECONNEXION, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("POST", API_AUTH_REINITIALISATION, NIVEAU_ACCES_PUBLIC, false),
-  decl(
-    "POST",
-    API_AUTH_REINITIALISATION_CONFIRMATION,
-    NIVEAU_ACCES_PUBLIC,
-    false,
-  ),
-  decl("GET", API_MOI_PROFIL, NIVEAU_ACCES_UTILISATEUR, true),
-  decl("PUT", API_MOI_PROFIL, NIVEAU_ACCES_UTILISATEUR, true),
-  decl("PUT", API_MOI_CLASSEMENT, NIVEAU_ACCES_UTILISATEUR, true),
-  decl("GET", API_MOI_CONSENTEMENT, NIVEAU_ACCES_UTILISATEUR, true),
-  decl("PUT", API_MOI_CONSENTEMENT, NIVEAU_ACCES_UTILISATEUR, true),
-  decl("DELETE", API_MOI_CONSENTEMENT, NIVEAU_ACCES_UTILISATEUR, true),
-  decl("GET", API_MOI_EXPORT, NIVEAU_ACCES_UTILISATEUR, true),
-  decl("POST", API_MOI_SUPPRESSION, NIVEAU_ACCES_UTILISATEUR, true),
-  decl("PUT", API_MOI_MOT_DE_PASSE, NIVEAU_ACCES_UTILISATEUR, true),
-  decl("POST", API_TRAIL_RECHERCHE, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("POST", API_TRAIL_SUGGESTION, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("POST", API_TRAIL_AJUSTEMENT, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("POST", API_TRAIL_TRAJET_CONSEILLE, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("GET", API_SENTIER, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("GET", API_METEO_ZONE_PREVISIONS, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("POST", API_PECHE_RECOMMANDATION, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("GET", API_SPOT, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("POST", API_COMPARATEUR, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("POST", API_GPX_VALIDATION, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("GET", API_GPX_TELECHARGEMENT, NIVEAU_ACCES_UTILISATEUR, false),
-  decl("PUT", API_ADMIN_SENTIER_FORCAGE, NIVEAU_ACCES_ADMINISTRATEUR, false),
-  decl("DELETE", API_ADMIN_SENTIER_FORCAGE, NIVEAU_ACCES_ADMINISTRATEUR, false),
-  decl("GET", API_ADMIN_ALERTES, NIVEAU_ACCES_ADMINISTRATEUR, false),
-  decl("POST", API_ADMIN_ALERTES, NIVEAU_ACCES_ADMINISTRATEUR, false),
-  decl("PUT", API_ADMIN_ALERTE, NIVEAU_ACCES_ADMINISTRATEUR, false),
-  decl("DELETE", API_ADMIN_ALERTE, NIVEAU_ACCES_ADMINISTRATEUR, false),
-  decl("GET", API_ADMIN_PARAMETRES, NIVEAU_ACCES_ADMINISTRATEUR, false),
-  decl("PUT", API_ADMIN_PARAMETRES, NIVEAU_ACCES_ADMINISTRATEUR, false),
-  decl("GET", API_REGLAGES_AFFICHAGE, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('GET', API_SANTE, NIVEAU_ACCES_PUBLIC, false),
+  decl('GET', API_SESSION, NIVEAU_ACCES_PUBLIC, true),
+  decl('POST', API_AUTH_INSCRIPTION, NIVEAU_ACCES_PUBLIC, true),
+  decl('POST', API_AUTH_CONNEXION, NIVEAU_ACCES_PUBLIC, true),
+  decl('POST', API_AUTH_DECONNEXION, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('POST', API_AUTH_REINITIALISATION, NIVEAU_ACCES_PUBLIC, false),
+  decl('POST', API_AUTH_REINITIALISATION_CONFIRMATION, NIVEAU_ACCES_PUBLIC, false),
+  decl('GET', API_MOI_PROFIL, NIVEAU_ACCES_UTILISATEUR, true),
+  decl('PUT', API_MOI_PROFIL, NIVEAU_ACCES_UTILISATEUR, true),
+  decl('PUT', API_MOI_CLASSEMENT, NIVEAU_ACCES_UTILISATEUR, true),
+  decl('GET', API_MOI_CONSENTEMENT, NIVEAU_ACCES_UTILISATEUR, true),
+  decl('PUT', API_MOI_CONSENTEMENT, NIVEAU_ACCES_UTILISATEUR, true),
+  decl('DELETE', API_MOI_CONSENTEMENT, NIVEAU_ACCES_UTILISATEUR, true),
+  decl('GET', API_MOI_EXPORT, NIVEAU_ACCES_UTILISATEUR, true),
+  decl('POST', API_MOI_SUPPRESSION, NIVEAU_ACCES_UTILISATEUR, true),
+  decl('PUT', API_MOI_MOT_DE_PASSE, NIVEAU_ACCES_UTILISATEUR, true),
+  decl('POST', API_TRAIL_RECHERCHE, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('POST', API_TRAIL_SUGGESTION, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('POST', API_TRAIL_AJUSTEMENT, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('POST', API_TRAIL_TRAJET_CONSEILLE, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('GET', API_SENTIER, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('GET', API_METEO_ZONE_PREVISIONS, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('POST', API_PECHE_RECOMMANDATION, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('GET', API_SPOT, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('POST', API_COMPARATEUR, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('POST', API_GPX_VALIDATION, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('GET', API_GPX_TELECHARGEMENT, NIVEAU_ACCES_UTILISATEUR, false),
+  decl('PUT', API_ADMIN_SENTIER_FORCAGE, NIVEAU_ACCES_ADMINISTRATEUR, false),
+  decl('DELETE', API_ADMIN_SENTIER_FORCAGE, NIVEAU_ACCES_ADMINISTRATEUR, false),
+  decl('GET', API_ADMIN_ALERTES, NIVEAU_ACCES_ADMINISTRATEUR, false),
+  decl('POST', API_ADMIN_ALERTES, NIVEAU_ACCES_ADMINISTRATEUR, false),
+  decl('PUT', API_ADMIN_ALERTE, NIVEAU_ACCES_ADMINISTRATEUR, false),
+  decl('DELETE', API_ADMIN_ALERTE, NIVEAU_ACCES_ADMINISTRATEUR, false),
+  decl('GET', API_ADMIN_PARAMETRES, NIVEAU_ACCES_ADMINISTRATEUR, false),
+  decl('PUT', API_ADMIN_PARAMETRES, NIVEAU_ACCES_ADMINISTRATEUR, false),
+  decl('GET', API_REGLAGES_AFFICHAGE, NIVEAU_ACCES_UTILISATEUR, false),
 ]);
 
 const repondreSante: GestionnaireRoute = (_req, res) => {
-  res.status(200).json({ statut: "ok" });
+  res.status(200).json({ statut: 'ok' });
 };
 
 /**
@@ -196,10 +161,10 @@ export function creerDefinitionsRoutes(
   dependances: DependancesRegistreRoutes,
 ): readonly DefinitionRoute[] {
   const routeSante: DefinitionRoute = Object.freeze({
-    methode: "GET",
+    methode: 'GET',
     chemin: API_SANTE,
     niveauAcces: NIVEAU_ACCES_PUBLIC,
-    description: "Sonde de santé du service.",
+    description: 'Sonde de santé du service.',
     hasDonneesPersonnelles: false,
     gestionnaires: Object.freeze([repondreSante]),
   });
@@ -234,25 +199,23 @@ export function monterRegistreRoutes(
   const middlewareNoStore = creerMiddlewareNoStore();
 
   for (const definition of definitions) {
-    const pile: GestionnaireRoute[] = [
-      creerMiddlewareControleAcces(definition.niveauAcces),
-    ];
+    const pile: GestionnaireRoute[] = [creerMiddlewareControleAcces(definition.niveauAcces)];
     if (definition.hasDonneesPersonnelles) {
       pile.push(middlewareNoStore);
     }
     pile.push(...definition.gestionnaires);
 
     switch (definition.methode) {
-      case "GET":
+      case 'GET':
         routeur.get(definition.chemin, ...pile);
         break;
-      case "POST":
+      case 'POST':
         routeur.post(definition.chemin, ...pile);
         break;
-      case "PUT":
+      case 'PUT':
         routeur.put(definition.chemin, ...pile);
         break;
-      case "DELETE":
+      case 'DELETE':
         routeur.delete(definition.chemin, ...pile);
         break;
     }

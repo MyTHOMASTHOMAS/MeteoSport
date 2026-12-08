@@ -11,35 +11,31 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { ALLURES, SENS_PASSAGE } from "../constants/trail.constants.js";
+import { ALLURES, SENS_PASSAGE } from '../constants/trail.constants.js';
 import {
   ISSUE_REGLE_NON_EVALUABLE,
   ISSUES_REGLE,
   NIVEAUX_VERDICT,
   PORTEES_CRITERE,
   VERDICT_FAVORABLE,
-} from "../constants/verdict.constants.js";
-import { TYPES_DONNEE_METEO } from "../constants/weather.constants.js";
+} from '../constants/verdict.constants.js';
+import { TYPES_DONNEE_METEO } from '../constants/weather.constants.js';
 import {
   schemaDateDonnee,
   schemaDateHeureIso,
   schemaIdentifiantReferentiel,
-} from "./common.schema.js";
-import { schemaChampForme } from "./profile.schema.js";
-import { schemaPointEau } from "./referential.schema.js";
-import {
-  schemaAlertePrioritaire,
-  schemaIndisponibiliteSecteur,
-} from "./weather.schema.js";
+} from './common.schema.js';
+import { schemaChampForme } from './profile.schema.js';
+import { schemaPointEau } from './referential.schema.js';
+import { schemaAlertePrioritaire, schemaIndisponibiliteSecteur } from './weather.schema.js';
 
 /** Mention portée par un verdict dont un critère n'est pas évaluable (`SPEC-CALC-06` AC-7). */
-export const MENTION_VERDICT_INCOMPLET = "verdict incomplet" as const;
+export const MENTION_VERDICT_INCOMPLET = 'verdict incomplet' as const;
 
 /** Mention portée par un verdict hors panel pilote (`SPEC-CALC-06` AC-4). */
-export const MENTION_INDICATIF_NON_CALIBRE =
-  "indicatif, sentier non calibré" as const;
+export const MENTION_INDICATIF_NON_CALIBRE = 'indicatif, sentier non calibré' as const;
 
 /** Avertissement accompagnant tout affichage de points d'eau (`R-09`). */
 export const AVERTISSEMENT_POINTS_EAU =
@@ -140,8 +136,7 @@ export const schemaPointsEauParcours = z
       (eau.sourceDisponible || eau.points.length === 0) &&
       (eau.points.length > 0 || eau.message !== null),
     {
-      message:
-        "Sans point d'eau affiché, un message le dit ; source indisponible, aucun point.",
+      message: "Sans point d'eau affiché, un message le dit ; source indisponible, aucun point.",
     },
   );
 
@@ -188,15 +183,15 @@ export const schemaVerdict = z
     const contraintes: readonly (readonly [boolean, string])[] = [
       [
         !hasCritereNonEvaluable || verdict.incomplet,
-        "Un critère non évaluable rend le verdict incomplet.",
+        'Un critère non évaluable rend le verdict incomplet.',
       ],
       [
         verdict.incomplet === (verdict.mentionIncomplet !== null),
-        "Mention « verdict incomplet » incohérente.",
+        'Mention « verdict incomplet » incohérente.',
       ],
       [
         verdict.indicatifNonCalibre === (verdict.mentionIndicatif !== null),
-        "Mention « indicatif » incohérente.",
+        'Mention « indicatif » incohérente.',
       ],
       [
         verdict.valeur !== VERDICT_FAVORABLE ||

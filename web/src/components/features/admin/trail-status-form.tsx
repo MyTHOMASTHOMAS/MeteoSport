@@ -9,21 +9,18 @@ import {
   ETAT_SENTIER_FERME,
   ETAT_SENTIER_OUVERT,
   type EtatSentierSignalable,
-} from "@meteosport/shared/constants/trail.constants.js";
-import type {
-  DemandeForcage,
-  Forcage,
-} from "@meteosport/shared/types/admin.types.js";
-import { type FormEvent, type JSX, useState } from "react";
+} from '@meteosport/shared/constants/trail.constants.js';
+import type { DemandeForcage, Forcage } from '@meteosport/shared/types/admin.types.js';
+import { type FormEvent, type JSX, useState } from 'react';
 
-import { useAdminTrailStatus } from "../../../hooks/use-admin-trail-status.hook.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Button } from "../../ui/button.js";
-import { Card } from "../../ui/card.js";
-import { CheckboxField } from "../../ui/checkbox-field.js";
-import { RadioGroup, type RadioOption } from "../../ui/radio-group.js";
-import { TextField } from "../../ui/text-field.js";
-import styles from "./admin-features.module.css";
+import { useAdminTrailStatus } from '../../../hooks/use-admin-trail-status.hook.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Button } from '../../ui/button.js';
+import { Card } from '../../ui/card.js';
+import { CheckboxField } from '../../ui/checkbox-field.js';
+import { RadioGroup, type RadioOption } from '../../ui/radio-group.js';
+import { TextField } from '../../ui/text-field.js';
+import styles from './admin-features.module.css';
 
 /** Propriétés du composant {@link TrailStatusForm}. */
 export interface TrailStatusFormProps {
@@ -44,12 +41,11 @@ interface ErreursForcage {
 }
 
 const OPTIONS_ETAT: readonly RadioOption[] = Object.freeze([
-  { value: ETAT_SENTIER_FERME, label: "Fermé" },
-  { value: ETAT_SENTIER_OUVERT, label: "Ouvert" },
+  { value: ETAT_SENTIER_FERME, label: 'Fermé' },
+  { value: ETAT_SENTIER_OUVERT, label: 'Ouvert' },
 ]);
 
-const MOTIF_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const MOTIF_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const LONGUEUR_MAX_MOTIF = 500;
 
 function validerForcage(saisie: {
@@ -60,13 +56,13 @@ function validerForcage(saisie: {
 }): ErreursForcage {
   const erreurs: { sentierId?: string; motif?: string; expireLe?: string } = {};
   if (!MOTIF_UUID.test(saisie.sentierId.trim())) {
-    erreurs.sentierId = "Identifiant UUID du sentier invalide.";
+    erreurs.sentierId = 'Identifiant UUID du sentier invalide.';
   }
   const motifTrim = saisie.motif.trim();
   if (motifTrim.length === 0) {
-    erreurs.motif = "Le motif est obligatoire.";
+    erreurs.motif = 'Le motif est obligatoire.';
   } else if (motifTrim.length > LONGUEUR_MAX_MOTIF) {
-    erreurs.motif = "Le motif ne doit pas dépasser 500 caractères.";
+    erreurs.motif = 'Le motif ne doit pas dépasser 500 caractères.';
   }
   if (!saisie.permanent) {
     const parsed = Date.parse(saisie.expireLe.trim());
@@ -90,22 +86,17 @@ function normaliserIsoDate(brute: string): string {
  * @returns Élément formulaire JSX.
  */
 export function TrailStatusForm(props: TrailStatusFormProps): JSX.Element {
-  const { isEnCours, dernierForcage, erreur, forcerSentier, leverForcage } =
-    useAdminTrailStatus();
+  const { isEnCours, dernierForcage, erreur, forcerSentier, leverForcage } = useAdminTrailStatus();
 
-  const [sentierId, setSentierId] = useState(props.sentierId ?? "");
+  const [sentierId, setSentierId] = useState(props.sentierId ?? '');
   const [etat, setEtat] = useState<EtatSentierSignalable>(ETAT_SENTIER_FERME);
   const [permanent, setPermanent] = useState(true);
-  const [expireLe, setExpireLe] = useState("");
-  const [motif, setMotif] = useState("");
+  const [expireLe, setExpireLe] = useState('');
+  const [motif, setMotif] = useState('');
   const [erreurs, setErreurs] = useState<ErreursForcage>({});
-  const [messageConfirmation, setMessageConfirmation] = useState<string | null>(
-    null,
-  );
+  const [messageConfirmation, setMessageConfirmation] = useState<string | null>(null);
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ): Promise<void> {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     setMessageConfirmation(null);
     const validation = validerForcage({
@@ -126,9 +117,7 @@ export function TrailStatusForm(props: TrailStatusFormProps): JSX.Element {
     };
     const resultat = await forcerSentier(sentierId.trim(), corps);
     if (resultat.ok) {
-      setMessageConfirmation(
-        `État forcé enregistré (${resultat.donnees.etat}).`,
-      );
+      setMessageConfirmation(`État forcé enregistré (${resultat.donnees.etat}).`);
       props.onSucces?.(resultat.donnees);
     }
   }
@@ -136,13 +125,13 @@ export function TrailStatusForm(props: TrailStatusFormProps): JSX.Element {
   async function handleLeverForcage(): Promise<void> {
     setMessageConfirmation(null);
     if (!MOTIF_UUID.test(sentierId.trim())) {
-      setErreurs({ sentierId: "Identifiant UUID du sentier invalide." });
+      setErreurs({ sentierId: 'Identifiant UUID du sentier invalide.' });
       return;
     }
     setErreurs({});
     const resultat = await leverForcage(sentierId.trim());
     if (resultat.ok) {
-      setMessageConfirmation("Le forçage du sentier a été levé.");
+      setMessageConfirmation('Le forçage du sentier a été levé.');
       props.onRetrait?.(sentierId.trim());
     }
   }
@@ -150,9 +139,7 @@ export function TrailStatusForm(props: TrailStatusFormProps): JSX.Element {
   return (
     <Card
       title={
-        props.nomSentier
-          ? `Forçage d'état : ${props.nomSentier}`
-          : "Forçage de l'état d'un sentier"
+        props.nomSentier ? `Forçage d'état : ${props.nomSentier}` : "Forçage de l'état d'un sentier"
       }
     >
       <form
@@ -185,10 +172,7 @@ export function TrailStatusForm(props: TrailStatusFormProps): JSX.Element {
           value={etat}
           options={OPTIONS_ETAT}
           onChange={(valeur) => {
-            if (
-              valeur === ETAT_SENTIER_FERME ||
-              valeur === ETAT_SENTIER_OUVERT
-            ) {
+            if (valeur === ETAT_SENTIER_FERME || valeur === ETAT_SENTIER_OUVERT) {
               setEtat(valeur);
             }
           }}
@@ -224,14 +208,13 @@ export function TrailStatusForm(props: TrailStatusFormProps): JSX.Element {
 
         {dernierForcage ? (
           <p className={styles.metaText}>
-            Dernier forçage : {dernierForcage.etat} (posé le{" "}
-            {dernierForcage.poseLe})
+            Dernier forçage : {dernierForcage.etat} (posé le {dernierForcage.poseLe})
           </p>
         ) : null}
 
         <div className={styles.actionsRow}>
           <Button type="submit" isDisabled={isEnCours}>
-            {isEnCours ? "Enregistrement..." : "Forcer l'état"}
+            {isEnCours ? 'Enregistrement...' : "Forcer l'état"}
           </Button>
           <Button
             type="button"

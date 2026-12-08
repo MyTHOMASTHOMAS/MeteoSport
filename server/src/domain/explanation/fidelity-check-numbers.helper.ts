@@ -13,14 +13,14 @@
  * @returns Nombres normalisés.
  */
 export function extraireNombresTexte(texte: string): readonly number[] {
-  const sansHeures = texte.replace(/\b\d{1,2}[:hH]\s?\d{2}\b/gu, " ");
-  const sansDates = sansHeures.replace(/\b\d{4}-\d{2}-\d{2}\b/gu, " ");
+  const sansHeures = texte.replace(/\b\d{1,2}[:hH]\s?\d{2}\b/gu, ' ');
+  const sansDates = sansHeures.replace(/\b\d{4}-\d{2}-\d{2}\b/gu, ' ');
   const trouves: number[] = [];
   const motif = /\d+(?:[.,]\d+)?/gu;
   let m: RegExpExecArray | null;
   while ((m = motif.exec(sansDates)) !== null) {
-    const brut = m[0] ?? "";
-    const n = Number.parseFloat(brut.replace(",", "."));
+    const brut = m[0] ?? '';
+    const n = Number.parseFloat(brut.replace(',', '.'));
     if (Number.isFinite(n)) {
       trouves.push(normaliserNombre(n));
     }
@@ -60,7 +60,7 @@ export function extraireDatesTexte(texte: string): readonly string[] {
   let m: RegExpExecArray | null;
   while ((m = motif.exec(texte)) !== null) {
     const d = m[1];
-    if (typeof d === "string") sorties.push(d);
+    if (typeof d === 'string') sorties.push(d);
   }
   return sorties;
 }
@@ -86,15 +86,15 @@ export function normaliserHeure(brut: string): string | null {
   if (m === null) {
     return null;
   }
-  const h = Number.parseInt(m[1] ?? "", 10);
-  const min = Number.parseInt(m[2] ?? "", 10);
+  const h = Number.parseInt(m[1] ?? '', 10);
+  const min = Number.parseInt(m[2] ?? '', 10);
   if (!Number.isFinite(h) || !Number.isFinite(min)) {
     return null;
   }
   if (h > 23 || min > 59) {
     return null;
   }
-  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 }
 
 /**

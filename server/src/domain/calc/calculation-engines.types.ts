@@ -6,12 +6,9 @@
  *
  * @packageDocumentation
  */
-import type { NiveauVerdict } from "@meteosport/shared/constants/verdict.constants.js";
+import type { NiveauVerdict } from '@meteosport/shared/constants/verdict.constants.js';
 
-import type {
-  ElementTraceCalcul,
-  TraceCalcul,
-} from "./calculation-result.types.js";
+import type { ElementTraceCalcul, TraceCalcul } from './calculation-result.types.js';
 
 /** Motif d'ajout d'un équipement (zone, heure, condition). */
 export interface MotifEquipement {

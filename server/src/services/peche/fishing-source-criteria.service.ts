@@ -17,10 +17,10 @@ import {
   CRITERE_VENT,
   CRITERES_PECHE,
   type CriterePeche,
-} from "@meteosport/shared/constants/fishing.constants.js";
+} from '@meteosport/shared/constants/fishing.constants.js';
 
-import type { SourceExterne } from "../../types/weather-source.types.js";
-import type { ServiceRegistreSources } from "../meteo/source-registry.service.js";
+import type { SourceExterne } from '../../types/weather-source.types.js';
+import type { ServiceRegistreSources } from '../meteo/source-registry.service.js';
 
 /**
  * Critères couverts par une source selon les types de données qu'elle livre.
@@ -34,15 +34,15 @@ import type { ServiceRegistreSources } from "../meteo/source-registry.service.js
  */
 function criteresCouverts(types: readonly string[]): readonly CriterePeche[] {
   const couverts: CriterePeche[] = [];
-  if (types.includes("previsions")) {
+  if (types.includes('previsions')) {
     couverts.push(CRITERE_VENT, CRITERE_PLUIE);
   }
-  const houle = types.includes("houle");
-  const maree = types.includes("maree");
+  const houle = types.includes('houle');
+  const maree = types.includes('maree');
   if (houle || maree) {
     if (houle) couverts.push(CRITERE_HOULE);
     if (maree) couverts.push(CRITERE_MAREE);
-  } else if (types.includes("marines")) {
+  } else if (types.includes('marines')) {
     couverts.push(CRITERE_HOULE, CRITERE_MAREE);
   }
   return couverts;
@@ -57,7 +57,7 @@ function criteresCouverts(types: readonly string[]): readonly CriterePeche[] {
 function typesParSource(
   registre: ServiceRegistreSources | readonly SourceExterne[],
 ): readonly (readonly string[])[] {
-  if ("lister" in registre && typeof registre.lister === "function") {
+  if ('lister' in registre && typeof registre.lister === 'function') {
     return registre.lister().map((e) => [e.typeDonnee, ...e.typesDonnees]);
   }
   return (registre as readonly SourceExterne[]).map((s) => [s.typeDonnee]);
@@ -78,9 +78,7 @@ export function criteresPecheSansSource(
   if (sources.length === 0) {
     return Object.freeze([]);
   }
-  const couverts = new Set<CriterePeche>(
-    sources.flatMap((types) => criteresCouverts(types)),
-  );
+  const couverts = new Set<CriterePeche>(sources.flatMap((types) => criteresCouverts(types)));
   couverts.add(CRITERE_SOLUNAIRE);
   couverts.add(CRITERE_CLARTE);
   return Object.freeze(CRITERES_PECHE.filter((c) => !couverts.has(c)));

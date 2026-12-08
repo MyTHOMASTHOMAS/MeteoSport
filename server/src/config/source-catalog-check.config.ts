@@ -17,12 +17,12 @@ import {
   normaliserTexte,
   type DetailErreurControle,
   type ResultatControleDocumentaire,
-} from "./documentation-check.config.js";
+} from './documentation-check.config.js';
 import type {
   FicheGratuiteCatalogue,
   FicheSourceCatalogue,
   SourceAppelee,
-} from "./source-catalog.config.js";
+} from './source-catalog.config.js';
 
 /** Erreur de contrôle nommant la source en cause. */
 export interface ErreurControleSource extends DetailErreurControle {
@@ -31,28 +31,26 @@ export interface ErreurControleSource extends DetailErreurControle {
 }
 
 /** Résultat du contrôle des fiches documentaires. */
-export type ResultatControleCatalogueSources =
-  ResultatControleDocumentaire<ErreurControleSource>;
+export type ResultatControleCatalogueSources = ResultatControleDocumentaire<ErreurControleSource>;
 
 /** Résultat du contrôle de gratuité. */
-export type ResultatControleGratuiteCatalogue =
-  ResultatControleCatalogueSources;
+export type ResultatControleGratuiteCatalogue = ResultatControleCatalogueSources;
 
 /** Champ contrôlé d'une fiche de gratuité (texte obligatoire). */
 type ChampGratuite = Exclude<
   keyof FicheGratuiteCatalogue,
-  "id" | "offrePayanteFacultative" | "compteGratuitAvecCle"
+  'id' | 'offrePayanteFacultative' | 'compteGratuitAvecCle'
 >;
 
 /** Champs texte obligatoires d'une fiche documentaire. */
 const CHAMPS_TEXTE_FICHE = [
-  "producteur",
-  "donneesFournies",
-  "frequenceMiseAJour",
-  "quotas",
-  "conditionsUtilisation",
-  "mentionAAfficher",
-  "justificationFiabilite",
+  'producteur',
+  'donneesFournies',
+  'frequenceMiseAJour',
+  'quotas',
+  'conditionsUtilisation',
+  'mentionAAfficher',
+  'justificationFiabilite',
 ] as const;
 
 /**
@@ -93,9 +91,7 @@ function versErreurSource(
  * @returns `true` si une limite quotidienne est documentée.
  */
 function isQuotaQuotidienDocumente(quotas: string): boolean {
-  return /\d[\d\s.]*\s*appels?\s+par\s+jour|plafond|aucun quota/u.test(
-    normaliserTexte(quotas),
-  );
+  return /\d[\d\s.]*\s*appels?\s+par\s+jour|plafond|aucun quota/u.test(normaliserTexte(quotas));
 }
 
 /**
@@ -104,23 +100,21 @@ function isQuotaQuotidienDocumente(quotas: string): boolean {
  * @param fiche - Fiche contrôlée.
  * @returns L'erreur relevée, ou `undefined`.
  */
-function controlerCouverture(
-  fiche: FicheSourceCatalogue,
-): ErreurControleSource | undefined {
+function controlerCouverture(fiche: FicheSourceCatalogue): ErreurControleSource | undefined {
   const { couverte, verification } = fiche.couvertureLaReunion;
-  const champ = "couvertureLaReunion";
-  if (couverte === "" && !isTexteRenseigne(verification)) {
+  const champ = 'couvertureLaReunion';
+  if (couverte === '' && !isTexteRenseigne(verification)) {
     return erreurSource(
       fiche.id,
-      "champ_vide",
+      'champ_vide',
       `« ${fiche.id} » : la couverture de La Réunion est vide.`,
       champ,
     );
   }
-  if (couverte !== true && couverte !== "oui") {
+  if (couverte !== true && couverte !== 'oui') {
     return erreurSource(
       fiche.id,
-      "reunion_non_couverte",
+      'reunion_non_couverte',
       `« ${fiche.id} » : La Réunion n'est pas couverte (contrainte 4).`,
       champ,
     );
@@ -129,7 +123,7 @@ function controlerCouverture(
     ? undefined
     : erreurSource(
         fiche.id,
-        "verification_couverture_vide",
+        'verification_couverture_vide',
         `« ${fiche.id} » : couverture de La Réunion affirmée sans dire comment elle a été vérifiée.`,
         champ,
       );
@@ -147,16 +141,13 @@ function controlerFiche(
   const erreurs = CHAMPS_TEXTE_FICHE.map((champ) =>
     versErreurSource(controlerChampTexte(fiche.id, champ, fiche[champ])),
   );
-  if (
-    isTexteRenseigne(fiche.quotas) &&
-    !isQuotaQuotidienDocumente(fiche.quotas)
-  ) {
+  if (isTexteRenseigne(fiche.quotas) && !isQuotaQuotidienDocumente(fiche.quotas)) {
     erreurs.push(
       erreurSource(
         fiche.id,
-        "quota_quotidien_et_plafond_manquants",
+        'quota_quotidien_et_plafond_manquants',
         `« ${fiche.id} » : aucun quota quotidien publié ni plafond fixé par l'équipe.`,
-        "quotas",
+        'quotas',
       ),
     );
   }
@@ -181,14 +172,14 @@ function controlerSourceAppelee(
   if (nombre === 0) {
     return erreurSource(
       source.id,
-      "source_sans_fiche",
+      'source_sans_fiche',
       `« ${source.id} » : la source appelée n'a pas de fiche.`,
     );
   }
   if (nombre > 1) {
     return erreurSource(
       source.id,
-      "fiches_en_double",
+      'fiches_en_double',
       `« ${source.id} » : la source a ${nombre} fiches (deux fiches ou plus).`,
     );
   }
@@ -196,14 +187,13 @@ function controlerSourceAppelee(
   if (fiche === undefined || !isTexteRenseigne(fiche.mentionAAfficher)) {
     return undefined;
   }
-  return normaliserTexte(fiche.mentionAAfficher) ===
-    normaliserTexte(source.mention)
+  return normaliserTexte(fiche.mentionAAfficher) === normaliserTexte(source.mention)
     ? undefined
     : erreurSource(
         source.id,
-        "mention_differente",
+        'mention_differente',
         `« ${source.id} » : la mention de la fiche (« ${fiche.mentionAAfficher} ») diffère de la mention affichée (« ${source.mention} »).`,
-        "mentionAAfficher",
+        'mentionAAfficher',
       );
 }
 
@@ -220,9 +210,7 @@ export function controlerCatalogueSources(
 ): ResultatControleCatalogueSources {
   const occurrences = compterOccurrences(fiches.map((fiche) => fiche.id));
   return construireResultatControle([
-    ...sources.map((source) =>
-      controlerSourceAppelee(source, fiches, occurrences),
-    ),
+    ...sources.map((source) => controlerSourceAppelee(source, fiches, occurrences)),
     ...fiches.flatMap(controlerFiche),
   ]);
 }
@@ -267,30 +255,29 @@ export function controlerGratuiteCatalogueSources(
     fiches.flatMap((fiche) => [
       controlerChampGratuite(
         fiche,
-        "cout",
-        (texte) =>
-          /^(?:0(?:[.,]0+)?\s*(?:€|eur|euros?)?|gratuit)$/u.test(texte),
+        'cout',
+        (texte) => /^(?:0(?:[.,]0+)?\s*(?:€|eur|euros?)?|gratuit)$/u.test(texte),
         "le coût n'est pas nul",
       ),
       controlerChampGratuite(
         fiche,
-        "dureeGratuite",
-        (texte) => texte.includes("sans limite") || texte.includes("illimit"),
-        "la gratuité est limitée dans le temps",
+        'dureeGratuite',
+        (texte) => texte.includes('sans limite') || texte.includes('illimit'),
+        'la gratuité est limitée dans le temps',
       ),
       controlerChampGratuite(
         fiche,
-        "effetDepassementQuota",
+        'effetDepassementQuota',
         (texte) =>
           !/factur|payant|frais suppl/u.test(texte) &&
-          (texte.includes("aucun quota") ||
-            (texte.includes("refus") && texte.includes("sans frais"))),
+          (texte.includes('aucun quota') ||
+            (texte.includes('refus') && texte.includes('sans frais'))),
         "les appels au-delà du quota sont facturés ou l'effet n'est pas « appels refusés sans frais »",
       ),
       controlerChampGratuite(
         fiche,
-        "abonnementPayantObligatoire",
-        (texte) => texte === "non",
+        'abonnementPayantObligatoire',
+        (texte) => texte === 'non',
         "un abonnement payant est obligatoire pour l'usage prévu",
       ),
     ]),

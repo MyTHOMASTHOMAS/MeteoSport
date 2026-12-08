@@ -4,14 +4,14 @@
  *
  * @packageDocumentation
  */
-import type { PointsEauParcours } from "@meteosport/shared/types/assessment.types.js";
-import type { JSX } from "react";
+import type { PointsEauParcours } from '@meteosport/shared/types/assessment.types.js';
+import type { JSX } from 'react';
 
-import { formaterDateDonnee } from "../../../utils/freshness-display.utils.js";
-import { AlertBanner } from "../../ui/alert-banner.js";
-import { Badge } from "../../ui/badge.js";
-import { Card } from "../../ui/card.js";
-import styles from "./calc-features.module.css";
+import { formaterDateDonnee } from '../../../utils/freshness-display.utils.js';
+import { AlertBanner } from '../../ui/alert-banner.js';
+import { Badge } from '../../ui/badge.js';
+import { Card } from '../../ui/card.js';
+import styles from './calc-features.module.css';
 
 /** Propriétés du composant {@link WaterPointsList}. */
 export interface WaterPointsListProps {
@@ -34,9 +34,7 @@ export function WaterPointsList(props: WaterPointsListProps): JSX.Element {
       <div className={styles.section} data-testid="points-eau-parcours">
         <AlertBanner tone="warning">{pointsEau.avertissement}</AlertBanner>
 
-        {dateFormatee ? (
-          <p className={styles.metaText}>Source : {dateFormatee}</p>
-        ) : null}
+        {dateFormatee ? <p className={styles.metaText}>Source : {dateFormatee}</p> : null}
 
         {!pointsEau.sourceDisponible || pointsEau.points.length === 0 ? (
           <p className={styles.metaText}>
@@ -47,17 +45,14 @@ export function WaterPointsList(props: WaterPointsListProps): JSX.Element {
             {pointsEau.points.map((point) => (
               <li key={point.id} className={styles.listItem}>
                 <div className={styles.headerRow}>
-                  <span className={styles.itemTitle}>
-                    {point.nom ?? "Point d'eau indicatif"}
-                  </span>
+                  <span className={styles.itemTitle}>{point.nom ?? "Point d'eau indicatif"}</span>
                   <Badge tone="neutral">Indicatif</Badge>
                 </div>
                 <p className={styles.metaText}>
-                  {point.position.altitude !== null &&
-                  point.position.altitude !== undefined
+                  {point.position.altitude !== null && point.position.altitude !== undefined
                     ? `Altitude : ${Math.round(point.position.altitude)} m`
-                    : "Altitude non renseignée"}
-                  {point.sourceMajLe ? ` · MAJ : ${point.sourceMajLe}` : ""}
+                    : 'Altitude non renseignée'}
+                  {point.sourceMajLe ? ` · MAJ : ${point.sourceMajLe}` : ''}
                 </p>
               </li>
             ))}

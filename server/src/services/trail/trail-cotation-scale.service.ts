@@ -25,11 +25,9 @@ export async function resoudreEchelleCotation(
   if (deps.echelleCotation && deps.echelleCotation.length > 0) {
     return deps.echelleCotation;
   }
-  const jeu = deps.serviceParametres
-    ? await deps.serviceParametres.lireJeuCourant()
-    : undefined;
-  const brute = jeu?.["echelle.cotation"] ?? jeu?.["TRAIL.echelle_cotation"];
+  const jeu = deps.serviceParametres ? await deps.serviceParametres.lireJeuCourant() : undefined;
+  const brute = jeu?.['echelle.cotation'] ?? jeu?.['TRAIL.echelle_cotation'];
   return Array.isArray(brute) && brute.length > 0
-    ? brute.filter((x): x is string => typeof x === "string")
+    ? brute.filter((x): x is string => typeof x === 'string')
     : defaut;
 }

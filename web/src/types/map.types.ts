@@ -6,7 +6,7 @@
  */
 
 /** Fond de carte disponible (Plan IGN par défaut, OpenStreetMap en secours). */
-export type FondCarte = "ign" | "osm";
+export type FondCarte = 'ign' | 'osm';
 
 /** Paire de coordonnées `[latitude, longitude]` attendue par Leaflet. */
 export type PositionCarte = readonly [number, number];
@@ -20,7 +20,7 @@ export interface EmpriseCarte {
 }
 
 /** Catégorie d'une couche affichée sur la carte. */
-export type CoucheCarte = "trace" | "sentiers" | "points_eau" | "spots";
+export type CoucheCarte = 'trace' | 'sentiers' | 'points_eau' | 'spots';
 
 /** Marqueur affiché sur une couche cartographique. */
 export interface MarqueurCarte {

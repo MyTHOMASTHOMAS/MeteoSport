@@ -4,12 +4,12 @@
  *
  * @packageDocumentation
  */
-import { type JSX, useEffect } from "react";
+import { type JSX, useEffect } from 'react';
 
-import { ParameterForm } from "../components/features/admin/parameter-form.js";
-import { AlertBanner } from "../components/ui/alert-banner.js";
-import { useAdminParameters } from "../hooks/use-admin-parameters.hook.js";
-import styles from "./pages.module.css";
+import { ParameterForm } from '../components/features/admin/parameter-form.js';
+import { AlertBanner } from '../components/ui/alert-banner.js';
+import { useAdminParameters } from '../hooks/use-admin-parameters.hook.js';
+import styles from './pages.module.css';
 
 /**
  * Page d'administration permettant de consulter et modifier les paramètres
@@ -18,14 +18,8 @@ import styles from "./pages.module.css";
  * @returns Élément page d'administration des paramètres JSX.
  */
 export function AdminParametersPage(): JSX.Element {
-  const {
-    parametres,
-    isChargement,
-    isEnCours,
-    erreur,
-    chargerParametres,
-    modifierParametre,
-  } = useAdminParameters();
+  const { parametres, isChargement, isEnCours, erreur, chargerParametres, modifierParametre } =
+    useAdminParameters();
 
   useEffect(() => {
     void chargerParametres();
@@ -36,8 +30,7 @@ export function AdminParametersPage(): JSX.Element {
       <header className={styles.pageHeader}>
         <h1 className={styles.pageTitle}>Paramètres métier</h1>
         <p className={styles.pageSubtitle}>
-          Ajustez les seuils et paramètres de l&apos;application dans leurs
-          bornes autorisées.
+          Ajustez les seuils et paramètres de l&apos;application dans leurs bornes autorisées.
         </p>
       </header>
       {erreur ? <AlertBanner tone="danger">{erreur}</AlertBanner> : null}

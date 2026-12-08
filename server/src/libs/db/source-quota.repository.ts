@@ -5,8 +5,8 @@
  *
  * @packageDocumentation
  */
-import type { AccesBdd } from "../../types/database.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
+import type { AccesBdd } from '../../types/database.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
 
 /** Dépendances injectées du dépôt de quotas. */
 export interface DependancesSourceQuotaRepository {
@@ -17,7 +17,7 @@ export interface DependancesSourceQuotaRepository {
 /** Partie quotas du port `DepotMeteo`. */
 export type DepotQuotasSources = Pick<
   DepotMeteo,
-  "lireCompteurAppels" | "incrementerCompteurAppels"
+  'lireCompteurAppels' | 'incrementerCompteurAppels'
 >;
 
 /**
@@ -31,10 +31,7 @@ export function creerSourceQuotaRepository(
 ): DepotQuotasSources {
   const { accesBdd } = dependances;
 
-  const lireCompteurAppels = async (
-    source: string,
-    jour: string,
-  ): Promise<number> => {
+  const lireCompteurAppels = async (source: string, jour: string): Promise<number> => {
     const r = await accesBdd.query<{ nombre: number }>(
       `SELECT nombre FROM compteur_appels
        WHERE source = $1 AND jour = $2::date`,
@@ -44,10 +41,7 @@ export function creerSourceQuotaRepository(
     return ligne === undefined ? 0 : ligne.nombre;
   };
 
-  const incrementerCompteurAppels = async (
-    source: string,
-    jour: string,
-  ): Promise<number> => {
+  const incrementerCompteurAppels = async (source: string, jour: string): Promise<number> => {
     const r = await accesBdd.query<{ nombre: number }>(
       `INSERT INTO compteur_appels (source, jour, nombre)
        VALUES ($1, $2::date, 1)

@@ -5,14 +5,8 @@
  *
  * @packageDocumentation
  */
-import type {
-  AlerteStockee,
-  DepotAdministration,
-} from "../../types/admin-repository.types.js";
-import type {
-  AccesBdd,
-  ExecuteurRequetes,
-} from "../../types/database.types.js";
+import type { AlerteStockee, DepotAdministration } from '../../types/admin-repository.types.js';
+import type { AccesBdd, ExecuteurRequetes } from '../../types/database.types.js';
 
 /** Dépendances injectées du dépôt d'alertes. */
 export interface DependancesAlertRepository {
@@ -23,12 +17,12 @@ export interface DependancesAlertRepository {
 /** Partie alertes du port `DepotAdministration`. */
 export type DepotAlertes = Pick<
   DepotAdministration,
-  | "creerAlerte"
-  | "modifierAlerte"
-  | "retirerAlerte"
-  | "lireAlerte"
-  | "listerAlertes"
-  | "listerAlertesActivite"
+  | 'creerAlerte'
+  | 'modifierAlerte'
+  | 'retirerAlerte'
+  | 'lireAlerte'
+  | 'listerAlertes'
+  | 'listerAlertesActivite'
 >;
 
 /**
@@ -43,14 +37,12 @@ async function ecrireRattachements(
   alerteId: string,
   activiteIds: readonly string[],
 ): Promise<void> {
-  await tx.query(`DELETE FROM alerte_activite WHERE alerte_id = $1`, [
-    alerteId,
-  ]);
+  await tx.query(`DELETE FROM alerte_activite WHERE alerte_id = $1`, [alerteId]);
   for (const activiteId of activiteIds) {
-    await tx.query(
-      `INSERT INTO alerte_activite (alerte_id, activite_id) VALUES ($1, $2)`,
-      [alerteId, activiteId],
-    );
+    await tx.query(`INSERT INTO alerte_activite (alerte_id, activite_id) VALUES ($1, $2)`, [
+      alerteId,
+      activiteId,
+    ]);
   }
 }
 
@@ -106,9 +98,7 @@ async function assemblerAlerte(
  * @param dependances - Accès BDD injecté.
  * @returns Le dépôt figé.
  */
-export function creerAlertRepository(
-  dependances: DependancesAlertRepository,
-): DepotAlertes {
+export function creerAlertRepository(dependances: DependancesAlertRepository): DepotAlertes {
   const { accesBdd } = dependances;
 
   const creerAlerte = async (alerte: AlerteStockee): Promise<void> => {
@@ -116,13 +106,7 @@ export function creerAlertRepository(
       await tx.query(
         `INSERT INTO alerte (id, debut, expire_le, retire_le, contenu)
          VALUES ($1, $2, $3, $4, $5)`,
-        [
-          alerte.id,
-          alerte.debut,
-          alerte.expireLe,
-          alerte.retireLe,
-          alerte.contenu,
-        ],
+        [alerte.id, alerte.debut, alerte.expireLe, alerte.retireLe, alerte.contenu],
       );
       await ecrireRattachements(tx, alerte.id, alerte.activiteIds);
     });
@@ -138,13 +122,7 @@ export function creerAlertRepository(
            contenu = $5
          WHERE id = $1
          RETURNING id`,
-        [
-          alerte.id,
-          alerte.debut,
-          alerte.expireLe,
-          alerte.retireLe,
-          alerte.contenu,
-        ],
+        [alerte.id, alerte.debut, alerte.expireLe, alerte.retireLe, alerte.contenu],
       );
       if (maj.rows[0] === undefined) {
         return false;
@@ -154,10 +132,7 @@ export function creerAlertRepository(
     });
   };
 
-  const retirerAlerte = async (
-    id: string,
-    retireLe: Date,
-  ): Promise<boolean> => {
+  const retirerAlerte = async (id: string, retireLe: Date): Promise<boolean> => {
     const r = await accesBdd.query<{ id: string }>(
       `UPDATE alerte SET retire_le = $2
        WHERE id = $1 AND retire_le IS NULL
@@ -174,10 +149,7 @@ export function creerAlertRepository(
       expire_le: Date | null;
       retire_le: Date | null;
       contenu: string;
-    }>(
-      `SELECT id, debut, expire_le, retire_le, contenu FROM alerte WHERE id = $1`,
-      [id],
-    );
+    }>(`SELECT id, debut, expire_le, retire_le, contenu FROM alerte WHERE id = $1`, [id]);
     const ligne = r.rows[0];
     if (ligne === undefined) {
       return null;
@@ -203,9 +175,7 @@ export function creerAlertRepository(
     return Object.freeze(alertes);
   };
 
-  const listerAlertesActivite = async (
-    activiteId: string,
-  ): Promise<readonly AlerteStockee[]> => {
+  const listerAlertesActivite = async (activiteId: string): Promise<readonly AlerteStockee[]> => {
     const r = await accesBdd.query<{
       id: string;
       debut: Date;

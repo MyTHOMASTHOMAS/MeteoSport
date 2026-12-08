@@ -12,25 +12,24 @@
 export type StatutErreurApplicative = 400 | 401 | 403 | 404 | 409;
 
 /** Message par défaut d'une requête invalide. */
-export const MESSAGE_REQUETE_INVALIDE = "La requête est invalide.";
+export const MESSAGE_REQUETE_INVALIDE = 'La requête est invalide.';
 
 /** Message par défaut d'une session absente. */
-export const MESSAGE_NON_AUTHENTIFIE =
-  "Connectez-vous pour accéder à cette fonction.";
+export const MESSAGE_NON_AUTHENTIFIE = 'Connectez-vous pour accéder à cette fonction.';
 
 /** Message par défaut d'un accès refusé. */
 export const MESSAGE_INTERDIT = "Vous n'avez pas accès à cette fonction.";
 
 /** Message par défaut d'une ressource absente. */
-export const MESSAGE_INTROUVABLE = "La ressource demandée est introuvable.";
+export const MESSAGE_INTROUVABLE = 'La ressource demandée est introuvable.';
 
 /** Message par défaut d'un conflit. */
-export const MESSAGE_CONFLIT = "La demande ne peut pas être enregistrée.";
+export const MESSAGE_CONFLIT = 'La demande ne peut pas être enregistrée.';
 
 /** Erreur applicative : statut HTTP et message neutre destiné à l'utilisateur. */
 export class ErreurApplicative extends Error {
   /** Nom de la classe d'erreur. */
-  override readonly name: string = "ErreurApplicative";
+  override readonly name: string = 'ErreurApplicative';
 
   /** Statut HTTP de la réponse. */
   readonly statut: StatutErreurApplicative;
@@ -50,7 +49,7 @@ export class ErreurApplicative extends Error {
 /** Requête refusée par validation (`400`). */
 export class ErreurRequeteInvalide extends ErreurApplicative {
   /** Nom de la classe d'erreur. */
-  override readonly name: string = "ErreurRequeteInvalide";
+  override readonly name: string = 'ErreurRequeteInvalide';
 
   /**
    * Crée une erreur `400`.
@@ -65,7 +64,7 @@ export class ErreurRequeteInvalide extends ErreurApplicative {
 /** Session absente sur une route protégée (`401`). */
 export class ErreurNonAuthentifie extends ErreurApplicative {
   /** Nom de la classe d'erreur. */
-  override readonly name: string = "ErreurNonAuthentifie";
+  override readonly name: string = 'ErreurNonAuthentifie';
 
   /**
    * Crée une erreur `401`.
@@ -80,7 +79,7 @@ export class ErreurNonAuthentifie extends ErreurApplicative {
 /** Accès refusé : rôle absent ou refus métier neutre (`403`). */
 export class ErreurInterdit extends ErreurApplicative {
   /** Nom de la classe d'erreur. */
-  override readonly name: string = "ErreurInterdit";
+  override readonly name: string = 'ErreurInterdit';
 
   /**
    * Crée une erreur `403`.
@@ -95,7 +94,7 @@ export class ErreurInterdit extends ErreurApplicative {
 /** Ressource absente (`404`). */
 export class ErreurIntrouvable extends ErreurApplicative {
   /** Nom de la classe d'erreur. */
-  override readonly name: string = "ErreurIntrouvable";
+  override readonly name: string = 'ErreurIntrouvable';
 
   /**
    * Crée une erreur `404`.
@@ -110,7 +109,7 @@ export class ErreurIntrouvable extends ErreurApplicative {
 /** Conflit avec l'état enregistré (`409`). */
 export class ErreurConflit extends ErreurApplicative {
   /** Nom de la classe d'erreur. */
-  override readonly name: string = "ErreurConflit";
+  override readonly name: string = 'ErreurConflit';
 
   /**
    * Crée une erreur `409`.
@@ -128,8 +127,6 @@ export class ErreurConflit extends ErreurApplicative {
  * @param valeur - Valeur interceptée.
  * @returns `true` si la valeur est une `ErreurApplicative`.
  */
-export function isErreurApplicative(
-  valeur: unknown,
-): valeur is ErreurApplicative {
+export function isErreurApplicative(valeur: unknown): valeur is ErreurApplicative {
   return valeur instanceof ErreurApplicative;
 }

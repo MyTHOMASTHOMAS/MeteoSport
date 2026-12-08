@@ -5,19 +5,19 @@
  *
  * @packageDocumentation
  */
-import type { AccesBdd } from "../../types/database.types.js";
-import type { DepotMeteo } from "../../types/weather-repository.types.js";
+import type { AccesBdd } from '../../types/database.types.js';
+import type { DepotMeteo } from '../../types/weather-repository.types.js';
 
 /** Partie « pannes et plafonds » du port `DepotMeteo`. */
 export type DepotPannesSources = Required<
   Pick<
     DepotMeteo,
-    | "signalerPanne"
-    | "signalerPlafondAtteint"
-    | "finirPanne"
-    | "estEnPanne"
-    | "estPlafondAtteint"
-    | "listerSourcesEnPanne"
+    | 'signalerPanne'
+    | 'signalerPlafondAtteint'
+    | 'finirPanne'
+    | 'estEnPanne'
+    | 'estPlafondAtteint'
+    | 'listerSourcesEnPanne'
   >
 >;
 
@@ -55,10 +55,10 @@ export function creerSourceOutageRepository(dependances: {
       );
     },
     finirPanne: async (source, secteurId) => {
-      await accesBdd.query(
-        `DELETE FROM panne_source WHERE source = $1 AND secteur_id = $2`,
-        [source, secteurId],
-      );
+      await accesBdd.query(`DELETE FROM panne_source WHERE source = $1 AND secteur_id = $2`, [
+        source,
+        secteurId,
+      ]);
     },
     estEnPanne: async (typeDonnee, secteurId) => {
       const r = await accesBdd.query(

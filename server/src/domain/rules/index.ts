@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 
-export { evaluerRegles } from "./rule-evaluator.engine.js";
+export { evaluerRegles } from './rule-evaluator.engine.js';
 
 export type {
   AgregationRegle,
@@ -22,4 +22,4 @@ export type {
   PeriodeCritere,
   ResultatEvaluationRegles,
   TableRegles,
-} from "./rule-table.types.js";
+} from './rule-table.types.js';

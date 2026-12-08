@@ -8,7 +8,7 @@
  *
  * @packageDocumentation
  */
-import { forcageEnVigueur } from "../../domain/admin/index.js";
+import { forcageEnVigueur } from '../../domain/admin/index.js';
 import {
   appliquerDefautsProfil,
   type ContexteCalcul,
@@ -18,35 +18,32 @@ import {
   type SentierConsulteCalcul,
   type TablesReglesCalcul,
   type TrajetCalcul,
-} from "../../domain/calc/index.js";
-import type { ResultatCumulPluies } from "../../domain/meteo/index.js";
-import { creerTrailForcingRepository } from "../../libs/db/trail-forcing.repository.js";
-import { creerDepotCacheMeteo } from "../../libs/db/weather-cache.repository.js";
-import type {
-  DepotAdministration,
-  ForcageStocke,
-} from "../../types/admin-repository.types.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { AccesBdd } from "../../types/database.types.js";
+} from '../../domain/calc/index.js';
+import type { ResultatCumulPluies } from '../../domain/meteo/index.js';
+import { creerTrailForcingRepository } from '../../libs/db/trail-forcing.repository.js';
+import { creerDepotCacheMeteo } from '../../libs/db/weather-cache.repository.js';
+import type { DepotAdministration, ForcageStocke } from '../../types/admin-repository.types.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { AccesBdd } from '../../types/database.types.js';
 import type {
   DepotMeteo,
   EtatSentierRecuStocke,
   VigilanceStockee,
-} from "../../types/weather-repository.types.js";
-import { creerServiceParametres } from "../config/parameters.service.js";
-import { lireSeuilHeures } from "../meteo/weather-read-format.service.js";
-import { normaliserParametresCalcul } from "./calculation-context-params.service.js";
+} from '../../types/weather-repository.types.js';
+import { creerServiceParametres } from '../config/parameters.service.js';
+import { lireSeuilHeures } from '../meteo/weather-read-format.service.js';
+import { normaliserParametresCalcul } from './calculation-context-params.service.js';
 import {
   chargerDonneesMeteoContexte,
   POINT_SOLEIL_REUNION_DEFAUT,
   resoudreCoucherSoleilIso,
   type PaquetZoneContexte,
-} from "./calculation-context-weather.service.js";
+} from './calculation-context-weather.service.js';
 
 export type {
   EtatVigilanceZoneContexte,
   PaquetZoneContexte,
-} from "./calculation-context-weather.service.js";
+} from './calculation-context-weather.service.js';
 
 const DEFAUT_AGE_MAX_PREVISIONS_H = 6;
 const DEFAUT_FENETRE_PLUIE_H = 48;
@@ -64,15 +61,9 @@ export interface DependancesContexteCalcul {
   readonly accesBdd?: AccesBdd;
   readonly depotMeteo?: Pick<
     DepotMeteo,
-    | "lirePrevisions"
-    | "lireVigilances"
-    | "lireEtatsSentier"
-    | "lireHistoriquePluies"
+    'lirePrevisions' | 'lireVigilances' | 'lireEtatsSentier' | 'lireHistoriquePluies'
   >;
-  readonly depotAdministration?: Pick<
-    DepotAdministration,
-    "listerForcagesNonLeves"
-  >;
+  readonly depotAdministration?: Pick<DepotAdministration, 'listerForcagesNonLeves'>;
   readonly serviceParametres?: SourceParametresCalcul;
   readonly parametres?: SourceParametresCalcul;
   readonly tablesRegles?: Readonly<TablesReglesCalcul>;
@@ -139,14 +130,10 @@ async function resoudreParametres(
   const source = surcharge ?? deps.serviceParametres ?? deps.parametres;
   if (source !== undefined) {
     const lecteur = source as {
-      readonly lireJeuCourant?: () => Promise<
-        Readonly<Record<string, unknown>>
-      >;
+      readonly lireJeuCourant?: () => Promise<Readonly<Record<string, unknown>>>;
     };
     const brut =
-      typeof lecteur.lireJeuCourant === "function"
-        ? await lecteur.lireJeuCourant()
-        : source;
+      typeof lecteur.lireJeuCourant === 'function' ? await lecteur.lireJeuCourant() : source;
     return normaliserParametresCalcul(brut);
   }
   if (deps.accesBdd !== undefined) {
@@ -169,12 +156,10 @@ async function resoudreParametres(
  * @param entree - Entrée de construction de contexte.
  * @returns Liste dédupliquée et triée de `zoneId`.
  */
-function extraireZoneIds(
-  entree: Readonly<EntreeContexteCalcul>,
-): readonly string[] {
+function extraireZoneIds(entree: Readonly<EntreeContexteCalcul>): readonly string[] {
   const ids = new Set<string>(entree.zoneIds ?? []);
   for (const t of entree.trajet?.troncons ?? []) {
-    if (typeof t.zoneId === "string" && t.zoneId.length > 0) {
+    if (typeof t.zoneId === 'string' && t.zoneId.length > 0) {
       ids.add(t.zoneId);
     }
   }
@@ -189,7 +174,7 @@ function extraireZoneIds(
  * @returns Forçages en vigueur figés.
  */
 async function lireForcagesActifs(
-  depotAdmin: Pick<DepotAdministration, "listerForcagesNonLeves"> | undefined,
+  depotAdmin: Pick<DepotAdministration, 'listerForcagesNonLeves'> | undefined,
   maintenant: Readonly<Date>,
 ): Promise<readonly ForcageStocke[]> {
   if (depotAdmin === undefined) {
@@ -253,20 +238,15 @@ export function creerServiceContexteCalcul(
 
       const ageMaxPrevisionsH = lireSeuilHeures(
         parametres,
-        ["METEO.age_max_previsions_h", "age_max.previsions"],
+        ['METEO.age_max_previsions_h', 'age_max.previsions'],
         DEFAUT_AGE_MAX_PREVISIONS_H,
       );
-      const ageVigH = lireSeuilHeures(parametres, ["age_max.vigilances"], 0);
-      const ageVigMin = lireSeuilHeures(
-        parametres,
-        ["METEO.age_max_vigilances_min"],
-        0,
-      );
-      const ageMaxVigilancesH =
-        ageVigH > 0 ? ageVigH : ageVigMin > 0 ? ageVigMin / 60 : 1;
+      const ageVigH = lireSeuilHeures(parametres, ['age_max.vigilances'], 0);
+      const ageVigMin = lireSeuilHeures(parametres, ['METEO.age_max_vigilances_min'], 0);
+      const ageMaxVigilancesH = ageVigH > 0 ? ageVigH : ageVigMin > 0 ? ageVigMin / 60 : 1;
       const fenetrePluieH = lireSeuilHeures(
         parametres,
-        ["CALC.fenetre_pluies_recentes_h"],
+        ['CALC.fenetre_pluies_recentes_h'],
         DEFAUT_FENETRE_PLUIE_H,
       );
 
@@ -279,10 +259,7 @@ export function creerServiceContexteCalcul(
         fenetrePluieH,
         heureDepart: entree.heureDepart,
       });
-      const forcagesEnVigueur = await lireForcagesActifs(
-        depotAdmin,
-        maintenant,
-      );
+      const forcagesEnVigueur = await lireForcagesActifs(depotAdmin, maintenant);
       const coucherSoleil = resoudreCoucherSoleilIso(
         entree.pointSoleil ?? POINT_SOLEIL_REUNION_DEFAUT,
         maintenant,

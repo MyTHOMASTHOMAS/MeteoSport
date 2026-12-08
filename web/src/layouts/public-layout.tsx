@@ -5,14 +5,11 @@
  *
  * @packageDocumentation
  */
-import type { JSX, ReactNode } from "react";
-import { Link, Outlet } from "react-router-dom";
+import type { JSX, ReactNode } from 'react';
+import { Link, Outlet } from 'react-router-dom';
 
-import {
-  ROUTE_CONNEXION,
-  ROUTE_MENTIONS_LEGALES,
-} from "../constants/routes.constants.js";
-import styles from "./layouts.module.css";
+import { ROUTE_CONNEXION, ROUTE_MENTIONS_LEGALES } from '../constants/routes.constants.js';
+import styles from './layouts.module.css';
 
 /** Propriétés du composant {@link PublicLayout}. */
 export interface PublicLayoutProps {

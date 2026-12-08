@@ -49,16 +49,16 @@ export function forcageEnVigueur<T extends ForcageTemporel>(
     readonly instant: Readonly<Date> | string;
   }>,
 ): T | null {
-  if (entree === null || typeof entree !== "object") {
-    throw new RangeError("entree : objet attendu");
+  if (entree === null || typeof entree !== 'object') {
+    throw new RangeError('entree : objet attendu');
   }
-  const msMaintenant = horodatageMs(entree.instant, "instant");
+  const msMaintenant = horodatageMs(entree.instant, 'instant');
   const forcage = entree.forcage;
   if (forcage === null || forcage === undefined) {
     return null;
   }
-  if (typeof forcage !== "object") {
-    throw new RangeError("forcage : objet attendu");
+  if (typeof forcage !== 'object') {
+    throw new RangeError('forcage : objet attendu');
   }
   if (!estIntervalleEnCours(forcage, msMaintenant)) {
     return null;
@@ -74,18 +74,15 @@ export function forcageEnVigueur<T extends ForcageTemporel>(
  * @returns `true` si le forçage est encore actif.
  * @throws {RangeError} Si une borne fournie est invalide.
  */
-function estIntervalleEnCours(
-  bornes: Readonly<ForcageTemporel>,
-  msMaintenant: number,
-): boolean {
+function estIntervalleEnCours(bornes: Readonly<ForcageTemporel>, msMaintenant: number): boolean {
   if (bornes.retireLe !== null && bornes.retireLe !== undefined) {
-    horodatageMs(bornes.retireLe, "retireLe");
+    horodatageMs(bornes.retireLe, 'retireLe');
     return false;
   }
   if (bornes.expireLe === null || bornes.expireLe === undefined) {
     return true;
   }
-  const msExpire = horodatageMs(bornes.expireLe, "expireLe");
+  const msExpire = horodatageMs(bornes.expireLe, 'expireLe');
   return msExpire > msMaintenant;
 }
 
@@ -105,7 +102,7 @@ function horodatageMs(valeur: Readonly<Date> | string, nom: string): number {
     }
     return ms;
   }
-  if (typeof valeur !== "string" || valeur.trim() === "") {
+  if (typeof valeur !== 'string' || valeur.trim() === '') {
     throw new RangeError(`${nom} : date attendue`);
   }
   const ms = Date.parse(valeur);

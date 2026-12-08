@@ -12,11 +12,11 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
-import { TENDANCES_MAREE } from "@meteosport/shared/constants/fishing.constants.js";
+import { TENDANCES_MAREE } from '@meteosport/shared/constants/fishing.constants.js';
 
-import { schemaEnTeteTableRegles } from "./rule-tables.config.js";
+import { schemaEnTeteTableRegles } from './rule-tables.config.js';
 
 /** Nombre fini positif ou nul. */
 const schemaPositifOuNul = z.number().finite().nonnegative();
@@ -26,7 +26,7 @@ const schemaStrictementPositif = z.number().finite().positive();
 
 /** Clé d'un paramètre métier référencé par une grille (`<GROUPE>.<nom>`). */
 const schemaCleParametreReferencee = z.string().regex(/^[A-Z]+\.[a-z0-9_]+$/u, {
-  message: "Clé de paramètre attendue au format GROUPE.nom.",
+  message: 'Clé de paramètre attendue au format GROUPE.nom.',
 });
 
 /** Grille du temps de parcours en kilomètre-effort (`SPEC-CALC-01`). */
@@ -54,7 +54,7 @@ const schemaCoefficientThermique = z
       tranche.temperatureMinC === null ||
       tranche.temperatureMaxC === null ||
       tranche.temperatureMinC < tranche.temperatureMaxC,
-    { message: "Tranche de température vide ou inversée." },
+    { message: 'Tranche de température vide ou inversée.' },
   );
 
 /**
@@ -69,18 +69,12 @@ function isPavageTemperatures(
 ): boolean {
   const premiere = tranches[0];
   const derniere = tranches[tranches.length - 1];
-  if (
-    premiere?.temperatureMinC !== null ||
-    derniere?.temperatureMaxC !== null
-  ) {
+  if (premiere?.temperatureMinC !== null || derniere?.temperatureMaxC !== null) {
     return false;
   }
   return tranches.every((tranche, index) => {
     const suivante = tranches[index + 1];
-    return (
-      suivante === undefined ||
-      tranche.temperatureMaxC === suivante.temperatureMinC
-    );
+    return suivante === undefined || tranche.temperatureMaxC === suivante.temperatureMinC;
   });
 }
 
@@ -95,13 +89,12 @@ export const schemaTableRavitaillement = schemaEnTeteTableRegles.extend({
     .min(1)
     .refine(isPavageTemperatures, {
       message:
-        "Coefficients thermiques : tranches continues de « sans limite basse » à « sans limite haute » attendues.",
+        'Coefficients thermiques : tranches continues de « sans limite basse » à « sans limite haute » attendues.',
     }),
 });
 
 /** Message d'une borne favorable non inférieure à la borne défavorable. */
-const MESSAGE_BORNES_CRITERE =
-  "La borne favorable doit être inférieure à la borne défavorable.";
+const MESSAGE_BORNES_CRITERE = 'La borne favorable doit être inférieure à la borne défavorable.';
 
 /** Bornes du critère vent (km/h). */
 const schemaBornesVent = z
@@ -140,13 +133,9 @@ export const schemaTableBaremePeche = schemaEnTeteTableRegles.extend({
       claireEstimeeMaxCumulMm: schemaPositifOuNul,
       defavorableMinCumulMm: schemaPositifOuNul,
     })
-    .refine(
-      (clarte) => clarte.claireEstimeeMaxCumulMm < clarte.defavorableMinCumulMm,
-      {
-        message:
-          "Clarté : seuil « claire » inférieur au seuil défavorable attendu.",
-      },
-    ),
+    .refine((clarte) => clarte.claireEstimeeMaxCumulMm < clarte.defavorableMinCumulMm, {
+      message: 'Clarté : seuil « claire » inférieur au seuil défavorable attendu.',
+    }),
   distance: z.object({
     penaliteLineaireParKm: schemaPositifOuNul,
     exclusionAutomatique: z.boolean(),
@@ -160,7 +149,7 @@ export const schemaTableComparateur = schemaEnTeteTableRegles.extend({
     penaliteParCritereDefavorable: schemaPositifOuNul,
     scoreARisque: schemaPositifOuNul,
   }),
-  aggregationActivite: z.literal("meilleur_score_candidats_proches"),
+  aggregationActivite: z.literal('meilleur_score_candidats_proches'),
   pecheDefavorableSous: schemaPositifOuNul,
   trailDefavorableSiTousAuMoinsDefavorables: z.boolean(),
 });

@@ -7,34 +7,28 @@
 import {
   TYPE_SORTIE_ALLER_RETOUR,
   TYPE_TRAJET_CONSEILLE,
-} from "@meteosport/shared/constants/trail.constants.js";
+} from '@meteosport/shared/constants/trail.constants.js';
 import type {
   Itineraire,
   SentierItineraire,
   Trajet,
-} from "@meteosport/shared/types/itinerary.types.js";
-import type { CriteresRecherche } from "@meteosport/shared/types/trail-search.types.js";
+} from '@meteosport/shared/types/itinerary.types.js';
+import type { CriteresRecherche } from '@meteosport/shared/types/trail-search.types.js';
 
-import {
-  choisirTrajetConseille,
-  type CandidatTrajetConseille,
-} from "../../domain/trail/index.js";
-import type { Horloge } from "../../types/clock.types.js";
-import type { DepotReferentiel } from "../../types/referential-repository.types.js";
+import { choisirTrajetConseille, type CandidatTrajetConseille } from '../../domain/trail/index.js';
+import type { Horloge } from '../../types/clock.types.js';
+import type { DepotReferentiel } from '../../types/referential-repository.types.js';
 import {
   construirePassagesParcours,
   resoudreTrajetDirectSiAbsent,
   trajetNecessiteConseil,
-} from "./advised-route-direct.service.js";
-import {
-  chargerGrapheTrail,
-  resoudrePointSurGraphe,
-} from "./trail-graph-adapter.service.js";
+} from './advised-route-direct.service.js';
+import { chargerGrapheTrail, resoudrePointSurGraphe } from './trail-graph-adapter.service.js';
 import {
   assemblerTrajetComplet,
   normaliserHeureDepartJourMeme,
   type DependancesAssemblageTrajet,
-} from "./trail-itinerary-builder.service.js";
+} from './trail-itinerary-builder.service.js';
 
 /** Résultat d'évaluation d'un trajet conseillé. */
 export interface ResultatServiceTrajetConseille {
@@ -47,10 +41,7 @@ export interface DependancesServiceTrajetConseille extends DependancesAssemblage
   readonly horloge: Horloge;
   readonly depotReferentiel: Pick<
     DepotReferentiel,
-    | "listerSentiers"
-    | "listerJonctions"
-    | "listerParcoursPilotes"
-    | "listerPointsEau"
+    'listerSentiers' | 'listerJonctions' | 'listerParcoursPilotes' | 'listerPointsEau'
   >;
   readonly distanceRattachementMaxM?: number;
 }
@@ -131,13 +122,11 @@ export function creerServiceTrajetConseille(
         incomplet: assemble.resultats.verdict.incomplet,
         vigilanceMajeure: assemble.resultats.verdict.alertePrioritaire !== null,
         dansPanelPilote: true,
-        depart: premierCoord
-          ? { lat: premierCoord.lat, lon: premierCoord.lon }
-          : undefined,
+        depart: premierCoord ? { lat: premierCoord.lat, lon: premierCoord.lon } : undefined,
         passages: assemble.sentiers.map((s: SentierItineraire) => ({
           sentierId: s.id,
           etat: s.etat.etat,
-          desactive: s.etat.etat === "ferme" || s.etat.etat === "desactive",
+          desactive: s.etat.etat === 'ferme' || s.etat.etat === 'desactive',
           dansPanelPilote: s.estPilote,
         })),
         alertes: assemble.sentiers.flatMap((s: SentierItineraire) => s.alertes),
@@ -151,15 +140,14 @@ export function creerServiceTrajetConseille(
         ? { lat: dep.coordonnees.lat, lon: dep.coordonnees.lon }
         : undefined,
       trajetChoisi: {
-        sentierIds:
-          trajetRef?.sentiers.map((s: SentierItineraire) => s.id) ?? [],
+        sentierIds: trajetRef?.sentiers.map((s: SentierItineraire) => s.id) ?? [],
         typeSortie: entree.criteres.typeSortie,
         allerRetour: entree.criteres.typeSortie === TYPE_SORTIE_ALLER_RETOUR,
         passages:
           trajetRef?.sentiers.map((s: SentierItineraire) => ({
             sentierId: s.id,
             etat: s.etat.etat,
-            desactive: s.etat.etat === "ferme" || s.etat.etat === "desactive",
+            desactive: s.etat.etat === 'ferme' || s.etat.etat === 'desactive',
             dansPanelPilote: s.estPilote,
           })) ?? [],
       },
@@ -181,8 +169,7 @@ export function creerServiceTrajetConseille(
       };
     }
 
-    const selectionne =
-      trajetsParParcours.get(choix.trajetConseille.parcoursId) ?? null;
+    const selectionne = trajetsParParcours.get(choix.trajetConseille.parcoursId) ?? null;
     return {
       trajetConseille: selectionne
         ? ({
@@ -240,8 +227,8 @@ export function creerServiceTrajetConseille(
         ? []
         : [
             {
-              code: "points_non_relies",
-              message: "Recommandation du trajet conseillé.",
+              code: 'points_non_relies',
+              message: 'Recommandation du trajet conseillé.',
               valeurNecessaire: null,
             },
           ],

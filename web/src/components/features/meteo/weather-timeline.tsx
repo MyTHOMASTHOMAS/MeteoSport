@@ -4,15 +4,15 @@
  *
  * @packageDocumentation
  */
-import type { DateDonnee } from "@meteosport/shared/types/common.types.js";
-import { versFuseauReunion } from "@meteosport/shared/utils/datetime.utils.js";
-import type { JSX } from "react";
+import type { DateDonnee } from '@meteosport/shared/types/common.types.js';
+import { versFuseauReunion } from '@meteosport/shared/utils/datetime.utils.js';
+import type { JSX } from 'react';
 
-import { formaterDateDonnee } from "../../../utils/freshness-display.utils.js";
-import { Badge } from "../../ui/badge.js";
-import { Card } from "../../ui/card.js";
-import { EmptyState } from "../../ui/empty-state.js";
-import styles from "./meteo-features.module.css";
+import { formaterDateDonnee } from '../../../utils/freshness-display.utils.js';
+import { Badge } from '../../ui/badge.js';
+import { Card } from '../../ui/card.js';
+import { EmptyState } from '../../ui/empty-state.js';
+import styles from './meteo-features.module.css';
 
 /** Ligne de météo à l'heure de passage sur un tronçon. */
 export interface PassageMeteoAffiche {
@@ -20,7 +20,7 @@ export interface PassageMeteoAffiche {
   readonly ligne?: number;
   readonly sentierId?: string;
   readonly sentier?: string;
-  readonly sens: "aller" | "retour";
+  readonly sens: 'aller' | 'retour';
   readonly zoneId?: string | null;
   readonly zoneNom?: string | null;
   readonly nomZone?: string | null;
@@ -63,12 +63,12 @@ function formaterHeure(iso: string | null | undefined): string | null {
     return null;
   }
   const c = versFuseauReunion(d);
-  return `${String(c.heure).padStart(2, "0")}:${String(c.minute).padStart(2, "0")}`;
+  return `${String(c.heure).padStart(2, '0')}:${String(c.minute).padStart(2, '0')}`;
 }
 
 function formaterMesure(valeur: number | null, unite: string): string {
   if (valeur === null) {
-    return "Indisponible";
+    return 'Indisponible';
   }
   return unite ? `${valeur} ${unite}` : String(valeur);
 }
@@ -90,23 +90,20 @@ function obtenirDateMaj(ligne: PassageMeteoAffiche): string | null {
   if (ligne.dateMiseAJour) {
     return formaterDateDonnee({
       date: ligne.dateMiseAJour,
-      nature: "producteur",
+      nature: 'producteur',
     });
   }
   return null;
 }
 
-function renderLignePassage(
-  ligne: PassageMeteoAffiche,
-  index: number,
-): JSX.Element {
+function renderLignePassage(ligne: PassageMeteoAffiche, index: number): JSX.Element {
   const nomSentier = ligne.sentier ?? ligne.sentierId ?? `Tronçon ${index + 1}`;
   const numero = ligne.ligne ?? ligne.n ?? index + 1;
   const nomZone = ligne.zoneNom ?? ligne.nomZone ?? null;
   const heurePrev = formaterHeure(ligne.heurePrevision ?? ligne.creneauIso);
   const indispo = estIndisponible(ligne);
   const motif = ligne.motif ?? ligne.motifIndisponibilite ?? null;
-  const estHorsZones = motif === "hors_zones";
+  const estHorsZones = motif === 'hors_zones';
   const dateMaj = estHorsZones ? null : obtenirDateMaj(ligne);
 
   return (
@@ -120,26 +117,24 @@ function renderLignePassage(
       <div className={styles.headerRow}>
         <span className={styles.itemTitle}>
           {nomSentier} · {ligne.sens}
-          {!estHorsZones && nomZone ? ` — ${nomZone}` : ""}
+          {!estHorsZones && nomZone ? ` — ${nomZone}` : ''}
         </span>
-        {heurePrev && !estHorsZones ? (
-          <Badge tone="neutral">{heurePrev}</Badge>
-        ) : null}
+        {heurePrev && !estHorsZones ? <Badge tone="neutral">{heurePrev}</Badge> : null}
       </div>
 
       {indispo ? (
         <p className={styles.metaText}>
           {estHorsZones
-            ? `${ligne.portion ? `${ligne.portion} · ` : ""}Hors des zones météo couvertes`
-            : "Données météo indisponibles pour ce créneau"}
+            ? `${ligne.portion ? `${ligne.portion} · ` : ''}Hors des zones météo couvertes`
+            : 'Données météo indisponibles pour ce créneau'}
         </p>
       ) : (
         <div className={styles.metricsRow}>
-          <span>Temp. : {formaterMesure(ligne.temperatureC, "°C")}</span>
-          <span>Pluie : {formaterMesure(ligne.pluieMm, "mm")}</span>
-          <span>Vent : {formaterMesure(ligne.ventMoyenKmh, "km/h")}</span>
-          <span>Rafales : {formaterMesure(ligne.rafalesKmh, "km/h")}</span>
-          <span>Soleil : {formaterMesure(ligne.ensoleillement, "")}</span>
+          <span>Temp. : {formaterMesure(ligne.temperatureC, '°C')}</span>
+          <span>Pluie : {formaterMesure(ligne.pluieMm, 'mm')}</span>
+          <span>Vent : {formaterMesure(ligne.ventMoyenKmh, 'km/h')}</span>
+          <span>Rafales : {formaterMesure(ligne.rafalesKmh, 'km/h')}</span>
+          <span>Soleil : {formaterMesure(ligne.ensoleillement, '')}</span>
         </div>
       )}
 
@@ -158,10 +153,9 @@ export function WeatherTimeline(props: WeatherTimelineProps): JSX.Element {
   const passages = Array.isArray(props.passagesMeteo)
     ? (props.passagesMeteo as readonly PassageMeteoAffiche[])
     : [];
-  const passagesAller = passages.filter((p) => p.sens === "aller");
-  const passagesRetour = passages.filter((p) => p.sens === "retour");
-  const afficherRetour =
-    Boolean(props.allerRetour) || passagesRetour.length > 0;
+  const passagesAller = passages.filter((p) => p.sens === 'aller');
+  const passagesRetour = passages.filter((p) => p.sens === 'retour');
+  const afficherRetour = Boolean(props.allerRetour) || passagesRetour.length > 0;
 
   return (
     <Card title="Météo à l'heure de passage">
@@ -181,18 +175,14 @@ export function WeatherTimeline(props: WeatherTimelineProps): JSX.Element {
         {passagesAller.length > 0 ? (
           <>
             <h3 className={styles.groupHeading}>Aller</h3>
-            <ul className={styles.list}>
-              {passagesAller.map(renderLignePassage)}
-            </ul>
+            <ul className={styles.list}>{passagesAller.map(renderLignePassage)}</ul>
           </>
         ) : null}
 
         {afficherRetour && passagesRetour.length > 0 ? (
           <>
             <h3 className={styles.groupHeading}>Retour</h3>
-            <ul className={styles.list}>
-              {passagesRetour.map(renderLignePassage)}
-            </ul>
+            <ul className={styles.list}>{passagesRetour.map(renderLignePassage)}</ul>
           </>
         ) : null}
       </div>

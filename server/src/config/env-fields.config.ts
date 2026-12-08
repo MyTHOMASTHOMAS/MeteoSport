@@ -10,7 +10,7 @@
  *
  * @packageDocumentation
  */
-import { z } from "zod";
+import { z } from 'zod';
 
 /**
  * Texte obligatoire non vide.
@@ -48,9 +48,7 @@ export function texteFacultatif(nom: string) {
     .string({ invalid_type_error: `Variable d'environnement ${nom} invalide.` })
     .trim()
     .optional()
-    .transform((valeur) =>
-      valeur === undefined || valeur === "" ? null : valeur,
-    );
+    .transform((valeur) => (valeur === undefined || valeur === '' ? null : valeur));
 }
 
 /**
@@ -69,17 +67,10 @@ export function entier(
     .string({ required_error: `Variable d'environnement ${nom} manquante.` })
     .trim()
     .regex(/^\d+$/u, { message });
-  const avecDefaut =
-    bornes.defaut === undefined ? texte : texte.default(bornes.defaut);
+  const avecDefaut = bornes.defaut === undefined ? texte : texte.default(bornes.defaut);
   return avecDefaut
     .transform(Number)
-    .pipe(
-      z
-        .number()
-        .int()
-        .min(bornes.min, { message })
-        .max(bornes.max, { message }),
-    );
+    .pipe(z.number().int().min(bornes.min, { message }).max(bornes.max, { message }));
 }
 
 /**
@@ -89,15 +80,15 @@ export function entier(
  * @param defaut - Valeur par défaut (texte).
  * @returns Le schéma de l'indicateur.
  */
-export function indicateur(nom: string, defaut: "true" | "false") {
+export function indicateur(nom: string, defaut: 'true' | 'false') {
   return z
-    .enum(["true", "false", "1", "0"], {
+    .enum(['true', 'false', '1', '0'], {
       errorMap: () => ({
         message: `Variable d'environnement ${nom} : « true » ou « false » attendu.`,
       }),
     })
     .default(defaut)
-    .transform((valeur) => valeur === "true" || valeur === "1");
+    .transform((valeur) => valeur === 'true' || valeur === '1');
 }
 
 /**
@@ -112,9 +103,7 @@ export function plafondFacultatif(nom: string) {
     .string()
     .trim()
     .optional()
-    .transform((valeur) =>
-      valeur === undefined || valeur === "" ? null : valeur,
-    )
+    .transform((valeur) => (valeur === undefined || valeur === '' ? null : valeur))
     .pipe(
       z
         .string()
@@ -136,9 +125,7 @@ export function margeFacultative(nom: string) {
     .string()
     .trim()
     .optional()
-    .transform((valeur) =>
-      valeur === undefined || valeur === "" ? null : Number(valeur),
-    )
+    .transform((valeur) => (valeur === undefined || valeur === '' ? null : Number(valeur)))
     .pipe(
       z
         .number({ invalid_type_error: message })

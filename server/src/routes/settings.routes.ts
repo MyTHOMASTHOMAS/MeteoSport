@@ -5,11 +5,11 @@
  *
  * @packageDocumentation
  */
-import { API_REGLAGES_AFFICHAGE } from "@meteosport/shared/constants/api-paths.constants.js";
-import { NIVEAU_ACCES_UTILISATEUR } from "@meteosport/shared/constants/role.constants.js";
+import { API_REGLAGES_AFFICHAGE } from '@meteosport/shared/constants/api-paths.constants.js';
+import { NIVEAU_ACCES_UTILISATEUR } from '@meteosport/shared/constants/role.constants.js';
 
-import type { ControleurReglagesPublics } from "../controllers/public-settings.controller.js";
-import type { DefinitionRoute } from "../types/http.types.js";
+import type { ControleurReglagesPublics } from '../controllers/public-settings.controller.js';
+import type { DefinitionRoute } from '../types/http.types.js';
 
 /** Dépendances injectées pour construire la route des réglages publics. */
 export interface DependancesRoutesReglages {
@@ -31,15 +31,12 @@ export function creerRoutesReglages(
 
   return Object.freeze([
     Object.freeze({
-      methode: "GET",
+      methode: 'GET',
       chemin: API_REGLAGES_AFFICHAGE,
       niveauAcces: NIVEAU_ACCES_UTILISATEUR,
-      description:
-        "Fonds de carte configurés et mentions des sources de données.",
+      description: 'Fonds de carte configurés et mentions des sources de données.',
       hasDonneesPersonnelles: false,
-      gestionnaires: Object.freeze([
-        controleurReglagesPublics.lireReglagesAffichage,
-      ]),
+      gestionnaires: Object.freeze([controleurReglagesPublics.lireReglagesAffichage]),
     }),
   ]);
 }

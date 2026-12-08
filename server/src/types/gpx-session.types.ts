@@ -8,8 +8,8 @@
  *
  * @packageDocumentation
  */
-import type { Trajet } from "@meteosport/shared/types/itinerary.types.js";
-import type { CriteresRecherche } from "@meteosport/shared/types/trail-search.types.js";
+import type { Trajet } from '@meteosport/shared/types/itinerary.types.js';
+import type { CriteresRecherche } from '@meteosport/shared/types/trail-search.types.js';
 
 /** Dernière recherche mémorisée en session pour la validation GPX. */
 export interface DerniereRechercheSession {

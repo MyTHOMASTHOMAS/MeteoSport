@@ -51,9 +51,7 @@ export function echec<E>(motif: E): Echec<E> {
  * @param resultat - Résultat à tester.
  * @returns `true` si le résultat est un succès.
  */
-export function isSucces<T, E>(
-  resultat: Resultat<T, E>,
-): resultat is Succes<T> {
+export function isSucces<T, E>(resultat: Resultat<T, E>): resultat is Succes<T> {
   return resultat.ok;
 }
 
