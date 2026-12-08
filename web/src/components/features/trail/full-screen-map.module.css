@@ -1,0 +1,58 @@
+.cadre {
+  flex: 1 0 18rem;
+  border: 1px solid var(--ms-border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.commandes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.commande {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ms-border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font-size: 1.5rem;
+}
+
+.bascule {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+.mention p {
+  margin: 0;
+}
+
+.legende summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+.legende ul {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.extremite,
+.repere,
+.eau {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #1b2620;
+  border-radius: 50%;
+  background: #fff;
+  color: #1b2620;
+  font-weight: 700;
+}

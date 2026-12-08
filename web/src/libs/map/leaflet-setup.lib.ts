@@ -60,6 +60,24 @@ export function initialiserIconesLeaflet(): void {
 }
 
 /**
+ * Icône de marqueur faite d'un caractère (lettre ou pictogramme), centrée sur
+ * la position. Le texte vient de l'application, jamais d'une donnée externe.
+ *
+ * @param texte - Caractère affiché.
+ * @param className - Classe CSS de la pastille.
+ * @returns Icône Leaflet.
+ */
+export function creerIconeTexte(texte: string, className: string): L.DivIcon {
+  const taille = 28;
+  return L.divIcon({
+    html: texte,
+    className,
+    iconSize: [taille, taille],
+    iconAnchor: [taille / 2, taille / 2],
+  });
+}
+
+/**
  * Retourne les options Leaflet d'une couche de tuiles pour le fond sélectionné.
  *
  * @param fond - Fond de carte choisi (`"ign"` ou `"osm"`).
