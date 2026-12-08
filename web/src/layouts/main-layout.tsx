@@ -1,7 +1,7 @@
 /**
- * [WEB-LAY-003] Coque mobile de l'application connectée : en-tête, navigation
- * principale, bouton d'installation, contenu, pied de page avec mentions des
- * sources (`SPEC-ARCH-06` AC-1, `REQ-101`, `SPEC-METEO-01`, `ADR-005`, `ADR-006`).
+ * [WEB-LAY-003] Coque mobile de l'application connectée : en-tête, bouton
+ * d'installation, contenu, pied de page avec mentions des sources, navigation
+ * principale en bas (`SPEC-ARCH-06` AC-1, `REQ-101`, `SPEC-METEO-01`, `ADR-005`, `ADR-006`).
  *
  * @packageDocumentation
  */
@@ -73,8 +73,6 @@ export function MainLayout(props: MainLayoutProps = {}): JSX.Element {
 
       <main className={styles.main}>{props.children ?? <Outlet />}</main>
 
-      <MainNavigation />
-
       <footer className={styles.footer}>
         <div className={styles.footerLinks}>
           <Link to={ROUTE_MENTIONS_LEGALES} className={styles.footerLink}>
@@ -89,6 +87,9 @@ export function MainLayout(props: MainLayoutProps = {}): JSX.Element {
           </ul>
         ) : null}
       </footer>
+
+      {/* En dernier : collée au bas de l'écran, elle ne laisse rien dessous. */}
+      <MainNavigation />
     </div>
   );
 }
