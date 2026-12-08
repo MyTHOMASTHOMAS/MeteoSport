@@ -156,3 +156,11 @@
   border-color: var(--ms-primary);
   color: var(--ms-on-primary);
 }
+
+/* `list-item` conservé : il porte la flèche d'ouverture. */
+.details > summary {
+  padding: 0.625rem 0;
+  line-height: 1.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}

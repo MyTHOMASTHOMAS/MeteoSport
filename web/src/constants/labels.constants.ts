@@ -33,11 +33,10 @@ export const MESSAGE_SUIVRE_GPX =
   'Sur le sentier, suivez le fichier .gpx de votre montre ou de votre GPS.' as const;
 
 /** Titre affiché lorsque le serveur backend est injoignable (`502` / `504` / délai). */
-export const LABEL_SERVICE_INDISPONIBLE = 'Service indisponible' as const;
+export const LABEL_SERVICE_INDISPONIBLE = 'Service momentanément indisponible' as const;
 
 /** Message explicatif lorsque le service backend ne répond pas. */
-export const MESSAGE_SERVICE_INDISPONIBLE =
-  'Le serveur MeteoSport est momentanément indisponible. Merci de réessayer dans quelques instants.' as const;
+export const MESSAGE_SERVICE_INDISPONIBLE = 'Réessayez dans quelques minutes.' as const;
 
 /** Message affiché sur l'écran de connexion après expiration ou révocation de session. */
 export const LABEL_SESSION_EXPIREE = 'Votre session a expiré. Veuillez vous reconnecter.' as const;

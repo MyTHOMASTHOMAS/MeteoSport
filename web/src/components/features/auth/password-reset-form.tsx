@@ -4,12 +4,15 @@
  *
  * @packageDocumentation
  */
+import { MESSAGE_LIEN_REINITIALISATION_INVALIDE } from '@meteosport/shared/schemas/auth.schema.js';
 import { type FormEvent, type JSX, useId, useState } from 'react';
 
+import { AIDE_LONGUEUR_MOT_DE_PASSE } from '../../../constants/labels.constants.js';
 import { useAuthForms } from '../../../hooks/use-auth-forms.hook.js';
 import { AlertBanner } from '../../ui/alert-banner.js';
 import { Button } from '../../ui/button.js';
 import styles from './auth-features.module.css';
+import { InvalidResetLink } from './invalid-reset-link.js';
 
 /** Propriétés du composant {@link PasswordResetForm}. */
 export interface PasswordResetFormProps {
@@ -41,6 +44,10 @@ export function PasswordResetForm(props: PasswordResetFormProps): JSX.Element {
     if (resultat?.ok) {
       props.onSucces?.();
     }
+  }
+
+  if (erreurGenerale === MESSAGE_LIEN_REINITIALISATION_INVALIDE) {
+    return <InvalidResetLink />;
   }
 
   return (
@@ -76,6 +83,7 @@ export function PasswordResetForm(props: PasswordResetFormProps): JSX.Element {
             {isVisible ? 'Masquer' : '👁'}
           </button>
         </div>
+        <p className={styles.hint}>{AIDE_LONGUEUR_MOT_DE_PASSE}</p>
       </div>
       <Button type="submit" variant="primary" isFullWidth isDisabled={isEnCours}>
         Enregistrer le nouveau mot de passe

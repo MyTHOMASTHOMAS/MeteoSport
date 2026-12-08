@@ -7,6 +7,7 @@
  * @packageDocumentation
  */
 import {
+  MESSAGE_LIEN_REINITIALISATION_INVALIDE,
   creerSchemaConfirmationReinitialisation,
   schemaDemandeReinitialisation,
 } from '@meteosport/shared/schemas/auth.schema.js';
@@ -36,8 +37,7 @@ export const MESSAGE_DEMANDE_REINITIALISATION =
 export const MESSAGE_REINITIALISATION_EFFECTUEE = 'Votre mot de passe a été réinitialisé.';
 
 /** Message de refus d'un jeton inconnu, expiré ou déjà utilisé. */
-export const MESSAGE_JETON_INVALIDE =
-  'Lien de réinitialisation invalide ou expiré : refaites une demande.';
+export const MESSAGE_JETON_INVALIDE = MESSAGE_LIEN_REINITIALISATION_INVALIDE;
 
 /** Réponse textuelle neutre. */
 export interface ReponseMessage {
@@ -141,13 +141,17 @@ export function creerServiceReinitialisationMotDePasse(
 
     const maintenant = horloge.maintenant();
     const email = analyse.data.identifiant.trim().toLowerCase();
+    // Lue avant le compte : réponse identique, que l'adresse soit connue ou non.
+    const dureeMinutes = await lireDureeLienMinutes();
+    const reponse = Object.freeze({
+      message: `${MESSAGE_DEMANDE_REINITIALISATION} Il est valable ${dureeMinutes} minutes et ne fonctionne qu'une fois.`,
+    });
     const compte = await depotComptes.lireCompteParEmail(email);
 
     if (compte === null) {
-      return Object.freeze({ message: MESSAGE_DEMANDE_REINITIALISATION });
+      return reponse;
     }
 
-    const dureeMinutes = await lireDureeLienMinutes();
     const { jeton, empreinte } = await hacheur.genererJeton();
     const expireLe = ajouterDuree(maintenant, dureeMinutes);
 
@@ -183,7 +187,7 @@ export function creerServiceReinitialisationMotDePasse(
       });
 
     journaliseur?.info({ compteId: compte.id }, 'Jeton de réinitialisation émis.');
-    return Object.freeze({ message: MESSAGE_DEMANDE_REINITIALISATION });
+    return reponse;
   };
 
   const confirmerReinitialisation = async (demande: unknown): Promise<ReponseMessage> => {

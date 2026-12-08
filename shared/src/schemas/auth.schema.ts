@@ -129,8 +129,11 @@ export const schemaDemandeReinitialisation = z.object({
   identifiant: schemaIdentifiantCompte,
 });
 
-/** Message de refus d'un lien de réinitialisation illisible. */
-const MESSAGE_JETON = 'Lien de réinitialisation invalide ou expiré : refaites une demande.';
+/** Message de refus d'un lien illisible, inconnu, expiré ou déjà utilisé. */
+export const MESSAGE_LIEN_REINITIALISATION_INVALIDE =
+  'Lien de réinitialisation invalide ou expiré : refaites une demande.';
+
+const MESSAGE_JETON = MESSAGE_LIEN_REINITIALISATION_INVALIDE;
 
 /** Jeton de réinitialisation transmis par le lien (base64url). */
 export const schemaJetonReinitialisation = z
