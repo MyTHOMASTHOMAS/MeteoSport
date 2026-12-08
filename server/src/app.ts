@@ -210,6 +210,7 @@ function construireControleurs(
   const serviceProfil = creerServiceProfil({
     depotComptes,
     horloge,
+    serviceParametres,
     journaliseur,
   });
   const serviceConsentement = creerServiceConsentement({

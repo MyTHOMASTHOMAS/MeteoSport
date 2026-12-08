@@ -63,6 +63,25 @@ describe("tracé validé", () => {
     ).toHaveLength(1);
   });
 
+  it("ouvre l'aide d'import sur sa propre page, puis revient", async () => {
+    const ecran = await valider();
+
+    await userEvent.click(
+      within(ecran).getByRole("button", {
+        name: "Comment importer sur ma montre ?",
+      }),
+    );
+    await userEvent.click(
+      within(
+        screen.getByRole("dialog", { name: "Importer sur ma montre" }),
+      ).getByRole("button", { name: "Retour au tracé validé" }),
+    );
+
+    expect(
+      screen.getByRole("dialog", { name: "Tracé validé" }),
+    ).toBeInTheDocument();
+  });
+
   it("revient à l'itinéraire en gardant la validation", async () => {
     const ecran = await valider();
 

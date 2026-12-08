@@ -10,11 +10,7 @@ import {
   type TypeSortie,
 } from '@meteosport/shared/constants/trail.constants.js';
 import type { ReponseItineraire } from '@meteosport/shared/types/itinerary.types.js';
-import {
-  heureReunion,
-  jourReunion,
-  versFuseauReunion,
-} from '@meteosport/shared/utils/datetime.utils.js';
+import { heureReunion } from '@meteosport/shared/utils/datetime.utils.js';
 import { type FormEvent, type JSX, useId, useState } from 'react';
 
 import { useTrailLandmarks } from '../../../hooks/use-trail-landmarks.hook.js';
@@ -24,6 +20,17 @@ import { Button } from '../../ui/button.js';
 import { RadioGroup, type RadioOption } from '../../ui/radio-group.js';
 import { SelectField, type SelectOption } from '../../ui/select-field.js';
 import { TextField } from '../../ui/text-field.js';
+import { TrailPointField } from './trail-point-field.js';
+import {
+  construireIsoReunion,
+  formaterJourAffiche,
+  normaliserHeureSaisie,
+  pointEnvoye,
+  saisiesInitiales,
+  validerArrivee,
+  validerDenivele,
+  validerHeure,
+} from './trail-search-form.helper.js';
 import styles from './trail-features.module.css';
 
 /** Propriétés du composant {@link TrailSearchForm}. */
@@ -52,97 +59,6 @@ const OPTIONS_DIFFICULTE: readonly SelectOption[] = Object.freeze([
   { value: 'difficile', label: 'Difficile' },
   { value: 'tres_difficile', label: 'Très difficile' },
 ]);
-
-const MOTIF_HEURE = /^([01]\d|2[0-3]):([0-5]\d)$/u;
-
-function formaterJourAffiche(instant: Readonly<Date>): string {
-  const c = versFuseauReunion(instant);
-  const j = String(c.jour).padStart(2, '0');
-  const m = String(c.mois).padStart(2, '0');
-  return `${j}/${m}/${c.annee}`;
-}
-
-function normaliserHeureSaisie(brute: string): string | null {
-  const texte = brute.trim().replace('h', ':');
-  const match = MOTIF_HEURE.exec(texte);
-  if (!match) {
-    return null;
-  }
-  return `${match[1]}:${match[2]}`;
-}
-
-function construireIsoReunion(instant: Readonly<Date>, hhmm: string): string {
-  const jour = jourReunion(instant);
-  return `${jour}T${hhmm}:00+04:00`;
-}
-
-function validerArrivee(
-  depart: string,
-  arrivee: string,
-  typeSortie: TypeSortie,
-): string | undefined {
-  if (arrivee.length === 0) {
-    return "Le point d'arrivée est obligatoire.";
-  }
-  if (depart.toLowerCase() !== arrivee.toLowerCase()) {
-    return undefined;
-  }
-  if (typeSortie === TYPE_SORTIE_ALLER_RETOUR) {
-    return "L'arrivée doit être différente du départ ; pour une boucle, utilisez la suggestion de trace.";
-  }
-  return "Départ identique à l'arrivée : choisissez l'aller-retour ou un autre point d'arrivée.";
-}
-
-function validerHeure(
-  heure: string,
-  isHeureModifiee: boolean,
-  maintenant: Readonly<Date>,
-): string | undefined {
-  const normalisee = normaliserHeureSaisie(heure);
-  if (normalisee === null) {
-    return "L'heure de départ est obligatoire (format HH:MM).";
-  }
-  if (isHeureModifiee && normalisee < heureReunion(maintenant)) {
-    return "L'heure de départ ne peut pas être antérieure à l'heure actuelle.";
-  }
-  return undefined;
-}
-
-function validerDenivele(brute: string): string | undefined {
-  const texte = brute.trim();
-  if (texte.length === 0) {
-    return 'Le dénivelé accepté est obligatoire.';
-  }
-  const valeur = Number(texte);
-  if (!Number.isFinite(valeur) || valeur <= 0) {
-    return 'Le dénivelé accepté doit être un nombre strictement positif.';
-  }
-  return undefined;
-}
-
-/** Critères de la dernière recherche, repris au retour par « Modifier ». */
-function saisiesInitiales(criteres: unknown): {
-  readonly depart: string;
-  readonly arrivee: string;
-  readonly typeSortie: TypeSortie;
-  readonly denivele: string;
-  readonly difficulteMaximale: string;
-} {
-  const c = (criteres ?? {}) as {
-    readonly depart?: { readonly nom?: string };
-    readonly arrivee?: { readonly nom?: string };
-    readonly typeSortie?: TypeSortie;
-    readonly deniveleAccepte?: number;
-    readonly difficulteMaximale?: string | null;
-  };
-  return {
-    depart: c.depart?.nom ?? '',
-    arrivee: c.arrivee?.nom ?? '',
-    typeSortie: c.typeSortie ?? TYPE_SORTIE_ALLER_SIMPLE,
-    denivele: c.deniveleAccepte === undefined ? '' : String(c.deniveleAccepte),
-    difficulteMaximale: c.difficulteMaximale ?? '',
-  };
-}
 
 /**
  * Formulaire de recherche d'itinéraire trail du jour même (`depart` -> `arrivee`).
@@ -173,11 +89,9 @@ export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const maintenant = new Date();
-    const departTrim = depart.trim();
-    const arriveeTrim = arrivee.trim();
-
-    const errDepart = departTrim.length === 0 ? 'Le point de départ est obligatoire.' : undefined;
-    const errArrivee = validerArrivee(departTrim, arriveeTrim, typeSortie);
+    const errDepart =
+      depart.nom.trim().length === 0 ? 'Le point de départ est obligatoire.' : undefined;
+    const errArrivee = validerArrivee(depart, arrivee, typeSortie);
     const heureEffective = heureModifiee ? heureDepart : heureReunion(maintenant);
     const errHeure = validerHeure(heureEffective, heureModifiee, maintenant);
     const errDenivele = validerDenivele(denivele);
@@ -195,8 +109,8 @@ export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
     setErreurs({});
     const hhmm = normaliserHeureSaisie(heureEffective) ?? heureReunion(maintenant);
     const reponse = await rechercher({
-      depart: { nom: departTrim },
-      arrivee: { nom: arriveeTrim },
+      depart: pointEnvoye(depart),
+      arrivee: pointEnvoye(arrivee),
       heureDepart: construireIsoReunion(maintenant, hhmm),
       heureModifiee,
       typeSortie,
@@ -221,25 +135,21 @@ export function TrailSearchForm(props: TrailSearchFormProps): JSX.Element {
         Date de la sortie (jour même) : {formaterJourAffiche(instantOuverture)}
       </p>
 
-      <TextField
+      <TrailPointField
         label="Départ"
         name="depart"
         list={idPoints}
-        autoComplete="off"
         value={depart}
         onChange={setDepart}
-        isRequired
         error={erreurs.depart}
       />
 
-      <TextField
+      <TrailPointField
         label="Arrivée"
         name="arrivee"
         list={idPoints}
-        autoComplete="off"
         value={arrivee}
         onChange={setArrivee}
-        isRequired
         error={erreurs.arrivee}
       />
 

@@ -62,6 +62,12 @@
   font-size: 0.9375rem;
 }
 
+.forgotten {
+  margin: 0;
+  text-align: right;
+  font-size: 0.9375rem;
+}
+
 .linkButton {
   background: none;
   border: none;

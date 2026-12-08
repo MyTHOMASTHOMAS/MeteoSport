@@ -81,6 +81,7 @@ function normaliserProfil(profil: Profil | null, isConsentementActif: boolean): 
       ? profil.classementSports
       : ['trail', 'peche'],
     plages: profil.plages,
+    niveauDeduit: profil.niveauDeduit,
   };
 }
 

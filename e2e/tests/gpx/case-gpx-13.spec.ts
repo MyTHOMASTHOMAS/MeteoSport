@@ -76,7 +76,7 @@ async function connecterJulien(page: Page): Promise<void> {
   await prep.close();
   await page.goto(CHEMINS.connexion, { waitUntil: "networkidle" });
   await page
-    .getByLabel(/identifiant|e-?mail|courriel/i)
+    .getByLabel(/identifiant|adresse|e-?mail|courriel/i)
     .fill(COMPTE_JULIEN.identifiant);
   await page.getByLabel(/mot de passe/i).fill(COMPTE_JULIEN.motDePasse);
   await page.getByRole("button", { name: /connexion|se connecter/i }).click();
@@ -100,7 +100,7 @@ async function rechercherEtValiderTrace(page: Page): Promise<void> {
   await page.getByRole("button", { name: BOUTON_VALIDER }).click();
   // Confirmation éventuelle (sentier / verdict) — hors portée stricte, tolérée.
   const confirmer = page.getByRole("button", {
-    name: /confirmer|oui|valider quand même/i,
+    name: /je confirme|confirmer|oui|valider quand même/i,
   });
   if (await confirmer.isVisible().catch(() => false)) {
     await confirmer.click();

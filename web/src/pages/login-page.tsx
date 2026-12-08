@@ -27,7 +27,7 @@ function LoginPageContenu(props: LoginPageContenuProps): JSX.Element {
   return (
     <section className={styles.page} aria-label="Connexion">
       <header className={styles.pageHeader}>
-        <h1 className={styles.pageTitle}>Connexion</h1>
+        <h1 className={styles.pageTitle}>Se connecter</h1>
         <p className={styles.pageSubtitle}>Accédez à vos prévisions trail, pêche et comparateur.</p>
       </header>
       <Card>

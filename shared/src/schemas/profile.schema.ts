@@ -183,6 +183,8 @@ export const schemaProfil = schemaValeursForme
     consentementActif: z.boolean(),
     defautsAppliques: z.array(schemaChampForme),
     classementSports: schemaClassementSports,
+    /** Palier de VMA appliqué aux calculs (`SPEC-CALC-02`, `ECR-CPT-05`). */
+    niveauDeduit: z.object({ libelle: z.string(), vmaParDefaut: z.boolean() }).optional(),
     /** Plages acceptées en vigueur, affichées sous les champs (`ECR-CPT-04`). */
     plages: schemaPlagesPlausibles.optional(),
   })

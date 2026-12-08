@@ -192,7 +192,7 @@ async function assertMeteoEtVerdictVisibles(page: Page): Promise<void> {
 async function exporterEtValiderGpx11(page: Page): Promise<void> {
   await page.getByRole("button", { name: /valider le tracé|valider/i }).click();
   const confirmer = page.getByRole("button", {
-    name: /confirmer et valider|confirmer/i,
+    name: /je confirme|confirmer/i,
   });
   if (await confirmer.isVisible().catch(() => false)) {
     await confirmer.click();
